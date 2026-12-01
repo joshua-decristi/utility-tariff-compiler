@@ -21,7 +21,7 @@ import httpx
 
 from tariff_compiler import paths
 from tariff_compiler.data import blobs
-from tariff_compiler.data.fetch import USER_AGENT, FetchError, RateLimiter, fetch
+from tariff_compiler.data.fetch import USER_AGENT, FetchError, RateLimiter, Resolver, fetch, system_resolver
 
 DOCS_MANIFEST = paths.BENCH / "docs_manifest.jsonl"
 MIN_START = "2024-01-01"
@@ -79,13 +79,17 @@ def _append(path: Path, row: dict[str, Any]) -> None:
             f.write(json.dumps(row, sort_keys=True) + "\n")
 
 
-def wayback_closest(url: str, timestamp: str, client: httpx.Client) -> dict[str, str] | None:
-    """Closest Wayback capture via the availability API (public endpoint; no SSRF risk)."""
+WAYBACK_API_MAX_BYTES = 64 * 1024  # the availability reply is a few hundred bytes
+
+
+def wayback_closest(url: str, timestamp: str, client: httpx.Client, resolver: Resolver = system_resolver) -> dict[str, str] | None:
+    """Closest Wayback capture via the availability API, read through the hardened fetcher (size cap,
+    per-operation timeout and total deadline)."""
     api = f"https://archive.org/wayback/available?url={quote(url, safe='')}&timestamp={timestamp}"
     try:
-        r = client.get(api, timeout=30)
-        snap = r.json().get("archived_snapshots", {}).get("closest")
-    except (httpx.HTTPError, ValueError):
+        got = fetch(api, client=client, resolver=resolver, max_bytes=WAYBACK_API_MAX_BYTES, timeout=30, deadline_s=60)
+        snap = json.loads(got.body).get("archived_snapshots", {}).get("closest") if got.status == 200 else None
+    except (FetchError, ValueError, AttributeError):
         return None
     if snap and snap.get("available") and str(snap.get("status", "200")).startswith("2"):
         return {"wayback_ts": snap["timestamp"], "wayback_url": snap["url"]}

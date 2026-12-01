@@ -16,7 +16,7 @@ import numpy as np
 import pytest
 
 from tariff_compiler.engine.canon import NotScorable, canonicalize, lossy_reasons
-from tariff_compiler.engine.contract import ProbeContext, Profile, applicability_scale, compare, is_material, rung
+from tariff_compiler.engine.contract import ProbeContext, Profile, applicability_scale, compare, is_material, rung, score
 from tariff_compiler.engine.engine import BillEngine, EngineError, Job
 from tariff_compiler.engine.mutate import identity_encodings, material_mutants
 import sqlite3
@@ -154,6 +154,31 @@ def test_differential_probes_catch_hour_errors_hidden_in_panel_bills(engine, pan
     wrong["energyweekdayschedule"] = [[0] * 17 + [1] * 5 + [0] * 2 for _ in range(12)]  # window shifted +1 h
     v = compare(engine, canonicalize(gt), canonicalize(wrong), ctx)
     assert v.panel_ratio <= 1.0 < v.probe_ratio and not v.correct
+
+
+@pytest.mark.parametrize("field,value,correct,immaterial", [
+    ("rate", 0.103, True, True),     # 0.003 / 0.103 = 2.9% < 4.0%: bill-immaterial, scored correct and counted
+    ("rate", 0.105, False, False),   # 0.005 / 0.105 = 4.8% >= 4.0%: material, the bills decide (incorrect)
+    ("rate", 0.10, True, False),     # no difference at all: correct, not an immaterial *error*
+    ("fixed", 0.40, True, True),     # fixed charge $0.40/month apart < $0.50: immaterial
+    ("fixed", 0.60, False, False),   # $0.60 >= $0.50: material, and outside the panel eps of $0.50
+])
+def test_bill_immaterial_errors_are_scored_correct_and_counted(engine, panel, field, value, correct, immaterial):
+    """§13.0: price differences below 4.0% relative and fixed/minimum differences below $0.50/month are
+    "scored correct by design and counted". On the constant 1 kW profile a 3% error is still visible in the
+    bills (Jan: 744 kWh x $0.003 = $2.23 > eps = max(0.5% x $76.63, $0.50) = $0.50), so only the
+    materiality rule can make it correct."""
+    gt = {"fixedchargefirstmeter": 10.0, "fixedchargeunits": "$/month",
+          "energyratestructure": [[{"rate": 0.10}]], "energyweekdayschedule": FLAT, "energyweekendschedule": FLAT}
+    cand = copy.deepcopy(gt)
+    if field == "rate":
+        cand["energyratestructure"][0][0]["rate"] = value
+    else:
+        cand["fixedchargefirstmeter"] = 10.0 + value
+    v = score(engine, canonicalize(gt), canonicalize(cand), ProbeContext.build(panel))
+    assert (v.correct, v.bill_immaterial) == (correct, immaterial)
+    if (field, value) == ("rate", 0.103):
+        assert v.panel_ratio > 1.0  # the bills alone disagree; the verdict is the materiality rule's
 
 
 def test_materiality_threshold_and_mutant_labels(engine, panel):
@@ -348,6 +373,20 @@ def test_demand_probes_catch_demand_rate_errors_hidden_in_panel_bills(engine, tm
     assert v.panel_ratio <= 1.0 < v.probe_ratio and v.worst.startswith("demand:")
 
 
+def test_demand_probes_spike_every_demand_period_including_weekend_only_ones(engine, tmp_path):
+    """§10.4 "a spike in each demand period". Weekday periods 0/1 split at 16:00; period 2 exists only on
+    weekends and only its rate is wrong ($10 vs $15/kW). Boundary hours are all weekday hours, so only a
+    weekend spike can see it; the tiny profile's 0.05 kW peak hides it in the panel ($0.25 < $0.50)."""
+    wd = [[0] * 16 + [1] * 8 for _ in range(12)]
+    we = [[2] * 24 for _ in range(12)]
+    gt = {"demandratestructure": [[{"rate": 2.0}], [{"rate": 5.0}], [{"rate": 10.0}]],
+          "demandweekdayschedule": wd, "demandweekendschedule": we}
+    wrong = copy.deepcopy(gt)
+    wrong["demandratestructure"][2][0]["rate"] = 15.0
+    v = compare(engine, canonicalize(gt), canonicalize(wrong), _tiny_ctx(tmp_path))
+    assert v.panel_ratio <= 1.0 < v.probe_ratio and v.worst.startswith("demand:weekend:")
+
+
 def test_flat_price_errors_are_sized_from_the_materiality_floor(engine, tmp_path):
     """No adjacent gaps: the probe must still resolve a just-material (5%) price error."""
     gt = {"fixedchargefirstmeter": 1000.0, "fixedchargeunits": "$/month", "energyratestructure": [[{"rate": 0.10}]], "energyweekdayschedule": FLAT, "energyweekendschedule": FLAT}
@@ -366,6 +405,22 @@ def test_sensitivity_gate_is_95pct_material_mutants_and_100pct_identities(flagge
     rows += [row("identity", i < identity_ok) for i in range(5)]
     s = summarize(rows)
     assert (s["passed"], s["immaterial_excluded"], s["material_mutants"]) == (passed, 1, 20)
+
+
+def test_identities_and_material_mutants_without_a_label_count_as_failures():
+    """§10.4 requires 100% of identity re-encodings labeled correct: one the scorer cannot score (NotScorable,
+    EngineError) is not labeled correct. Likewise a material mutant that errored was not labeled incorrect."""
+    ok = {"label": "r", "op": "op", "material": True, "disagreement": 0, "worst": "", "max_rel_change": 0}
+    rows = [ok | {"kind": "mutant", "correct": False} for _ in range(20)]
+    rows += [ok | {"kind": "identity", "correct": True}]
+    s = summarize(rows)
+    assert (s["passed"], s["identity_correct_rate"], s["material_incorrect_rate"]) == (True, 1.0, 1.0)
+    for extra in ({"kind": "identity", "op": "identity:energy_cents", "outcome": "unscorable:non_padable"},
+                  {"kind": "identity", "op": "identity:tier_padding", "outcome": "engine_error:timeout"}):
+        s = summarize(rows + [{"label": "r"} | extra])
+        assert (s["passed"], s["identity_encodings"], s["identity_correct_rate"]) == (False, 2, 0.5), extra
+    s = summarize(rows + [ok | {"kind": "mutant", "outcome": "engine_error:timeout"}])  # 20 / 21 = 95.2%
+    assert (s["material_mutants"], s["material_labeled_incorrect"], s["material_incorrect_rate"]) == (21, 20, 0.9524)
 
 
 @pytest.mark.parametrize("extra,reason", [

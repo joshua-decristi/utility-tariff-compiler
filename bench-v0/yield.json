@@ -46,8 +46,9 @@
       "TOU+tiers": 7
     }
   },
+  "presence_checked": 476,
   "presence_rate_known": 0.8869,
-  "presence_unknown_rate": 0.0556,
+  "presence_unknown_rate": 0.0714,
   "region_ambiguous_in_gtr": 52,
   "exclusions": {
     "collision": 1337,

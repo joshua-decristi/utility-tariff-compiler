@@ -50,7 +50,16 @@ report must agree with it, and any disagreement is a bug.
 - Tier probes: every month's total is scaled to B ± δ (δ = rung; the lower end is floored at B/2), and the probe
   compares bill(B + δ) − bill(B − δ).
 - Demand probes: on the first day of each daytype in each month, the load at the probe hour is raised to the
-  month's peak + the kW rung.
+  month's peak + the kW rung. Probe hours: both sides of every demand-schedule boundary of either program, one
+  hour for each (daytype, demand period) used by either program (the period's first hour in its first month, so a
+  weekend-only period gets a weekend spike), and weekday 12:00.
+- Hour boundaries have one definition, `canon.hour_boundaries` (row[h] != row[h − 1], hour 0 included when the day
+  wraps), shared by the presence check, the TOU mutants and the probes.
+- Scoring entry point: `contract.score` = the bill comparison (`compare`) plus §13.0's materiality rule. A nonzero
+  difference with every price within 4.0% relative and fixed/minimum within $0.50/month is scored correct and
+  flagged `bill_immaterial` (counted); the verdict's ratios still report what the bills said. The label
+  sensitivity test calls `compare` directly: §10.4 excludes immaterial mutants from its denominator, and an identity
+  re-encoding must pass on its bills, not on the materiality rule.
 - Profiles are scaled into URDB applicability ranges (peak kW, monthly kWh) when listed: 0.9 × max or 1.1 × min.
 - Probe base = the sector's first panel profile (pre-registered): `res-single-family-2A` / `com-smalloffice-2A`.
 
@@ -67,7 +76,19 @@ spec asks for ResStock EV profiles.
 - A breakpoint moved by less than the rung changes the tier-probe differential by about (move × gap). That can fall
   inside the 1% relative tolerance of a 2δ-kWh differential. Example: 1380.27 → nearby on-page number, 5.7%
   gap, disagreement 0.72. Such mutants count against the 95% threshold; they are not excluded.
-- The contract is stricter than the materiality threshold: a 3% price error is usually flagged *incorrect* by the
-  panel term. Materiality is only a denominator rule for the sensitivity test. Under §13.0, "bill-immaterial ⇒
-  scored correct" holds only when the tolerance actually absorbs the error. We report this; we do not tune it.
+- The bill comparison alone is stricter than the materiality threshold: a 3% price error is usually outside the
+  panel ε. Since M1 fix run 6 `score` applies §13.0's rule (scored correct, flagged `bill_immaterial`), so the
+  bills' strictness shows only in the ratios and in the sensitivity summary's `immaterial_labeled_incorrect`.
+- In the sensitivity summary, a row without a label (unscorable or engine error) fails its side of the gate: an
+  identity re-encoding is not counted correct, and a material mutant is not counted incorrect.
+
+## Deviations from §10.4 still open (for the prereg pin, owner to ratify)
+
+1. **No demand-tier probes.** Tier probes cover energy breakpoints only; demand tier maxima (kW) are never probed,
+   and `breakpoint_move` mutates energy breakpoints only, so the sensitivity test cannot expose the gap.
+2. **The top rung is not capped at the profile's applicability range.** §10.4 asks that the impulse stay inside the
+   record's applicability range and that capped cases be logged. Today `capped` means only "the largest ladder rung
+   did not reach the 4 × $0.05 margin" (141 sensitivity rows); the impulse itself is not limited.
+3. The 4%-of-smallest-price floor on |Δp|_min and the padding "adopt breakpoints" step (both above) go beyond the
+   spec's text.
 - Annual minimum charges and blank-unit fixed charges are treated as lossy (conservative).

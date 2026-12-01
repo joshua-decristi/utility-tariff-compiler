@@ -83,6 +83,13 @@ def test_presence_absent_unknown_present_for_clock_times():
     assert (row.reason, row.presence) == ("structural_misalignment", "absent")
     row = run(r, [prices + "On-peak hours are defined in the Company's rules" + PAD])
     assert (row.status, row.presence) == ("gtr_unknown", "unknown")
+    # Demand schedules count too, and a period ending at midnight is a boundary at hour 0 (the day wraps).
+    late = [[0] * 16 + [1] * 8 for _ in range(12)]  # on-peak demand 16:00-24:00
+    d = rec(demandratestructure=[[{"rate": 4.25}], [{"rate": 12.5}]], demandweekdayschedule=late, demandweekendschedule=FLAT)
+    prices = "Customer Charge: $9.37 per month\nEnergy Charge: $0.11873 per kWh\nOn-peak Demand: $12.50 per kW\nOff-peak Demand: $4.25 per kW\n"
+    assert run(d, [prices + "On-peak hours: 4:00 p.m. to 12:00 a.m. weekdays" + PAD]).status == "gtr"
+    row = run(d, [prices + "On-peak hours: 4:00 p.m. to 11:00 p.m. weekdays" + PAD])
+    assert (row.reason, row.detail) == ("structural_misalignment", ["hour_missing:0"])
 
 
 def test_lossy_non_padable_and_token_cap_are_reason_coded():
@@ -101,6 +108,21 @@ def test_descriptor_collisions(same_program, expected):
                 status="gtr", program_hash="h" if same_program else r["label"]) for r in (a, b)]
     apply_collisions(rows, {"a": a, "b": b})
     assert {r.status if r.status == "gtr" else f"excluded:{r.reason}" for r in rows} == expected
+
+
+def test_duplicate_collapse_keeps_the_admitted_record():
+    """Same doc, descriptor and program: the instance survives as the best-status member (gtr, then
+    gtr_unknown, then the lowest label), never as an already-excluded one."""
+    recs = {k: rec(label=k) for k in "abc"}
+
+    def row(label, status, reason=""):
+        return Row(label=label, url="u", doc_sha256="d", eiaid=1, utility="U", sector="Residential", name="R-1",
+                   status=status, reason=reason, program_hash="h")
+    rows = [row("a", "excluded", "alignment"), row("b", "gtr_unknown"), row("c", "gtr")]
+    apply_collisions(rows, recs)
+    assert [(r.label, r.status, r.reason) for r in rows] == [
+        ("a", "excluded", "alignment"), ("b", "excluded", "duplicate"), ("c", "gtr", "")]
+    assert rows[1].detail == ["same program as c"]
 
 
 def test_consistency_is_only_checked_inside_the_region():
@@ -129,7 +151,9 @@ def test_cents_are_recognized_only_when_marked_next_to_the_number():
 
 def test_yields_counts_go_no_go_signals_by_hand():
     """§19.2 go/no-go numbers: yield by distinct document, presence over known (present/absent) only,
-    unknown kept out of the GT-R yield, strict and GT-R+ rows reported separately."""
+    unknown kept out of the GT-R yield, strict and GT-R+ rows reported separately. Both presence rates use
+    one population, every record whose presence was checked (it passed alignment), including those later
+    excluded as collision: presence describes the document match, not the descriptor."""
     def row(label, status, sha, eiaid, presence="", reason="", **kw):
         return Row(label=label, url="u", doc_sha256=sha, eiaid=eiaid, utility="", sector="", name="", status=status,
                    reason=reason, presence=presence, **kw)
@@ -142,14 +166,18 @@ def test_yields_counts_go_no_go_signals_by_hand():
         row("f", "excluded", "E", 5, reason="alignment", complexity="tiered", gtr_plus=True),
         row("g", "excluded", "E", 5, reason="alignment", complexity="flat"),
         row("h", "excluded", None, 6, reason="fetch_failed"),
+        row("i", "excluded", "F", 7, "unknown", "collision"),
+        row("j", "excluded", "F", 7, "unknown", "collision"),
+        row("k", "excluded", "F", 7, "present", "collision"),
     ]
     y = yields(rows)
-    assert y["records"] == 8
+    assert y["records"] == 11
     assert y["gtr_role_based"] == {"instances": 3, "docs": 2, "utilities": 2, "complexity": {"flat": 1, "TOU": 1, "tiered": 1}}
     assert y["gtr_strict_sensitivity"] == {"instances": 1, "docs": 1, "utilities": 1, "complexity": {"flat": 1}}
     assert y["gtr_unknown"] == {"instances": 1, "docs": 1, "utilities": 1, "complexity": {"TOU": 1}}
     assert y["gtr_plus_upper_bound_additional"] == {"instances": 1, "docs": 1, "utilities": 1, "complexity": {"tiered": 1}}
-    assert y["presence_rate_known"] == 0.75  # a, b, c present / (a, b, c, e): unknown d is not in the denominator
-    assert y["presence_unknown_rate"] == 0.2  # d / (d + a, b, c, e)
+    assert y["presence_checked"] == 8  # a, b, c, d, e, i, j, k
+    assert y["presence_rate_known"] == 0.8  # a, b, c, k present / (a, b, c, e, k): unknowns d, i, j not in it
+    assert y["presence_unknown_rate"] == 0.375  # d, i, j / all 8 checked
     assert y["region_ambiguous_in_gtr"] == 1
-    assert y["exclusions"] == {"alignment": 2, "structural_misalignment": 1, "fetch_failed": 1}
+    assert y["exclusions"] == {"collision": 3, "alignment": 2, "structural_misalignment": 1, "fetch_failed": 1}

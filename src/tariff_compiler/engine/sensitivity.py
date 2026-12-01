@@ -52,9 +52,12 @@ def evaluate_record(engine: BillEngine, record: dict[str, Any], panel: list[Prof
 
 
 def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Gate rates. A row with an ``outcome`` (unscorable or engine error) has no label, so it fails its
+    side of the gate: an identity re-encoding is not labeled correct, and a material mutant (materiality
+    is known once the mutant canonicalized) is not labeled incorrect."""
     muts = [r for r in rows if r["kind"] == "mutant" and "correct" in r]
-    material = [r for r in muts if r["material"]]
-    ids = [r for r in rows if r["kind"] == "identity" and "correct" in r]
+    material = [r for r in rows if r["kind"] == "mutant" and r.get("material")]
+    ids = [r for r in rows if r["kind"] == "identity"]
     by_op: dict[str, Counter] = defaultdict(Counter)
     for r in muts:
         by_op[r["op"]]["material" if r["material"] else "immaterial"] += 1
@@ -62,13 +65,14 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
             by_op[r["op"]]["material_flagged_incorrect"] += 1
     id_by: dict[str, Counter] = defaultdict(Counter)
     for r in ids:
-        id_by[r["op"]]["correct" if r["correct"] else "INCORRECT"] += 1
-    mut_rate = sum(not r["correct"] for r in material) / len(material) if material else None
-    id_rate = sum(r["correct"] for r in ids) / len(ids) if ids else None
+        id_by[r["op"]][r.get("outcome") or ("correct" if r["correct"] else "INCORRECT")] += 1
+    flagged = [r for r in material if r.get("correct") is False]
+    mut_rate = len(flagged) / len(material) if material else None
+    id_rate = sum(r.get("correct") is True for r in ids) / len(ids) if ids else None
     return {
         "records": len({r["label"] for r in rows}),
         "material_mutants": len(material),
-        "material_labeled_incorrect": sum(not r["correct"] for r in material),
+        "material_labeled_incorrect": len(flagged),
         "material_incorrect_rate": round(mut_rate, 4) if mut_rate is not None else None,
         "immaterial_excluded": len(muts) - len(material),
         "immaterial_labeled_incorrect": sum(not r["correct"] for r in muts if not r["material"]),
@@ -79,8 +83,10 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "by_operator": {k: dict(v) for k, v in sorted(by_op.items())},
         "identity_by_encoding": {k: dict(v) for k, v in sorted(id_by.items())},
         "missed_material_examples": [
-            {k: r[k] for k in ("label", "op", "max_rel_change", "disagreement", "worst")} for r in material if r["correct"]][:20],
-        "identity_failures": [{k: r[k] for k in ("label", "op", "disagreement", "worst")} for r in ids if not r["correct"]][:20],
+            {k: r[k] for k in ("label", "op", "max_rel_change", "disagreement", "worst", "outcome") if k in r} for r in material
+            if r.get("correct") is not False][:20],
+        "identity_failures": [{k: r[k] for k in ("label", "op", "disagreement", "worst", "outcome") if k in r} for r in ids
+                              if r.get("correct") is not True][:20],
         "passed": bool(material and ids and mut_rate >= MUTANT_THRESHOLD and id_rate == 1.0),
     }
 

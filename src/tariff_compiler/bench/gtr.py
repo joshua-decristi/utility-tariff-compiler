@@ -17,7 +17,7 @@ from decimal import Decimal
 from typing import Any
 
 from tariff_compiler.bench import lexicon as lx
-from tariff_compiler.engine.canon import INF
+from tariff_compiler.engine.canon import INF, SCHEDULES, hour_boundaries
 
 
 @dataclass
@@ -147,20 +147,12 @@ def _sum_reproducible(target: Decimal, occ: list[lx.Occurrence]) -> bool:
 # --- presence check -----------------------------------------------------------------------
 
 def _season_boundaries(r: dict[str, Any]) -> list[int]:
-    mats = [r.get(k) for k in ("energyweekdayschedule", "energyweekendschedule", "demandweekdayschedule", "demandweekendschedule")]
+    mats = [r.get(k) for k in SCHEDULES]
     mats = [m for m in mats if m]
     if not mats:
         return []
     sig = [tuple(tuple(m[i]) for m in mats) for i in range(12)]
     return [i for i in range(12) if sig[i] != sig[i - 1]]
-
-
-def _hour_boundaries(r: dict[str, Any]) -> set[int]:
-    out: set[int] = set()
-    for k in ("energyweekdayschedule", "energyweekendschedule", "demandweekdayschedule", "demandweekendschedule"):
-        for row in r.get(k) or []:
-            out |= {h for h in range(24) if row[h] != row[h - 1]}
-    return out
 
 
 def presence(r: dict[str, Any], pages: list[str], region: list[int]) -> tuple[str, list[str]]:
@@ -177,7 +169,7 @@ def presence(r: dict[str, Any], pages: list[str], region: list[int]) -> tuple[st
             missing = [m for m in bounds if not (lx.month_present(text, m) or lx.month_present(text, m - 1))]
             status.append("absent" if missing else "present")
             notes += [f"season_boundary_missing:{lx.MONTHS[m][:3]}" for m in missing]
-    hours = _hour_boundaries(r)
+    hours = hour_boundaries(r.get(k) for k in SCHEDULES)
     if hours:
         if not lx.any_time(text):
             status.append("unknown")

@@ -14,7 +14,7 @@
 | Results / rollups | DuckDB over JSONL spans and Parquet | JSONL spans are written from P0.0. DuckDB queries start with P0.6 scoring |
 | Ledger, response cache, bill cache | SQLite | Ledger: transactional reservations under `BEGIN IMMEDIATE` (global across processes) |
 | HTTP | httpx | Hardened fetcher pins the validated IP; TLS SNI and Host carry the name |
-| PDF text | pypdf in a subprocess (`python -I`) | pdfplumber is installed for later layout work; extraction version `pypdf-1` |
+| PDF/HTML text | pypdf (PDF) and a stdlib HTML parser, both in a subprocess (`python -I -B`) with time, page and output-size caps | pdfplumber is installed for later layout work; extraction version `pypdf-1` |
 | Tests | pytest | Default run is offline, free and fast. `network`, `paid` and `slow` markers are deselected by default |
 
 ## Layout

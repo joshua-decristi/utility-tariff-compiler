@@ -27,7 +27,7 @@ def unique_span(record: dict[str, Any], pages: list[str], occ: list[lx.Occurrenc
     values = list(gtr.distinctive_values(record))
     if not values:
         return None
-    pages_of = {v: {o.page for o in occ if o.value == v or (o.cents and o.dollars() == v)} for v in values}
+    pages_of = {v: {o.page for o in occ if gtr._eq(o, v)} for v in values}
     if any(not p for p in pages_of.values()):
         return None
     ok = [s for s in range(max(1, len(pages) - WINDOW + 1)) if all(any(s <= p < s + WINDOW for p in ps) for ps in pages_of.values())]

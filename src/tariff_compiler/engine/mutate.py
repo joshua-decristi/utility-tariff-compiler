@@ -14,25 +14,17 @@ from collections.abc import Iterable
 from decimal import Decimal
 from typing import Any
 
-from tariff_compiler.engine.canon import DAYS_PER_MONTH, INF
+from tariff_compiler.engine.canon import DAYS_PER_MONTH, INF, hour_boundaries
 
 Mutant = tuple[str, dict[str, Any]]
 _E_SCHED = ("energyweekdayschedule", "energyweekendschedule")
 _D_SCHED = ("demandweekdayschedule", "demandweekendschedule")
 
 
-def _boundaries(r: dict[str, Any], keys: tuple[str, ...]) -> list[int]:
-    hs = set()
-    for k in keys:
-        for row in r.get(k) or []:
-            hs |= {h for h in range(24) if row[h] != row[h - 1]}
-    return sorted(hs)
-
-
 def tou_shift(r: dict[str, Any], max_hours: int = 2) -> list[Mutant]:
     out = []
     for keys, tag in ((_E_SCHED, "energy"), (_D_SCHED, "demand")):
-        for h in _boundaries(r, keys)[:max_hours]:
+        for h in sorted(hour_boundaries(r.get(k) for k in keys))[:max_hours]:
             for delta in (+1, -1):
                 m = copy.deepcopy(r)
                 for k in keys:

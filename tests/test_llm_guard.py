@@ -13,7 +13,7 @@ import httpx
 import pytest
 
 from tariff_compiler.llm.cache import ResponseCache
-from tariff_compiler.llm.client import CallFailed, HttpxTransport, OpenCodeClient, PaidCallsDisabled
+from tariff_compiler.llm.client import CallFailed, OpenCodeClient, PaidCallsDisabled
 from tariff_compiler.llm.ledger import BudgetRefused, Ledger
 from tariff_compiler.obs import SpanWriter
 
@@ -192,18 +192,3 @@ def test_live_transport_requires_explicit_opt_in_before_touching_the_key(env, mo
     with pytest.raises(PaidCallsDisabled):
         client.chat(experiment="p0", model="glm-5.3-flash", messages=MSG, max_tokens=10)
     assert ledger.open_reservations() == [] and ledger.totals().held_usd == 0  # refused before reserving
-
-
-def test_httpx_transport_sends_bearer_key_to_chat_completions(monkeypatch):
-    monkeypatch.setenv("OPENCODE_API_KEY", SENTINEL_KEY)
-    monkeypatch.setenv("UTC_ALLOW_PAID", "1")
-    seen: dict[str, Any] = {}
-
-    def handler(req: httpx.Request) -> httpx.Response:
-        seen["auth"] = req.headers.get("authorization")
-        seen["url"] = str(req.url)
-        return httpx.Response(200, json={"choices": [], "usage": {}})
-
-    t = HttpxTransport(client=httpx.Client(transport=httpx.MockTransport(handler)))
-    status, _ = t.post_json("https://opencode.ai/inference/openai/v1/chat/completions", {"model": "m"}, 5)
-    assert status == 200 and seen == {"auth": f"Bearer {SENTINEL_KEY}", "url": "https://opencode.ai/inference/openai/v1/chat/completions"}

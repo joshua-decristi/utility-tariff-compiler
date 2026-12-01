@@ -32,7 +32,7 @@ def download_snapshot(manifest_path: Path = SNAPSHOT_MANIFEST) -> dict[str, Any]
     """
     if manifest_path.exists():
         raise FileExistsError(f"snapshot already frozen: {manifest_path}")
-    got = fetch(URDB_DUMP_URL, max_bytes=200 * 1024 * 1024, timeout=120)
+    got = fetch(URDB_DUMP_URL, max_bytes=200 * 1024 * 1024, timeout=120, deadline_s=3600)
     if got.status != 200:
         raise RuntimeError(f"URDB download failed: HTTP {got.status}")
     sha = blobs.put(got.body)

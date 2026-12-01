@@ -5,6 +5,7 @@ from __future__ import annotations
 import httpx
 import pytest
 
+from tariff_compiler.data.corpus import wayback_closest
 from tariff_compiler.data.fetch import FetchError, fetch
 
 PUBLIC = "93.184.216.34"
@@ -66,6 +67,41 @@ def test_redirect_and_size_caps():
     with pytest.raises(FetchError) as ei:
         fetch("file:///etc/passwd", client=big, resolver=dns({}))
     assert ei.value.reason == "bad_scheme"
+
+
+def test_total_deadline_bounds_a_slow_drip_and_a_long_redirect_chain():
+    """Per-read timeouts never fire on a server that sends a chunk every 29 s (30 s read timeout); the total
+    deadline must. Fake clock: no sleeping."""
+    now = [0.0]
+    clock = lambda: now[0]  # noqa: E731
+
+    def drip():
+        for _ in range(1000):
+            now[0] += 29.0
+            yield b"x" * 10
+    with pytest.raises(FetchError) as ei:
+        fetch("https://a.example.com/", client=client(lambda r: httpx.Response(200, content=drip())),
+              resolver=dns({"a.example.com": [PUBLIC]}), deadline_s=300, clock=clock)
+    assert ei.value.reason == "timeout" and now[0] <= 300 + 29
+
+    def slow_redirect(req):
+        now[0] += 100.0
+        return httpx.Response(302, headers={"location": "/next"})
+    now[0] = 0.0
+    with pytest.raises(FetchError) as ei:  # hops start at t = 0, 100, 200; the 4th (t = 300) is past 250
+        fetch("https://a.example.com/", client=client(slow_redirect), resolver=dns({"a.example.com": [PUBLIC]}),
+              max_redirects=10, deadline_s=250, clock=clock)
+    assert ei.value.reason == "timeout" and now[0] == 300.0
+
+
+def test_wayback_availability_reply_is_size_capped():
+    ok = b'{"archived_snapshots": {"closest": {"available": true, "status": "200", "timestamp": "20250101", "url": "https://web.archive.org/web/20250101/u"}}}'
+    dns_ = dns({"archive.org": [PUBLIC]})
+    assert wayback_closest("https://u.example.com/t.pdf", "20261201", client(lambda r: httpx.Response(200, content=ok)), resolver=dns_) == {
+        "wayback_ts": "20250101", "wayback_url": "https://web.archive.org/web/20250101/u"}
+    huge = ok[:-1] + b', "pad": "' + b"x" * (2 * 1024 * 1024) + b'"}'  # valid JSON, 2 MB, no Content-Length
+    streamed = client(lambda r: httpx.Response(200, content=iter([huge[i:i + 65536] for i in range(0, len(huge), 65536)])))
+    assert wayback_closest("https://u.example.com/t.pdf", "20261201", streamed, resolver=dns_) is None
 
 
 @pytest.mark.network

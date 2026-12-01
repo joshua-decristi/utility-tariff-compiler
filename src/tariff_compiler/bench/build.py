@@ -107,8 +107,12 @@ def evaluate(r: dict[str, Any], doc: Doc | None, fetch_row: dict[str, Any] | Non
     return row
 
 
+_STATUS_RANK = {"gtr": 0, "gtr_unknown": 1, "excluded": 2}
+
+
 def apply_collisions(rows: list[Row], records: dict[str, dict[str, Any]]) -> None:
-    """Same doc + same descriptor: identical programs collapse to one instance; different ones all exclude."""
+    """Same doc + same descriptor: identical programs collapse to one instance (the best status, then the
+    lowest label, is kept); different programs all exclude."""
     groups: dict[tuple[Any, ...], list[Row]] = defaultdict(list)
     for row in rows:
         if row.doc_sha256:
@@ -122,7 +126,7 @@ def apply_collisions(rows: list[Row], records: dict[str, dict[str, Any]]) -> Non
                 if m.status != "excluded" or m.reason in ("alignment", "structural_misalignment"):
                     m.status, m.reason, m.detail = "excluded", "collision", [f"{len(members)} records, {len(hashes)} programs"]
         else:
-            keep = sorted(members, key=lambda m: m.label)[0]
+            keep = min(members, key=lambda m: (_STATUS_RANK[m.status], m.label))
             for m in members:
                 if m is not keep and m.status != "excluded":
                     m.status, m.reason, m.detail = "excluded", "duplicate", [f"same program as {keep.label}"]
@@ -136,7 +140,8 @@ def yields(rows: list[Row]) -> dict[str, Any]:
     gt = [r for r in rows if r.status == "gtr"]
     unk = [r for r in rows if r.status == "gtr_unknown"]
     strict = [r for r in gt if r.strict_ok]
-    known = [r for r in rows if r.presence in ("present", "absent")]
+    checked = [r for r in rows if r.presence]  # passed alignment, so presence was checked (before collisions)
+    known = [r for r in checked if r.presence in ("present", "absent")]
     plus = [r for r in rows if r.status == "excluded" and r.reason == "alignment" and r.gtr_plus]
     return {
         "filter_version": lx.FILTER_VERSION,
@@ -145,8 +150,9 @@ def yields(rows: list[Row]) -> dict[str, Any]:
         "gtr_strict_sensitivity": summary(strict),
         "gtr_unknown": summary(unk),
         "gtr_plus_upper_bound_additional": summary(plus),
+        "presence_checked": len(checked),
         "presence_rate_known": round(sum(r.presence == "present" for r in known) / len(known), 4) if known else None,
-        "presence_unknown_rate": round(len(unk) / (len(unk) + len(known)), 4) if (unk or known) else None,
+        "presence_unknown_rate": round(sum(r.presence == "unknown" for r in checked) / len(checked), 4) if checked else None,
         "region_ambiguous_in_gtr": sum(r.region_ambiguous for r in gt),
         "exclusions": dict(Counter(r.reason for r in rows if r.status == "excluded").most_common()),
     }

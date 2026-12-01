@@ -77,7 +77,7 @@ def build_panels() -> dict:
     PANEL_DIR.mkdir(parents=True, exist_ok=True)
     manifest = {"profiles": []}
     for pid, sector, url, area in _sources():
-        got = fetch(url, max_bytes=150 * 1024 * 1024, timeout=300)
+        got = fetch(url, max_bytes=150 * 1024 * 1024, timeout=300, deadline_s=3600)
         if got.status != 200:
             raise RuntimeError(f"{url}: HTTP {got.status}")
         sha = blobs.put(got.body)

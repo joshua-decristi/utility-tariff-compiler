@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Iterable
 from typing import Any
 
 DAYS_PER_MONTH = 365 / 12
@@ -26,7 +27,7 @@ INF = 1e38
 _FIXED_UNITS = {"$/month": 1.0, "$/day": DAYS_PER_MONTH, "$/year": 1 / 12,
                 "¢/month": 0.01, "¢/day": 0.01 * DAYS_PER_MONTH, "¢/year": 0.01 / 12}
 _MIN_UNITS = {"$/month": 1.0, "$/day": DAYS_PER_MONTH, "¢/month": 0.01, "¢/day": 0.01 * DAYS_PER_MONTH}
-_SCHEDS = ("energyweekdayschedule", "energyweekendschedule", "demandweekdayschedule", "demandweekendschedule")
+SCHEDULES = ("energyweekdayschedule", "energyweekendschedule", "demandweekdayschedule", "demandweekendschedule")
 
 
 class NotScorable(ValueError):
@@ -148,6 +149,14 @@ def _pad(tiers: list[list[tuple[float, float]]], wd: list[list[int]], we: list[l
         rate = padded[p][0][1]
         padded[p] = [(mx, rate) for mx in target]
     return padded
+
+
+def hour_boundaries(matrices: Iterable[list[list[int]] | None]) -> set[int]:
+    """Hours h (0-23) where some row of some 12x24 schedule changes period: row[h] != row[h - 1].
+
+    The one definition of an hour boundary, shared by the presence check, the TOU mutants and the
+    probes. Hour 0 is a boundary when a row's last and first hours differ (the day wraps)."""
+    return {h for mat in matrices if mat for row in mat for h in range(24) if row[h] != row[h - 1]}
 
 
 def program_hash(canon: dict[str, Any]) -> str:

@@ -11,7 +11,8 @@ Probes (§10.4) sit on the sector's first panel profile (the probe base):
   * tier probes: scale every month's total to B - delta and B + delta around each tier
     breakpoint B of either program; the differential is bill(B + delta) - bill(B - delta);
   * demand probes: on the first day of each daytype in each month, raise the load at the
-    probe hour to the month's peak + the kW rung.
+    probe hour to the month's peak + the kW rung. Probe hours: both sides of every demand-schedule
+    boundary, one hour in each (daytype, demand period) used, and weekday 12:00.
 Rungs come from a fixed geometric ladder; the smallest rung with |dp|_min x rung >= 4 x $0.05
 is used, where |dp|_min is the smallest nonzero adjacent price gap, or 4% of the smallest
 nonzero price when that is smaller (so a just-material value error is also resolved). GT
@@ -28,7 +29,7 @@ from typing import Any
 
 import numpy as np
 
-from tariff_compiler.engine.canon import INF
+from tariff_compiler.engine.canon import INF, hour_boundaries
 from tariff_compiler.engine.engine import BillEngine, Job
 from tariff_compiler.engine.pysam_worker import MONTH_OF_HOUR
 
@@ -89,16 +90,21 @@ def _rows(canon: dict[str, Any], key: str) -> list[tuple[str, list[list[int]]]]:
     return [("weekday", part["weekday"]), ("weekend", part["weekend"])] if part else []
 
 
-def boundary_sides(canon: dict[str, Any]) -> set[tuple[str, int]]:
-    """(daytype, hour) on each side of every hour boundary in energy or demand schedules."""
-    out: set[tuple[str, int]] = set()
-    for key in ("energy", "demand_tou"):
-        for daytype, mat in _rows(canon, key):
-            for row in mat:
-                for h in range(24):
-                    if row[h] != row[h - 1]:
-                        out |= {(daytype, (h - 1) % 24), (daytype, h)}
-    return out
+def boundary_sides(canon: dict[str, Any], keys: Sequence[str] = ("energy", "demand_tou")) -> set[tuple[str, int]]:
+    """(daytype, hour) on each side of every hour boundary in the ``keys`` schedules."""
+    return {(daytype, side) for key in keys for daytype, mat in _rows(canon, key)
+            for h in hour_boundaries([mat]) for side in ((h - 1) % 24, h)}
+
+
+def demand_period_hours(canon: dict[str, Any]) -> set[tuple[str, int]]:
+    """One (daytype, hour) per demand period used on that daytype: the period's first hour in its
+    first month (§10.4 "a spike in each demand period", so a weekend-only period gets a weekend spike)."""
+    out: dict[tuple[str, int], tuple[str, int]] = {}
+    for daytype, mat in _rows(canon, "demand_tou"):
+        for row in mat:
+            for h, period in enumerate(row):
+                out.setdefault((daytype, period), (daytype, h))
+    return set(out.values())
 
 
 def _gaps(tiers: list[list[tuple[float, float]]], mats: list[list[list[int]]]) -> list[float]:
@@ -190,11 +196,7 @@ def build_probes(ctx: ProbeContext, programs: Sequence[dict[str, Any]], sizing: 
     if any(c["demand_tou"] or c["demand_flat"] for c in programs):
         demand_sides = {("weekday", BASELINE_PROBE_HOUR)}
         for c in programs:
-            for daytype, mat in _rows(c, "demand_tou"):
-                for row in mat:
-                    for h in range(24):
-                        if row[h] != row[h - 1]:
-                            demand_sides |= {(daytype, (h - 1) % 24), (daytype, h)}
+            demand_sides |= boundary_sides(c, ("demand_tou",)) | demand_period_hours(c)
         load = base.kwh * s
         peaks = np.array([load[MONTH_OF_HOUR == m].max() for m in range(12)])
         for daytype, hour in sorted(demand_sides):
@@ -218,6 +220,7 @@ class Verdict:
     n_probes: int
     log: dict[str, Any] = field(default_factory=dict)
     worst: str = ""
+    bill_immaterial: bool = False  # set by ``score``: a nonzero difference below the materiality threshold
 
     @property
     def disagreement(self) -> float:
@@ -228,7 +231,22 @@ def _panel_jobs(ctx: ProbeContext) -> list[Job]:
     return [Job(p.path, (s,) * 12) for p, s in zip(ctx.panel, ctx.scale, strict=True)]
 
 
+def score(engine: BillEngine, gt: dict[str, Any], cand: dict[str, Any], ctx: ProbeContext, *, symmetric_sizing: bool = False) -> Verdict:
+    """The scoring entry point (§13.0): the bill comparison, except that a bill-immaterial error (every
+    price within 4.0% relative and fixed/minimum within $0.50/month, but not identical) is scored correct
+    by design and flagged ``bill_immaterial`` so it is counted. The ratios still report what the bills said.
+
+    The label sensitivity test (§10.4) uses ``compare`` directly: there immaterial mutants are excluded
+    from the denominator, and an identity re-encoding must pass on its bills, not on this rule."""
+    v = compare(engine, gt, cand, ctx, symmetric_sizing=symmetric_sizing)
+    material, rel = is_material(gt, cand)
+    if not material and (rel > 0 or _fixed_change(gt, cand) > 0):
+        v.correct, v.bill_immaterial = True, True
+    return v
+
+
 def compare(engine: BillEngine, gt: dict[str, Any], cand: dict[str, Any], ctx: ProbeContext, *, symmetric_sizing: bool = False) -> Verdict:
+    """Bills only: panel monthly bills within eps and every probe differential within eps_d."""
     probes, log = build_probes(ctx, [gt, cand], [gt, cand] if symmetric_sizing else [gt])
     panel = _panel_jobs(ctx)
     jobs = panel + [j for p in probes for j in (p.plus, p.minus)]
@@ -299,12 +317,15 @@ def _flat_change(fa: dict[str, Any] | None, fb: dict[str, Any] | None) -> float:
     return worst
 
 
+def _fixed_change(a: dict[str, Any], b: dict[str, Any]) -> float:
+    return max(abs(a["fixed_monthly"] - b["fixed_monthly"]), abs(a["min_monthly"] - b["min_monthly"]))
+
+
 def is_material(a: dict[str, Any], b: dict[str, Any]) -> tuple[bool, float]:
     """Largest relative price change; material iff >= 4% or a fixed/min change >= $0.50/month."""
     rel = max(_surface_change(a["energy"], b["energy"]), _surface_change(a["demand_tou"], b["demand_tou"]),
               _flat_change(a["demand_flat"], b["demand_flat"]))
-    fixed = max(abs(a["fixed_monthly"] - b["fixed_monthly"]), abs(a["min_monthly"] - b["min_monthly"]))
-    return (rel >= MATERIAL_REL or fixed >= MATERIAL_FIXED_USD), rel
+    return (rel >= MATERIAL_REL or _fixed_change(a, b) >= MATERIAL_FIXED_USD), rel
 
 
 def panel_from_dir(sector: str, panel_dir: Path) -> list[Profile]:
@@ -314,3 +335,4 @@ def panel_from_dir(sector: str, panel_dir: Path) -> list[Profile]:
     m = json.loads(PANEL_MANIFEST.read_text())
     return [Profile(p["id"], str(panel_dir / f"{p['id']}.npy"), np.load(panel_dir / f"{p['id']}.npy"))
             for p in m["profiles"] if p["sector"] == sector]
+

@@ -5,6 +5,10 @@ the *validated IP* (Host header + TLS SNI carry the name, so certificates are st
 against the hostname). A DNS answer that changes between validation and connect therefore
 cannot redirect the connection (anti-rebinding). Redirects are followed manually so every
 hop is re-validated.
+
+Time is bounded twice: httpx's per-operation ``timeout`` (connect, each read) and a total
+``deadline_s`` on a monotonic clock, checked before every hop and after every chunk, so a
+server that drips bytes just inside the read timeout still ends with ``FetchError("timeout")``.
 """
 
 from __future__ import annotations
@@ -23,6 +27,7 @@ import httpx
 USER_AGENT = "Mozilla/5.0 (compatible; utility-tariff-compiler/0.1; research benchmark)"
 DEFAULT_MAX_BYTES = 60 * 1024 * 1024
 DEFAULT_TIMEOUT = 30.0
+DEFAULT_DEADLINE = 300.0  # total seconds for one fetch, all hops and the body included
 DEFAULT_MAX_REDIRECTS = 5
 
 Resolver = Callable[[str, int], list[str]]
@@ -79,12 +84,23 @@ def fetch(
     max_bytes: int = DEFAULT_MAX_BYTES,
     max_redirects: int = DEFAULT_MAX_REDIRECTS,
     timeout: float = DEFAULT_TIMEOUT,
+    deadline_s: float = DEFAULT_DEADLINE,
+    clock: Callable[[], float] = time.monotonic,
 ) -> Fetched:
+    deadline = clock() + deadline_s
+
+    def time_left() -> float:
+        left = deadline - clock()
+        if left <= 0:
+            raise FetchError("timeout", f"over the {deadline_s:g} s total deadline")
+        return left
+
     own = client is None
     client = client or httpx.Client(timeout=timeout, follow_redirects=False)
     try:
         current = url
         for _hop in range(max_redirects + 1):
+            op = min(timeout, time_left())
             parts = urlsplit(current)
             if parts.scheme not in ("http", "https") or not parts.hostname:
                 raise FetchError("bad_scheme", current)
@@ -100,7 +116,7 @@ def fetch(
                 "GET",
                 pinned,
                 headers={"Host": host_header, "User-Agent": USER_AGENT, "Accept": "*/*"},
-                extensions={"sni_hostname": host, "timeout": {"connect": timeout, "read": timeout, "write": timeout, "pool": timeout}},
+                extensions={"sni_hostname": host, "timeout": {"connect": op, "read": op, "write": op, "pool": op}},
             )
             try:
                 resp = client.send(req, stream=True)
@@ -117,10 +133,14 @@ def fetch(
                 if declared and declared.isdigit() and int(declared) > max_bytes:
                     raise FetchError("too_large", declared)
                 buf = bytearray()
-                for chunk in resp.iter_bytes():
-                    buf.extend(chunk)
-                    if len(buf) > max_bytes:
-                        raise FetchError("too_large", f">{max_bytes}")
+                try:
+                    for chunk in resp.iter_bytes():
+                        buf.extend(chunk)
+                        if len(buf) > max_bytes:
+                            raise FetchError("too_large", f">{max_bytes}")
+                        time_left()
+                except httpx.HTTPError as e:
+                    raise FetchError("http_error", type(e).__name__) from e
                 return Fetched(
                     url=url,
                     final_url=current,
