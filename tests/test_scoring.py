@@ -71,6 +71,42 @@ def test_pysam_bills_match_hand_computed_pnm_1a(engine, panel):
     assert bills[[0, 1, 6]] == pytest.approx([jan, feb, jul], abs=1e-6)
 
 
+def test_pysam_bills_match_hand_computed_tou_demand_weekend_seasonal_and_minimum(engine, tmp_path):
+    """Pins the PySAM field mapping for the components the PNM record lacks: TOU demand, weekend
+    schedules that differ from weekday ones, seasonal flatdemandmonths, and a binding minimum.
+
+    Calendar facts (2018, the year PySAM's 8760 starts on: Jan 1 = Monday): Jan has 23 weekdays and
+    8 weekend days, Feb 20 + 8, Jul 22 + 9 (Jul 1 = Sunday).
+    """
+    days = np.arange(8760) // 24
+    weekend_heavy = np.where(days % 7 < 5, 1.0, 2.0)  # 1 kW on weekdays, 2 kW on weekends, every hour
+    np.save(tmp_path / "wh.npy", weekend_heavy)
+    peak = [[0] * 16 + [1] * 5 + [0] * 3 for _ in range(12)]  # weekday on-peak 16:00-21:00
+    summer = [1 if 5 <= m <= 8 else 0 for m in range(12)]  # Jun..Sep
+    rec = {"fixedchargefirstmeter": 5.0, "fixedchargeunits": "$/month",
+           "energyratestructure": [[{"rate": 0.10}], [{"rate": 0.30}], [{"rate": 0.05}]],
+           "energyweekdayschedule": peak, "energyweekendschedule": [[2] * 24 for _ in range(12)],
+           "demandratestructure": [[{"rate": 2.0}], [{"rate": 5.0}]],
+           "demandweekdayschedule": peak, "demandweekendschedule": FLAT,
+           "flatdemandstructure": [[{"rate": 3.0}], [{"rate": 6.0}]], "flatdemandmonths": summer}
+    weekday_energy = 19 * 1 * 0.10 + 5 * 1 * 0.30  # $3.40 per weekday
+    weekend_energy = 24 * 2 * 0.05  # $2.40 per weekend day (weekend-only period 2)
+    tou_demand = 2 * 2.0 + 1 * 5.0  # off-peak period peaks at 2 kW (weekends); on-peak only sees weekdays (1 kW)
+    expected = [5.0 + n_wd * weekday_energy + n_we * weekend_energy + tou_demand + 2 * flat
+                for n_wd, n_we, flat in ((23, 8, 3.0), (20, 8, 3.0), (22, 9, 6.0))]  # Jan, Feb, Jul
+    bills = engine.bills(canonicalize(rec), [Job(str(tmp_path / "wh.npy"))])[0]
+    assert bills[[0, 1, 6]] == pytest.approx(expected, abs=1e-6)  # 117.40, 107.20, 122.40
+
+    # Minimum charge (no fixed charge, so "a floor on the monthly bill" is unambiguous): $0.05/kWh on a
+    # constant 1 kW load is Jan 744 kWh = $37.20 (above the $37 floor), Feb 672 kWh = $33.60 and
+    # Apr 720 kWh = $36.00 (both lifted to $37.00).
+    np.save(tmp_path / "c1.npy", np.full(8760, 1.0))
+    floor = {"mincharge": 37.0, "minchargeunits": "$/month", "energyratestructure": [[{"rate": 0.05}]],
+             "energyweekdayschedule": FLAT, "energyweekendschedule": FLAT}
+    bills = engine.bills(canonicalize(floor), [Job(str(tmp_path / "c1.npy"))])[0]
+    assert bills[[0, 1, 3]] == pytest.approx([37.20, 37.00, 37.00], abs=1e-6)
+
+
 def test_padding_is_bill_neutral_and_non_padable_is_refused(engine, panel):
     tou = [[0] * 12 + [1] * 12 for _ in range(12)]
     implicit = {"energyratestructure": [[{"rate": 0.10, "max": 300}, {"rate": 0.20}], [{"rate": 0.30}]],
@@ -94,6 +130,19 @@ def test_panel_tolerance_is_max_half_percent_or_fifty_cents(engine, panel):
         assert compare(engine, gt, canonicalize(cand), ctx).correct is correct, delta
 
 
+@pytest.mark.parametrize("cand_fixed,correct", [
+    (1004.90, True),   # $4.90 apart: over the $0.50 floor, inside 0.5% x $1004.90 = $5.0245
+    (1005.10, False),  # $5.10 apart: outside 0.5% x $1005.10 = $5.0255
+    (1005.02, True),   # candidate is the larger bill: eps = $5.0251 > $5.02 (GT-only eps would be $5.00)
+    (995.01, True),    # GT is the larger bill: eps = $5.00 > $4.99 (candidate-only eps would be $4.975)
+])
+def test_panel_tolerance_relative_part_binds_on_large_bills(engine, panel, cand_fixed, correct):
+    """Fixed-charge-only programs: every panel bill is exactly the fixed charge, so eps = 0.5% x the larger bill."""
+    gt = canonicalize({"fixedchargefirstmeter": 1000.0, "fixedchargeunits": "$/month"})
+    cand = canonicalize({"fixedchargefirstmeter": cand_fixed, "fixedchargeunits": "$/month"})
+    assert compare(engine, gt, cand, ProbeContext.build(panel)).correct is correct
+
+
 def test_differential_probes_catch_hour_errors_hidden_in_panel_bills(engine, panel, tmp_path):
     tiny = np.full(8760, 0.05)
     np.save(tmp_path / "tiny.npy", tiny)
@@ -114,6 +163,11 @@ def test_materiality_threshold_and_mutant_labels(engine, panel):
         m = copy.deepcopy(PNM)
         m["energyratestructure"][0][1]["rate"] *= factor
         assert is_material(gt, canonicalize(m))[0] is material, factor
+    for field, base in (("fixedchargefirstmeter", 10.94), ("mincharge", 0.0)):  # §10.4: fixed/min < $0.50/month immaterial
+        for delta, material in ((0.40, False), (0.60, True)):
+            m = copy.deepcopy(PNM) | {"minchargeunits": "$/month"}
+            m[field] = base + delta
+            assert is_material(gt, canonicalize(m))[0] is material, (field, delta)
     rows = []
     for name, mut in material_mutants(PNM, on_page=[]) + identity_encodings(PNM):
         cand = canonicalize(mut)
@@ -204,6 +258,14 @@ def test_cache_replay_projects_compute_gate_from_recorded_cold_timing(tmp_path, 
     gates = [sens.compute_gate(s, test_instances=10**6) for s in summaries]
     assert gates[1]["projected_cpu_hours"] == pytest.approx(gates[0]["projected_cpu_hours"], abs=0.01)
     assert gates[1]["projected_cpu_hours"] > 0 and gates[1]["fits_one_night"] is False  # 10^6 instances: too big
+    # The written artifact is what a replay reproduces: the replay's file is byte-identical to the cold
+    # run's (regression: this_run.wall_seconds dirtied the committed sensitivity.json on every replay).
+    for i, s in enumerate(summaries):
+        sens.write_artifact(tmp_path / f"s{i}.json", s | {"compute_gate": gates[i]})
+    written = [json.loads((tmp_path / f"s{i}.json").read_text()) for i in range(2)]
+    assert (tmp_path / "s0.json").read_bytes() == (tmp_path / "s1.json").read_bytes()
+    assert "this_run" not in written[1]["runtime"] and written[1]["runtime"]["cold"] == replay_rt["cold"]
+    assert "this_run" in replay_rt  # the returned summary keeps it for the CLI printout
 
 
 def test_compute_gate_fails_without_any_timing():
@@ -256,6 +318,27 @@ def test_tier_probes_catch_breakpoint_moves_hidden_in_panel_bills(engine, tmp_pa
     moved["energyratestructure"][0][0]["max"] = 450
     v = compare(engine, canonicalize(gt), canonicalize(moved), _tiny_ctx(tmp_path))
     assert v.panel_ratio <= 1.0 < v.probe_ratio and v.worst.startswith("tier:")
+
+
+def test_hour_probes_come_from_both_programs_boundaries(engine, tmp_path):
+    """§10.4: probes use the union of both programs' boundaries. GT is flat, so only the candidate's
+    extra 16:00-17:00 weekday window reveals the wrong_period error."""
+    gt = {"energyratestructure": [[{"rate": 0.10}], [{"rate": 0.30}]], "energyweekdayschedule": FLAT, "energyweekendschedule": FLAT}
+    extra = copy.deepcopy(gt)
+    extra["energyweekdayschedule"] = [[0] * 16 + [1] + [0] * 7 for _ in range(12)]
+    v = compare(engine, canonicalize(gt), canonicalize(extra), _tiny_ctx(tmp_path))
+    assert v.panel_ratio <= 1.0 < v.probe_ratio and v.worst.startswith("hour:weekday:")
+
+
+def test_weekend_hour_probes_sit_on_weekend_days(engine, tmp_path):
+    """Weekday windows agree; only the weekend window is shifted +1 h. Only an impulse placed on
+    weekend days can see it."""
+    tou = [[0] * 16 + [1] * 5 + [0] * 3 for _ in range(12)]
+    gt = {"energyratestructure": [[{"rate": 0.10}], [{"rate": 0.30}]], "energyweekdayschedule": tou, "energyweekendschedule": tou}
+    shifted = copy.deepcopy(gt)
+    shifted["energyweekendschedule"] = [[0] * 17 + [1] * 5 + [0] * 2 for _ in range(12)]
+    v = compare(engine, canonicalize(gt), canonicalize(shifted), _tiny_ctx(tmp_path))
+    assert v.panel_ratio <= 1.0 < v.probe_ratio and v.worst.startswith("hour:weekend:")
 
 
 def test_demand_probes_catch_demand_rate_errors_hidden_in_panel_bills(engine, tmp_path):

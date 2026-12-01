@@ -101,6 +101,10 @@ def test_errored_call_holds_reservation_until_reconciled(env):
     assert status == "errored" and err == "transport:ReadTimeout"
     ledger.reconcile_errored(rid, 0.0, "provider usage page shows no charge")
     assert ledger.totals().held_usd == 0
+    # Only an errored reservation can be reconciled: a settled charge is never overwritten.
+    with pytest.raises(KeyError):
+        ledger.reconcile_errored(rid, 0.25, "second reconcile of a committed id")
+    assert ledger.totals().committed_usd == 0
     ledger.reserve("p0", "glm-5.3-flash", 1, 1, 2.75 - worst / 2)
 
 

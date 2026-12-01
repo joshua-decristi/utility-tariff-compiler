@@ -122,7 +122,7 @@ def sensitivity(split_name: str = "dev", limit: int = 0, budget_hours: float = 8
             f.write(json.dumps(r) + "\n")
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(summary, indent=2) + "\n")
+    sens.write_artifact(out, summary)  # this_run is printed by the CLI, not committed
     if out.resolve() == SENSITIVITY.resolve():
         write_manifest()
     return summary

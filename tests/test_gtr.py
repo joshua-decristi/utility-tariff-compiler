@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from tariff_compiler.bench.build import Row, apply_collisions, evaluate
+from tariff_compiler.bench.build import Row, apply_collisions, evaluate, yields
 from tariff_compiler.data.extract import Doc
 
 FX = json.loads((Path(__file__).parent / "fixtures" / "pnm_1a.json").read_text())
@@ -65,6 +65,12 @@ def test_small_quantities_need_lexicon_adjacency_cumulative_or_block():
     assert run(rec(energyratestructure=tiers), blocks).status == "gtr"
     bare = ["Customer Charge: $9.37 per month\nBlock A $0.11873 per kWh\nBlock B $0.13312 per kWh\nBlock C $0.15 per kWh\nSee 500 and 1500" + PAD]
     row = run(rec(energyratestructure=tiers), bare)
+    assert row.reason == "alignment" and any(f.startswith("small_missing:energyratestructure.max") for f in row.detail)
+    # The block sizes must sit inside the schedule region (seeded on page 0, so pages 0-1).
+    blocks_only = "Block sizes: First 500 kWh, Next 1,000 kWh, Over 1,500 kWh" + PAD
+    filler = "General rules." + PAD
+    assert run(rec(energyratestructure=tiers), [bare[0], blocks_only]).status == "gtr"
+    row = run(rec(energyratestructure=tiers), [bare[0], filler, filler, blocks_only])
     assert row.reason == "alignment" and any(f.startswith("small_missing:energyratestructure.max") for f in row.detail)
 
 
@@ -119,3 +125,31 @@ def test_cents_are_recognized_only_when_marked_next_to_the_number():
     assert run(rec(), marked).status == "gtr"
     header_only = ["Customer Charge: $9.37 per month\nEnergy Charge (cents per kWh): 11.873" + PAD]
     assert run(rec(), header_only).detail == ["missing:energy=0.11873"]
+
+
+def test_yields_counts_go_no_go_signals_by_hand():
+    """§19.2 go/no-go numbers: yield by distinct document, presence over known (present/absent) only,
+    unknown kept out of the GT-R yield, strict and GT-R+ rows reported separately."""
+    def row(label, status, sha, eiaid, presence="", reason="", **kw):
+        return Row(label=label, url="u", doc_sha256=sha, eiaid=eiaid, utility="", sector="", name="", status=status,
+                   reason=reason, presence=presence, **kw)
+    rows = [
+        row("a", "gtr", "A", 1, "present", complexity="flat", strict_ok=True),
+        row("b", "gtr", "A", 1, "present", complexity="TOU", region_ambiguous=True),  # same doc, same utility
+        row("c", "gtr", "B", 2, "present", complexity="tiered"),
+        row("d", "gtr_unknown", "C", 3, "unknown", complexity="TOU"),
+        row("e", "excluded", "D", 4, "absent", "structural_misalignment", complexity="TOU"),
+        row("f", "excluded", "E", 5, reason="alignment", complexity="tiered", gtr_plus=True),
+        row("g", "excluded", "E", 5, reason="alignment", complexity="flat"),
+        row("h", "excluded", None, 6, reason="fetch_failed"),
+    ]
+    y = yields(rows)
+    assert y["records"] == 8
+    assert y["gtr_role_based"] == {"instances": 3, "docs": 2, "utilities": 2, "complexity": {"flat": 1, "TOU": 1, "tiered": 1}}
+    assert y["gtr_strict_sensitivity"] == {"instances": 1, "docs": 1, "utilities": 1, "complexity": {"flat": 1}}
+    assert y["gtr_unknown"] == {"instances": 1, "docs": 1, "utilities": 1, "complexity": {"TOU": 1}}
+    assert y["gtr_plus_upper_bound_additional"] == {"instances": 1, "docs": 1, "utilities": 1, "complexity": {"tiered": 1}}
+    assert y["presence_rate_known"] == 0.75  # a, b, c present / (a, b, c, e): unknown d is not in the denominator
+    assert y["presence_unknown_rate"] == 0.2  # d / (d + a, b, c, e)
+    assert y["region_ambiguous_in_gtr"] == 1
+    assert y["exclusions"] == {"alignment": 2, "structural_misalignment": 1, "fetch_failed": 1}

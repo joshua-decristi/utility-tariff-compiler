@@ -55,13 +55,6 @@
       "worker_sim_seconds": 7.475,
       "seconds_per_simulation": 0.001366,
       "jobs_per_comparison": 28.7
-    },
-    "this_run": {
-      "wall_seconds": 2.0,
-      "simulations": 0,
-      "cache_hits": 13048,
-      "worker_sim_seconds": 0.0,
-      "seconds_per_simulation": null
     }
   },
   "split": "dev",

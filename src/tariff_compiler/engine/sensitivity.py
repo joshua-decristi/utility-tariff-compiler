@@ -6,11 +6,14 @@ fixed/min change) are excluded from the denominator and counted.
 
 from __future__ import annotations
 
+import copy
+import json
 import time
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
+from pathlib import Path
 from typing import Any
 
 from tariff_compiler.engine.canon import NotScorable, canonicalize
@@ -115,6 +118,15 @@ def run(records: list[dict[str, Any]], panel_for: Callable[[str], list[Profile]]
         },
     }
     return rows, s
+
+
+def write_artifact(path: Path, summary: dict[str, Any]) -> None:
+    """Write ``summary`` without ``runtime.this_run``. That block (wall clock, cache hits) describes one
+    invocation, so a replay would rewrite the committed artifact for nothing; everything else, the
+    ``runtime.cold`` block included, is reproduced exactly by any replay of the same cache."""
+    out = copy.deepcopy(summary)
+    out.get("runtime", {}).pop("this_run", None)
+    path.write_text(json.dumps(out, indent=2) + "\n")
 
 
 def compute_gate(summary: dict[str, Any], *, test_instances: int, candidates_per_instance: int = 15,
