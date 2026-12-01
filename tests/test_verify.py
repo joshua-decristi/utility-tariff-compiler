@@ -151,8 +151,6 @@ def k(value, unit, page, quote, op="identity"):
     ("demand_price", k(9.75, "$/kW", 2, "Demand Charge: $9.75 per kW"), "ok"),
     ("energy_max", k(500, "kWh", 1, "for the first 500 kWh"), "ok"),
     ("energy_max", k(500, "kWh", 2, "Serving 500 customers"), "keyword_class_missing"),
-    ("energy_price", k(6.25, "¢/kWh", 2, "Distribution Charge 4.10¢ per kWh, Transmission Charge 2.15¢ per kWh", "sum"), "ok"),
-    ("energy_price", k(0.0625, "$/kWh", 2, "Distribution Charge 4.10¢ per kWh, Transmission Charge 2.15¢ per kWh", "sum"), "ok"),
     ("energy_price", k(0.0625, "$/kWh", 2, "Distribution Charge 4.10¢ per kWh, Transmission Charge 2.15¢ per kWh"),
      "value_not_in_quote"),  # the same value without the declared op
     ("fixed", k(12.1667, "$/month", 1, "Basic charge $0.40 per day", "unit_conversion"), "ok"),  # 0.40 x 365/12
@@ -161,8 +159,6 @@ def k(value, unit, page, quote, op="identity"):
     ("fixed", k(12.1667, "$/month", 1, "Basic charge $0.40 per day"), "value_not_in_quote"),
     ("fixed", k(0.0, "$/month", 1, "nothing"), "zero_exempt"),
     ("energy_max", k(0.5, "kWh", 2, "First 50¢ per kWh"), "value_not_in_quote"),  # no cents form for a quantity
-    ("energy_price", k(6.25, "¢/kWh", 2, "Distribution 4.10¢ per kWh and Transmission $2.15 per kWh", "sum"),
-     "value_not_in_quote"),  # summands in different units
 ])
 def test_v2_citation_cases(kind, const, code):
     assert check_constant(kind, const, _Pages(PAGES)) == code
@@ -185,17 +181,68 @@ CONV_PAGES = [
     ("fixed", k(1.0, "$/month", 1, "Facilities charge (cents per year): 1200", "unit_conversion"), "ok"),  # 1200 x 0.01/12
     ("energy_price", k(0.105, "$/kWh", 1, "Energy (cents per kWh): 10.5", "unit_conversion"), "ok"),  # 10.5 x 0.01
     ("energy_price", k(10.5, "¢/kWh", 1, "Energy $0.105 per kWh", "unit_conversion"), "ok"),  # 0.105 x 100
-    # sum: at most three summands, each with the field's keyword class
-    ("energy_price", k(0.07, "$/kWh", 2, "Generation 1.00¢ per kWh, Distribution 2.00¢ per kWh, Transmission 4.00¢ per kWh",
-                       "sum"), "ok"),  # 1 + 2 + 4 cents
-    ("energy_price", k(0.15, "$/kWh", 2, "Generation 1.00¢ per kWh, Distribution 2.00¢ per kWh, Transmission 4.00¢ per kWh, "
-                       "Delivery 8.00¢ per kWh", "sum"), "value_not_in_quote"),  # 1 + 2 + 4 + 8: four summands
+    # sum: every summand has the field's keyword class (more sum cases: test_v2_sum_summands_are_the_spans)
     ("energy_price", Constant.model_validate({"value": 2.04, "unit": "$/kWh", "provenance": {"op": "sum", "spans": [
         {"page": 2, "quote": "Energy Charge $0.04 per kWh"}, {"page": 2, "quote": "Serving 2 customers"}]}}),
      "keyword_class_missing"),  # 0.04 + 2: the customer count has no energy keyword
 ])
 def test_v2_conversion_factors_and_sum_limits(kind, const, code):
     assert check_constant(kind, const, _Pages(CONV_PAGES)) == code
+
+
+def ks(value, unit, spans, op="sum"):
+    return Constant.model_validate({"value": value, "unit": unit, "provenance": {
+        "op": op, "spans": [{"page": pg, "quote": q} for pg, q in spans]}})
+
+
+DENSE = "Energy charge per kWh " + " ".join(f"${0.011 + i / 1000:.3f}" for i in range(12))  # $0.011 ... $0.022
+SUM_PAGES = [
+    "Generation 1.00¢ per kWh\nDistribution 2.00¢ per kWh\nTransmission 4.00¢ per kWh\nDelivery 8.00¢ per kWh\n"
+    "Distribution Charge 4.10¢ per kWh, Transmission Charge 2.15¢ per kWh\n"
+    "Distribution 4.10¢ per kWh and Transmission $2.15 per kWh\n" + DENSE + "\nRider $0.005 per kWh",
+]
+GEN, DIS, TRA, DEL = ((1, f"{n} {v}.00¢ per kWh") for n, v in
+                      (("Generation", 1), ("Distribution", 2), ("Transmission", 4), ("Delivery", 8)))
+RIDER = (1, "Rider $0.005 per kWh")
+
+
+def _dense(n):  # the quote "Energy charge per kWh $0.011 ... " with its first n numbers
+    return (1, " ".join(DENSE.split()[:4 + n]))
+
+
+@pytest.mark.parametrize(("const", "code"), [
+    # spec §10.1: "sum of <=3 same-page same-unit spans": each span is one summand (one of its numbers)
+    (ks(0.07, "$/kWh", [GEN, DIS, TRA]), "ok"),  # 1 + 2 + 4 cents
+    (ks(7.0, "¢/kWh", [GEN, DIS, TRA]), "ok"),
+    (ks(6.25, "¢/kWh", [(1, "Distribution Charge 4.10¢ per kWh"), (1, "Transmission Charge 2.15¢ per kWh")]), "ok"),
+    (ks(0.0625, "$/kWh", [(1, "Distribution Charge 4.10¢ per kWh"), (1, "Transmission Charge 2.15¢ per kWh")]), "ok"),
+    (ks(6.25, "¢/kWh", [(1, "Distribution 4.10¢ per kWh and"), (1, "Transmission $2.15 per kWh")]),
+     "value_not_in_quote"),  # summands in different units
+    (ks(0.016, "$/kWh", [_dense(8), RIDER]), "ok"),  # 0.011 + 0.005; a span may hold up to 8 numbers
+    (ks(0.023, "$/kWh", [_dense(8), RIDER]), "ok"),  # 0.018 (the span's 8th number) + 0.005
+    # amendment 3 (fail under the pooled 1-3 occurrence rule of I4, pass now)
+    (ks(0.07, "$/kWh", [GEN, DIS, TRA, DEL]), "sum_too_many_spans"),  # 1 + 2 + 4 from 4 cited spans
+    (ks(0.016, "$/kWh", [_dense(9), RIDER]), "value_not_in_quote"),  # a 9-number span is too dense to be a summand
+    (ks(6.25, "¢/kWh", [(1, "Distribution Charge 4.10¢ per kWh, Transmission Charge 2.15¢ per kWh")]),
+     "value_not_in_quote"),  # two numbers in one span are one summand
+    (ks(0.03, "$/kWh", [GEN, DIS, TRA]), "value_not_in_quote"),  # 1 + 2: every cited span is a summand
+    (ks(0.03, "$/kWh", [GEN, DIS, (1, "Transmission 5.00¢ per kWh")]), "quote_not_on_page"),
+    (ks(0.04, "$/kWh", [DIS, DIS]), "value_not_in_quote"),  # one printed number cannot be two summands
+])
+def test_v2_sum_summands_are_the_spans(const, code):
+    assert check_constant("energy_price", const, _Pages(SUM_PAGES)) == code
+
+
+def test_v2_sum_on_dense_quotes_is_bounded():
+    """Review F1: 3 spans of 40 numbers each, where 3 numbers (one per span) sum to the value. The per-span cap
+    refuses them without enumerating the 40^3 products, and more than 3 spans are refused before any search."""
+    nums = [f"{0.101 + i / 1000:.3f}" for i in range(120)]
+    page = "Energy charge per kWh " + " ".join(nums)
+    spans = [(1, " ".join(nums[i:i + 40])) for i in (0, 40, 80)]
+    value = float(nums[0]) + float(nums[40]) + float(nums[80])
+    assert check_constant("energy_price", ks(round(value, 3), "$/kWh", spans), _Pages([page])) == "value_not_in_quote"
+    five = [(1, " ".join(nums[i:i + 24])) for i in range(0, 120, 24)]
+    assert check_constant("energy_price", ks(round(value, 3), "$/kWh", five), _Pages([page])) == "sum_too_many_spans"
 
 
 def test_v2_sum_must_stay_on_one_page():
@@ -334,3 +381,113 @@ def test_eia861_refuses_an_unexpected_layout():
     bad[1][10] = "Customers"
     with pytest.raises(eia861.EIAFormatError):
         eia861.parse_sales(_xlsx(bad))
+
+
+# The EIA-861 zip is network-sourced (review M3-round1 F2): sizes are checked from the central directory before
+# anything is decompressed, the parse runs in a capped child, and a zip whose sha256 is not the plan's is refused.
+
+def _zip(tmp_path, member_bytes, compression=zipfile.ZIP_STORED, name="f.zip"):
+    z = tmp_path / name
+    with zipfile.ZipFile(z, "w", compression) as f:
+        f.writestr(eia861.MEMBER, member_bytes)
+    return z
+
+
+def _declare_size(z, file_size, compress_size):
+    """Forge the member's sizes in the local and central headers (a zip that lies about its member)."""
+    import struct
+
+    d = bytearray(z.read_bytes())
+    for sig, off in ((b"PK\x03\x04", 18), (b"PK\x01\x02", 20)):
+        i = d.find(sig)
+        struct.pack_into("<II", d, i + off, compress_size, file_size)
+    z.write_bytes(bytes(d))
+
+
+class _NoChild:
+    def __call__(self, *a, **kw):
+        raise AssertionError("the parse child was started")
+
+
+def test_eia861_refuses_an_oversize_or_high_ratio_member_before_decompressing(tmp_path, monkeypatch):
+    monkeypatch.setattr(eia861, "parse_zip_subprocess", _NoChild())
+    big = 60 * 1024 * 1024  # declared 60 MB > MAX_MEMBER_BYTES (50 MB), ratio 1
+    z = _zip(tmp_path, b"abc")
+    _declare_size(z, big, big)
+    with pytest.raises(eia861.EIASourceRefused) as e:
+        eia861.build_table(z, tmp_path / "t.json")
+    assert e.value.code == "member_over_size_cap"
+    bomb = _zip(tmp_path, bytes(4 * 1024 * 1024), zipfile.ZIP_DEFLATED, "bomb.zip")  # 4 MB of zeros: ratio ~1000
+    with pytest.raises(eia861.EIASourceRefused) as e:
+        eia861.build_table(bomb, tmp_path / "t.json")
+    assert e.value.code == "member_ratio_over_cap"
+    assert not (tmp_path / "t.json").exists()
+
+
+def test_eia861_child_refuses_a_workbook_bomb_and_a_member_larger_than_declared(tmp_path):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as w:  # an "xlsx" whose sheet part has ratio ~1000
+        w.writestr("xl/worksheets/sheet1.xml", bytes(4 * 1024 * 1024))
+    z = _zip(tmp_path, buf.getvalue())  # stored: the member itself passes the outer checks
+    with pytest.raises(eia861.EIASourceRefused) as e:
+        eia861.build_table(z, tmp_path / "t.json")
+    assert e.value.code == "xlsx_ratio_over_cap"
+    parts = tmp_path / "parts.zip"
+    with zipfile.ZipFile(parts, "w") as w:
+        w.writestr("xl/worksheets/sheet1.xml", b"<x/>")
+    _declare_size(parts, 250 * 1024 * 1024, 250 * 1024 * 1024)  # parts declared over MAX_XLSX_BYTES, ratio 1
+    with pytest.raises(eia861.EIASourceRefused) as e:
+        eia861.build_table(_zip(tmp_path, parts.read_bytes(), name="parts-in.zip"), tmp_path / "t.json")
+    assert e.value.code == "xlsx_over_size_cap"
+    liar = _zip(tmp_path, _xlsx(SHEET), name="liar.zip")
+    _declare_size(liar, 1000, 1000)  # declares fewer bytes than it holds: zipfile stops there and the CRC fails
+    with pytest.raises(eia861.EIASourceRefused) as e:
+        eia861.build_table(liar, tmp_path / "t.json")
+    assert e.value.code == "zip_corrupt"
+    with pytest.raises(eia861.EIASourceRefused) as e:
+        eia861.build_table(_zip(tmp_path, _xlsx(SHEET), name="slow.zip"), tmp_path / "t.json", timeout_s=0.001)
+    assert e.value.code == "parse_timeout"
+    bad = copy.deepcopy(SHEET)
+    bad[1][10] = "Customers"
+    with pytest.raises(eia861.EIAFormatError):  # a layout error in the child reaches the caller as such
+        eia861.build_table(_zip(tmp_path, _xlsx(bad), name="bad.zip"), tmp_path / "t.json")
+    assert not (tmp_path / "t.json").exists()
+
+
+def test_eia861_refuses_a_zip_whose_sha256_is_not_the_plans(tmp_path, monkeypatch):
+    import hashlib
+
+    from tariff_compiler.data import fetch as fetch_mod
+    from tariff_compiler.devrun import plan as plan_mod
+    from tariff_compiler.devrun import wiring
+
+    good = _zip(tmp_path, _xlsx(SHEET))
+    pin = hashlib.sha256(good.read_bytes()).hexdigest()
+    other = _zip(tmp_path, _xlsx(SHEET[:-1]), name="other.zip")  # one row fewer: other bytes
+    monkeypatch.setattr(eia861, "parse_zip_subprocess", _NoChild())
+    with pytest.raises(eia861.EIASourceRefused) as e:
+        eia861.build_table(other, tmp_path / "t.json", expected_sha256=pin)
+    assert e.value.code == "zip_sha256_differs_from_plan" and not (tmp_path / "t.json").exists()
+    monkeypatch.undo()
+    assert eia861.build_table(good, tmp_path / "t.json", expected_sha256=pin)["zip_sha256"] == pin
+
+    # `utc eia861 --download` with a plan: other bytes are refused and the zip on disk is kept
+    class Got:
+        status, fetched_at = 200, "t"
+        body = other.read_bytes()
+
+    monkeypatch.setattr(fetch_mod, "fetch", lambda *a, **kw: Got)
+    dest = tmp_path / "raw" / eia861.ZIP_PATH.name
+    dest.parent.mkdir()
+    dest.write_bytes(good.read_bytes())
+    plan = tmp_path / "plan.json"
+    plan.write_text(json.dumps({"v5_source": {"eia861_zip_sha256": pin}}))
+    monkeypatch.setattr(plan_mod, "PLAN_PATH", plan)
+    monkeypatch.setattr(eia861, "ZIP_PATH", dest)
+    monkeypatch.setattr(eia861, "TABLE", tmp_path / "w.json")
+    with pytest.raises(eia861.EIASourceRefused) as e:
+        wiring.eia861_table(download=True)
+    assert e.value.code == "zip_sha256_differs_from_plan"
+    assert hashlib.sha256(dest.read_bytes()).hexdigest() == pin and not (tmp_path / "w.json").exists()
+    Got.body = good.read_bytes()  # the pinned bytes are written and parsed
+    assert wiring.eia861_table(download=True)["zip_sha256"] == pin

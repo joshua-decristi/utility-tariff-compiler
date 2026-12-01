@@ -10,8 +10,11 @@ Per constant (``ir.model.constants``), with ``pages`` the document's page texts 
 2. The value, by the declared ``provenance.op``:
    * ``identity``: an occurrence equals the value as printed, or in dollars (a number printed with ``¢`` or
      "cents" for a dollar constant; a dollar number for a ``¢`` constant);
-   * ``sum``: one to three occurrences from the constant's spans, all on one page (``sum_pages_differ``) and with
-     the same cents mark, sum exactly to the value (as printed, or in dollars);
+   * ``sum`` (spec §10.1 "sum of <=3 same-page same-unit spans"; prereg/AMENDMENTS.md amendment 3): the spans are
+     the summands. At most ``MAX_SUM_SPANS`` spans (``sum_too_many_spans``), all on one page (``sum_pages_differ``),
+     each located (else its code); one number from each span, distinct numbers, the same cents mark, sum exactly
+     to the value (as printed, or in dollars). A span holding more than ``MAX_SUM_SPAN_NUMBERS`` numbers cannot be
+     a summand (``value_not_in_quote``), so the search is at most 8^3 products;
    * ``unit_conversion``: a printed number times one of the canonicalization factors (per-day -> per-month at
      365/12, per-year -> per-month at 1/12, cents <-> dollars, and their products) equals the value to the value's
      own precision (half a unit in its last decimal, at least two decimals).
@@ -22,7 +25,7 @@ Per constant (``ir.model.constants``), with ``pages`` the document's page texts 
    (``lexicon.small_adjacent``: "kWh", "kW", "first", "next", "over", "in excess of"). Otherwise
    ``keyword_class_missing``.
 
-A constant passes (``ok``) if one of its spans (for a sum: its spans together) passes all three. A constant whose
+A constant passes (``ok``) if one of its spans (for a sum: all its spans together) passes all three. A constant whose
 value is 0 has nothing to cite and is not checked (``zero_exempt``, counted apart, not a failure). ``no_span``: no
 span at all. ``V2_failure_count`` = checked constants that do not pass.
 """
@@ -43,6 +46,8 @@ FIELD_CLASS = {"energy_price": "energy", "demand_price": "demand", "flat_price":
                "minimum": "minimum"}
 MAX_KINDS = ("energy_max", "demand_max", "flat_max")
 FACTORS = (DAYS_PER_MONTH, 1 / 12, 0.01, 100.0, 0.01 * DAYS_PER_MONTH, 0.01 / 12)
+MAX_SUM_SPANS = 3  # spec §10.1
+MAX_SUM_SPAN_NUMBERS = 8  # numbers a summand span may hold (amendment 3)
 CODE_RANK = ("ok", "keyword_class_missing", "value_not_in_quote", "quote_not_on_page", "no_quote", "bad_page")
 
 
@@ -121,6 +126,8 @@ def check_constant(kind: str, c: Constant, pages: _Pages) -> str:
     if not spans:
         return "no_span"
     op = c.provenance.op
+    if op == "sum" and len(spans) > MAX_SUM_SPANS:
+        return "sum_too_many_spans"
     if op == "sum" and len({s.page for s in spans}) > 1:
         return "sum_pages_differ"
     located: list[tuple[int, list[lx.Occurrence]]] = []  # (page, occurrences inside the quote)
@@ -139,20 +146,21 @@ def check_constant(kind: str, c: Constant, pages: _Pages) -> str:
                 located.append((s.page, occs))
                 continue
         worst = min(worst, code, key=CODE_RANK.index)
-    if not located:
+    if not located or (op == "sum" and len(located) < len(spans)):
         return worst
     best = "value_not_in_quote"
     if op == "sum":
-        page = located[0][0]
-        text = pages.pages[page - 1]
-        occs = [o for _, os in located for o in os]
-        uniq = list({(o.start, o.end): o for o in occs}.values())
-        for r in (1, 2, 3):
-            for combo in itertools.combinations(uniq, r):
-                if _sum(kind, c, list(combo)):
-                    if all(_keyword_ok(kind, o, text) for o in combo):
-                        return "ok"
-                    best = "keyword_class_missing"
+        text = pages.pages[located[0][0] - 1]
+        per_span = [occs for _, occs in located]
+        if any(len(occs) > MAX_SUM_SPAN_NUMBERS for occs in per_span):
+            return best
+        for combo in itertools.product(*per_span):
+            if len({o.start for o in combo}) < len(combo):  # one printed number is one summand
+                continue
+            if _sum(kind, c, list(combo)):
+                if all(_keyword_ok(kind, o, text) for o in combo):
+                    return "ok"
+                best = "keyword_class_missing"
         return best
     match = _identity if op == "identity" else _conversion
     for page, occs in located:

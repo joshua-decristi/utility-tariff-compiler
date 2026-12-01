@@ -201,9 +201,14 @@ def cmd_roundtrip(args: argparse.Namespace) -> None:
 
 
 def cmd_eia861(args: argparse.Namespace) -> None:
+    from tariff_compiler.data.eia861 import EIASourceRefused
     from tariff_compiler.devrun.wiring import eia861_table
 
-    print(json.dumps(eia861_table(download=args.download), indent=2))
+    try:
+        print(json.dumps(eia861_table(download=args.download), indent=2))
+    except EIASourceRefused as e:
+        print(json.dumps({"refused": e.code}), file=sys.stderr)
+        sys.exit(2)
 
 
 @_refusable

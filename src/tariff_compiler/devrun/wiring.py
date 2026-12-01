@@ -100,9 +100,13 @@ def roundtrip_check(out: Path = ROUNDTRIP) -> dict[str, Any]:
 
 
 def eia861_table(download: bool = False) -> dict[str, Any]:
+    """Once the dev-run plan pins the zip's sha256, other bytes are neither written nor parsed (review F2)."""
+    pinned = None
+    if plan_mod.PLAN_PATH.exists():
+        pinned = (json.loads(plan_mod.PLAN_PATH.read_text()).get("v5_source") or {}).get("eia861_zip_sha256")
     if download or not eia861.ZIP_PATH.exists():
-        eia861.download()
-    return eia861.build_table()
+        eia861.download(eia861.ZIP_PATH, expected_sha256=pinned)
+    return eia861.build_table(eia861.ZIP_PATH, eia861.TABLE, expected_sha256=pinned)
 
 
 def _descriptor(row: dict[str, Any]) -> dict[str, Any]:

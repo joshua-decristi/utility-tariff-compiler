@@ -45,3 +45,55 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
   file or (b) this entry; (b) keeps one plan, and the runner checks the file against the recorded hash.
 - **Admitted counts: unchanged** (as in amendment 1). Plan hash: included in amendment 1's `d17da827…` (both
   changes were written by one `utc plan-spike --amend`).
+
+## Amendment 3 (2026-12-01, M3 fix run 2, code review M3-round1 F1): V2 `sum` summands are the spans
+
+- **What.** `verify/v2.py` `op: "sum"`. Before (owner-ratification I4 as pinned in M3): every number inside up to 5
+  cited quotes was pooled and any 1-3 of them could be the summands (`itertools.combinations`, no bound: one
+  constant with 5 quotes of ~80 numbers took 10.5 s, and a dense rate table let a chance value pass). Now, as spec
+  §10.1 says ("sum of ≤3 same-page same-unit spans"): the spans are the summands. At most 3 spans
+  (`sum_too_many_spans`), all on one page (`sum_pages_differ`, unchanged), every span located (else its code:
+  a span that does not locate no longer drops out of the sum); one number from each span, distinct numbers, same
+  cents mark, exact sum (as printed or in dollars, unchanged); a span holding more than 8 numbers cannot be a
+  summand (`value_not_in_quote`). The search is at most 8^3 products. `identity` and `unit_conversion` are unchanged.
+- **Why (a fix to match the spec, not a tuning).** The pinned I4 text ("`sum` = 1-3 occurrences") departed from
+  §10.1's "spans" and left the search unbounded. No spike, yield or audit result was looked at or used; the M3 dev
+  run has not happened, so no scored result depends on the old rule. The 8-number cap is new (spec gives none):
+  **owner queue Q28**.
+- **Fixtures** (`tests/test_verify.py`, synthetic page `SUM_PAGES`; code before -> after):
+  `test_v2_sum_summands_are_the_spans` four cited spans 1+2+4 (+8) `ok` -> `sum_too_many_spans`; a 9-number span
+  plus a rider `ok` -> `value_not_in_quote`; two numbers in one span `ok` -> `value_not_in_quote`; three spans of
+  which two sum to the value `ok` -> `value_not_in_quote`; a third span not on the page `ok` -> `quote_not_on_page`;
+  `test_v2_sum_on_dense_quotes_is_bounded` three 40-number spans `keyword_class_missing` (a 3-subset found) ->
+  `value_not_in_quote`. The single-span sum cases of M3 (4.10¢ + 2.15¢ and 1 + 2 + 4 cents in one quote) are
+  re-written as one span per number (`ok`, unchanged result); boundary cases: an 8-number span is a summand (`ok`),
+  one printed number cited twice is not (`value_not_in_quote`). Mutants of each bound (3 -> 4/5 spans, 8 -> 7/9
+  numbers, `>` -> `>=`, each guard removed): 9/9 killed.
+- **Admitted counts: unchanged** (V2 is not part of the GT-R filter, split or scoring of labels): GT-R dev 113 /
+  49 / 20, test 137 / 74 / 33; GT-R-unknown dev 16 / 2 / 1, test 10 / 6 / 3. Dev-run plan unchanged
+  (`prereg/m3-dev-plan.json` `1df49a1a…a2c434`). `verify/v2.py` is not in `prereg/hashes.json`:
+  `8d0a3480…eb8b05` -> `04ecae23…1415b6`.
+- **Prompt.** `prereg/m3-ir-prompt.md` is unchanged ("give spans whose quotes contain those numbers"); whether it
+  should say "one span per number" (an output-format fix that re-writes the plan's prompt sha256 and worst case) is
+  **owner queue Q28**.
+
+## Amendment 4 (2026-12-01, M3 fix run 2, code review M3-round1 F2): caps and sha pin on the EIA-861 input
+
+- **What.** `data/eia861.py`, `devrun/wiring.py`, `cli.py`. The zip (network-sourced) is now refused before it is
+  written (`download`) or parsed (`build_table`) when its sha256 differs from the plan's
+  `v5_source.eia861_zip_sha256` (`zip_sha256_differs_from_plan`; `utc eia861 --download` keeps the zip on disk).
+  Before decompressing, the central directory is checked: zip ≤ 100 MB, member ≤ 50 MB declared and ratio ≤ 200,
+  the workbook's parts ≤ 200 MB declared in all and ratio ≤ 200 each (`member_over_size_cap`,
+  `member_ratio_over_cap`, `xlsx_over_size_cap`, `xlsx_ratio_over_cap`; a member holding more than it declares fails
+  its CRC: `zip_corrupt`). Decompression and the openpyxl parse run in a child interpreter (wall clock 300 s,
+  stdout ≤ 16 MB via RLIMIT_FSIZE, RLIMIT_AS 2 GB where the OS enforces it; `parse_timeout`,
+  `parse_output_over_cap`, `parse_failed`). `utc eia861` exits 2 with the code.
+- **Why.** Hillclimb R6 ("parse in a subprocess with caps") applied to the only other untrusted input V5 reads.
+- **Result: unchanged.** The 2025 zip (`f59f6c73…a396`: member 0.48 MB, ratio 1.02; parts 2.9 MB, ratio ≤ 10.3)
+  rebuilds `data/work/eia861_prices.json` byte-identical (sha256 `3cd8ffe9…40f65d` before and after): 2,566
+  utility-sector prices, 261 of 3,366 rows imputed. Admitted counts unchanged (as in amendment 3).
+- **Fixtures** (`tests/test_verify.py`): a member declaring 60 MB, a 4 MB zero member (ratio ~1000), a workbook part
+  with ratio ~1000, parts declaring 250 MB, a member holding more than declared, a 1 ms child timeout, a layout error
+  raised in the child, a zip with other bytes than the pin (build and download, plan read by `wiring.eia861_table`).
+  The three tests fail on the previous code (it has no refusal); 13/13 mutants killed (each check removed, the child bypassed, the caps moved).
+  `data/eia861.py` is not in `prereg/hashes.json`: `ec16d206…5f38` -> `2e52433a…ec91`.
