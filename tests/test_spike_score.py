@@ -197,6 +197,39 @@ def test_recall_needs_the_right_field_not_just_the_value():
     assert sc.recall(gt, canonicalize(as_fixed)) == (2, 3)
 
 
+class _EngineDown:
+    """Every bill fails, as a PySAM error would: the reply canonicalizes but gets no verdict."""
+
+    def bills(self, program, jobs):
+        from tariff_compiler.engine.engine import EngineError
+
+        raise EngineError("stub_failure")
+
+
+def test_closed_book_recall_needs_no_bill_and_scores_the_charges_of_a_reply_that_does_not_canonicalize(tmp_path):
+    """Spec §12 / owner-ratification M7: recall is a field-by-field match, so it is computed from the canonical reply
+    whether or not PySAM runs, and from the fixed and minimum charges alone when the schedule is malformed."""
+    arr = np.full(8760, 1.0)
+    np.save(tmp_path / "c.npy", arr)
+    panel = [Profile("const1kw", str(tmp_path / "c.npy"), arr)]
+    # L1: $10/month written as 120/365 $/day (canonical 120/365 x 365/12 = 10), rate 0.1 right, 11-row weekend schedule
+    l1 = json.loads(flat(0.1, [])) | {"fixedchargefirstmeter": 120 / 365, "fixedchargeunits": "$/day",
+                                      "energyweekendschedule": FLAT[:11]}
+    records = [{"label": "L1", "model": GLM, "arm": "closed_book", "sample_index": 0, "status": "ok",
+                "content": json.dumps(l1), "finish_reason": "stop"},
+               {"label": "L2", "model": GLM, "arm": "closed_book", "sample_index": 0, "status": "ok",
+                "content": tou(TOU), "finish_reason": "stop"}]  # GT L2 exactly; the engine fails
+    plan = {"instances": PLAN["instances"], "calls_per_instance": [c for c in plan_mod.CALLS if c["arm"] == "closed_book"]}
+    rows = sc.score_outputs(plan, records, gt_for=GT.__getitem__, pages_for=PAGES.__getitem__,
+                            panel_for=lambda s: panel, engine=_EngineDown())
+    by = {r["label"]: r for r in rows}
+    assert (by["L1"]["reason"], by["L2"]["reason"]) == ("unscorable:malformed", "engine_error:stub_failure")
+    assert (by["L1"]["recall_hits"], by["L1"]["recall_total"]) == (1, 2)  # fixed $10 yes; the 0.1 rate is not scored
+    assert (by["L2"]["recall_hits"], by["L2"]["recall_total"]) == (3, 3)  # fixed 12, 0.08 off-peak, 0.20 on-peak
+    cb = sc.summarize(rows, test_instances=137, test_utilities=33)["closed_book_recall"]
+    assert (cb["k"], cb["n"], cb["replies"], cb["parsed_not_canonicalizable"]) == (4, 5, 2, 1)
+
+
 def test_summary_rates_signals_and_power_from_hand_counts(scored):
     _, rows = scored
     s = sc.summarize(rows, test_instances=137, test_utilities=33)
@@ -363,6 +396,10 @@ def test_rows_carry_the_wilson_interval_of_their_rate_and_the_compute_gate_colum
     # DeepSeek 17/20 is the higher rate: centre 0.79361, half-width 0.15403 -> 0.63958, 0.94763
     assert _row(t, "Headroom")["ci"] == "64.0–94.8%"
     assert _col(t, "Compute gate") == ("Go", "measured")
+    partial = _score(10, 17, 19, 0.6, None)
+    partial["closed_book_recall"] |= {"replies": 20, "parsed_not_canonicalizable": 3}
+    t2 = gonogo.rows(yield_json=YIELD, counts=_counts(123, 100, 130, 85, 15), sens_v0=SENS, sens_dev=None, score=partial)
+    assert "3 of 20 replies did not canonicalize" in _row(t2, "Closed-book recall")["value"]
     over = SENS | {"compute_gate": SENS["compute_gate"] | {"fits_one_night": False}}
     t = gonogo.rows(yield_json=YIELD, counts=_counts(123, 100, 130, 85, 15), sens_v0=over, sens_dev=None, score=None)
     assert _col(t, "Compute gate") == ("Pivot", "measured")
@@ -483,8 +520,11 @@ def synthetic_wiring(tmp_path, monkeypatch):
     sp = {"utilities": {"1": "dev", "3": "test"}, "instances": {"L1": "dev", "L3": "dev"},
           "counts": {"test": {"gtr": {"instances": 137, "utilities": 33}}}}
     rows = [{"label": "L1", "eiaid": 1, "doc_sha256": "d1"}, {"label": "L3", "eiaid": 3, "doc_sha256": "d3"}]
-    st: dict = {"plan": {"instances": [], "calls_per_instance": []}, "loaded": [], "sens": []}
-    monkeypatch.setattr(wiring, "_context", lambda: (st["plan"], sp, rows, viewer.Index.build(sp, rows)))
+    pinned = json.loads((paths.ROOT / "prereg" / "hashes.json").read_text())["artifacts"]
+    st: dict = {"plan": {"instances": [], "calls_per_instance": []}, "loaded": [], "sens": [],
+                "sha": {f: pinned[f] for f in ("bench-v0/split.json", "bench-v0/instances.jsonl")}}
+    monkeypatch.setattr(wiring, "_context", lambda: (st["plan"], run_mod.Bench(sp, rows, viewer.Index.build(sp, rows),
+                                                                                st["sha"])))
     monkeypatch.setattr(wiring, "_pages_loader", lambda: (lambda sha: st["loaded"].append(sha) or []))
     monkeypatch.setattr(wiring.urdb, "iter_snapshot_rows", lambda: iter(()))
     monkeypatch.setattr(wiring, "panel_from_dir", lambda sector, d: [])
@@ -525,6 +565,23 @@ def test_spike_score_rechecks_dev_before_loading_any_document(synthetic_wiring):
         wiring.spike_score()
     assert (e.value.reason, e.value.detail) == ("non_dev_instance", [{"label": "L3", "reason": "utility_not_dev"}])
     assert st["loaded"] == [] and st["sens"] == [] and not p06.exists()
+
+
+def test_spike_score_refuses_a_bench_file_off_its_pin_and_a_document_without_text(synthetic_wiring):
+    wiring, run_mod, st, marker, p06 = synthetic_wiring
+    marker("completed")
+    st["plan"] = {"instances": [{"label": "L1", "eiaid": 1, "doc_sha256": "d1"}], "calls_per_instance": []}
+    good = dict(st["sha"])
+    st["sha"] = good | {"bench-v0/split.json": "0" * 64}  # the split the scorer read is not the pinned one
+    with pytest.raises(run_mod.SpikeRefused) as e:
+        wiring.spike_score()
+    assert (e.value.reason, e.value.detail) == ("bench_unpinned", ["bench-v0/split.json"])
+    assert st["loaded"] == [] and st["sens"] == [] and not p06.exists()
+    st["sha"] = good  # the fixture's loader returns no pages for d1
+    with pytest.raises(run_mod.SpikeRefused) as e:
+        wiring.spike_score()
+    assert (e.value.reason, e.value.detail) == ("document_unavailable", [{"label": "L1", "cause": "no_text"}])
+    assert st["loaded"] == ["d1"] and st["sens"] == [] and not p06.exists()
 
 
 def test_label_sensitivity_on_the_overlaid_dev_split_runs_once_to_its_own_file(synthetic_wiring):

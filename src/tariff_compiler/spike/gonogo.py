@@ -119,7 +119,10 @@ def rows(*, yield_json: dict[str, Any], counts: dict[str, Any], sens_v0: dict[st
                     "status": PROXY if measurable else NOT_MEASURED})
         cb = score["closed_book_recall"]
         r = cb.get("rate")
-        out.append({"signal": "Closed-book recall (GLM, scored constants in the right field)", "value": _pct(cb),
+        partial = cb.get("parsed_not_canonicalizable")
+        out.append({"signal": "Closed-book recall (GLM, scored constants in the right field)",
+                    "value": _pct(cb) + (f"; {partial} of {cb['replies']} replies did not canonicalize and were scored on "
+                                         f"fixed/minimum charges only" if partial else ""),
                     "ci": _ci(cb), "column": "—" if r is None else "Go" if r < 0.20 else "Pivot" if r <= 0.50 else "Stop",
                     "status": MEASURED if r is not None else NOT_MEASURED})
 

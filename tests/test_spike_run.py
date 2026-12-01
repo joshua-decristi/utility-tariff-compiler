@@ -14,7 +14,7 @@ from typing import Any
 
 import pytest
 
-from tariff_compiler import paths, viewer
+from tariff_compiler import paths
 from tariff_compiler.bench import plan as plan_mod
 from tariff_compiler.llm.cache import ResponseCache
 from tariff_compiler.llm.client import OpenRouterClient
@@ -22,7 +22,8 @@ from tariff_compiler.llm.ledger import Ledger
 from tariff_compiler.obs import SpanWriter
 from tariff_compiler.spike import prompt as prompt_mod
 from tariff_compiler.spike.parse import parse, scored_numbers
-from tariff_compiler.spike.run import SpikeDeps, SpikeRefused, run_spike, validate_plan
+from tariff_compiler.spike import run as run_mod
+from tariff_compiler.spike.run import DocumentUnavailable, SpikeDeps, SpikeRefused, load_bench, run_spike, validate_plan
 
 GLM, DS = "z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash"
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -94,6 +95,17 @@ ROWS = [
 ]
 SPLIT = {"sha256": "S" * 64, "utilities": {"1": "dev", "2": "dev", "3": "test"},
          "instances": {"L1": "dev", "L2": "dev", "L3": "test"}}
+X9 = {"label": "X9", "eiaid": 3, "doc_sha256": "d1", "status": "excluded"}  # test utility 3 also cites document d1
+BENCH = ("bench-v0/split.json", "bench-v0/instances.jsonl")  # the prereg/hashes.json artifact keys
+
+
+def _write_bench(root: Path, split: dict[str, Any], rows: list[dict[str, Any]], *, pin: bool = True) -> None:
+    (root / "bench-v0").mkdir(exist_ok=True)
+    (root / BENCH[0]).write_text(json.dumps(split))
+    (root / BENCH[1]).write_text("".join(json.dumps(r) + "\n" for r in rows))
+    if pin:
+        arts = {f: hashlib.sha256((root / f).read_bytes()).hexdigest() for f in BENCH}
+        (root / "prereg" / "hashes.json").write_text(json.dumps({"artifacts": arts}))
 
 
 def _root(tmp_path: Path) -> Path:
@@ -125,10 +137,12 @@ def _deps(tmp_path: Path, labels: list[str], transport: Any = None, rows: list[d
           commit: tuple[str, bool] = ("c0ffee", False)) -> SpikeDeps:
     root = _root(tmp_path) if not (tmp_path / "root").exists() else tmp_path / "root"
     plan, split = _plan(root, labels)
+    _write_bench(root, split, rows)
+    bench = load_bench(root)
     client = OpenRouterClient(ledger=Ledger(tmp_path / "ledger.sqlite"), cache=ResponseCache(tmp_path / "cache.sqlite"),
                               spans=SpanWriter(tmp_path / "spans.jsonl"), transport=transport)
     by = {r["label"]: r for r in rows}
-    return SpikeDeps(plan=plan, split=split, index=viewer.Index.build(split, rows),
+    return SpikeDeps(plan=plan, split=bench.split, index=bench.index, bench_sha256=bench.sha256,
                      descriptor_of=Spy(lambda lab: {"utility": by[lab]["utility"], "eiaid": by[lab]["eiaid"],
                                                     "sector": by[lab]["sector"], "schedule": by[lab]["name"]}),
                      load_pages=Spy(PAGES.__getitem__), client=client, commit=lambda: commit,
@@ -197,8 +211,7 @@ def test_a_run_cut_short_resumes_only_on_the_same_commit_and_replays_finished_ca
 @pytest.mark.parametrize(("labels", "rows", "expected"), [
     (["L1", "L3"], ROWS, [{"label": "L3", "reason": "label_not_dev"}]),
     # utility 3 (test) also cites document d1: the document may not be sent even for dev utility 1
-    (["L1"], ROWS + [{"label": "X9", "eiaid": 3, "doc_sha256": "d1", "status": "excluded"}],
-     [{"label": "L1", "reason": "doc_cited_by_non_dev_utility"}]),
+    (["L1"], ROWS + [X9], [{"label": "L1", "reason": "doc_cited_by_non_dev_utility"}]),
 ])
 def test_non_dev_instances_are_refused_before_any_document_is_loaded_or_prompt_built(tmp_path, labels, rows, expected):
     t = Fake()
@@ -208,6 +221,61 @@ def test_non_dev_instances_are_refused_before_any_document_is_loaded_or_prompt_b
     assert (e.value.reason, e.value.detail) == ("non_dev_instance", expected)
     assert deps.load_pages.calls == [] and deps.descriptor_of.calls == [] and t.calls == []
     assert not deps.out_dir.exists()
+
+
+@pytest.mark.parametrize(("labels", "rows", "edit", "stale"), [
+    # split.json edited to file test utility 3 and its L3 under dev; the file's own "sha256" field left as it was
+    (["L1", "L3"], ROWS, lambda sp, rows: (sp | {"utilities": sp["utilities"] | {"3": "dev"},
+                                                 "instances": sp["instances"] | {"L3": "dev"}}, rows), BENCH[0]),
+    # the row by which test utility 3 cites document d1 dropped from instances.jsonl
+    (["L1"], ROWS + [X9], lambda sp, rows: (sp, rows[:-1]), BENCH[1]),
+])
+def test_a_bench_file_that_differs_from_its_pinned_hash_is_refused_before_any_document_is_loaded(
+        tmp_path, labels, rows, edit, stale):
+    t = Fake()
+    deps = _deps(tmp_path, labels, t, rows=rows)  # pins the unedited files in prereg/hashes.json
+    root = tmp_path / "root"
+    _write_bench(root, *edit(json.loads(json.dumps(SPLIT)), rows), pin=False)
+    bench = load_bench(root)
+    assert run_mod.check_dev(deps.plan, bench.split, bench.index) == []  # the edited files alone would pass
+    deps.split, deps.index, deps.bench_sha256 = bench.split, bench.index, bench.sha256
+    with pytest.raises(SpikeRefused) as e:
+        run_spike(deps)
+    assert (e.value.reason, e.value.detail) == ("bench_unpinned", [stale])
+    assert deps.load_pages.calls == [] and deps.descriptor_of.calls == [] and t.calls == []
+    assert not deps.out_dir.exists()
+
+
+def test_a_document_that_does_not_load_with_text_is_refused_before_the_marker(tmp_path):
+    t = Fake()
+    deps = _deps(tmp_path, ["L1", "L2"], t)
+
+    def load(sha: str) -> list[str]:
+        if sha == "d1":
+            raise DocumentUnavailable("extract_error")
+        return [" ", ""]  # pages without text, e.g. an image-only PDF
+
+    deps.load_pages = load
+    with pytest.raises(SpikeRefused) as e:
+        run_spike(deps)
+    assert (e.value.reason, e.value.detail) == ("document_unavailable", [{"label": "L1", "cause": "extract_error"},
+                                                                         {"label": "L2", "cause": "no_text"}])
+    assert t.calls == [] and not (deps.out_dir / "run_marker.json").exists()
+
+
+def test_the_document_loader_refuses_an_extraction_error_no_text_or_an_unknown_document(monkeypatch):
+    from tariff_compiler.data.extract import Doc
+    from tariff_compiler.spike import wiring
+
+    docs = {"a": Doc("a", "pdf", [], "parse_timeout"), "b": Doc("b", "pdf", ["", " \n"]), "c": Doc("c", "pdf", ["Rate 1"])}
+    monkeypatch.setattr(wiring.corpus, "load_manifest", lambda: {s: {"sha256": s, "kind": "pdf"} for s in docs})
+    monkeypatch.setattr(wiring.extract, "extract", lambda sha, kind: docs[sha])
+    load = wiring._pages_loader()
+    assert load("c") == ["Rate 1"]
+    for sha, cause in (("a", "extract_error"), ("b", "no_text"), ("zz", "not_in_manifest")):
+        with pytest.raises(DocumentUnavailable) as e:
+            load(sha)
+        assert e.value.cause == cause
 
 
 def test_dirty_tree_missing_switch_and_budget_headroom_refuse_before_the_marker(tmp_path):
@@ -242,7 +310,7 @@ def test_git_commit_reports_head_and_flags_changes_under_watched_paths_only(tmp_
         return subprocess.run(["git", *cfg, *args], cwd=tmp_path, check=True, capture_output=True, text=True).stdout.strip()
 
     git("init", "-q")
-    for rel, text in (("src/a.py", "x = 1\n"), ("docs/x.md", "a\n")):
+    for rel, text in (("src/a.py", "x = 1\n"), ("docs/x.md", "a\n"), ("bench-v0/split.json", "{}\n")):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / rel).write_text(text)
     git("add", "-A")
@@ -256,9 +324,33 @@ def test_git_commit_reports_head_and_flags_changes_under_watched_paths_only(tmp_
     assert git_commit(tmp_path) == (head, True)
     (tmp_path / "src" / "a.py").write_text("x = 1\n")
     assert git_commit(tmp_path) == (head, False)
+    (tmp_path / "bench-v0" / "split.json").write_text('{"edited": 1}\n')  # a bench file edited, not committed
+    assert git_commit(tmp_path) == (head, True)
+    (tmp_path / "bench-v0" / "split.json").write_text("{}\n")
+    assert git_commit(tmp_path) == (head, False)
     (tmp_path / "prereg").mkdir()
     (tmp_path / "prereg" / "new.json").write_text("{}")  # untracked file under prereg/
     assert git_commit(tmp_path) == (head, True)
+
+
+@pytest.mark.parametrize("hangs", [0, 1])
+def test_a_hung_git_is_cut_off_after_30_seconds_and_refuses_the_run(tmp_path, monkeypatch, hangs):
+    import subprocess
+
+    from tariff_compiler.spike import run as run_mod
+
+    timeouts: list[Any] = []
+
+    def fake_run(cmd, **kw):
+        timeouts.append(kw.get("timeout"))
+        if len(timeouts) - 1 == hangs:  # rev-parse (0) or status (1) hangs
+            raise subprocess.TimeoutExpired(cmd, kw.get("timeout"))
+        return subprocess.CompletedProcess(cmd, 0, stdout="c0ffee\n", stderr="")
+
+    monkeypatch.setattr(run_mod.subprocess, "run", fake_run)
+    with pytest.raises(SpikeRefused) as e:
+        run_mod.git_commit(tmp_path)
+    assert e.value.reason == "git_unavailable" and timeouts == [30] * (hangs + 1)
 
 
 def test_a_stop_mid_run_sends_nothing_more_and_leaves_the_run_resumable(tmp_path):

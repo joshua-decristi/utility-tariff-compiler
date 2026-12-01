@@ -2,15 +2,19 @@
 
 Order of checks, each a refusal (``SpikeRefused`` with a reason code; IDs only, never content) before anything
 is sent:
+0. the bytes the split and instance table were read from have the sha256 pinned in ``prereg/hashes.json``
+   (``bench_unpinned``), so the dev check below cannot run on an edited file whose own ``sha256`` field is stale;
 1. the plan is valid (``validate_plan``): settings the provider accepts for every model, probe reasoning equal to
    the spike's, prompt file present with the pinned sha256, worst case consistent and within the sub-budget;
 2. every instance is dev (``check_dev``): its label and utility are dev in ``split.json`` and every utility citing
    its document is dev. This runs before any document is loaded or any prompt is built;
-3. the tree is committed (no change under src/, prereg/, pyproject.toml, uv.lock);
+3. the tree is committed (no change under src/, prereg/, bench-v0/, pyproject.toml, uv.lock; git bounded at 30 s);
 4. the run marker (``runs/p05/run_marker.json``, holding the commit hash) is absent; a ``completed`` marker always
    refuses; a ``started`` marker (outage, crash) refuses unless ``resume`` and the commit and plan hash match;
-5. the paid switch and key are available (``client.transport``);
-6. the summed worst case of every planned call, with the real prompts, fits the spike sub-budget's headroom.
+5. every plan document loads with text (``document_unavailable``: an extraction error or no text is never sent as an
+   empty document);
+6. the paid switch and key are available (``client.transport``);
+7. the summed worst case of every planned call, with the real prompts, fits the spike sub-budget's headroom.
 Then the marker is written and every call goes through the guard (experiment ``spike``) and the cache, so a
 resumed run replays finished calls for $0. Each call's record (reply text included) goes to the git-ignored
 ``runs/p05/calls/``; ``runs/p05/summary.json`` and the marker hold aggregates and identifiers only.
@@ -51,7 +55,10 @@ P05_DIR = paths.ROOT / "runs" / "p05"
 MARKER = "run_marker.json"
 SUMMARY = "summary.json"
 CALLS_DIR = "calls"  # git-ignored: one JSON per call, reply text included
-WATCHED = ("src", "prereg", "pyproject.toml", "uv.lock")
+WATCHED = ("src", "prereg", "bench-v0", "pyproject.toml", "uv.lock")
+BENCH_FILES = ("bench-v0/split.json", "bench-v0/instances.jsonl")  # keys of prereg/hashes.json "artifacts"
+HASHES = "prereg/hashes.json"
+GIT_TIMEOUT_S = 30
 
 
 class SpikeRefused(RuntimeError):
@@ -59,6 +66,57 @@ class SpikeRefused(RuntimeError):
         super().__init__(f"spike run refused: {reason}" + (f" {json.dumps(detail, default=str)}" if detail else ""))
         self.reason = reason
         self.detail = detail
+
+
+class DocumentUnavailable(Exception):
+    """A document loader's refusal: ``cause`` is a fixed code (``not_in_manifest``, ``extract_error``, ``no_text``)."""
+
+    def __init__(self, cause: str) -> None:
+        super().__init__(cause)
+        self.cause = cause
+
+
+@dataclass
+class Bench:
+    split: dict[str, Any]
+    rows: list[dict[str, Any]]
+    index: viewer.Index
+    sha256: dict[str, str]  # BENCH_FILES -> sha256 of the bytes ``split`` and ``rows`` were parsed from
+
+
+def load_bench(root: Path) -> Bench:
+    """The split and instance table, each parsed from the very bytes whose sha256 it reports."""
+    raw = {f: (root / f).read_bytes() for f in BENCH_FILES}
+    sp = json.loads(raw[BENCH_FILES[0]])
+    rows = [json.loads(line) for line in raw[BENCH_FILES[1]].decode().splitlines() if line.strip()]
+    return Bench(sp, rows, viewer.Index.build(sp, rows), {f: hashlib.sha256(b).hexdigest() for f, b in raw.items()})
+
+
+def bench_unpinned(root: Path, sha256: dict[str, str]) -> list[str]:
+    """BENCH_FILES whose loaded bytes differ from (or are missing in) ``prereg/hashes.json`` artifacts."""
+    pinned = json.loads((root / HASHES).read_text()).get("artifacts", {})
+    return [f for f in BENCH_FILES if not pinned.get(f) or sha256.get(f) != pinned[f]]
+
+
+def load_documents(plan: dict[str, Any], load_pages: Callable[[str], list[str]]) -> dict[str, list[str]]:
+    """Page texts of every plan document, or ``SpikeRefused("document_unavailable", [{label, cause}])``. Call only
+    after ``check_dev`` passed."""
+    docs: dict[str, list[str]] = {}
+    bad: list[dict[str, str]] = []
+    for inst in plan["instances"]:
+        sha = inst["doc_sha256"]
+        try:
+            pages = docs[sha] if sha in docs else load_pages(sha)
+        except DocumentUnavailable as e:
+            bad.append({"label": inst["label"], "cause": e.cause})
+            continue
+        if not any(p.strip() for p in pages):
+            bad.append({"label": inst["label"], "cause": "no_text"})
+            continue
+        docs[sha] = pages
+    if bad:
+        raise SpikeRefused("document_unavailable", bad)
+    return docs
 
 
 def _now() -> str:
@@ -138,10 +196,15 @@ def check_dev(plan: dict[str, Any], split: dict[str, Any], index: viewer.Index) 
 
 
 def git_commit(root: Path = paths.ROOT) -> tuple[str, bool]:
-    """(HEAD commit, whether anything under ``WATCHED`` differs from it, untracked files included)."""
-    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True).stdout.strip()
-    st = subprocess.run(["git", "status", "--porcelain", "--", *WATCHED], cwd=root, capture_output=True, text=True,
-                        check=True).stdout
+    """(HEAD commit, whether anything under ``WATCHED`` differs from it, untracked files included). Each git call is
+    cut off after ``GIT_TIMEOUT_S`` (a hung credential helper or fsmonitor hook): ``SpikeRefused("git_unavailable")``."""
+    try:
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True,
+                              timeout=GIT_TIMEOUT_S).stdout.strip()
+        st = subprocess.run(["git", "status", "--porcelain", "--", *WATCHED], cwd=root, capture_output=True, text=True,
+                            check=True, timeout=GIT_TIMEOUT_S).stdout
+    except (subprocess.TimeoutExpired, OSError):
+        raise SpikeRefused("git_unavailable") from None
     return head, bool(st.strip())
 
 
@@ -151,8 +214,9 @@ class SpikeDeps:
     split: dict[str, Any]
     index: viewer.Index
     descriptor_of: Callable[[str], dict[str, Any]]  # label -> utility, eiaid, sector, schedule
-    load_pages: Callable[[str], list[str]]  # doc sha256 -> page texts (called only after check_dev passed)
+    load_pages: Callable[[str], list[str]]  # doc sha256 -> page texts or DocumentUnavailable (only after check_dev)
     client: OpenRouterClient
+    bench_sha256: dict[str, str]  # Bench.sha256 of the files ``split`` and ``index`` were built from
     commit: Callable[[], tuple[str, bool]] = git_commit
     out_dir: Path = P05_DIR
     root: Path = paths.ROOT
@@ -171,6 +235,8 @@ def _finish_reason(raw: dict[str, Any]) -> str | None:
 
 def run_spike(deps: SpikeDeps, *, resume: bool = False, workers: int = 4) -> dict[str, Any]:
     plan, out = deps.plan, Path(deps.out_dir)
+    if stale := bench_unpinned(deps.root, deps.bench_sha256):
+        raise SpikeRefused("bench_unpinned", stale)
     if problems := validate_plan(plan, deps.root, deps.split["sha256"]):
         raise SpikeRefused("plan_invalid", problems)
     if bad := check_dev(plan, deps.split, deps.index):
@@ -190,6 +256,7 @@ def run_spike(deps: SpikeDeps, *, resume: bool = False, workers: int = 4) -> dic
             raise SpikeRefused("resume_mismatch", {"marker_commit": m.get("commit"), "commit": commit})
     elif resume:
         raise SpikeRefused("nothing_to_resume")
+    docs = load_documents(plan, deps.load_pages)  # before the switch, so a $0 invocation checks every document
     try:
         deps.client.transport  # noqa: B018 -- the switch and key are checked before the marker or any prompt
     except PaidCallsDisabled:
@@ -202,7 +269,7 @@ def run_spike(deps: SpikeDeps, *, resume: bool = False, workers: int = 4) -> dic
     hits_total = 0
     for inst in plan["instances"]:
         desc = deps.descriptor_of(inst["label"])
-        pages = deps.load_pages(inst["doc_sha256"])
+        pages = docs[inst["doc_sha256"]]
         hits = [[p + 1, name] for p, name in instruction_hits(pages)]  # data, never obeyed (R6); IDs + pattern only
         hits_total += len(hits)
         deps.client.spans.write("prompt_instruction_hits", experiment=EXPERIMENT, label=inst["label"],

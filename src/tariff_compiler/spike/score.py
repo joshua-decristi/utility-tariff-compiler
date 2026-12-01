@@ -14,7 +14,10 @@ Signals, per spec §19.2 P0.6 under hillclimb §2.3:
   the same value for both items. A GLM sample-1 comparison is reported beside it as a same-model proxy only.
 - **Closed-book recall (spec §12):** the share of GT's nonzero scored constants (rates, tier maxima, fixed and
   minimum charges, after unit canonicalization) whose value the closed-book reply puts in the same field: the same
-  component and tier index at some hour (month for flat demand) where GT's period uses it.
+  component and tier index at some hour (month for flat demand) where GT's period uses it. It needs no bill: it is
+  computed from the canonical reply whether or not PySAM runs. A parsed reply that does not canonicalize (e.g. a
+  malformed schedule) is scored on its fixed and minimum charges only (``scalar_charges``; its rates and maxima
+  count as missed), and the number of such replies is reported beside the rate (``parsed_not_canonicalizable``).
 - **convention_mismatch (spec §7.2):** an incorrect runnable reply whose structure matches GT (same tier maxima at
   every hour) and whose every differing price exceeds GT's by a sum of one or two numbers printed in the document.
 """
@@ -123,14 +126,28 @@ def _tiers_at(canon: dict[str, Any] | None, comp: str, cell: tuple[Any, ...]) ->
     return part["tiers"][part[d][m][h]]
 
 
+def scalar_charges(program: dict[str, Any]) -> dict[str, Any]:
+    """The fixed and minimum monthly charges of a program that does not canonicalize as a whole, each through the
+    same ``canonicalize`` code on that field and its unit alone (None if that fails); no rate component."""
+    out: dict[str, Any] = {"fixed_monthly": None, "min_monthly": None, "energy": None, "demand_tou": None, "demand_flat": None}
+    for comp, fields in (("fixed_monthly", ("fixedchargefirstmeter", "fixedchargeunits")),
+                         ("min_monthly", ("mincharge", "minchargeunits"))):
+        try:
+            out[comp] = canonicalize({f: program[f] for f in fields if f in program})[comp]
+        except (NotScorable, TypeError, ValueError):
+            pass
+    return out
+
+
 def recall(record: dict[str, Any], cand: dict[str, Any] | None) -> tuple[int, int]:
-    """(GT constants the candidate reproduces in the same field, GT constants). ``cand`` is canonical or None."""
+    """(GT constants the candidate reproduces in the same field, GT constants). ``cand`` is canonical, the
+    ``scalar_charges`` of a reply that does not canonicalize, or None."""
     gt = canonicalize(record)
     consts = gt_constants(record)
     hits = 0
     for comp, p, t, kind, v in consts:
         if p is None:
-            hits += cand is not None and _close(cand[comp], v)
+            hits += cand is not None and cand.get(comp) is not None and _close(cand[comp], v)
             continue
         idx = 0 if kind == "max" else 1
         hits += any((tb := _tiers_at(cand, comp, cell)) is not None and t < len(tb) and _close(tb[t][idx], v)
@@ -222,7 +239,7 @@ def score_outputs(plan: dict[str, Any], records: list[dict[str, Any]], *, gt_for
                                    "model": call["model"], "arm": call["arm"], "sample_index": call["sample_index"],
                                    "status": "compile_failed"}
             rec = recs.get(k)
-            cand = None
+            cand = recall_cand = None
             if rec is None or rec.get("status") != "ok":
                 row["reason"] = f"no_output:{rec.get('status') if rec else 'missing'}"
             else:
@@ -236,7 +253,10 @@ def score_outputs(plan: dict[str, Any], records: list[dict[str, Any]], *, gt_for
                         cand = canonicalize(parsed.program)
                     except NotScorable as e:
                         row["reason"] = f"unscorable:{e.reason}"
+                        if call["arm"] == "closed_book":
+                            recall_cand, row["recall_scalars_only"] = scalar_charges(parsed.program), True
                     else:
+                        recall_cand = cand  # recall needs no bill (spec §12)
                         try:
                             v = score(engine, gt, cand, ctx)
                         except EngineError as e:
@@ -249,7 +269,7 @@ def score_outputs(plan: dict[str, Any], records: list[dict[str, Any]], *, gt_for
                             if not v.correct and call["arm"] == "open_book":
                                 row["convention_mismatch"] = convention_mismatch(gt, cand, pages)
             if call["arm"] == "closed_book":
-                row["recall_hits"], row["recall_total"] = recall(record, canons.get(k))
+                row["recall_hits"], row["recall_total"] = recall(record, recall_cand)
             by_key[k] = row
             rows.append(row)
         g0, g1 = key(inst["label"], GLM, "open_book", 0), key(inst["label"], GLM, "open_book", 1)
@@ -301,7 +321,9 @@ def summarize(rows: list[dict[str, Any]], *, test_instances: int, test_utilities
         "label": "same-model proxy (GLM sample 0 vs sample 1); never mixed into two-family V4"}
     cb = [r for r in rows if r["arm"] == "closed_book"]
     out["closed_book_recall"] = stats.rate(sum(r["recall_hits"] for r in cb), sum(r["recall_total"] for r in cb)) | {
-        "replies": len(cb), "note": "pooled over constants; not clustered by instance or utility"}
+        "replies": len(cb), "parsed_not_canonicalizable": sum(bool(r.get("recall_scalars_only")) for r in cb),
+        "note": "pooled over constants; not clustered by instance or utility; a reply that parsed but did not "
+                "canonicalize is scored on its fixed and minimum charges only"}
     ob = [r for r in rows if r["arm"] == "open_book"]
     wrong_runnable = [r for r in ob if r["status"] == "incorrect"]
     conv = sum(bool(r.get("convention_mismatch")) for r in wrong_runnable)

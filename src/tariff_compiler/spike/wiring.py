@@ -12,8 +12,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from tariff_compiler import paths, viewer
-from tariff_compiler.bench import build, split
+from tariff_compiler import paths
+from tariff_compiler.bench import build
 from tariff_compiler.data import corpus, extract, urdb
 from tariff_compiler.engine.contract import panel_from_dir
 from tariff_compiler.engine.engine import BillEngine
@@ -40,31 +40,43 @@ def _sha(path: Path) -> str | None:
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
 
 
-def _context() -> tuple[dict[str, Any], dict[str, Any], list[dict[str, Any]], viewer.Index]:
-    plan = json.loads(SPIKE_PLAN.read_text())
-    sp = json.loads(split.SPLIT_PATH.read_text())
-    rows = _jsonl(build.INSTANCES)
-    return plan, sp, rows, viewer.Index.build(sp, rows)
+def _context() -> tuple[dict[str, Any], run_mod.Bench]:
+    """The plan and the bench (split + instance table) with the sha256 of the bytes they were parsed from; callers
+    check those against prereg/hashes.json (``run_mod.bench_unpinned``) before using them."""
+    return json.loads(SPIKE_PLAN.read_text()), run_mod.load_bench(paths.ROOT)
 
 
 def _pages_loader() -> Any:
+    """doc sha256 -> page texts; ``run_mod.DocumentUnavailable`` (cause code only) on an extraction error or no text."""
     kinds = {f["sha256"]: f.get("kind", "other") for f in corpus.load_manifest().values() if f.get("sha256")}
-    return lambda sha: extract.extract(sha, kinds[sha]).pages
+
+    def load(sha: str) -> list[str]:
+        if sha not in kinds:
+            raise run_mod.DocumentUnavailable("not_in_manifest")
+        doc = extract.extract(sha, kinds[sha])
+        if doc.error:
+            raise run_mod.DocumentUnavailable("extract_error")
+        if not any(p.strip() for p in doc.pages):
+            raise run_mod.DocumentUnavailable("no_text")
+        return doc.pages
+
+    return load
 
 
 def spike_deps(client: Any = None) -> run_mod.SpikeDeps:
     from tariff_compiler.llm.client import default_client
 
-    plan, sp, rows, index = _context()
+    plan, bench = _context()
     wanted = {i["label"] for i in plan["instances"]}
-    by_label = {r["label"]: r for r in rows if r["label"] in wanted}
+    by_label = {r["label"]: r for r in bench.rows if r["label"] in wanted}
 
     def descriptor_of(label: str) -> dict[str, Any]:
         r = by_label[label]
         return {"utility": r["utility"], "eiaid": r["eiaid"], "sector": r["sector"], "schedule": r["name"]}
 
-    return run_mod.SpikeDeps(plan=plan, split=sp, index=index, descriptor_of=descriptor_of, load_pages=_pages_loader(),
-                             client=client or default_client(paths.SPANS_DIR / "spike.jsonl"))
+    return run_mod.SpikeDeps(plan=plan, split=bench.split, index=bench.index, descriptor_of=descriptor_of,
+                             load_pages=_pages_loader(), client=client or default_client(paths.SPANS_DIR / "spike.jsonl"),
+                             bench_sha256=bench.sha256)
 
 
 def spike_run(resume: bool = False, workers: int = 4) -> dict[str, Any]:
@@ -107,9 +119,13 @@ def spike_score(allow_incomplete: bool = False) -> dict[str, Any]:
     marker = json.loads(marker_path.read_text())
     if marker["status"] != "completed" and not allow_incomplete:
         raise run_mod.SpikeRefused("spike_run_incomplete", {"status": marker["status"]})
-    plan, sp, rows, index = _context()
-    if bad := run_mod.check_dev(plan, sp, index):
+    plan, bench = _context()
+    if stale := run_mod.bench_unpinned(paths.ROOT, bench.sha256):
+        raise run_mod.SpikeRefused("bench_unpinned", stale)
+    sp = bench.split
+    if bad := run_mod.check_dev(plan, sp, bench.index):
         raise run_mod.SpikeRefused("non_dev_instance", bad)
+    docs = run_mod.load_documents(plan, _pages_loader())  # an extraction failure is refused, never scored as V2 misses
 
     P06_DIR.mkdir(parents=True, exist_ok=True)
     if not SENS_DEV.exists():  # one measurement on the overlaid dev split, beside the pinned split-v0 one
@@ -123,7 +139,7 @@ def spike_score(allow_incomplete: bool = False) -> dict[str, Any]:
     panels = {s: panel_from_dir(s, PANEL_DIR) for s in ("Residential", "Commercial")}
     engine = BillEngine(cache_path=paths.BILL_CACHE_DB)
     try:
-        items = score_mod.score_outputs(plan, records, gt_for=gt.__getitem__, pages_for=_pages_loader(),
+        items = score_mod.score_outputs(plan, records, gt_for=gt.__getitem__, pages_for=docs.__getitem__,
                                         panel_for=panels.__getitem__, engine=engine)
         timed, timed_s = engine.cold_timing()
         jobs, workers = engine.stats["jobs"], engine.workers
