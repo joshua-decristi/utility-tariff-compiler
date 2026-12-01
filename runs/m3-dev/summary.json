@@ -1,0 +1,46 @@
+{
+  "jobs": 148,
+  "calls": 212,
+  "by_status": {
+    "ok": 212
+  },
+  "complete": true,
+  "attempt0_parse": {
+    "deepseek/deepseek-v4.1-flash|ok": 56,
+    "deepseek/deepseek-v4.1-flash|v0_invalid": 18,
+    "z-ai/glm-5.3-flash|json_invalid": 1,
+    "z-ai/glm-5.3-flash|ok": 56,
+    "z-ai/glm-5.3-flash|v0_invalid": 17
+  },
+  "retries": {
+    "deepseek/deepseek-v4.1-flash|retries=0": 49,
+    "deepseek/deepseek-v4.1-flash|retries=1": 25,
+    "z-ai/glm-5.3-flash|retries=0": 35,
+    "z-ai/glm-5.3-flash|retries=1": 39
+  },
+  "by_model": {
+    "deepseek/deepseek-v4.1-flash": {
+      "calls": 99,
+      "cached": 0,
+      "prompt_tokens": 397855,
+      "completion_tokens": 69597,
+      "reasoning_tokens": 0,
+      "charged_usd": 0.059752104,
+      "prompt_tokens_over_estimate": 0
+    },
+    "z-ai/glm-5.3-flash": {
+      "calls": 113,
+      "cached": 0,
+      "prompt_tokens": 456726,
+      "completion_tokens": 89743,
+      "reasoning_tokens": 9190,
+      "charged_usd": 0.023573505,
+      "prompt_tokens_over_estimate": 0
+    }
+  },
+  "failed_calls": [],
+  "instruction_hits": 0,
+  "slice_held_usd": 0.449328,
+  "commit": "796f495ff391553b870a485030351efe3a8ac870",
+  "plan_sha256": "d21589a234a721b1865e5080f08d72e9d7fe5618ad5cedb280d1cd7c934597ae"
+}
