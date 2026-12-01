@@ -6,6 +6,7 @@ import hashlib
 import json
 from collections import Counter
 from decimal import Decimal
+from pathlib import Path
 from typing import Any
 
 from tariff_compiler import paths
@@ -87,7 +88,9 @@ def count_books() -> dict[str, Any]:
     return out
 
 
-def sensitivity(split_name: str = "dev", limit: int = 0) -> dict[str, Any]:
+def sensitivity(split_name: str = "dev", limit: int = 0, budget_hours: float = 8.0, out: Path = SENSITIVITY) -> dict[str, Any]:
+    """Run the P0.4 label sensitivity test and compute gate; write the summary to ``out``. Only a run
+    written to the committed ``bench-v0/sensitivity.json`` refreshes the bench manifest."""
     from tariff_compiler.engine import sensitivity as sens
 
     sp = json.loads(split.SPLIT_PATH.read_text())
@@ -112,13 +115,16 @@ def sensitivity(split_name: str = "dev", limit: int = 0) -> dict[str, Any]:
         engine.close()
     test_n = sp["counts"]["test"]["gtr"]["instances"]
     summary["split"] = split_name
-    summary["compute_gate"] = sens.compute_gate(summary, test_instances=test_n + 100)
+    summary["compute_gate"] = sens.compute_gate(summary, test_instances=test_n + 100, budget_hours=budget_hours)
     paths.WORK.mkdir(parents=True, exist_ok=True)
     with open(paths.WORK / "sensitivity_rows.jsonl", "w") as f:
         for r in rows:
             f.write(json.dumps(r) + "\n")
-    SENSITIVITY.write_text(json.dumps(summary, indent=2) + "\n")
-    write_manifest()
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(summary, indent=2) + "\n")
+    if out.resolve() == SENSITIVITY.resolve():
+        write_manifest()
     return summary
 
 

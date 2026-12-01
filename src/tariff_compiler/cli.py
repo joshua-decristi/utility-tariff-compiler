@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 
 
 def cmd_snapshot(args: argparse.Namespace) -> None:
@@ -39,9 +40,9 @@ def cmd_count_books(args: argparse.Namespace) -> None:
 
 
 def cmd_sensitivity(args: argparse.Namespace) -> None:
-    from tariff_compiler.pipeline import sensitivity
+    from tariff_compiler.pipeline import SENSITIVITY, sensitivity
 
-    s = sensitivity(args.split, args.limit)
+    s = sensitivity(args.split, args.limit, budget_hours=args.budget_hours, out=args.out or SENSITIVITY)
     print(json.dumps({k: s[k] for k in ("records", "material_mutants", "material_incorrect_rate", "immaterial_excluded",
                                         "identity_encodings", "identity_correct_rate", "passed", "runtime", "compute_gate")}, indent=2))
     if not (s["passed"] and s["compute_gate"]["fits_one_night"]):
@@ -78,6 +79,8 @@ def main(argv: list[str] | None = None) -> None:
     s = sub.add_parser("sensitivity", help="P0.4: label sensitivity test + compute gate (exit 1 on fail)")
     s.add_argument("--split", default="dev")
     s.add_argument("--limit", type=int, default=0)
+    s.add_argument("--budget-hours", type=float, default=8.0, help="compute-gate wall-clock budget (one night)")
+    s.add_argument("--out", type=Path, default=None, help="summary path (default: the committed bench-v0/sensitivity.json)")
     s.set_defaults(fn=cmd_sensitivity)
     led = sub.add_parser("ledger", help="show spend ledger; set sub-budgets; reconcile errored calls")
     led.add_argument("action", nargs="?", default="show", choices=["show", "set-budget", "reconcile"])

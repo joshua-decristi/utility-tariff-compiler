@@ -27,6 +27,11 @@ uv run utc count-books           # P0.3: books + GT-L candidates
 uv run utc sensitivity           # P0.4: label sensitivity test + compute gate (exit code 1 on failure)
 ```
 
+`utc sensitivity` writes `bench-v0/sensitivity.json` by default. Pass `--out data/work/<name>.json` to keep the
+committed artifact unchanged, and `--budget-hours H` to change the compute-gate budget (default 8 h, one night).
+`runtime.cold` gives the cold computation recorded in the bill cache, so it is the same for a cold run and a cache
+replay. `runtime.this_run` gives what the invocation itself simulated.
+
 Documents are not redistributed. `bench-v0/docs_manifest.jsonl` lists each document's URL, sha256 and Wayback capture.
 
 ## Layout

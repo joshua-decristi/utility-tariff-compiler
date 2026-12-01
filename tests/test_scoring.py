@@ -184,25 +184,44 @@ def test_cache_replay_projects_compute_gate_from_recorded_cold_timing(tmp_path, 
             _, s = sens.run([PNM], lambda _s: panel, lambda _l: [Decimal("10.94")], e, threads=1)
         summaries.append(s)
         stats.append(e.stats)
-    cold, replay = (s["runtime"] for s in summaries)
+    cold_rt, replay_rt = (s["runtime"] for s in summaries)
+    cold, replay = cold_rt["this_run"], replay_rt["this_run"]
     assert stats[0]["jobs"] == stats[0]["simulations"] + stats[0]["cache_hits"] == stats[1]["cache_hits"]
-    assert cold["simulations"] > 0 and replay["simulations"] == 0
+    assert cold["simulations"] > 0 and cold["worker_sim_seconds"] > 0
+    assert replay["simulations"] == 0 and replay["worker_sim_seconds"] == 0.0
     assert replay["cache_hits"] == cold["simulations"] + cold["cache_hits"]  # every job of the cold run, once
-    assert replay["jobs_per_comparison_cold"] == cold["jobs_per_comparison_cold"]
-    assert replay["timed_jobs"] == cold["timed_jobs"] == cold["simulations"]  # each distinct row counted once
-    # Cold: worker seconds / simulations. Replay: the same rows' recorded seconds, so the same mean.
-    assert cold["seconds_per_simulation"] == pytest.approx(cold["seconds_per_simulation_this_run"], abs=2e-6)
-    assert replay["seconds_per_simulation"] == pytest.approx(cold["seconds_per_simulation"], abs=2e-6)
-    assert replay["seconds_per_simulation"] > 0 and replay["seconds_per_simulation_this_run"] is None
+    assert replay["seconds_per_simulation"] is None  # nothing simulated now: no figure, not 0 s
+    # The cold block is what the cold run measured, and a replay reproduces it (regression: a replay
+    # rewrote the committed artifact with 0 simulations / 0.0 worker seconds and lost the cold figures).
+    assert cold_rt["cold"]["simulations"] == cold["simulations"]  # each distinct row counted once
+    assert cold_rt["cold"]["worker_sim_seconds"] == pytest.approx(cold["worker_sim_seconds"], abs=1.1e-3)
+    assert cold_rt["cold"]["seconds_per_simulation"] == pytest.approx(cold["seconds_per_simulation"], abs=2e-6)
+    assert replay_rt["cold"]["simulations"] == cold_rt["cold"]["simulations"]
+    assert replay_rt["cold"]["jobs_per_comparison"] == cold_rt["cold"]["jobs_per_comparison"]
+    assert replay_rt["cold"]["worker_sim_seconds"] == pytest.approx(cold_rt["cold"]["worker_sim_seconds"], abs=1.1e-3)
+    assert replay_rt["cold"]["seconds_per_simulation"] == pytest.approx(cold_rt["cold"]["seconds_per_simulation"], abs=2e-6)
+    assert replay_rt["cold"]["seconds_per_simulation"] > 0
     gates = [sens.compute_gate(s, test_instances=10**6) for s in summaries]
     assert gates[1]["projected_cpu_hours"] == pytest.approx(gates[0]["projected_cpu_hours"], abs=0.01)
     assert gates[1]["projected_cpu_hours"] > 0 and gates[1]["fits_one_night"] is False  # 10^6 instances: too big
 
 
 def test_compute_gate_fails_without_any_timing():
-    rt = {"jobs_per_comparison_cold": 40.0, "workers": 4, "seconds_per_simulation": None, "timed_jobs": 0}
+    rt = {"workers": 4, "cold": {"simulations": 0, "worker_sim_seconds": 0.0, "seconds_per_simulation": None,
+                                  "jobs_per_comparison": 40.0}}
     g = sens.compute_gate({"runtime": rt}, test_instances=284)
     assert (g["fits_one_night"], g["projected_cpu_hours"], g["projected_simulations"]) == (False, None, 284 * 15 * 4 * 40)
+
+
+@pytest.mark.parametrize("budget_hours,fits", [(0.01, True), (0.008, False)])
+def test_compute_gate_compares_projected_wall_hours_with_budget(budget_hours, fits):
+    # 100 instances x 15 candidates x 4 comparisons x 10 jobs = 60,000 simulations x 1 ms = 1/60 CPU-h,
+    # over 2 workers = 1/120 h = 0.00833 h of wall clock.
+    rt = {"workers": 2, "cold": {"simulations": 5, "worker_sim_seconds": 0.005, "seconds_per_simulation": 0.001,
+                                  "jobs_per_comparison": 10.0}}
+    g = sens.compute_gate({"runtime": rt}, test_instances=100, budget_hours=budget_hours)
+    assert (g["projected_simulations"], g["projected_cpu_hours"], g["projected_wall_hours"]) == (60_000, 0.02, 0.01)
+    assert g["fits_one_night"] is fits
 
 
 def test_pre_timing_cache_file_is_migrated(tmp_path, panel):
@@ -211,11 +230,13 @@ def test_pre_timing_cache_file_is_migrated(tmp_path, panel):
     con.execute("CREATE TABLE bills (program TEXT, job TEXT, bills TEXT, PRIMARY KEY (program, job))")
     con.close()
     with BillEngine(cache_path=cache, workers=1) as e:
-        assert e.seconds_per_simulation() == (None, 0)  # nothing timed yet: no figure, not 0 s
+        assert e.cold_timing() == (0, 0.0)  # nothing timed yet
         e.bills(canonicalize(PNM), [Job(panel[0].path)])
     with BillEngine(cache_path=cache, workers=1) as e:
         e.bills(canonicalize(PNM), [Job(panel[0].path)])
-        assert (e.stats["cache_hits"], e.stats["cache_hits_timed"]) == (1, 1) and e.seconds_per_simulation()[0] > 0
+        assert (e.stats["cache_hits"], e.stats["cache_hits_timed"]) == (1, 1)
+        n, seconds = e.cold_timing()
+        assert n == 1 and seconds > 0
 
 
 @pytest.mark.parametrize("gap,expected", [(0.05, (5, False)), (0.02, (10, False)), (0.004, (80, False)), (0.001, (160, True))])

@@ -139,13 +139,12 @@ class BillEngine:
     def __exit__(self, *exc: object) -> None:
         self.close()
 
-    def seconds_per_simulation(self) -> tuple[float | None, int]:
-        """Mean cold cost over every distinct (program, job) this engine simulated or read back with a
-        recorded timing, and how many that is. Each row counts once however often it is reused, so a
-        cold run and its full cache replay give the same figure."""
+    def cold_timing(self) -> tuple[int, float]:
+        """(distinct rows, total worker seconds) of the cold simulations behind every (program, job)
+        this engine simulated or read back with a recorded timing. Each row counts once however often
+        it is reused, so a cold run and its full cache replay give the same figures."""
         with self._lock:
-            n = len(self._timed)
-            return (sum(self._timed.values()) / n if n else None), n
+            return len(self._timed), sum(self._timed.values())
 
     def _cached(self, prog: str, keys: Sequence[str]) -> dict[str, tuple[list[float], float | None]]:
         if not self.cache_path:
