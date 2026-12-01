@@ -44,7 +44,7 @@ def cmd_sensitivity(args: argparse.Namespace) -> None:
     s = sensitivity(args.split, args.limit)
     print(json.dumps({k: s[k] for k in ("records", "material_mutants", "material_incorrect_rate", "immaterial_excluded",
                                         "identity_encodings", "identity_correct_rate", "passed", "runtime", "compute_gate")}, indent=2))
-    if not s["passed"]:
+    if not (s["passed"] and s["compute_gate"]["fits_one_night"]):
         sys.exit(1)
 
 

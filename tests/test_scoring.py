@@ -19,6 +19,9 @@ from tariff_compiler.engine.canon import NotScorable, canonicalize, lossy_reason
 from tariff_compiler.engine.contract import ProbeContext, Profile, applicability_scale, compare, is_material, rung
 from tariff_compiler.engine.engine import BillEngine, EngineError, Job
 from tariff_compiler.engine.mutate import identity_encodings, material_mutants
+import sqlite3
+
+from tariff_compiler.engine import sensitivity as sens
 from tariff_compiler.engine.sensitivity import summarize
 
 FX = json.loads((Path(__file__).parent / "fixtures" / "pnm_1a.json").read_text())
@@ -169,6 +172,50 @@ def test_bill_cache_reuses_program_probe_results(tmp_path, panel):
         e.bills(canonicalize(PNM), [Job(panel[0].path)])
         e.bills(canonicalize(PNM), [Job(panel[0].path)])
         assert (e.stats["simulations"], e.stats["cache_hits"]) == (1, 1)
+
+
+def test_cache_replay_projects_compute_gate_from_recorded_cold_timing(tmp_path, panel):
+    """A run replayed wholly from the bill cache must project the same gate as the cold run
+    (regression: the replay used its own 0 s timing and projected 0.0 CPU-h)."""
+    cache = tmp_path / "b.sqlite"
+    summaries, stats = [], []
+    for _ in range(2):  # cold, then a fresh engine replaying from the same cache file
+        with BillEngine(cache_path=cache, workers=1) as e:
+            _, s = sens.run([PNM], lambda _s: panel, lambda _l: [Decimal("10.94")], e, threads=1)
+        summaries.append(s)
+        stats.append(e.stats)
+    cold, replay = (s["runtime"] for s in summaries)
+    assert stats[0]["jobs"] == stats[0]["simulations"] + stats[0]["cache_hits"] == stats[1]["cache_hits"]
+    assert cold["simulations"] > 0 and replay["simulations"] == 0
+    assert replay["cache_hits"] == cold["simulations"] + cold["cache_hits"]  # every job of the cold run, once
+    assert replay["jobs_per_comparison_cold"] == cold["jobs_per_comparison_cold"]
+    assert replay["timed_jobs"] == cold["timed_jobs"] == cold["simulations"]  # each distinct row counted once
+    # Cold: worker seconds / simulations. Replay: the same rows' recorded seconds, so the same mean.
+    assert cold["seconds_per_simulation"] == pytest.approx(cold["seconds_per_simulation_this_run"], abs=2e-6)
+    assert replay["seconds_per_simulation"] == pytest.approx(cold["seconds_per_simulation"], abs=2e-6)
+    assert replay["seconds_per_simulation"] > 0 and replay["seconds_per_simulation_this_run"] is None
+    gates = [sens.compute_gate(s, test_instances=10**6) for s in summaries]
+    assert gates[1]["projected_cpu_hours"] == pytest.approx(gates[0]["projected_cpu_hours"], abs=0.01)
+    assert gates[1]["projected_cpu_hours"] > 0 and gates[1]["fits_one_night"] is False  # 10^6 instances: too big
+
+
+def test_compute_gate_fails_without_any_timing():
+    rt = {"jobs_per_comparison_cold": 40.0, "workers": 4, "seconds_per_simulation": None, "timed_jobs": 0}
+    g = sens.compute_gate({"runtime": rt}, test_instances=284)
+    assert (g["fits_one_night"], g["projected_cpu_hours"], g["projected_simulations"]) == (False, None, 284 * 15 * 4 * 40)
+
+
+def test_pre_timing_cache_file_is_migrated(tmp_path, panel):
+    cache = tmp_path / "old.sqlite"
+    con = sqlite3.connect(cache)
+    con.execute("CREATE TABLE bills (program TEXT, job TEXT, bills TEXT, PRIMARY KEY (program, job))")
+    con.close()
+    with BillEngine(cache_path=cache, workers=1) as e:
+        assert e.seconds_per_simulation() == (None, 0)  # nothing timed yet: no figure, not 0 s
+        e.bills(canonicalize(PNM), [Job(panel[0].path)])
+    with BillEngine(cache_path=cache, workers=1) as e:
+        e.bills(canonicalize(PNM), [Job(panel[0].path)])
+        assert (e.stats["cache_hits"], e.stats["cache_hits_timed"]) == (1, 1) and e.seconds_per_simulation()[0] > 0
 
 
 @pytest.mark.parametrize("gap,expected", [(0.05, (5, False)), (0.02, (10, False)), (0.004, (80, False)), (0.001, (160, True))])

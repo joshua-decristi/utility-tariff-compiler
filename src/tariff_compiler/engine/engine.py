@@ -1,6 +1,9 @@
 """Parent side of the PySAM subprocess (spec §7.3, §15): wall-clock timeout + RSS watchdog
 (RLIMIT_AS is unreliable on macOS), restart on violation, and a bill cache keyed by
 (canonical program hash, job key) so probes are computed once per program.
+
+Each cached row also records the measured worker seconds of the simulation that produced it, so
+a run replayed entirely from cache still knows what the cold computation cost (compute gate).
 """
 
 from __future__ import annotations
@@ -26,7 +29,8 @@ from tariff_compiler.engine.canon import program_hash, to_pysam_rates
 
 
 # Part of every bill-cache key: bump when the worker, the PySAM version or to_pysam_rates changes.
-ENGINE_VERSION = "pysam-7.1.1/rates-1"
+# "/timed" was added with the per-row `seconds` column so that every live row carries its timing.
+ENGINE_VERSION = "pysam-7.1.1/rates-1/timed"
 
 
 class EngineError(RuntimeError):
@@ -99,16 +103,22 @@ class BillEngine:
     workers: int = max(1, (os.cpu_count() or 2) - 1)
     timeout_s: float = 60.0
     rss_limit_mb: float = 1500.0
-    stats: dict[str, float] = field(default_factory=lambda: {"simulations": 0, "sim_seconds": 0.0, "cache_hits": 0})
+    # jobs: distinct jobs per call (a repeat within one call is simulated once). sim_seconds: worker
+    # wall time of the simulations run now.
+    stats: dict[str, float] = field(default_factory=lambda: {
+        "jobs": 0, "simulations": 0, "sim_seconds": 0.0, "cache_hits": 0, "cache_hits_timed": 0})
 
     def __post_init__(self) -> None:
         self._pool: queue.Queue[_Worker] = queue.Queue()
         self._spawned = 0
         self._lock = threading.Lock()
+        self._timed: dict[tuple[str, str], float] = {}  # (program, job) -> seconds of its one cold simulation
         if self.cache_path:
             Path(self.cache_path).parent.mkdir(parents=True, exist_ok=True)
             con = sqlite3.connect(self.cache_path)
-            con.execute("CREATE TABLE IF NOT EXISTS bills (program TEXT, job TEXT, bills TEXT, PRIMARY KEY (program, job))")
+            con.execute("CREATE TABLE IF NOT EXISTS bills (program TEXT, job TEXT, bills TEXT, seconds REAL, PRIMARY KEY (program, job))")
+            if "seconds" not in {r[1] for r in con.execute("PRAGMA table_info(bills)")}:
+                con.execute("ALTER TABLE bills ADD COLUMN seconds REAL")  # pre-timing cache file
             con.commit()
             con.close()
 
@@ -129,7 +139,15 @@ class BillEngine:
     def __exit__(self, *exc: object) -> None:
         self.close()
 
-    def _cached(self, prog: str, keys: Sequence[str]) -> dict[str, list[float]]:
+    def seconds_per_simulation(self) -> tuple[float | None, int]:
+        """Mean cold cost over every distinct (program, job) this engine simulated or read back with a
+        recorded timing, and how many that is. Each row counts once however often it is reused, so a
+        cold run and its full cache replay give the same figure."""
+        with self._lock:
+            n = len(self._timed)
+            return (sum(self._timed.values()) / n if n else None), n
+
+    def _cached(self, prog: str, keys: Sequence[str]) -> dict[str, tuple[list[float], float | None]]:
         if not self.cache_path:
             return {}
         con = sqlite3.connect(self.cache_path, timeout=60)
@@ -137,19 +155,20 @@ class BillEngine:
             out = {}
             for i in range(0, len(keys), 500):
                 chunk = list(keys[i : i + 500])
-                q = f"SELECT job, bills FROM bills WHERE program=? AND job IN ({','.join('?' * len(chunk))})"
-                out.update({j: json.loads(b) for j, b in con.execute(q, [prog, *chunk])})
+                q = f"SELECT job, bills, seconds FROM bills WHERE program=? AND job IN ({','.join('?' * len(chunk))})"
+                out.update({j: (json.loads(b), sec) for j, b, sec in con.execute(q, [prog, *chunk])})
             return out
         finally:
             con.close()
 
-    def _store(self, prog: str, rows: list[tuple[str, list[float]]]) -> None:
+    def _store(self, prog: str, rows: list[tuple[str, list[float]]], seconds_each: float) -> None:
         if not self.cache_path or not rows:
             return
         con = sqlite3.connect(self.cache_path, timeout=60)
         try:
             with con:
-                con.executemany("INSERT OR IGNORE INTO bills VALUES (?, ?, ?)", [(prog, j, json.dumps(b)) for j, b in rows])
+                con.executemany("INSERT OR IGNORE INTO bills (program, job, bills, seconds) VALUES (?, ?, ?, ?)",
+                                [(prog, j, json.dumps(b), seconds_each) for j, b in rows])
         finally:
             con.close()
 
@@ -157,8 +176,15 @@ class BillEngine:
         """Monthly bills, shape (len(jobs), 12)."""
         prog = f"{ENGINE_VERSION}:{program_hash(canon)}"
         keys = [j.key() for j in jobs]
-        have = self._cached(prog, keys)
-        self.stats["cache_hits"] += sum(1 for k in keys if k in have)
+        cached = self._cached(prog, keys)
+        uniq_keys = set(keys)  # repeats within one call are simulated once, so stats count them once
+        timed_hits = {k: cached[k][1] for k in uniq_keys if k in cached and cached[k][1] is not None}
+        with self._lock:
+            self.stats["jobs"] += len(uniq_keys)
+            self.stats["cache_hits"] += sum(1 for k in uniq_keys if k in cached)
+            self.stats["cache_hits_timed"] += len(timed_hits)
+            self._timed.update({(prog, k): s for k, s in timed_hits.items()})
+        have = {k: b for k, (b, _) in cached.items()}
         todo = [(k, j) for k, j in zip(keys, jobs, strict=True) if k not in have]
         if todo:
             uniq = list(dict(todo).items())
@@ -174,10 +200,14 @@ class BillEngine:
                     with self._lock:
                         self._spawned -= 1
                 raise
+            elapsed = time.monotonic() - t0
             self._pool.put(w)
-            self.stats["simulations"] += len(uniq)
-            self.stats["sim_seconds"] += time.monotonic() - t0
+            each = elapsed / len(uniq)  # one worker request: its wall time shared evenly by its jobs
+            with self._lock:
+                self.stats["simulations"] += len(uniq)
+                self.stats["sim_seconds"] += elapsed
+                self._timed.update({(prog, k): each for k, _ in uniq})
             rows = [(k, b) for (k, _), b in zip(uniq, got, strict=True)]
             have.update(dict(rows))
-            self._store(prog, rows)
+            self._store(prog, rows, each)
         return np.asarray([have[k] for k in keys], dtype=float)

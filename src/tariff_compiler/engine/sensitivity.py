@@ -91,15 +91,21 @@ def run(records: list[dict[str, Any]], panel_for: Callable[[str], list[Profile]]
     s = summarize(rows)
     wall = time.monotonic() - t0
     comparisons = sum(1 for r in rows if "correct" in r)
+    st = engine.stats
+    sec_per_sim, timed_jobs = engine.seconds_per_simulation()
     s["runtime"] = {
         "wall_seconds": round(wall, 1),
         "comparisons": comparisons,
         "simulations": int(engine.stats["simulations"]),
         "cache_hits": int(engine.stats["cache_hits"]),
         "worker_sim_seconds": round(engine.stats["sim_seconds"], 1),
-        "seconds_per_simulation": round(engine.stats["sim_seconds"] / max(1, engine.stats["simulations"]), 5),
+        # Pooled over simulations run now and the recorded cold-run timing of cache hits, so a run
+        # replayed from cache still reports the cold cost. None when nothing was ever timed.
+        "timed_jobs": timed_jobs,
+        "seconds_per_simulation": round(sec_per_sim, 6) if sec_per_sim is not None else None,
+        "seconds_per_simulation_this_run": round(st["sim_seconds"] / st["simulations"], 6) if st["simulations"] else None,
         "simulations_per_comparison": round(engine.stats["simulations"] / max(1, comparisons), 1),
-        "jobs_per_comparison_cold": round((engine.stats["simulations"] + engine.stats["cache_hits"]) / max(1, comparisons), 1),
+        "jobs_per_comparison_cold": round(st["jobs"] / max(1, comparisons), 1),
         "workers": engine.workers,
     }
     return rows, s
@@ -109,17 +115,24 @@ def compute_gate(summary: dict[str, Any], *, test_instances: int, candidates_per
                  comparisons_per_candidate: int = 4, budget_hours: float = 8.0) -> dict[str, Any]:
     """Project Target-run scoring CPU from the measured per-simulation cost (spec §10.4 compute gate).
 
-    Uses ``jobs_per_comparison_cold`` (simulations + cache hits, i.e. both sides with no cache at
+    Uses ``jobs_per_comparison_cold`` (every job requested, i.e. both sides with no cache at
     all), so the projection is an upper bound: in the Target run GT and reference bills are cached.
     """
     rt = summary["runtime"]
     sims = test_instances * candidates_per_instance * comparisons_per_candidate * rt["jobs_per_comparison_cold"]
+    out: dict[str, Any] = {
+        "assumptions": {"test_instances": test_instances, "candidates_per_instance": candidates_per_instance,
+                        "comparisons_per_candidate": comparisons_per_candidate, "workers": rt["workers"],
+                        "seconds_per_simulation": rt["seconds_per_simulation"], "timed_jobs": rt["timed_jobs"]},
+        "projected_simulations": int(sims),
+    }
+    if not rt["seconds_per_simulation"]:
+        # No timing measured now or recorded in the cache: the gate cannot pass on an absent measurement.
+        return out | {"projected_cpu_hours": None, "projected_wall_hours": None, "budget_hours": budget_hours,
+                      "fits_one_night": False, "error": "no per-simulation timing measured or recorded"}
     cpu_h = sims * rt["seconds_per_simulation"] / 3600
     wall_h = cpu_h / max(1, rt["workers"])
-    return {
-        "assumptions": {"test_instances": test_instances, "candidates_per_instance": candidates_per_instance,
-                        "comparisons_per_candidate": comparisons_per_candidate, "workers": rt["workers"]},
-        "projected_simulations": int(sims),
+    return out | {
         "projected_cpu_hours": round(cpu_h, 2),
         "projected_wall_hours": round(wall_h, 2),
         "budget_hours": budget_hours,
