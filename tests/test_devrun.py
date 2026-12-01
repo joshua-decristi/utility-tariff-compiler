@@ -419,6 +419,31 @@ def test_runner_refusals_before_anything_is_sent(tmp_path):
     assert t.calls == []
 
 
+def test_preflight_worst_case_counts_the_b2_retry_and_refuses_a_headroom_only_first_calls_fit(tmp_path):
+    """The headroom lies strictly between the first-calls-only worst case and the worst case with B2's one retry
+    (hand-computed from the listed prices and amendment 1's max_tokens): the run must be refused."""
+    t = Fake()
+    led = Ledger(tmp_path / "ledger.sqlite")
+    deps = _deps(tmp_path, t, ledger=led)
+    template = prompt_mod.load_template(deps.root / plan_mod.PROMPT_PATH)
+    retry = prompt_mod.retry_overhead_tokens(template)
+    first_only = with_retry = 0.0
+    for row in ROWS[:2]:
+        est = estimate_prompt_tokens(prompt_mod.build_messages(template, desc(row), PAGES[row["doc_sha256"]]))
+        for pin, pout, mt in ((0.0356, 0.0815, 16384), (0.051, 0.567, 4096)):  # GLM, DeepSeek
+            first = (est * pin + mt * pout) / 1e6
+            first_only += first
+            with_retry += first + ((est + 2 * mt + retry) * pin + mt * pout) / 1e6
+    assert with_retry > first_only * 1.5
+    led.set_budget("dev_runs", (first_only + with_retry) / 2)
+    with pytest.raises(RunRefused) as e:
+        run_dev(deps)
+    assert e.value.reason == "worst_case_over_headroom"
+    assert e.value.detail["worst_case_usd"] == pytest.approx(with_retry, abs=1e-6)
+    assert e.value.detail["headroom_usd"] == pytest.approx((first_only + with_retry) / 2, abs=1e-6)
+    assert t.calls == [] and not (deps.out_dir / "run_marker.json").exists()
+
+
 # --- scorer -----------------------------------------------------------------------------------------------------------
 
 FLAT = [[0] * 24 for _ in range(12)]
@@ -497,6 +522,55 @@ def test_a_runnable_output_with_a_v1_finding_is_a_hard_fail_and_a_gt_leg_mismatc
     b1 = rows[0]
     assert (b1["status"], b1["hard_fail"], b1["v1"], b1["S"][0]) == ("incorrect", True, {"negative_value": 1}, 1)
     assert b1["gt_legs_identical"] is False
+
+
+def test_dev_score_refuses_a_non_dev_instance_before_any_document_load_and_an_eia861_table_not_in_the_plan(
+        tmp_path, monkeypatch):
+    """Synthetic bench, plan and table: the scorer re-checks the split (R1) before loading any document, and refuses
+    an EIA-861 table built from a zip other than the plan's."""
+    from types import SimpleNamespace
+
+    from tariff_compiler.data import eia861
+    from tariff_compiler.devrun import run as run_mod
+    from tariff_compiler.devrun import wiring
+    from tariff_compiler.spike import wiring as spike_wiring
+
+    deps = _deps(tmp_path, Fake())  # plan on L1, L2 (dev); v5 source pinned to zip "e" * 64 below
+    plan = deps.plan | {"v5_source": {"eia861_zip_sha256": "e" * 64}}
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(json.dumps(plan))
+    dev = tmp_path / "m3-dev"
+    dev.mkdir()
+    (dev / "run_marker.json").write_text(json.dumps({"status": "completed", "commit": "c0ffee"}))
+    monkeypatch.setattr(run_mod, "DEV_DIR", dev)
+    monkeypatch.setattr(plan_mod, "PLAN_PATH", plan_path)
+    def unavailable(sha):
+        raise DocumentUnavailable("stop_here")
+    loader = Spy(unavailable)
+    monkeypatch.setattr(spike_wiring, "_pages_loader", lambda: loader)
+    table = {"sha": "e" * 64}
+    monkeypatch.setattr(eia861, "load_table", lambda *a: SimpleNamespace(zip_sha256=table["sha"], price=lambda u, s: None))
+
+    def score(split):
+        _write_bench(deps.root, split, ROWS)
+        monkeypatch.setattr(wiring, "_bench", lambda: load_bench(deps.root))
+        with pytest.raises(RunRefused) as e:
+            wiring.dev_score()
+        return e.value
+
+    # (a) the split moved L2 to test after the plan was written: refused, no document loaded
+    moved = copy.deepcopy(SPLIT)
+    moved["instances"]["L2"] = "test"
+    e = score(moved)
+    assert (e.reason, e.detail, loader.calls) == ("non_dev_instance", [{"label": "L2", "reason": "label_not_dev"}], [])
+    # (b) the table's zip is not the plan's: refused, no document loaded
+    table["sha"] = "f" * 64
+    e = score(SPLIT)
+    assert (e.reason, loader.calls) == ("eia861_table_differs_from_plan", [])
+    # control: dev split and the plan's table get past both checks to the first document load
+    table["sha"] = "e" * 64
+    e = score(SPLIT)
+    assert (e.reason, loader.calls) == ("document_unavailable", ["d1", "d2"])
 
 
 # --- the committed plan and the real-data wiring (batch, counts only) -------------------------------------------------

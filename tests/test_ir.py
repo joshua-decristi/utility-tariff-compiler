@@ -93,9 +93,12 @@ def test_committed_json_schema_is_the_exported_schema():
     (flat_program(energy=[{"period": f"p{i}", "tiers": [tier(0.1)]} for i in range(49)]), "/energy: too_long"),
     (flat_program(fixed_charges=[c(1, "$/month") | {"provenance": {"spans": [{"page": 1, "quote": "q" * 401}]}}]),
      "/fixed_charges/0/provenance/spans/0/quote: string_too_long"),
+    # a raw 1e400 overflows to inf in json.loads (only the NaN/Infinity literals are refused there)
+    (json.dumps(flat_program(fixed_charges=[c("RAW", "$/month")])).replace('"RAW"', "1e400"),
+     "/fixed_charges/0/value: finite_number"),
 ])
 def test_v0_refuses_malformed_programs_with_a_located_reason(obj, error):
-    p = parse_ir(json.dumps(obj))
+    p = parse_ir(obj if isinstance(obj, str) else json.dumps(obj))
     assert p.reason == "v0_invalid" and error in p.v0_errors
 
 

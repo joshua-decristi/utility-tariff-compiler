@@ -80,6 +80,7 @@ def _set(path, value):
      [Finding("season_month_duplicate", "/seasons@month6"), Finding("cell_overlap", "energy@weekday/m6/h14", 6)]),
     (_set(["periods", 4, "season"], "spring"),
      [Finding("unknown_season", "/periods/4/season"), Finding("cell_uncovered", "demand_tou@weekday/m6/h0", 4 * 24 * 2)]),
+    (_set(["demand_flat", 0, "seasons"], ["spring"]), [Finding("unknown_season", "/demand_flat/0/seasons")]),
     (_set(["seasons", 1, "name"], "summer"),
      [Finding("duplicate_name", "/seasons/summer"), Finding("unknown_season", "/periods/3/season"),
       Finding("unknown_season", "/periods/5/season")]),
@@ -167,6 +168,36 @@ def test_v2_citation_cases(kind, const, code):
     assert check_constant(kind, const, _Pages(PAGES)) == code
 
 
+CONV_PAGES = [
+    "Facilities charge $120.00 per year\nBasic charge $0.40 per day\nBasic charge (cents per day): 40\n"
+    "Facilities charge (cents per year): 1200\nEnergy (cents per kWh): 10.5\nEnergy $0.105 per kWh",
+    "Generation 1.00¢ per kWh, Distribution 2.00¢ per kWh, Transmission 4.00¢ per kWh, Delivery 8.00¢ per kWh\n"
+    "Energy Charge $0.04 per kWh\nServing 2 customers",
+]
+
+
+@pytest.mark.parametrize(("kind", "const", "code"), [
+    # unit_conversion: only the spec §7.2 canonicalization factors (365/12, 1/12, cents <-> dollars, their products)
+    ("fixed", k(10.0, "$/month", 1, "Facilities charge $120.00 per year", "unit_conversion"), "ok"),  # 120 / 12
+    ("fixed", k(10.01, "$/month", 1, "Facilities charge $120.00 per year", "unit_conversion"), "value_not_in_quote"),
+    ("fixed", k(12.0, "$/month", 1, "Basic charge $0.40 per day", "unit_conversion"), "value_not_in_quote"),  # 0.40 x 30
+    ("fixed", k(12.1667, "$/month", 1, "Basic charge (cents per day): 40", "unit_conversion"), "ok"),  # 40 x 0.01 x 365/12
+    ("fixed", k(1.0, "$/month", 1, "Facilities charge (cents per year): 1200", "unit_conversion"), "ok"),  # 1200 x 0.01/12
+    ("energy_price", k(0.105, "$/kWh", 1, "Energy (cents per kWh): 10.5", "unit_conversion"), "ok"),  # 10.5 x 0.01
+    ("energy_price", k(10.5, "¢/kWh", 1, "Energy $0.105 per kWh", "unit_conversion"), "ok"),  # 0.105 x 100
+    # sum: at most three summands, each with the field's keyword class
+    ("energy_price", k(0.07, "$/kWh", 2, "Generation 1.00¢ per kWh, Distribution 2.00¢ per kWh, Transmission 4.00¢ per kWh",
+                       "sum"), "ok"),  # 1 + 2 + 4 cents
+    ("energy_price", k(0.15, "$/kWh", 2, "Generation 1.00¢ per kWh, Distribution 2.00¢ per kWh, Transmission 4.00¢ per kWh, "
+                       "Delivery 8.00¢ per kWh", "sum"), "value_not_in_quote"),  # 1 + 2 + 4 + 8: four summands
+    ("energy_price", Constant.model_validate({"value": 2.04, "unit": "$/kWh", "provenance": {"op": "sum", "spans": [
+        {"page": 2, "quote": "Energy Charge $0.04 per kWh"}, {"page": 2, "quote": "Serving 2 customers"}]}}),
+     "keyword_class_missing"),  # 0.04 + 2: the customer count has no energy keyword
+])
+def test_v2_conversion_factors_and_sum_limits(kind, const, code):
+    assert check_constant(kind, const, _Pages(CONV_PAGES)) == code
+
+
 def test_v2_sum_must_stay_on_one_page():
     const = Constant.model_validate({"value": 0.1675, "unit": "$/kWh", "provenance": {"op": "sum", "spans": [
         {"page": 1, "quote": "Energy Charge: 10.5¢ per kWh"}, {"page": 2, "quote": "Distribution Charge 4.10¢ per kWh"}]}})
@@ -220,6 +251,8 @@ REC = {"fixedchargefirstmeter": 10.0, "fixedchargeunits": "$/month", "energyrate
     (0.0379, "ok", (120 + 876) / 8760 / 0.0379),  # 0.113699 / 0.0379 = 2.99996: inside the band
     (0.0378, "flag", (120 + 876) / 8760 / 0.0378),  # 3.0079: just above it
     (1.2, "flag", (120 + 876) / 8760 / 1.2),  # 0.0948 < 0.1
+    (1.1369, "ok", (120 + 876) / 8760 / 1.1369),  # 0.1136986 / 1.1369 = 0.100008: inside the band
+    (1.137, "flag", (120 + 876) / 8760 / 1.137),  # 0.0999988: just below it
     (None, "abstain", None),
     (0.0, "abstain", None),
 ])
