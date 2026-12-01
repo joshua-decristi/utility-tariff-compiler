@@ -223,6 +223,45 @@ def test_summary_rates_signals_and_power_from_hand_counts(scored):
     assert s["power"]["h1_mde_mcnemar"]["measured_psi"]["psi"] == 0.5  # L1 GLM s0/s1 disagree, L2 agree
 
 
+def _st(label: str, eiaid: int, model: str, s: int, status: str) -> dict:
+    return {"label": label, "eiaid": eiaid, "model": model, "arm": "open_book", "sample_index": s, "status": status}
+
+
+# Status-only rows (no PySAM). Utilities: L1, L2 -> 1; L3 -> 2; L4 -> 3.
+# GLM s0 errs on L1 (1/4), DeepSeek s0 on L1 and L2 (2/4); GLM s1 errs on L3 only -> s0/s1 discordant on L1 and L3.
+POWER_ROWS = [_st("L1", 1, GLM, 0, "incorrect"), _st("L2", 1, GLM, 0, "correct"), _st("L3", 2, GLM, 0, "correct"),
+              _st("L4", 3, GLM, 0, "correct"), _st("L1", 1, DS, 0, "incorrect"), _st("L2", 1, DS, 0, "incorrect"),
+              _st("L3", 2, DS, 0, "correct"), _st("L4", 3, DS, 0, "correct"), _st("L1", 1, GLM, 1, "correct"),
+              _st("L2", 1, GLM, 1, "correct"), _st("L3", 2, GLM, 1, "incorrect"), _st("L4", 3, GLM, 1, "correct")]
+
+
+@pytest.mark.parametrize(("test_utilities", "util_proj", "feasible"), [
+    (33, 11.0, False),  # errors 68.5 >= 60 and instances 68.5 >= 30, but utilities 33 x 1/3 = 11 < 15
+    (45, 15.0, True),   # 45 x 1/3 = 15: the utilities floor is met exactly
+    (44, 14.7, False),
+])
+def test_h4_floor_needs_errors_instances_and_utilities(test_utilities, util_proj, feasible):
+    p = sc.power(POWER_ROWS, test_instances=137, test_utilities=test_utilities)
+    h4 = p["h4_floor"]
+    assert (h4["error_rate_glm_s0"], h4["error_rate_deepseek_s0"]) == (0.25, 0.5)
+    # any-error instances L1, L2 = 2/4; their utilities {1} = 1/3 of the 3 dev utilities
+    assert (h4["share_instances_any_error"], h4["share_utilities_any_error"]) == (0.5, 0.3333)
+    # low = 137 x 0.5 = 68.5; high = 137 x (2 x 0.25 + 0.5) = 137.0 (loop-GLM taken at B2-GLM's rate)
+    assert h4["projected_distinct_errors"] == {"low": 68.5, "high": 137.0}
+    assert (h4["projected_error_instances"], h4["projected_error_utilities"]) == (68.5, util_proj)
+    assert h4["feasible_on_gtr_a_alone"] is feasible
+
+
+def test_h4_floor_fails_below_60_errors_and_the_measured_psi_mde_round_trips_connor():
+    assert sc.power(POWER_ROWS, test_instances=119, test_utilities=60)["h4_floor"]["feasible_on_gtr_a_alone"] is False  # low 59.5
+    m = sc.power(POWER_ROWS, test_instances=137, test_utilities=45)["h1_mde_mcnemar"]["measured_psi"]
+    assert m["psi"] == 0.5  # L1 and L3 discordant of 4 pairs
+    d, za, zb = m["mde"], 1.959964, 0.841621
+    # Connor (1987) at psi 0.5 and the rounded MDE gives back 137 pairs (rounding to 4 places moves n by < 0.1%)
+    assert (za * 0.5 ** 0.5 + zb * (0.5 - d * d) ** 0.5) ** 2 / (d * d) == pytest.approx(137, rel=1e-3)
+    assert 0.167 < d < 0.169  # by hand: n(0.168) = 136.7 and n(0.167) = 138.4, so d lies between
+
+
 # --- statistics -----------------------------------------------------------------------------------------------
 
 def test_wilson_interval_literals():
@@ -309,6 +348,26 @@ def test_spike_rows_columns_and_proxy_marking(glm, ds, recall, v2, v4, head, ver
     assert _col(t, "Headroom") == (head, "measured")
     assert _col(t, "Verifier signal") == (verif, "proxy")  # V4 across two families only (hillclimb §2.3)
     assert _col(t, "Closed-book recall") == (cb, "measured")
+
+
+def _row(table, start):
+    (r,) = [r for r in table if r["signal"].startswith(start)]
+    return r
+
+
+def test_rows_carry_the_wilson_interval_of_their_rate_and_the_compute_gate_column():
+    t = gonogo.rows(yield_json=YIELD, counts=_counts(123, 100, 130, 85, 15), sens_v0=SENS, sens_dev=None,
+                    score=_score(10, 17, 19, 0.6, None))
+    # Wilson 95% by hand: 85/100 -> centre 0.83705, half-width 0.06989 -> 0.76716, 0.90694
+    assert _row(t, "Presence")["ci"] == "76.7–90.7%"
+    # DeepSeek 17/20 is the higher rate: centre 0.79361, half-width 0.15403 -> 0.63958, 0.94763
+    assert _row(t, "Headroom")["ci"] == "64.0–94.8%"
+    assert _col(t, "Compute gate") == ("Go", "measured")
+    over = SENS | {"compute_gate": SENS["compute_gate"] | {"fits_one_night": False}}
+    t = gonogo.rows(yield_json=YIELD, counts=_counts(123, 100, 130, 85, 15), sens_v0=over, sens_dev=None, score=None)
+    assert _col(t, "Compute gate") == ("Pivot", "measured")
+    t = gonogo.rows(yield_json=YIELD, counts=_counts(123, 100, 130, 85, 15), sens_v0=None, sens_dev=None, score=None)
+    assert _col(t, "Compute gate") == ("—", "not measured")
 
 
 def test_rows_before_the_spike_are_not_measured_and_a_failed_sensitivity_test_is_stop():
@@ -402,3 +461,79 @@ def test_spike_score_wiring_on_the_committed_plan_with_synthetic_replies(tmp_pat
     assert s["run"]["cache_replay"] == {"from_cache": 100, "missing_in_cache": 0, "differs_from_saved": 100}
     assert s["closed_book_recall"]["n"] > 0 and s["closed_book_recall"]["k"] == 0
     assert json.loads((p06 / "score.json").read_text())["replies"] == 100
+
+
+@pytest.fixture
+def synthetic_wiring(tmp_path, monkeypatch):
+    """``wiring.spike_score`` over a synthetic plan, split and index (R1: no real per-item file is read). Utility 1
+    is dev, 3 is test; L3 is filed under dev in ``instances`` but its utility is test. Documents, GT rows and panels
+    are stubs (document loads are recorded); ``pipeline.sensitivity`` is a recorder that writes only to ``out``."""
+    from tariff_compiler import pipeline, viewer
+    from tariff_compiler.spike import run as run_mod
+    from tariff_compiler.spike import wiring
+
+    p05, p06 = tmp_path / "p05", tmp_path / "p06"
+    monkeypatch.setattr(run_mod, "P05_DIR", p05)
+    monkeypatch.setattr(wiring, "P06_DIR", p06)
+    monkeypatch.setattr(wiring, "SCORE", p06 / "score.json")
+    monkeypatch.setattr(wiring, "ITEMS", p06 / "items.jsonl")
+    monkeypatch.setattr(wiring, "SENS_DEV", p06 / "sensitivity-dev.json")
+    monkeypatch.setattr(paths, "RESPONSE_CACHE_DB", tmp_path / "responses.sqlite")
+    monkeypatch.setattr(paths, "BILL_CACHE_DB", tmp_path / "bills.sqlite")
+    sp = {"utilities": {"1": "dev", "3": "test"}, "instances": {"L1": "dev", "L3": "dev"},
+          "counts": {"test": {"gtr": {"instances": 137, "utilities": 33}}}}
+    rows = [{"label": "L1", "eiaid": 1, "doc_sha256": "d1"}, {"label": "L3", "eiaid": 3, "doc_sha256": "d3"}]
+    st: dict = {"plan": {"instances": [], "calls_per_instance": []}, "loaded": [], "sens": []}
+    monkeypatch.setattr(wiring, "_context", lambda: (st["plan"], sp, rows, viewer.Index.build(sp, rows)))
+    monkeypatch.setattr(wiring, "_pages_loader", lambda: (lambda sha: st["loaded"].append(sha) or []))
+    monkeypatch.setattr(wiring.urdb, "iter_snapshot_rows", lambda: iter(()))
+    monkeypatch.setattr(wiring, "panel_from_dir", lambda sector, d: [])
+
+    def sensitivity(split_name, **kw):
+        st["sens"].append((split_name, kw))
+        kw["out"].write_text("{}")  # a call without out= fails here instead of writing the pinned file
+
+    monkeypatch.setattr(pipeline, "sensitivity", sensitivity)
+
+    def marker(status):
+        p05.mkdir(parents=True, exist_ok=True)
+        (p05 / run_mod.MARKER).write_text(json.dumps({"status": status, "commit": "c0ffee"}))
+
+    return wiring, run_mod, st, marker, p06
+
+
+def test_spike_score_refuses_without_a_run_or_on_a_run_cut_short(synthetic_wiring):
+    wiring, run_mod, st, marker, p06 = synthetic_wiring
+    with pytest.raises(run_mod.SpikeRefused) as e:
+        wiring.spike_score()
+    assert e.value.reason == "no_spike_run"
+    marker("started")
+    with pytest.raises(run_mod.SpikeRefused) as e:
+        wiring.spike_score()
+    assert (e.value.reason, e.value.detail) == ("spike_run_incomplete", {"status": "started"})
+    assert not p06.exists() and st["sens"] == []  # nothing scored, nothing written
+    s = wiring.spike_score(allow_incomplete=True)  # the explicit override scores and records the marker status
+    assert s["run"]["status"] == "started"
+
+
+def test_spike_score_rechecks_dev_before_loading_any_document(synthetic_wiring):
+    wiring, run_mod, st, marker, p06 = synthetic_wiring
+    marker("completed")
+    st["plan"] = {"instances": [{"label": "L1", "eiaid": 1, "doc_sha256": "d1"},
+                                {"label": "L3", "eiaid": 3, "doc_sha256": "d3"}], "calls_per_instance": []}
+    with pytest.raises(run_mod.SpikeRefused) as e:
+        wiring.spike_score()
+    assert (e.value.reason, e.value.detail) == ("non_dev_instance", [{"label": "L3", "reason": "utility_not_dev"}])
+    assert st["loaded"] == [] and st["sens"] == [] and not p06.exists()
+
+
+def test_label_sensitivity_on_the_overlaid_dev_split_runs_once_to_its_own_file(synthetic_wiring):
+    wiring, _, st, marker, p06 = synthetic_wiring
+    pinned = paths.BENCH / "sensitivity.json"
+    before = pinned.read_bytes()
+    marker("completed")
+    wiring.spike_score()
+    assert st["sens"] == [("dev", {"out": p06 / "sensitivity-dev.json"})]
+    wiring.spike_score()
+    assert len(st["sens"]) == 1  # the one measurement is not repeated
+    assert pinned.read_bytes() == before

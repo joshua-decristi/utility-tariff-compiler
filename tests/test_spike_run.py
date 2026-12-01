@@ -230,6 +230,37 @@ def test_dirty_tree_missing_switch_and_budget_headroom_refuse_before_the_marker(
     assert t.calls == [] and not (deps.out_dir / "run_marker.json").exists()
 
 
+def test_git_commit_reports_head_and_flags_changes_under_watched_paths_only(tmp_path):
+    """The marker's commit and the dirty-tree refusal come from ``git_commit``: offline, a throwaway repo in tmp."""
+    import subprocess
+
+    from tariff_compiler.spike.run import git_commit
+
+    def git(*args: str) -> str:
+        cfg = ("-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false",
+               "-c", "core.hooksPath=/dev/null")
+        return subprocess.run(["git", *cfg, *args], cwd=tmp_path, check=True, capture_output=True, text=True).stdout.strip()
+
+    git("init", "-q")
+    for rel, text in (("src/a.py", "x = 1\n"), ("docs/x.md", "a\n")):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text(text)
+    git("add", "-A")
+    git("commit", "-q", "-m", "init")
+    head = git("rev-parse", "HEAD")
+    assert len(head) == 40 and git_commit(tmp_path) == (head, False)
+    (tmp_path / "docs" / "x.md").write_text("b\n")  # outside WATCHED: modified and untracked
+    (tmp_path / "docs" / "new.md").write_text("n\n")
+    assert git_commit(tmp_path) == (head, False)
+    (tmp_path / "src" / "a.py").write_text("x = 2\n")  # modified tracked file under src/
+    assert git_commit(tmp_path) == (head, True)
+    (tmp_path / "src" / "a.py").write_text("x = 1\n")
+    assert git_commit(tmp_path) == (head, False)
+    (tmp_path / "prereg").mkdir()
+    (tmp_path / "prereg" / "new.json").write_text("{}")  # untracked file under prereg/
+    assert git_commit(tmp_path) == (head, True)
+
+
 def test_a_stop_mid_run_sends_nothing_more_and_leaves_the_run_resumable(tmp_path):
     class StopsAfterFirst(Fake):
         def post_json(self, url, body, timeout):
