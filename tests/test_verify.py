@@ -9,6 +9,8 @@ from __future__ import annotations
 import copy
 import io
 import json
+import subprocess
+import sys
 import zipfile
 
 import numpy as np
@@ -452,6 +454,52 @@ def test_eia861_child_refuses_a_workbook_bomb_and_a_member_larger_than_declared(
     with pytest.raises(eia861.EIAFormatError):  # a layout error in the child reaches the caller as such
         eia861.build_table(_zip(tmp_path, _xlsx(bad), name="bad.zip"), tmp_path / "t.json")
     assert not (tmp_path / "t.json").exists()
+
+
+def test_eia861_refusal_codes_for_size_name_crash_and_output_and_the_ratio_boundary(tmp_path, monkeypatch):
+    """Review M3-round2 F1: each refusal of amendment 4 has a row that fails if that check is removed."""
+    def refused(z, **kw):
+        with pytest.raises(eia861.EIASourceRefused) as e:
+            eia861.build_table(z, tmp_path / "t.json", **kw)
+        assert not (tmp_path / "t.json").exists()
+        return e.value.code
+
+    good = _zip(tmp_path, _xlsx(SHEET))
+    size = good.stat().st_size
+    with monkeypatch.context() as m:  # the zip cap, before anything is read or the child started
+        m.setattr(eia861, "parse_zip_subprocess", _NoChild())
+        m.setattr(eia861, "MAX_ZIP_BYTES", size - 1)
+        assert refused(good) == "zip_over_size_cap"
+    other = tmp_path / "other.zip"
+    with zipfile.ZipFile(other, "w") as f:  # the member under another name
+        f.writestr("Sales_Ult_Cust_2024.xlsx", _xlsx(SHEET))
+    with monkeypatch.context() as m:
+        m.setattr(eia861, "parse_zip_subprocess", _NoChild())
+        assert refused(other) == "member_missing"
+    notxlsx = io.BytesIO()
+    with zipfile.ZipFile(notxlsx, "w") as w:  # a zip, within every cap, that openpyxl cannot load: the child crashes
+        w.writestr("a.txt", b"not a workbook")
+    assert refused(_zip(tmp_path, notxlsx.getvalue(), name="notxlsx.zip")) == "parse_failed"
+    with monkeypatch.context() as m:  # a valid workbook whose JSON is longer than a 10-byte output cap
+        m.setattr(eia861, "OUTPUT_CAP", 10)
+        assert refused(good) == "parse_output_over_cap"
+    # the child's own RLIMIT_FSIZE: stdout stops at cap + 1 bytes and the child fails, whatever the parent checks
+    out = tmp_path / "child.out"
+    with out.open("wb") as f:
+        rc = subprocess.run([sys.executable, "-I", "-B", "-c", eia861._CHILD, str(good), "10",
+                             str(eia861.MEMORY_CAP)], stdout=f, stderr=subprocess.DEVNULL, timeout=120).returncode
+    assert rc != 0 and out.stat().st_size == 11
+    # the member ratio boundary (declared sizes, central directory only): 200:1 is accepted, one byte more is not
+    for declared, want in ((200 * 1000, None), (200 * 1000 + 1, "member_ratio_over_cap")):
+        z = _zip(tmp_path, b"abc", name=f"r{declared}.zip")
+        _declare_size(z, declared, 1000)
+        with zipfile.ZipFile(z) as f:
+            if want is None:
+                eia861.check_member(f)
+            else:
+                with pytest.raises(eia861.EIASourceRefused) as e:
+                    eia861.check_member(f)
+                assert e.value.code == want
 
 
 def test_eia861_refuses_a_zip_whose_sha256_is_not_the_plans(tmp_path, monkeypatch):

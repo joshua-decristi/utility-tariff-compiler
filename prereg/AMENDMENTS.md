@@ -96,4 +96,14 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
   with ratio ~1000, parts declaring 250 MB, a member holding more than declared, a 1 ms child timeout, a layout error
   raised in the child, a zip with other bytes than the pin (build and download, plan read by `wiring.eia861_table`).
   The three tests fail on the previous code (it has no refusal); 13/13 mutants killed (each check removed, the child bypassed, the caps moved).
+  **Correction (2026-12-01, test review M3-round2 F1, R9):** the "13/13" above was wrong. Six mutants survived the
+  full suite (417 passed): `zip_over_size_cap`, `member_missing`, `parse_output_over_cap` and `parse_failed` each
+  removed, the child's RLIMIT_FSIZE dropped, `MAX_RATIO` doubled. No code changed; one test was added
+  (`test_eia861_refusal_codes_for_size_name_crash_and_output_and_the_ratio_boundary`, synthetic zips): zip cap one
+  byte under the zip, member under another name, a non-xlsx zip as member (child crash), a 10-byte output cap, the
+  child run alone with a 10-byte cap (stdout 11 bytes, non-zero exit), member ratio 200:1 accepted / 200,001:1000
+  refused. Each of the six mutants, and the ratio `>` -> `>=`, now fails that test alone (418 = 1 failed, 417 passed).
+  Not pinned by any row: the exact boundary of `MAX_ZIP_BYTES`, `MAX_MEMBER_BYTES`, `MAX_XLSX_BYTES` and
+  `OUTPUT_CAP` (only "well over" is tested), `RLIMIT_AS` (not enforced on macOS), `PARSE_TIMEOUT_S` (the 1 ms row
+  passes `timeout_s`). Admitted counts unchanged (no code change).
   `data/eia861.py` is not in `prereg/hashes.json`: `ec16d206…5f38` -> `2e52433a…ec91`.
