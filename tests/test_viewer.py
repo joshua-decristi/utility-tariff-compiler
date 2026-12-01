@@ -12,7 +12,7 @@ import pytest
 
 from tariff_compiler import cli, viewer
 from tariff_compiler.bench import build, split
-from tariff_compiler.data import urdb
+from tariff_compiler.data import corpus, extract, urdb
 
 SPLIT = {"utilities": {"1": "dev", "2": "test", "3": "dev"}}
 ROWS = [
@@ -75,12 +75,13 @@ def test_documents_show_only_when_every_citing_utility_is_dev(tmp_path):
                         ("doc_nobody", "unknown_doc")):
         with pytest.raises(viewer.NotDev, match=rf"doc {sha}: refused \({reason}\)"):
             viewer.view_doc(sha, _index(), load, log=log)
-    with pytest.raises(viewer.NotDev, match="no_page_3"):
-        viewer.view_doc("doc_dev", _index(), load, page=3, log=log)
-    assert loaded == ["doc_dev", "doc_dev", "doc_dev"]
+    for bad_page in (3, 0):  # pages are 1-based: 0 is refused, never read as pages[-1]
+        with pytest.raises(viewer.NotDev, match=f"no_page_{bad_page}"):
+            viewer.view_doc("doc_dev", _index(), load, page=bad_page, log=log)
+    assert loaded == ["doc_dev", "doc_dev", "doc_dev", "doc_dev"]
     entries = _log(log)
     assert entries[0]["eiaids"] == ["1", "3"] and entries[0]["instruction_hits"] == [[2, "ignore_instructions"]]
-    assert [e["reason"] for e in entries[2:]] == ["not_dev", "not_dev", "not_dev", "unknown_doc", "no_page_3"]
+    assert [e["reason"] for e in entries[2:]] == ["not_dev", "not_dev", "not_dev", "unknown_doc", "no_page_3", "no_page_0"]
     assert entries[3]["eiaids"] == ["2"]  # the shared doc names its non-dev utility
     assert SECRET_VALUE not in log.read_text()
 
@@ -108,6 +109,29 @@ def test_cli_inspect_refuses_non_dev_with_exit_2_and_shows_dev_records(tmp_path,
     cli.main(["inspect", "record", "Ldev"])
     assert json.loads(capsys.readouterr().out) == {"label": "Ldev", "fixedchargefirstmeter": 9.37}
     assert [e["decision"] for e in _log(tmp_path / "log.jsonl")] == ["refused", "shown"]
+    # `inspect doc` goes through the same refusal path: a non-dev document is never extracted.
+    monkeypatch.setattr(corpus, "load_manifest", lambda: {
+        f"https://x.test/{sha}.pdf": {"url": f"https://x.test/{sha}.pdf", "sha256": sha, "kind": "pdf"}
+        for sha in ("doc_dev", "doc_test", "doc_shared", "doc_out")})
+    extracted: list[str] = []
+
+    def fake_extract(sha: str, kind: str):
+        assert sha == "doc_dev" and kind == "pdf", "a non-dev document was extracted"
+        extracted.append(sha)
+        return _doc(sha)
+
+    monkeypatch.setattr(extract, "extract", fake_extract)
+    for sha in ("doc_test", "doc_shared"):
+        with pytest.raises(SystemExit) as ei:
+            cli.main(["inspect", "doc", sha])
+        cap = capsys.readouterr()
+        assert (ei.value.code, cap.out, cap.err.strip()) == (2, "", f"doc {sha}: refused (not_dev)")
+    cli.main(["inspect", "doc", "doc_dev", "--page", "2"])
+    out = capsys.readouterr().out
+    assert "--- page 2 ---" in out and "per kWh" in out and SECRET_VALUE not in out
+    assert extracted == ["doc_dev"]
+    assert [(e["kind"], e["id"], e["decision"]) for e in _log(tmp_path / "log.jsonl")][2:] == [
+        ("doc", "doc_test", "refused"), ("doc", "doc_shared", "refused"), ("doc", "doc_dev", "shown")]
     cli.main(["inspect-audit"])  # the real-bench sweep reads the same split and instance table
     out = json.loads(capsys.readouterr().out)
     assert (out["records"]["refused"], out["docs"]["refused"], out["dev"], out["passed"]) == (

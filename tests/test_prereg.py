@@ -57,6 +57,33 @@ def test_pin_covers_every_listed_file_and_both_splits():
     assert plan["split_sha256"] == split["sha256"] and plan["worst_case_usd"]["total"] <= plan["sub_budget_usd"]
 
 
+NAMED_DEV = {"6455", "9094", "15473", "16609"}  # hillclimb v6 §3 step 2: dev whenever the frozen split put them in test
+
+
+def test_committed_split_is_the_overlay_rule_applied_to_the_committed_inputs():
+    """split.json must be what the rule gives today, not only match its own pinned hash: a utility added to
+    preinspected.json without re-running `utc split-overlay` fails here. Batch-only over the real bench (R1):
+    failures report booleans and counts, never an item."""
+    from tariff_compiler.bench import build, split as sp
+
+    keys = ("label", "eiaid", "status", "complexity", "doc_sha256")  # the instance view `utc split-overlay` uses
+    inst = [{k: r[k] for k in keys} for r in map(json.loads, build.INSTANCES.read_text().splitlines())
+            if r["status"] in ("gtr", "gtr_unknown")]
+    v0 = json.loads(sp.SPLIT_V0_PATH.read_text())
+    cur = json.loads(sp.SPLIT_PATH.read_text())
+    base_reproduced = sp.make_split(inst) == v0
+    assert base_reproduced, "make_split(instances.jsonl) does not reproduce split-v0.json"
+    moves = sp.load_moves(sp.PREINSPECTED_PATH)
+    overlay_matches = sp.apply_overlay(v0, inst, moves)["sha256"] == cur["sha256"]
+    assert overlay_matches, "split.json != apply_overlay(split-v0.json, instances.jsonl, preinspected.json): re-run it"
+    named_listed = len(NAMED_DEV & set(moves))
+    assert named_listed == len(NAMED_DEV), f"{len(NAMED_DEV) - named_listed} named utilities missing from preinspected.json"
+    in_test = sum(cur["utilities"].get(u) == "test" for u in set(moves) | NAMED_DEV)
+    assert in_test == 0, f"{in_test} inspected or named utilities are still in test"
+    dev_to_test = sum(s == "dev" and cur["utilities"].get(u) != "dev" for u, s in v0["utilities"].items())
+    assert dev_to_test == 0, f"{dev_to_test} utilities moved dev -> test"
+
+
 def test_roster_prices_and_routes_match_the_saved_openrouter_listing():
     listing = json.loads((paths.ROOT / "prereg" / "openrouter_prices.json").read_text())["models"]
     assert set(listing) == models.ALLOWED_MODELS == {"z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash"}

@@ -78,6 +78,11 @@ def test_overlay_flags_a_test_split_below_the_spec_floors():
     assert out["overlay"]["flags"] == ["test GT-R docs 39 < 40"]
     out = split.apply_overlay(base, _instances(100), {u: "r" for u in test[:56]})  # 14 test utilities
     assert out["overlay"]["flags"] == ["test GT-R docs 14 < 40", "test utilities 14 < 15"]
+    out = split.apply_overlay(base, _instances(100), {u: "r" for u in test[:30]})  # exactly the 40-doc floor
+    assert out["counts"]["test"]["gtr"]["docs"] == 40 and out["overlay"]["flags"] == []
+    out = split.apply_overlay(base, _instances(100), {u: "r" for u in test[:55]})  # exactly the 15-utility floor
+    assert out["counts"]["test"]["gtr"]["utilities"] == 15
+    assert out["overlay"]["flags"] == ["test GT-R docs 15 < 40"]
 
 
 def test_freeze_overlay_keeps_the_base_as_v0_and_migrates_split_json_once(tmp_path):

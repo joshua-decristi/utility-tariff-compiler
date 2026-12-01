@@ -114,3 +114,43 @@ def test_sensitivity_examples_about_non_dev_items_keep_id_and_reason_code_only(m
     s = json.loads(out.read_text())
     assert s["missed_material_examples"] == [{"label": "Ld", **full}, {"label": "Lt", "op": "constant_swap"}]
     assert s["identity_failures"] == [{"label": "Lt", "op": "cents", "outcome": "engine_error:timeout"}]
+
+
+# M1's OpenCode ledger schema and limits (commit m1-p0-foundation): what this run's ledger must never inherit.
+_OPENCODE_SCHEMA = """
+CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE budgets (experiment TEXT PRIMARY KEY, cap_usd REAL NOT NULL CHECK (cap_usd >= 0));
+CREATE TABLE calls (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, experiment TEXT NOT NULL, model TEXT NOT NULL,
+    prompt_tokens_est INTEGER NOT NULL, max_tokens INTEGER NOT NULL, reserved_usd REAL NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('reserved', 'errored', 'committed')), provider_cost_usd REAL,
+    computed_cost_usd REAL, charged_usd REAL, prompt_tokens INTEGER, completion_tokens INTEGER, error TEXT,
+    settled_at TEXT);
+INSERT INTO meta VALUES ('soft_cap_usd', '2.75');
+INSERT INTO budgets VALUES ('spike', 0.40), ('dev_runs', 2.35);
+"""
+
+
+def test_ledger_starts_this_run_at_zero_under_owner_limits_and_reports_opencode_spend_separately(
+        tmp_path, monkeypatch, capsys):
+    """hillclimb v6 §3 step 0: this run's ledger starts at $0 with the owner's limits; M1's OpenCode records are
+    kept in their own file and reported separately, with their real totals (R9)."""
+    import sqlite3
+
+    from tariff_compiler import paths
+
+    assert paths.LEDGER_DB != paths.LEGACY_OPENCODE_LEDGER_DB  # the run ledger is never the OpenCode file
+    legacy = tmp_path / "ledger.sqlite"
+    con = sqlite3.connect(legacy)
+    con.executescript(_OPENCODE_SCHEMA)
+    con.executemany("INSERT INTO calls VALUES (?, '2026-11-20', 'spike', 'm', 10, 10, 0.1, 'committed', ?, ?, ?, 10, 10,"
+                    " NULL, '2026-11-20')", [(f"c{i}", usd, usd, usd) for i, usd in enumerate((0.25, 0.125, 0.0625))])
+    con.commit()
+    con.close()
+    monkeypatch.setattr(paths, "ROOT", tmp_path)
+    monkeypatch.setattr(paths, "LEDGER_DB", tmp_path / "ledger-openrouter.sqlite")
+    monkeypatch.setattr(paths, "LEGACY_OPENCODE_LEDGER_DB", legacy)
+    cli.main(["ledger"])
+    out = json.loads(capsys.readouterr().out)
+    assert (out["soft_cap_usd"], out["committed_usd"], out["held_usd"], out["by_model"] in ({}, [])) == (4.75, 0, 0, True)
+    assert {e: b["cap_usd"] for e, b in out["sub_budgets"].items()} == {"spike": 1.00, "dev_runs": 3.25, "unallocated": 0.50}
+    assert out["legacy_opencode"] == {"path": "ledger.sqlite", "calls": 3, "charged_usd": 0.4375}

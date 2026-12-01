@@ -82,6 +82,12 @@ def test_run_limits_are_the_owners_and_cannot_be_raised(tmp_path, ledger):
     ledger.set_budget("spike", 0.90)  # moving money down is allowed
     ledger.set_budget("unallocated", 0.60)
     assert ledger.budgets()["unallocated"] == 0.60
+    # A ledger file whose stored cap was raised by hand still enforces the run's soft cap.
+    con = sqlite3.connect(ledger.path)
+    con.execute("UPDATE meta SET value='9.99' WHERE key='soft_cap_usd'")
+    con.commit()
+    con.close()
+    assert (ledger.soft_cap(), Ledger(ledger.path).totals().soft_cap_usd) == (4.75, 4.75)
 
 
 def test_reservation_boundary_is_inclusive_at_the_sub_budget_and_refuses_above(ledger):
@@ -356,6 +362,7 @@ def test_probe_passes_when_route_usage_and_cost_check_out(tmp_path, ledger):
     [
         ({"prompt_tokens": 20, "completion_tokens": 5}, "Relace", "missing:usage.cost"),
         ({"completion_tokens": 5, "cost": 1e-6}, "Relace", "missing:usage.prompt_tokens"),
+        ({"prompt_tokens": 20, "cost": 1e-6}, "Relace", "missing:usage.completion_tokens"),
         ({"prompt_tokens": 20, "completion_tokens": 5, "cost": 1e-6}, None, "missing:provider"),
         ({"prompt_tokens": 20, "completion_tokens": 5, "cost": 1e-6}, "Novita", "route:served_by=Novita"),
         ({"prompt_tokens": 20, "completion_tokens": 5, "cost": PROBE_WORST * 1.01}, "Relace", "cost_over_worst_case"),
