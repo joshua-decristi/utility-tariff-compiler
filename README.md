@@ -53,6 +53,7 @@ choices awaiting the owner. `tests/test_prereg.py` recomputes it. `bench-v0/spli
 ```bash
 uv run utc inspect record <urdb-label>        # one URDB record, dev utilities only (logged)
 uv run utc inspect doc <sha256> [--page N]    # one document or page, dev utilities only (logged)
+uv run utc inspect-audit                      # every non-dev item through the refusal path; counts only, exit 1 on a leak
 ```
 
 `utc inspect` is the only way to look at a single item. It refuses anything not tied to dev utilities only (exit 2)

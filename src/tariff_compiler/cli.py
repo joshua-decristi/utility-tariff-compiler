@@ -50,6 +50,15 @@ def cmd_inspect(args: argparse.Namespace) -> None:
         sys.exit(2)
 
 
+def cmd_inspect_audit(args: argparse.Namespace) -> None:
+    from tariff_compiler.pipeline import inspect_audit
+
+    out = inspect_audit()
+    print(json.dumps(out, indent=2))
+    if not out["passed"]:
+        sys.exit(1)
+
+
 def cmd_plan_spike(args: argparse.Namespace) -> None:
     from tariff_compiler.pipeline import plan_spike
 
@@ -153,6 +162,8 @@ def main(argv: list[str] | None = None) -> None:
     ins.add_argument("id", help="document sha256 or URDB label")
     ins.add_argument("--page", type=int, default=None, help="1-based page (doc only)")
     ins.set_defaults(fn=cmd_inspect)
+    sub.add_parser("inspect-audit", help="sweep every non-dev item through the inspect refusal path (counts only)"
+                   ).set_defaults(fn=cmd_inspect_audit)
     pr = sub.add_parser("probe", help="one small paid call verifying route, usage and cost (needs UTC_ALLOW_PAID=1)")
     pr.add_argument("--model", required=True)
     pr.add_argument("--experiment", default="spike")

@@ -19,6 +19,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
+import tempfile
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -32,6 +33,10 @@ ID_FIELDS = ("label", "op", "outcome")
 
 class NotDev(PermissionError):
     """Refused: the item is not tied to dev utilities only. The message holds an ID and a reason code."""
+
+    def __init__(self, message: str, reason: str = "") -> None:
+        super().__init__(message)
+        self.reason = reason
 
 
 @dataclass(frozen=True)
@@ -67,7 +72,7 @@ def _log(log: Path, entry: dict[str, Any]) -> None:
 
 def _refuse(log: Path, kind: str, item: str, reason: str, eiaids: list[str]) -> NotDev:
     _log(log, {"kind": kind, "id": item, "decision": "refused", "reason": reason, "eiaids": eiaids})
-    return NotDev(f"{kind} {item}: refused ({reason})")
+    return NotDev(f"{kind} {item}: refused ({reason})", reason)
 
 
 def view_record(label: str, index: Index, load_record: Callable[[str], dict[str, Any]], log: Path | None = None) -> str:
@@ -102,6 +107,49 @@ def view_doc(sha: str, index: Index, load_doc: Callable[[str], Any], page: int |
     chosen = range(1, len(pages) + 1) if page is None else [page]
     head = f"# doc {sha} ({len(pages)} pages); instruction-like passages (ignored, logged): {hits}"
     return "\n".join([head] + [f"\n--- page {i} ---\n{pages[i - 1]}" for i in chosen])
+
+
+class _Loaded(Exception):
+    """Raised by the audit's loader: the viewer tried to open a non-dev item."""
+
+
+def audit_non_dev(index: Index, log: Path | None = None) -> dict[str, Any]:
+    """``utc inspect-audit``: every non-dev record label and document goes through ``view_record`` /
+    ``view_doc`` with a loader that only counts and aborts, so nothing is opened and no item is chosen by an
+    agent. Per-item entries go to a scratch log (counted, then discarded); the inspect log gets one summary
+    line. Passes iff every non-dev item is refused, logged, and never loaded."""
+    log = log or INSPECT_LOG
+
+    def never(_item: str) -> Any:
+        raise _Loaded
+
+    def sweep(items: list[str], view: Callable[[str, Path], Any], scratch: Path) -> dict[str, Any]:
+        reasons: dict[str, int] = {}
+        loaded = 0
+        for item in items:
+            try:
+                view(item, scratch)
+            except NotDev as e:
+                reasons[e.reason] = reasons.get(e.reason, 0) + 1
+            except _Loaded:
+                loaded += 1
+        logged = sum(1 for x in scratch.read_text().splitlines() if json.loads(x)["decision"] == "refused") \
+            if scratch.exists() else 0
+        return {"non_dev": len(items), "refused": sum(reasons.values()), "loaded": loaded, "logged": logged,
+                "reasons": dict(sorted(reasons.items()))}
+
+    labels = sorted(lab for lab, u in index.eiaid_of_label.items() if index.non_dev([u]))
+    docs = sorted(sha for sha, us in index.eiaids_of_doc.items() if index.non_dev(us))
+    with tempfile.TemporaryDirectory() as d:
+        records = sweep(labels, lambda lab, lg: view_record(lab, index, never, lg), Path(d) / "records.jsonl")
+        documents = sweep(docs, lambda sha, lg: view_doc(sha, index, never, log=lg), Path(d) / "docs.jsonl")
+    dev = {"records": len(index.eiaid_of_label) - len(labels), "docs": len(index.eiaids_of_doc) - len(docs)}
+    passed = all(c["refused"] == c["non_dev"] == c["logged"] and c["loaded"] == 0 for c in (records, documents))
+    out = {"records": records, "docs": documents, "dev": dev, "passed": passed}
+    _log(log, {"kind": "audit", "decision": "summary", "passed": passed,
+               "counts": {k: {x: c[x] for x in ("non_dev", "refused", "loaded")}
+                          for k, c in (("records", records), ("docs", documents))}})
+    return out
 
 
 def redact_non_dev(examples: list[dict[str, Any]], is_dev_label: Callable[[str], bool]) -> list[dict[str, Any]]:

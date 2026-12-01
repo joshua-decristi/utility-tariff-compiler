@@ -108,3 +108,27 @@ def test_cli_inspect_refuses_non_dev_with_exit_2_and_shows_dev_records(tmp_path,
     cli.main(["inspect", "record", "Ldev"])
     assert json.loads(capsys.readouterr().out) == {"label": "Ldev", "fixedchargefirstmeter": 9.37}
     assert [e["decision"] for e in _log(tmp_path / "log.jsonl")] == ["refused", "shown"]
+    cli.main(["inspect-audit"])  # the real-bench sweep reads the same split and instance table
+    out = json.loads(capsys.readouterr().out)
+    assert (out["records"]["refused"], out["docs"]["refused"], out["dev"], out["passed"]) == (
+        3, 3, {"records": 3, "docs": 1}, True)
+    monkeypatch.setattr(viewer, "view_record", lambda label, index, load, log: load(label))  # a viewer that leaks
+    with pytest.raises(SystemExit) as ei:
+        cli.main(["inspect-audit"])
+    assert ei.value.code == 1 and json.loads(capsys.readouterr().out)["records"]["loaded"] == 3
+
+
+def test_audit_sweeps_every_non_dev_item_through_the_refusal_path_without_loading_it(tmp_path, monkeypatch):
+    """A $0 runtime check over the real bench that never selects or opens one item (R1): counts only."""
+    log = tmp_path / "inspect_log.jsonl"
+    out = viewer.audit_non_dev(_index(), log)
+    # Non-dev labels: Ltest, Lshared_test (utility 2), Lout (utility 9). Non-dev docs: doc_test, doc_shared, doc_out.
+    assert out["records"] == {"non_dev": 3, "refused": 3, "loaded": 0, "logged": 3, "reasons": {"not_dev": 3}}
+    assert out["docs"] == {"non_dev": 3, "refused": 3, "loaded": 0, "logged": 3, "reasons": {"not_dev": 3}}
+    assert out["dev"] == {"records": 3, "docs": 1} and out["passed"] is True
+    entries = _log(log)  # the sweep's per-item entries stay out of the real log: one summary line only
+    assert len(entries) == 1 and entries[0]["kind"] == "audit" and entries[0]["passed"] is True
+    # A refusal that is not logged fails the audit.
+    monkeypatch.setattr(viewer, "_refuse", lambda log, kind, item, reason, eiaids: viewer.NotDev("x", reason))
+    out = viewer.audit_non_dev(_index(), log)
+    assert (out["records"]["logged"], out["records"]["refused"], out["passed"]) == (0, 3, False)

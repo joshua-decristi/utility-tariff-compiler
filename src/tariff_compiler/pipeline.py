@@ -180,10 +180,19 @@ def plan_spike(out: Path = SPIKE_PLAN) -> dict[str, Any]:
     return {k: p[k] for k in ("selection", "worst_case_usd", "sub_budget_usd")}
 
 
+def _viewer_index() -> viewer.Index:
+    return viewer.Index.build(json.loads(split.SPLIT_PATH.read_text()),
+                              map(json.loads, build.INSTANCES.read_text().splitlines()))
+
+
+def inspect_audit() -> dict[str, Any]:
+    """``utc inspect-audit``: every non-dev record and document through the refusal path, counts only."""
+    return viewer.audit_non_dev(_viewer_index())
+
+
 def inspect(kind: str, item: str, page: int | None = None) -> str:
     """``utc inspect``: one dev document or record (viewer.py); refuses anything not tied to dev only."""
-    index = viewer.Index.build(json.loads(split.SPLIT_PATH.read_text()),
-                               map(json.loads, build.INSTANCES.read_text().splitlines()))
+    index = _viewer_index()
     if kind == "record":
         def load_record(label: str) -> dict[str, Any]:
             row = next(r for r in urdb.iter_snapshot_rows() if r.get("label") == label)
