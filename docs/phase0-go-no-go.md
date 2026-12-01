@@ -8,13 +8,13 @@ Status: **measured** as the spec intends; **proxy** = hillclimb §2.3 (two model
 | --- | --- | --- | --- | --- |
 | GT-R yield, all documents (role-based, after exclusions) | 123 docs (103 live, 20 Wayback); with GT-R+ 158; 250 instances, mix {'TOU': 102, 'demand': 67, 'flat': 45, 'tiered': 22, 'TOU+tiers': 14} | n/a (count) | Go | measured |
 | GT-R yield, live-fetched documents only (if Wayback does not count) | 103 docs; with GT-R+ 134 | n/a (count) | Pivot | measured |
-| Compute gate (Target scoring fits ~1 night) | 0.02 wall-h / 0.2 CPU-h projected (budget 8.0 h) | n/a | Go | measured |
+| Compute gate (Target scoring fits ~1 night) | 0.02 wall-h / 0.2 CPU-h projected (budget 8.0 h); from spike scoring: 0.01 wall-h | n/a | Go | measured |
 | Presence (known cases; unknown rate reported) | 88.7% (392/442); unknown 7.1% (34/476) | 85.4–91.3% | Go | measured |
-| Headroom (cheap correct@full-coverage) | spike not scored yet | n/a | — | not measured |
-| Verifier signal (V2 or V4 vs errors) | spike not scored yet | n/a | — | not measured |
-| Closed-book recall | spike not scored yet | n/a | — | not measured |
+| Headroom (cheap correct@full-coverage; spike single-shot prompt, sample 0) | GLM 25.0% (5/20); DeepSeek 25.0% (5/20); row uses the higher | 11.2–46.9% | Go | measured |
+| Verifier signal (V2 or V4 vs errors) | V2 AUROC 0.4633 (69 replies, 48 errors); two-family V4 AUROC 0.7667 (34 replies); same-model proxy V4 AUROC 0.8385 (not used for the row); V5 not built | V2 flagged error rate 46.3–76.8% vs unflagged 60.0–87.6% | Go | proxy |
+| Closed-book recall (GLM, scored constants in the right field) | 0.0% (0/103) | 0.0–3.6% | Go | measured |
 | Label sensitivity test, split-v0 dev (pinned bench-v0/sensitivity.json) | 66 records; material mutants incorrect 100.0% (232/232) (≥95%); identity correct 100.0% of 223 (100%) | 98.4–100.0% | Go | measured |
-| Label sensitivity test, overlaid dev (split.json, one re-run) | not run | n/a | — | not measured |
+| Label sensitivity test, overlaid dev (split.json, one re-run) | 113 records; material mutants incorrect 99.2% (391/394) (≥95%); identity correct 100.0% of 386 (100%) | 97.8–99.7% | Go | measured |
 
 ## Default while unattended (hillclimb §6)
 
@@ -23,11 +23,19 @@ Continue unless a row is in its Stop column. The decision is the owner's.
 - Rows in Stop: none
 - Rows in Pivot (recorded; work continues on everything the pivot does not change): GT-R yield, live-fetched documents only (if Wayback does not count)
 
+## Other P0.6 measurements
+
+- convention_mismatch: 20.8% (10/48) of incorrect runnable open-book replies; 12.5% (10/80) of all open-book replies
+- Bill-immaterial errors scored correct: 0
+- Reply reason codes: {'engine_error:pysam_error': 1, 'ok': 88, 'parse:json_invalid': 1, 'parse:truncated': 1, 'unscorable:malformed': 9}
+- H1 MDE (McNemar, n = 137 GT-R test instances): {'measured_psi': {'mde': 0.1061, 'psi': 0.2}, 'psi_0.10': {'mde': 0.075, 'psi': 0.1}, 'psi_0.20': {'mde': 0.1061, 'psi': 0.2}, 'psi_0.30': {'mde': 0.13, 'psi': 0.3}}
+- H4 floor (≥60 errors / ≥30 instances / ≥15 utilities in (a)+(b)): projected from dev {'high': 253.5, 'low': 116.5} errors, 116.5 instances, 26.4 utilities; feasible on GT-R (a) alone: True
+
 ## Sources (sha256)
 
 - `bench-v0/yield.json`: e71eb80276589baaf1ccad177af1fbd12e24938f783e86e275a0707fcbd30adb
 - `bench-v0/instances.jsonl`: c6c1a35ecafd6b91cd07483fe22ca0594bee1b9c6d94ea9eff87bf931184c9c9
 - `bench-v0/docs_manifest.jsonl`: e0f1c7adee36c28637ef51502707b9ffb84e15600441358fa7ef142e11d230cf
 - `bench-v0/sensitivity.json`: d9580a81580fe4967355dc93a66d50d54e6596c2d4045b543fb9bd587075aa95
-- `runs/p06/sensitivity-dev.json`: absent
-- `runs/p06/score.json`: absent
+- `runs/p06/sensitivity-dev.json`: ae5c114b2a8c59bab84af3351c71665e2a9affb8cbf3aaaf5b04c05d3dd681d3
+- `runs/p06/score.json`: 069e104ff88b321310d6f7771f0d045ff7bfdf6ccd4348d654b7efb39644603d
