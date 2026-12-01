@@ -13,7 +13,7 @@ Status: **Phase 0** (feasibility spike). P0.0–P0.4 are implemented and cost $0
 ```bash
 uv sync
 uv run pytest                    # offline, free, deterministic (network/paid/slow tests are deselected)
-uv run utc ledger                # spend ledger: soft cap, committed, held reservations
+uv run utc ledger                # spend ledger: soft cap, sub-budgets, per model, held reservations, stop flag
 ```
 
 Rebuilding the benchmark from scratch downloads public data. No inference is called and the cost is $0:
@@ -39,7 +39,24 @@ Documents are not redistributed. `bench-v0/docs_manifest.jsonl` lists each docum
 
 ## Layout
 
-See ADR-002. Model calls go through `tariff_compiler.llm.client.OpenCodeClient`, which applies cache → reservation → call → reconcile against the shared SQLite ledger (ADR-008). The API key is read from `.env` (`OPENCODE_API_KEY`) and never logged.
+See ADR-002. Model calls go through `tariff_compiler.llm.client.OpenRouterClient`, which applies allow-list → cache →
+reservation → call → reconcile against the shared SQLite ledger, with a pinned route per model (ADR-009, ADR-007).
+Live calls need `UTC_ALLOW_PAID=1`; only then does the client read `OPENROUTER_API_KEY` (environment, else `.env`).
+The key is never logged. `uv run utc probe --model <id>` makes the first, checking call to a model.
+
+## The pin and single-item viewing
+
+`prereg/` holds the pre-registration pin (`prereg-v0`): hashes, versions, the P0.5 plan, the order of events and the
+choices awaiting the owner. `tests/test_prereg.py` recomputes it. `bench-v0/split.json` is the split in force
+(`split-v0.json` is the stratified split before inspected utilities moved to dev).
+
+```bash
+uv run utc inspect record <urdb-label>        # one URDB record, dev utilities only (logged)
+uv run utc inspect doc <sha256> [--page N]    # one document or page, dev utilities only (logged)
+```
+
+`utc inspect` is the only way to look at a single item. It refuses anything not tied to dev utilities only (exit 2)
+and appends every request to `bench-v0/inspect_log.jsonl` (identifiers and reason codes only).
 
 ## Roadmap
 

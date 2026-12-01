@@ -1,7 +1,9 @@
 """JSONL spans (spec §16): one JSON object per line; DuckDB reads them with read_json_auto.
 
 Secrets never enter span fields by construction (no headers, no env values are passed in).
-As defence in depth, every line is scrubbed of the API key's value before it is written.
+As defence in depth, every span line, every cached response and every client error message is
+scrubbed of the API key's value (``scrub``). The redaction list is the key's env var
+(``OPENROUTER_API_KEY``) plus any value registered by the client when it loads the key itself.
 """
 
 from __future__ import annotations
@@ -13,12 +15,19 @@ import threading
 from pathlib import Path
 from typing import Any
 
-SECRET_ENV_VARS = ("OPENCODE_API_KEY",)
+SECRET_ENV_VARS = ("OPENROUTER_API_KEY",)
+_REGISTERED: set[str] = set()
+
+
+def register_secret(value: str) -> None:
+    """Add a secret loaded without touching ``os.environ`` (e.g. read from ``.env``) to the redaction list."""
+    if value and len(value) >= 8:
+        _REGISTERED.add(value)
 
 
 def scrub(text: str) -> str:
-    for var in SECRET_ENV_VARS:
-        secret = os.environ.get(var)
+    secrets = {os.environ.get(v) or "" for v in SECRET_ENV_VARS} | _REGISTERED
+    for secret in secrets:
         if secret and len(secret) >= 8 and secret in text:
             text = text.replace(secret, "[REDACTED]")
     return text

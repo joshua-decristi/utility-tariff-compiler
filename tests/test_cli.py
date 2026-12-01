@@ -80,3 +80,37 @@ def test_sensitivity_rows_file_follows_the_committed_artifact_only(monkeypatch, 
     cli.main(["sensitivity", "--out", str(committed)])
     assert [json.loads(x) for x in (work / "sensitivity_rows.jsonl").read_text().splitlines()] == rows
     assert manifests == [1]
+
+
+def test_sensitivity_examples_about_non_dev_items_keep_id_and_reason_code_only(monkeypatch, tmp_path):
+    """R1: batch output about single items prints ID + reason code for anything outside dev."""
+    from tariff_compiler.bench import build, split
+    from tariff_compiler.data import corpus
+    from tariff_compiler.engine import sensitivity as sens
+
+    (tmp_path / "split.json").write_text(json.dumps(
+        {"instances": {"Ld": "dev", "Lt": "test"}, "counts": {"test": {"gtr": {"instances": 3}}}}))
+    (tmp_path / "instances.jsonl").write_text(
+        '{"label": "Ld", "status": "gtr", "doc_sha256": "x"}\n{"label": "Lt", "status": "gtr", "doc_sha256": "y"}\n')
+
+    class _Engine:
+        def __init__(self, **k): pass
+        def close(self): pass
+
+    full = {"op": "constant_swap", "max_rel_change": 0.3, "disagreement": 0.01, "worst": {"bill": 81.2}}
+    summary = _summary(True, True) | {
+        "missed_material_examples": [{"label": "Ld", **full}, {"label": "Lt", **full}],
+        "identity_failures": [{"label": "Lt", "op": "cents", "worst": {"bill": 3.0}, "outcome": "engine_error:timeout"}]}
+    monkeypatch.setattr(split, "SPLIT_PATH", tmp_path / "split.json")
+    monkeypatch.setattr(build, "INSTANCES", tmp_path / "instances.jsonl")
+    monkeypatch.setattr(pipeline, "working_records", lambda: ([{"label": "Ld"}, {"label": "Lt"}], None))
+    monkeypatch.setattr(corpus, "load_manifest", lambda: {})
+    monkeypatch.setattr(pipeline, "panel_from_dir", lambda s, d: [])
+    monkeypatch.setattr(pipeline, "BillEngine", _Engine)
+    monkeypatch.setattr(sens, "run", lambda *a: ([], json.loads(json.dumps(summary))))
+    monkeypatch.setattr(sens, "compute_gate", lambda s, **k: {"fits_one_night": True})
+    out = tmp_path / "s.json"
+    cli.main(["sensitivity", "--split", "test", "--out", str(out)])
+    s = json.loads(out.read_text())
+    assert s["missed_material_examples"] == [{"label": "Ld", **full}, {"label": "Lt", "op": "constant_swap"}]
+    assert s["identity_failures"] == [{"label": "Lt", "op": "cents", "outcome": "engine_error:timeout"}]

@@ -1,12 +1,18 @@
-"""Model roster and prices (ADR-007). Prices are USD per 1M tokens.
+"""Model roster, pinned OpenRouter routes and prices (ADR-007, ADR-009). Prices are USD per 1M tokens.
 
-Reservation prices are the *list* (pre-discount) prices from https://opencode.ai/docs/zen/
-(read 2026-12-01). Temporary promotions only make the guard more conservative.
+Only the two models the owner allows for this run (hillclimb v6 §2) are in the roster; the guard refuses
+every other id (``ALLOWED_MODELS``). Each model has one pinned endpoint: the request sends
+``provider.order = [endpoint]`` with ``allow_fallbacks = false``, and the reservation uses that endpoint's
+price (spec §14.3). Prices were re-read from the public listings on ``PRICES_READ_AT``:
+``https://openrouter.ai/api/v1/models`` (model level) and ``/api/v1/models/<id>/endpoints`` (per endpoint).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+
+PRICES_READ_AT = "2026-12-01T19:35Z"
+PRICE_SOURCE = "https://openrouter.ai/api/v1/models (+ /api/v1/models/<id>/endpoints)"
 
 
 @dataclass(frozen=True)
@@ -14,28 +20,38 @@ class ModelPrice:
     model: str
     vendor: str
     role: str
+    endpoint: str  # OpenRouter endpoint tag pinned in provider.order
+    provider_name: str  # the name OpenRouter reports in a response's ``provider`` field for that endpoint
     usd_per_m_in: float
     usd_per_m_out: float
-    max_context_tokens_at_price: int | None = None  # tiered models: price valid up to this prompt size
 
     def worst_case_usd(self, prompt_tokens: int, max_tokens: int) -> float:
         return (prompt_tokens * self.usd_per_m_in + max_tokens * self.usd_per_m_out) / 1e6
+
+    def route(self) -> dict[str, object]:
+        """The ``provider`` object sent with every request: one endpoint, no fallback."""
+        return {"order": [self.endpoint], "allow_fallbacks": False}
 
 
 ROSTER: dict[str, ModelPrice] = {
     m.model: m
     for m in [
-        ModelPrice("glm-5.3-flash", "Zhipu", "reference-1 / default compiler", 0.15, 0.50),
-        ModelPrice("deepseek-v4.1-flash", "DeepSeek", "reference-2", 0.30, 1.20),
-        ModelPrice("qwen3.8-flash", "Alibaba", "reference-3", 0.15, 0.47),
-        ModelPrice("gpt-6.2-sol", "OpenAI", "mid (escalation + single-shot row)", 2.00, 10.00, 272_000),
-        ModelPrice("claude-opus-5-5", "Anthropic", "frontier (B3 upper bound only)", 4.00, 20.00),
+        # Listing: model level 0.0356 / 0.0815 (spec §14.2 rounded: 0.036 / 0.081) = endpoint relace/fp4.
+        ModelPrice("z-ai/glm-5.3-flash", "Zhipu", "reference-1 / default compiler", "relace/fp4", "Relace", 0.0356, 0.0815),
+        # Listing: model level 0.051 / 0.567 (as in spec §14.2) = endpoint wafer/us.
+        ModelPrice("deepseek/deepseek-v4.1-flash", "DeepSeek", "reference-2", "wafer/us", "Wafer", 0.051, 0.567),
     ]
 }
+
+ALLOWED_MODELS: frozenset[str] = frozenset(ROSTER)
+
+
+class ModelNotAllowed(RuntimeError):
+    """The model is not one of the two the owner allows; nothing is reserved or sent."""
 
 
 def price_for(model: str) -> ModelPrice:
     try:
         return ROSTER[model]
     except KeyError:
-        raise KeyError(f"model {model!r} has no pinned price; add it to ADR-007 and ROSTER first") from None
+        raise ModelNotAllowed(f"model {model!r} is not allowed (allow-list: {sorted(ALLOWED_MODELS)})") from None

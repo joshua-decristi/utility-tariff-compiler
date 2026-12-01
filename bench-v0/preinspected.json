@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "written_at": "2026-12-01",
+  "written_by": "M1.5 implementer (hillclimb v6 \u00a73 step 1)",
+  "definition": "Every utility whose document text or URDB record values an agent opened individually (fixtures and debugging included), before prereg-v0. Utilities whose names or file hashes only appeared in listings are recorded separately and are not moved.",
+  "utilities": [
+    {
+      "eiaid": "15473",
+      "utility": "Public Service Co of NM",
+      "split_v0": "dev",
+      "confidence": "opened",
+      "reason": "dev fixture tests/fixtures/pnm_1a.json; discovery; M1 debugging; hillclimb \u00a73 step 2 list",
+      "evidence": [
+        "fixture",
+        "discovery-sample-utilities.json individually_opened",
+        "wf_798a6e07-a5f and wf_0bea1fbd-c83: 16 tool calls with record values or document text",
+        "session e442d7d9: 6 calls"
+      ]
+    },
+    {
+      "eiaid": "17718",
+      "utility": "Southwestern Public Service Co",
+      "split_v0": "dev",
+      "confidence": "opened",
+      "reason": "M1 implementer (wf_798a6e07-a5f, agent a02f312abdf8bd042) printed a random sample of alignment-failure rows with record details and document text while debugging the GT-R filter",
+      "evidence": [
+        "wf_798a6e07-a5f: 1 call, document text + per-item rows"
+      ]
+    },
+    {
+      "eiaid": "803",
+      "utility": "Arizona Public Service Co",
+      "split_v0": "test",
+      "confidence": "opened",
+      "reason": "M1 implementer (wf_798a6e07-a5f, agent a02f312abdf8bd042) printed a random sample of alignment-failure rows with record details and document text while debugging the GT-R filter",
+      "evidence": [
+        "wf_798a6e07-a5f: 1 call, document text + per-item rows",
+        "also named in the discovery sample listing"
+      ]
+    },
+    {
+      "eiaid": "18429",
+      "utility": "City of Tacoma, Washington (Utility Company)",
+      "split_v0": "test",
+      "confidence": "opened",
+      "reason": "M1 implementer (wf_798a6e07-a5f, agent a02f312abdf8bd042) printed a random sample of alignment-failure rows with record details and document text while debugging the GT-R filter",
+      "evidence": [
+        "wf_798a6e07-a5f: 1 call, document text + per-item rows"
+      ]
+    },
+    {
+      "eiaid": "15500",
+      "utility": "Puget Sound Energy Inc",
+      "split_v0": "test",
+      "confidence": "opened",
+      "reason": "M1 implementer (wf_798a6e07-a5f, agent a02f312abdf8bd042) printed a random sample of alignment-failure rows with record details and document text while debugging the GT-R filter",
+      "evidence": [
+        "wf_798a6e07-a5f: 1 call, document text + per-item rows"
+      ]
+    },
+    {
+      "eiaid": "6452",
+      "utility": "Florida Power & Light Co.",
+      "split_v0": "none",
+      "confidence": "opened",
+      "reason": "M1 implementer (wf_798a6e07-a5f, agent a02f312abdf8bd042) printed a random sample of alignment-failure rows with record details and document text while debugging the GT-R filter (progress.md: FPL cents-in-table example)",
+      "evidence": [
+        "wf_798a6e07-a5f: 1 call, document text + record values",
+        "progress.md M1 honesty notes"
+      ]
+    },
+    {
+      "eiaid": "22500",
+      "utility": "Westar Energy Inc",
+      "split_v0": "none",
+      "confidence": "opened",
+      "reason": "M1 implementer (wf_798a6e07-a5f, agent a02f312abdf8bd042) printed a random sample of alignment-failure rows with record details and document text while debugging the GT-R filter",
+      "evidence": [
+        "wf_798a6e07-a5f: 1 call, document text + record values"
+      ]
+    },
+    {
+      "eiaid": "13216",
+      "utility": "Nashville Electric Service",
+      "split_v0": "none",
+      "confidence": "opened",
+      "reason": "M1 implementer (wf_798a6e07-a5f, agent a02f312abdf8bd042) printed a random sample of alignment-failure rows with record details and document text while debugging the GT-R filter",
+      "evidence": [
+        "wf_798a6e07-a5f: 1 call, document text + record values"
+      ]
+    },
+    {
+      "eiaid": "24211",
+      "utility": "Tucson Electric Power Co",
+      "split_v0": "none",
+      "confidence": "opened",
+      "reason": "M1 implementer (wf_798a6e07-a5f, agent a02f312abdf8bd042) printed a random sample of alignment-failure rows with record details and document text while debugging the GT-R filter",
+      "evidence": [
+        "wf_798a6e07-a5f: 1 call, document text + record values"
+      ]
+    },
+    {
+      "eiaid": "9094",
+      "utility": "City of Huntsville, Alabama (Utility Company)",
+      "split_v0": "test",
+      "confidence": "opened",
+      "reason": "opened by hand in discovery; hillclimb \u00a73 step 2 list; one instance label printed in the pre-split M1 sensitivity dry run",
+      "evidence": [
+        "discovery-sample-utilities.json individually_opened",
+        "session e442d7d9 (discovery research notes grep with tariff text)",
+        "wf_798a6e07-a5f: label in a sensitivity dry-run output"
+      ]
+    },
+    {
+      "eiaid": "6455",
+      "utility": "Progress Energy Florida Inc",
+      "split_v0": "none",
+      "confidence": "opened",
+      "reason": "opened by hand in discovery; hillclimb \u00a73 step 2 list",
+      "evidence": [
+        "discovery-sample-utilities.json individually_opened",
+        "session e442d7d9"
+      ]
+    },
+    {
+      "eiaid": "16609",
+      "utility": "San Diego Gas & Electric Co",
+      "split_v0": "none",
+      "confidence": "opened",
+      "reason": "opened by hand in discovery; hillclimb \u00a73 step 2 list",
+      "evidence": [
+        "hillclimb.md \u00a73 step 2"
+      ]
+    },
+    {
+      "eiaid": "1015",
+      "utility": "Austin Energy",
+      "split_v0": "none",
+      "confidence": "possible",
+      "reason": "named next to tariff values in a grep of the discovery research notes (session e442d7d9)",
+      "evidence": [
+        "session e442d7d9: 1 call with tariff-text signal, name match only"
+      ]
+    },
+    {
+      "eiaid": "15472",
+      "utility": "Public Service Co of NH",
+      "split_v0": "none",
+      "confidence": "possible",
+      "reason": "name matched in an M1 tool result that carried record values (may be a name-only coincidence)",
+      "evidence": [
+        "wf_798a6e07-a5f: 1 call, record-value signal, name match only"
+      ]
+    }
+  ],
+  "listed_not_opened": {
+    "note": "Names or file hashes appeared only in listings (the discovery sample listing of batch-parsed pairs and sampled URLs; `find`/`ls` output of data/raw and data/work/pages). No document text or record values of these utilities was found in a tool result. Not moved.",
+    "test_split_utilities": {
+      "20860": "Wisconsin Public Service Corp",
+      "11208": "Los Angeles Department of Water & Power",
+      "15470": "Duke Energy Indiana Inc",
+      "7140": "Georgia Power Co",
+      "15248": "Portland General Electric Co",
+      "9273": "Indianapolis Power & Light Co",
+      "19840": "Valley Electric Assn, Inc (Nevada)"
+    },
+    "dev_split_utilities": {
+      "18339": "Surry-Yadkin Elec Member Corp"
+    }
+  },
+  "sources_scanned": {
+    "workflow transcripts": "wf_798a6e07-a5f (8 agents) and wf_0bea1fbd-c83 (23 agents): 833 tool results, 199 per-item calls",
+    "orchestrator transcript": "session 26794a79 main: 26 tool results, 5 per-item calls, 0 utilities identified",
+    "earlier session": "session e442d7d9 + 2 subagents: 254 tool results, 43 per-item calls",
+    "saved tool results": "session 26794a79 tool-results/ (3 files): 0 utilities identified",
+    "logs": "progress.md, DECISIONS.md, STATE.md, .agent/reviews/*.md (6): identifiers only; reviews name only PNM",
+    "discovery list": ".agent/project/discovery-sample-utilities.json individually_opened (3 utilities)"
+  },
+  "method": "prereg/tools/scan_transcripts.py (identifier-only output). A tool call counts as a per-item read when its input names a per-item path (raw blobs, extracted pages, instances table, URDB dump, docs manifest, split file, sensitivity rows, fixtures, discovery samples) or its result carries record values (URDB rate field names, `missing:<role>=<value>` details) or tariff-text wording next to a price. Utilities are identified in that call by URDB label, doc sha256 prefix (12+ hex), `eiaid` with a number, or utility name (>= 8 chars). Hits were then checked by a second script printing only the masked command head and counts per call, which separated file listings (`find`, `ls`) and spec/source reads from real per-item reads. No transcript content was read.",
+  "completeness": "Believed complete for the utilities that matter to the split, with three known limits. (1) Identification needs an identifier in the same tool call: 78 per-item-looking calls carried value or text signals with no identifier. Of the 28 with document-text signals, 26 are reads of spec.md, hillclimb.md, progress.md, source or test files (masked command heads checked); 2 (a scratchpad script with 2.3 KB of output, and a sed over a saved session file) could not be attributed and name no utility. The record-value-only calls are source edits and test runs, not checked one by one. (2) The discovery work in the separate ai-engineering-discovery project was not scanned; it is covered by its summary list (3 utilities) and the four utilities hillclimb \u00a73 names. (3) Agent reasoning text is not scanned, only tool calls and their results. A missed utility would be one whose text was printed without any name, label or hash in the same call.",
+  "moves": "Every utility listed under `utilities` that split-v0 placed in test moves to dev (803, 9094, 15500, 18429). 15473 and 17718 are already dev; the rest are not in the split."
+}

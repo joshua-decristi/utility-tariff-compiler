@@ -2,7 +2,7 @@
 
 The key is the sha256 of the canonical JSON of everything that can change the response:
 endpoint, model, messages, temperature, max_tokens, reasoning settings, response format and
-sample index. Replays cost $0 and never touch the ledger.
+sample index. Replays cost $0 and never touch the ledger. Stored text is scrubbed of the API key.
 """
 
 from __future__ import annotations
@@ -13,6 +13,8 @@ import json
 import sqlite3
 from pathlib import Path
 from typing import Any
+
+from tariff_compiler.obs import scrub
 
 
 def request_key(request: dict[str, Any]) -> str:
@@ -48,6 +50,7 @@ class ResponseCache:
         with con:
             con.execute(
                 "INSERT OR IGNORE INTO responses VALUES (?, ?, ?, ?)",
-                (key, json.dumps(request, sort_keys=True), json.dumps(response, sort_keys=True), dt.datetime.now(dt.UTC).isoformat()),
+                (key, scrub(json.dumps(request, sort_keys=True)), scrub(json.dumps(response, sort_keys=True)),
+                 dt.datetime.now(dt.UTC).isoformat()),
             )
         con.close()

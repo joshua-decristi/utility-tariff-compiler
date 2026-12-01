@@ -9,7 +9,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from tariff_compiler import paths
+from tariff_compiler import paths, viewer
 from tariff_compiler.bench import books, build, split
 from tariff_compiler.bench import lexicon as lx
 from tariff_compiler.data import corpus, extract, urdb
@@ -64,13 +64,40 @@ def build_bench(freeze_split: bool = False) -> dict[str, Any]:
     build.write(rows, summary)
     inst = [{"label": r.label, "eiaid": r.eiaid, "status": r.status, "complexity": r.complexity, "doc_sha256": r.doc_sha256}
             for r in rows if r.status in ("gtr", "gtr_unknown")]
-    sp = split.make_split(inst)
-    out = {"yield": summary, "split_counts": sp["counts"], "split_sha256": sp["sha256"]}
+    base, sp = _splits(inst)
+    out = {"yield": summary, "split_counts": sp["counts"], "split_sha256": sp["sha256"], "split_v0_sha256": base["sha256"]}
     if freeze_split:
-        split.freeze(sp)
+        if sp is base:
+            split.freeze(sp)
+        else:
+            split.freeze_overlay(base, sp)
         out["split_frozen"] = str(split.SPLIT_PATH)
     write_manifest()
     return out
+
+
+def _splits(inst: list[dict[str, Any]]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """(stratified base split, split in force): the base with the preinspected overlay when that file exists."""
+    base = split.make_split(inst)
+    if not split.PREINSPECTED_PATH.exists():
+        return base, base
+    return base, split.apply_overlay(base, inst, split.load_moves())
+
+
+def overlay_split() -> dict[str, Any]:
+    """Recompute the stratified split from the committed instance table, check it reproduces the frozen base
+    byte-for-byte, then freeze ``split-v0.json`` and the overlaid ``split.json`` (hillclimb v6 §3 step 2)."""
+    keys = ("label", "eiaid", "status", "complexity", "doc_sha256")
+    inst = [{k: r[k] for k in keys} for r in map(json.loads, build.INSTANCES.read_text().splitlines())
+            if r["status"] in ("gtr", "gtr_unknown")]
+    base, final = _splits(inst)
+    frozen_base = split.SPLIT_V0_PATH if split.SPLIT_V0_PATH.exists() else split.SPLIT_PATH
+    if json.loads(frozen_base.read_text())["sha256"] != base["sha256"]:
+        raise RuntimeError(f"the stratified split recomputed from instances.jsonl does not match {frozen_base.name}")
+    split.freeze_overlay(base, final)
+    write_manifest()
+    return {"split_v0_sha256": base["sha256"], "split_sha256": final["sha256"], "overlay": final.get("overlay"),
+            "counts_v0": base["counts"], "counts": final["counts"]}
 
 
 def count_books() -> dict[str, Any]:
@@ -116,6 +143,10 @@ def sensitivity(split_name: str = "dev", limit: int = 0, budget_hours: float = 8
         engine.close()
     test_n = sp["counts"]["test"]["gtr"]["instances"]
     summary["split"] = split_name
+    dev = {lab for lab, side in sp["instances"].items() if side == "dev"}
+    for k in ("missed_material_examples", "identity_failures"):  # non-dev items: ID + reason code only (R1)
+        if k in summary:
+            summary[k] = viewer.redact_non_dev(summary[k], dev.__contains__)
     summary["compute_gate"] = sens.compute_gate(summary, test_instances=test_n + 100, budget_hours=budget_hours)
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -130,6 +161,39 @@ def sensitivity(split_name: str = "dev", limit: int = 0, budget_hours: float = 8
     return summary
 
 
+PREREG = paths.ROOT / "prereg"
+SPIKE_PLAN = PREREG / "p05-plan.json"
+
+
+def plan_spike(out: Path = SPIKE_PLAN) -> dict[str, Any]:
+    """Write the P0.5 plan once (identifiers and aggregate sizes only); refuse to change a written plan."""
+    from tariff_compiler.bench import plan
+
+    sp = json.loads(split.SPLIT_PATH.read_text())
+    rows = [json.loads(line) for line in build.INSTANCES.read_text().splitlines()]
+    p = plan.build_plan(rows, sp)
+    text = json.dumps(p, indent=2) + "\n"
+    if out.exists() and out.read_text() != text:
+        raise FileExistsError(f"{out} is already written with different content; a plan changes only by a logged amendment")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text)
+    return {k: p[k] for k in ("selection", "worst_case_usd", "sub_budget_usd")}
+
+
+def inspect(kind: str, item: str, page: int | None = None) -> str:
+    """``utc inspect``: one dev document or record (viewer.py); refuses anything not tied to dev only."""
+    index = viewer.Index.build(json.loads(split.SPLIT_PATH.read_text()),
+                               map(json.loads, build.INSTANCES.read_text().splitlines()))
+    if kind == "record":
+        def load_record(label: str) -> dict[str, Any]:
+            row = next(r for r in urdb.iter_snapshot_rows() if r.get("label") == label)
+            return urdb.row_to_urdb_json(row)
+
+        return viewer.view_record(item, index, load_record)
+    kinds = {f["sha256"]: f.get("kind", "other") for f in corpus.load_manifest().values() if f.get("sha256")}
+    return viewer.view_doc(item, index, lambda sha: extract.extract(sha, kinds[sha]), page=page)
+
+
 def write_manifest() -> dict[str, Any]:
     snap = urdb.load_manifest()
     m = {
@@ -142,9 +206,11 @@ def write_manifest() -> dict[str, Any]:
         "token_cap": extract.TOKEN_CAP,
         "instances_sha256": _sha_file(build.INSTANCES),
         "split_sha256": json.loads(split.SPLIT_PATH.read_text())["sha256"] if split.SPLIT_PATH.exists() else None,
+        "split_v0_sha256": json.loads(split.SPLIT_V0_PATH.read_text())["sha256"] if split.SPLIT_V0_PATH.exists() else None,
+        "preinspected_sha256": _sha_file(split.PREINSPECTED_PATH),
         "panels_manifest_sha256": _sha_file(PANEL_MANIFEST),
         "files": ["urdb_snapshot.json", "docs_manifest.jsonl", "instances.jsonl", "yield.json", "split.json",
-                  "books.json", "sensitivity.json", "panels_manifest.json"],
+                  "split-v0.json", "preinspected.json", "books.json", "sensitivity.json", "panels_manifest.json"],
         "redistribution": "documents are not redistributed; rebuild with `uv run utc fetch-docs` and verify sha256",
     }
     MANIFEST.write_text(json.dumps(m, indent=2) + "\n")

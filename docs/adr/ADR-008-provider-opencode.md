@@ -1,6 +1,7 @@
 # ADR-008: Inference provider is OpenCode Zen, not OpenRouter
 
-- Status: accepted (owner change, 2026-12-01). Overrides spec §14.1 and §14.3(1); the approved spec file is left unchanged.
+- Status: **superseded by ADR-009** (owner change of 2026-12-01, hillclimb v6: back to OpenRouter). Kept for history; no OpenCode call was ever made (ledger: 0 calls).
+- Original status: accepted (owner change, 2026-12-01). Overrode spec §14.1 and §14.3(1).
 - Related: ADR-007 (roster), spec §14.3 (guard)
 
 ## Context

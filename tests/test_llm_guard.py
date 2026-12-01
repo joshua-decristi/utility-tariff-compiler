@@ -1,102 +1,204 @@
-"""P0.0: budget guard, ledger, cache and secret hygiene through the public client interface.
+"""P0.0 / M1.5: budget guard, ledger, cache, pinned routes, probe and secret hygiene through the public client.
 
-All calls use a fake transport: no network, no key, no spend.
+All calls use a fake transport: no network, no key, no spend. Expected limits are the owner's (hillclimb v6
+§2.1): soft cap $4.75, sub-budgets spike $1.00 / dev_runs $3.25 / unallocated $0.50, two models only.
+Prices are the OpenRouter listing read 2026-12-01: GLM 0.0356 / 0.0815, DeepSeek 0.051 / 0.567 per 1M.
 """
 
 from __future__ import annotations
 
+import json
+import os
 import sqlite3
+import subprocess
+import sys
 import threading
 from typing import Any
 
 import httpx
 import pytest
 
+from tariff_compiler import cli
+from tariff_compiler.llm import client as client_mod
 from tariff_compiler.llm.cache import ResponseCache
-from tariff_compiler.llm.client import CallFailed, OpenCodeClient, PaidCallsDisabled
-from tariff_compiler.llm.ledger import BudgetRefused, Ledger
+from tariff_compiler.llm.client import (
+    CallFailed,
+    HttpxTransport,
+    KeyNotFound,
+    OpenRouterClient,
+    PaidCallsDisabled,
+    live_transport,
+    load_key,
+)
+from tariff_compiler.llm.ledger import BudgetRefused, Ledger, PaidWorkStopped
+from tariff_compiler.llm.models import ModelNotAllowed
+from tariff_compiler.llm.probe import probe
 from tariff_compiler.obs import SpanWriter
 
-SENTINEL_KEY = "oc_sk_TESTSENTINEL_0123456789abcdef"
+SENTINEL_KEY = "sk-or-v1-TESTSENTINEL0123456789abcdef"
+GLM, DS, THIRD = "z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash", "qwen/qwen3.8-flash"
 MSG = [{"role": "user", "content": "x" * 2000}]  # estimate = ceil(2000/2) + 16 = 1016 tokens
+GLM_IN, GLM_OUT = 0.0356e-6, 0.0815e-6
 
 
 class FakeTransport:
-    def __init__(self, usage: dict[str, Any] | None = None, status: int = 200, exc: Exception | None = None):
-        self.calls = 0
+    def __init__(self, usage: dict[str, Any] | None = None, status: int = 200, exc: Exception | None = None,
+                 provider: str | None = "Relace"):
+        self.calls: list[tuple[str, dict[str, Any]]] = []
         self.usage = usage if usage is not None else {"prompt_tokens": 1000, "completion_tokens": 200}
         self.status = status
         self.exc = exc
+        self.provider = provider
 
     def post_json(self, url: str, body: dict[str, Any], timeout: float) -> tuple[int, dict[str, Any]]:
-        self.calls += 1
+        self.calls.append((url, body))
         if self.exc:
             raise self.exc
-        return self.status, {"choices": [{"message": {"content": "ok"}}], "usage": self.usage}
+        payload: dict[str, Any] = {"choices": [{"message": {"content": "ok"}}], "usage": self.usage}
+        if self.provider is not None:
+            payload["provider"] = self.provider
+        return self.status, payload
 
 
 @pytest.fixture
-def env(tmp_path, monkeypatch):
-    monkeypatch.setenv("OPENCODE_API_KEY", SENTINEL_KEY)
-    ledger = Ledger(tmp_path / "ledger.sqlite")
-    ledger.set_budget("p0", 2.75)
-    return tmp_path, ledger
+def ledger(tmp_path):
+    return Ledger(tmp_path / "ledger.sqlite")
 
 
-def make_client(tmp_path, ledger, transport) -> OpenCodeClient:
-    return OpenCodeClient(
-        ledger=ledger, cache=ResponseCache(tmp_path / "cache.sqlite"), spans=SpanWriter(tmp_path / "spans.jsonl"), transport=transport
+def make_client(tmp_path, ledger, transport) -> OpenRouterClient:
+    return OpenRouterClient(
+        ledger=ledger, cache=ResponseCache(tmp_path / "cache.sqlite"), spans=SpanWriter(tmp_path / "spans.jsonl"),
+        transport=transport,
     )
 
 
-def test_reservation_boundary_is_inclusive_at_soft_cap_and_refuses_above(env):
-    _, ledger = env
-    assert ledger.soft_cap() == 2.75  # spec §14.3 Phase 0 soft cap
-    ledger.reserve("p0", "glm-5.3-flash", 10, 10, 2.0)
-    ledger.reserve("p0", "glm-5.3-flash", 10, 10, 0.75)  # committed+held+worst == 2.75: allowed
+def test_run_limits_are_the_owners_and_cannot_be_raised(tmp_path, ledger):
+    assert ledger.soft_cap() == 4.75
+    assert ledger.budgets() == {"dev_runs": 3.25, "spike": 1.00, "unallocated": 0.50}
+    with pytest.raises(ValueError):
+        Ledger(tmp_path / "other.sqlite", soft_cap_usd=4.76)
+    with pytest.raises(BudgetRefused, match="sum to 4.85"):
+        ledger.set_budget("spike", 1.10)  # 1.10 + 3.25 + 0.50 > 4.75
+    ledger.set_budget("spike", 0.90)  # moving money down is allowed
+    ledger.set_budget("unallocated", 0.60)
+    assert ledger.budgets()["unallocated"] == 0.60
+
+
+def test_reservation_boundary_is_inclusive_at_the_sub_budget_and_refuses_above(ledger):
+    ledger.reserve("dev_runs", GLM, 10, 10, 3.0)
+    ledger.reserve("dev_runs", GLM, 10, 10, 0.25)  # held == 3.25 exactly: allowed
+    with pytest.raises(BudgetRefused, match="sub-budget 'dev_runs'"):
+        ledger.reserve("dev_runs", GLM, 10, 10, 0.0001)
+    ledger.reserve("spike", GLM, 10, 10, 0.5)  # another experiment still has room
+    with pytest.raises(BudgetRefused, match="no sub-budget"):
+        ledger.reserve("p0", GLM, 1, 1, 0.01)
+
+
+def test_global_soft_cap_refuses_when_overcharges_eat_the_headroom(ledger):
+    """A provider charge above the reservation can push committed spend past a sub-budget; the global
+    soft cap must still refuse a reservation that fits its own sub-budget."""
+    rid = ledger.reserve("spike", DS, 1, 1, 0.5)
+    ledger.commit(rid, prompt_tokens=1, completion_tokens=1, computed_cost_usd=0.5, provider_cost_usd=2.0)
+    ledger.reserve("dev_runs", DS, 1, 1, 2.75)  # 2.0 + 2.75 == 4.75: allowed
     with pytest.raises(BudgetRefused, match="global soft cap"):
-        ledger.reserve("p0", "glm-5.3-flash", 10, 10, 0.0001)
+        ledger.reserve("unallocated", DS, 1, 1, 0.01)
 
 
-def test_client_refuses_at_cap_without_sending(env):
-    tmp_path, ledger = env
-    # Fill the ledger to $2.74 committed.
-    rid = ledger.reserve("p0", "glm-5.3-flash", 1, 1, 2.74)
-    ledger.commit(rid, prompt_tokens=1, completion_tokens=1, computed_cost_usd=2.74, provider_cost_usd=None)
+def test_third_model_is_refused_by_client_and_ledger_without_reserving_or_sending(tmp_path, ledger):
     t = FakeTransport()
     client = make_client(tmp_path, ledger, t)
-    # glm-5.3-flash worst case: 1016 * 0.15/1e6 + 40000 * 0.50/1e6 = 0.0201524 > 0.01 headroom
+    with pytest.raises(ModelNotAllowed):
+        client.chat(experiment="spike", model=THIRD, messages=MSG, max_tokens=10)
+    with pytest.raises(BudgetRefused, match="allow-list"):
+        ledger.reserve("spike", THIRD, 1, 1, 0.0001)
+    with pytest.raises(BudgetRefused, match="allow-list"):
+        ledger.reserve("spike", "glm-5.3-flash", 1, 1, 0.0001)  # the old OpenCode id is not an alias
+    assert t.calls == [] and ledger.open_reservations() == [] and ledger.totals().committed_usd == 0
+
+
+def test_concurrent_reservations_never_exceed_the_cap_and_never_admit_a_third_model(tmp_path):
+    path = tmp_path / "ledger.sqlite"
+    Ledger(path)
+    n = 16
+    barrier = threading.Barrier(n + 4)
+    ok: list[str] = []
+    refused: list[str] = []
+    errors: list[BaseException] = []
+
+    def worker(model: str) -> None:
+        led = Ledger(path)
+        barrier.wait()
+        try:
+            led.reserve("dev_runs", model, 1, 1, 0.30)
+            ok.append(model)
+        except BudgetRefused as e:
+            refused.append(str(e))
+        except BaseException as e:  # noqa: BLE001
+            errors.append(e)
+
+    threads = [threading.Thread(target=worker, args=(GLM if i % 2 else DS,)) for i in range(n)]
+    threads += [threading.Thread(target=worker, args=(THIRD,)) for _ in range(4)]
+    for th in threads:
+        th.start()
+    for th in threads:
+        th.join()
+    assert errors == []
+    assert len(ok) == 10 and THIRD not in ok  # floor(3.25 / 0.30) = 10 fit the dev_runs sub-budget
+    assert sum("allow-list" in r for r in refused) == 4 and len(refused) == 10
+    t = Ledger(path).totals("dev_runs")
+    assert t.held_usd == pytest.approx(3.0) and t.held_usd <= 3.25
+
+
+def test_client_refuses_past_the_cap_without_sending(tmp_path, ledger):
+    rid = ledger.reserve("spike", GLM, 1, 1, 0.99)
+    ledger.commit(rid, prompt_tokens=1, completion_tokens=1, computed_cost_usd=0.99, provider_cost_usd=None)
+    t = FakeTransport()
+    client = make_client(tmp_path, ledger, t)
+    # worst case: 1016 * 0.0356e-6 + 200_000 * 0.0815e-6 = 0.0163362 > 0.01 left in the spike sub-budget
     with pytest.raises(BudgetRefused):
-        client.chat(experiment="p0", model="glm-5.3-flash", messages=MSG, max_tokens=40_000)
-    assert t.calls == 0
-    # A call whose worst case fits is admitted: 1016*0.15e-6 + 1000*0.5e-6 = 0.0006524
-    client.chat(experiment="p0", model="glm-5.3-flash", messages=MSG, max_tokens=1000)
-    assert t.calls == 1
+        client.chat(experiment="spike", model=GLM, messages=MSG, max_tokens=200_000)
+    assert t.calls == []
+    # 1016 * 0.0356e-6 + 4096 * 0.0815e-6 = 0.000370 fits
+    client.chat(experiment="spike", model=GLM, messages=MSG, max_tokens=4096)
+    assert len(t.calls) == 1
 
 
-def test_reconciliation_charges_max_of_provider_cost_and_list_price(env):
-    tmp_path, ledger = env
+def test_request_pins_the_route_and_records_it_with_the_serving_provider(tmp_path, ledger):
+    t = FakeTransport(provider="Wafer")
+    r = make_client(tmp_path, ledger, t).chat(experiment="spike", model=DS, messages=MSG, max_tokens=100)
+    url, body = t.calls[0]
+    assert url == "https://openrouter.ai/api/v1/chat/completions"
+    assert body["model"] == DS and body["provider"] == {"order": ["wafer/us"], "allow_fallbacks": False}
+    assert body["usage"] == {"include": True}
+    con = sqlite3.connect(tmp_path / "ledger.sqlite")
+    route, served = con.execute("SELECT route, served_provider FROM calls").fetchone()
+    assert json.loads(route) == {"order": ["wafer/us"], "allow_fallbacks": False} and served == "Wafer"
+    span = json.loads((tmp_path / "spans.jsonl").read_text().splitlines()[-1])
+    assert span["route"]["order"] == ["wafer/us"] and span["served_by"] == "Wafer"
+    assert r.reserved_usd == pytest.approx((1016 * 0.051 + 100 * 0.567) / 1e6)
+
+
+def test_reconciliation_charges_max_of_provider_cost_and_list_price(tmp_path, ledger):
     client = make_client(tmp_path, ledger, FakeTransport({"prompt_tokens": 1000, "completion_tokens": 200, "cost": 0.001}))
-    r = client.chat(experiment="p0", model="glm-5.3-flash", messages=MSG, max_tokens=500)
-    assert r.charged_usd == pytest.approx(0.001)  # provider cost > 1000*0.15e-6 + 200*0.5e-6 = 0.00025
-    client2 = make_client(tmp_path, ledger, FakeTransport({"prompt_tokens": 1000, "completion_tokens": 200, "cost": 0.00001}))
-    r2 = client2.chat(experiment="p0", model="glm-5.3-flash", messages=MSG, max_tokens=501)
-    assert r2.charged_usd == pytest.approx(0.00025)  # provider under list price: list price wins
+    r = client.chat(experiment="spike", model=GLM, messages=MSG, max_tokens=500)
+    assert r.charged_usd == pytest.approx(0.001)  # provider cost > 1000*0.0356e-6 + 200*0.0815e-6 = 0.0000519
+    client2 = make_client(tmp_path, ledger, FakeTransport({"prompt_tokens": 1000, "completion_tokens": 200, "cost": 1e-7}))
+    r2 = client2.chat(experiment="spike", model=GLM, messages=MSG, max_tokens=501)
+    assert r2.charged_usd == pytest.approx(0.0000519)  # provider under list price: list price wins
     t = ledger.totals()
-    assert t.committed_usd == pytest.approx(0.00125) and t.held_usd == 0
+    assert t.committed_usd == pytest.approx(0.0010519) and t.held_usd == 0
 
 
-def test_errored_call_holds_reservation_until_reconciled(env):
-    tmp_path, ledger = env
+def test_errored_call_holds_reservation_until_reconciled(tmp_path, ledger):
     client = make_client(tmp_path, ledger, FakeTransport(exc=httpx.ReadTimeout("timed out")))
     with pytest.raises(CallFailed):
-        client.chat(experiment="p0", model="glm-5.3-flash", messages=MSG, max_tokens=1000)
-    worst = (1016 * 0.15 + 1000 * 0.50) / 1e6
+        client.chat(experiment="spike", model=GLM, messages=MSG, max_tokens=1000)
+    worst = 1016 * GLM_IN + 1000 * GLM_OUT
     t = ledger.totals()
     assert t.committed_usd == 0 and t.held_usd == pytest.approx(worst)
     # The held amount blocks a reservation that would otherwise fit exactly.
     with pytest.raises(BudgetRefused):
-        ledger.reserve("p0", "glm-5.3-flash", 1, 1, 2.75 - worst / 2)
+        ledger.reserve("spike", GLM, 1, 1, 1.00 - worst / 2)
     (rid, _exp, status, _usd, err) = ledger.open_reservations()[0]
     assert status == "errored" and err == "transport:ReadTimeout"
     ledger.reconcile_errored(rid, 0.0, "provider usage page shows no charge")
@@ -105,50 +207,38 @@ def test_errored_call_holds_reservation_until_reconciled(env):
     with pytest.raises(KeyError):
         ledger.reconcile_errored(rid, 0.25, "second reconcile of a committed id")
     assert ledger.totals().committed_usd == 0
-    ledger.reserve("p0", "glm-5.3-flash", 1, 1, 2.75 - worst / 2)
+    ledger.reserve("spike", GLM, 1, 1, 1.00 - worst / 2)
 
 
-def test_http_error_without_usage_is_held_and_with_usage_is_settled(env):
-    tmp_path, ledger = env
+def test_http_error_without_usage_is_held_and_with_usage_is_settled(tmp_path, ledger):
     with pytest.raises(CallFailed, match="http_500"):
         make_client(tmp_path, ledger, FakeTransport(usage={}, status=500)).chat(
-            experiment="p0", model="glm-5.3-flash", messages=MSG, max_tokens=100)
+            experiment="spike", model=GLM, messages=MSG, max_tokens=100)
     assert ledger.totals().held_usd > 0 and ledger.totals().committed_usd == 0
     with pytest.raises(CallFailed, match="http_400"):
         make_client(tmp_path, ledger, FakeTransport(usage={"prompt_tokens": 1000, "completion_tokens": 0}, status=400)).chat(
-            experiment="p0", model="glm-5.3-flash", messages=MSG, max_tokens=101)
-    assert ledger.totals().committed_usd == pytest.approx(1000 * 0.15 / 1e6)  # billed by provider usage
+            experiment="spike", model=GLM, messages=MSG, max_tokens=101)
+    assert ledger.totals().committed_usd == pytest.approx(1000 * GLM_IN)  # billed by provider usage
 
 
-def test_sub_budgets_isolate_experiments_and_unknown_experiment_is_refused(env):
-    _, ledger = env
-    ledger.set_budget("small", 0.10)
-    ledger.reserve("small", "m", 1, 1, 0.06)
-    with pytest.raises(BudgetRefused, match="sub-budget 'small'"):
-        ledger.reserve("small", "m", 1, 1, 0.05)
-    ledger.reserve("p0", "m", 1, 1, 0.05)  # another experiment still has room
-    with pytest.raises(BudgetRefused, match="no sub-budget"):
-        ledger.reserve("nobody", "m", 1, 1, 0.01)
-
-
-def test_cache_replays_identical_requests_for_free_and_keys_on_full_request(env):
-    tmp_path, ledger = env
+def test_cache_replays_identical_requests_for_free_and_keys_on_full_request(tmp_path, ledger):
     t = FakeTransport()
     client = make_client(tmp_path, ledger, t)
-    a = client.chat(experiment="p0", model="glm-5.3-flash", messages=MSG, max_tokens=100)
+    a = client.chat(experiment="spike", model=GLM, messages=MSG, max_tokens=100)
     committed = ledger.totals().committed_usd
-    b = client.chat(experiment="p0", model="glm-5.3-flash", messages=MSG, max_tokens=100)
-    assert (t.calls, b.cached, b.charged_usd, b.content) == (1, True, 0.0, a.content)
+    b = client.chat(experiment="spike", model=GLM, messages=MSG, max_tokens=100)
+    assert (len(t.calls), b.cached, b.charged_usd, b.content) == (1, True, 0.0, a.content)
     assert ledger.totals().committed_usd == committed
-    for kw in ({"sample_index": 1}, {"temperature": 0.7}, {"max_tokens": 101}, {"model": "qwen3.8-flash"},
-               {"reasoning_effort": "low"}, {"messages": [{"role": "user", "content": "y"}]}):
-        args = {"experiment": "p0", "model": "glm-5.3-flash", "messages": MSG, "max_tokens": 100} | kw
+    for kw in ({"sample_index": 1}, {"temperature": 0.7}, {"max_tokens": 101}, {"model": DS},
+               {"reasoning": {"enabled": False}}, {"messages": [{"role": "user", "content": "y"}]}):
+        args = {"experiment": "spike", "model": GLM, "messages": MSG, "max_tokens": 100} | kw
         assert client.chat(**args).cached is False, kw
+    assert client.chat(experiment="spike", model=GLM, messages=MSG, max_tokens=100, read_cache=False).cached is False
 
 
-def test_reservation_check_and_insert_are_atomic_across_connections(env, monkeypatch):
+def test_reservation_check_and_insert_are_atomic_across_connections(tmp_path, monkeypatch):
     """Forces another writer to try to reserve *between* the cap check and the insert."""
-    tmp_path, _ = env
+    Ledger(tmp_path / "ledger.sqlite")
     a = Ledger(tmp_path / "ledger.sqlite", busy_timeout_s=0.2)
     b = Ledger(tmp_path / "ledger.sqlite", busy_timeout_s=0.2)
     outcome: list[str] = []
@@ -158,7 +248,7 @@ def test_reservation_check_and_insert_are_atomic_across_connections(env, monkeyp
         if not outcome:
             def other() -> None:
                 try:
-                    b.reserve("p0", "m", 1, 1, 2.0)
+                    b.reserve("dev_runs", GLM, 1, 1, 2.0)
                     outcome.append("interleaved")
                 except sqlite3.OperationalError:
                     outcome.append("blocked")
@@ -168,27 +258,152 @@ def test_reservation_check_and_insert_are_atomic_across_connections(env, monkeyp
         return real_sums(con, experiment)
 
     monkeypatch.setattr(Ledger, "_sums", staticmethod(interleave))
-    a.reserve("p0", "m", 1, 1, 2.0)
+    a.reserve("dev_runs", GLM, 1, 1, 2.0)
     assert outcome == ["blocked"]
 
 
-def test_api_key_never_reaches_spans_cache_ledger_or_errors(env):
-    tmp_path, ledger = env
+def test_api_key_never_reaches_spans_cache_ledger_or_errors(tmp_path, ledger, monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", SENTINEL_KEY)
     leaky = httpx.ConnectError(f"failed with Authorization: Bearer {SENTINEL_KEY}")
     with pytest.raises(CallFailed) as ei:
-        make_client(tmp_path, ledger, FakeTransport(exc=leaky)).chat(
-            experiment="p0", model="glm-5.3-flash", messages=MSG, max_tokens=100)
+        make_client(tmp_path, ledger, FakeTransport(exc=leaky)).chat(experiment="spike", model=GLM, messages=MSG,
+                                                                     max_tokens=100)
     assert SENTINEL_KEY not in str(ei.value) and ei.value.__cause__ is None
-    make_client(tmp_path, ledger, FakeTransport()).chat(experiment="p0", model="glm-5.3-flash", messages=MSG, max_tokens=100)
+    echo = FakeTransport(usage={"prompt_tokens": 1, "completion_tokens": 1, "note": f"echo {SENTINEL_KEY}"})
+    make_client(tmp_path, ledger, echo).chat(experiment="spike", model=GLM, messages=MSG, max_tokens=100)
     SpanWriter(tmp_path / "spans.jsonl").write("debug", note=f"accidental {SENTINEL_KEY}")
     for f in ("spans.jsonl", "cache.sqlite", "ledger.sqlite"):
         assert SENTINEL_KEY.encode() not in (tmp_path / f).read_bytes(), f
 
 
-def test_live_transport_requires_explicit_opt_in_before_touching_the_key(env, monkeypatch):
-    tmp_path, ledger = env
-    monkeypatch.delenv("UTC_ALLOW_PAID", raising=False)
-    client = OpenCodeClient(ledger=ledger, cache=ResponseCache(tmp_path / "c.sqlite"), spans=SpanWriter(tmp_path / "s.jsonl"))
+def test_httpx_transport_sends_bearer_key_and_body_to_the_given_url():
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={"choices": [], "usage": {}})
+
+    t = HttpxTransport(SENTINEL_KEY, client=httpx.Client(transport=httpx.MockTransport(handler)))
+    status, payload = t.post_json(client_mod.CHAT_URL, {"model": GLM}, timeout=5)
+    assert status == 200 and payload == {"choices": [], "usage": {}}
+    (req,) = seen
+    assert str(req.url) == "https://openrouter.ai/api/v1/chat/completions"
+    assert req.headers["authorization"] == f"Bearer {SENTINEL_KEY}" and json.loads(req.content) == {"model": GLM}
+
+
+def test_live_transport_refuses_without_the_switch_before_any_key_lookup(tmp_path, ledger, monkeypatch):
+    env_file = tmp_path / ".env"
+    env_file.write_text(f"OPENROUTER_API_KEY={SENTINEL_KEY}\n")
+    monkeypatch.setattr(client_mod, "load_key", lambda *_a, **_k: pytest.fail("key looked up without the switch"))
     with pytest.raises(PaidCallsDisabled):
-        client.chat(experiment="p0", model="glm-5.3-flash", messages=MSG, max_tokens=10)
+        live_transport(env_file)
+    client = OpenRouterClient(ledger=ledger, cache=ResponseCache(tmp_path / "c.sqlite"), spans=SpanWriter(tmp_path / "s.jsonl"))
+    with pytest.raises(PaidCallsDisabled):
+        client.chat(experiment="spike", model=GLM, messages=MSG, max_tokens=10)
     assert ledger.open_reservations() == [] and ledger.totals().held_usd == 0  # refused before reserving
+
+
+def test_load_key_reads_env_file_without_exporting_it_and_fails_closed(tmp_path, monkeypatch):
+    from tariff_compiler.obs import scrub
+
+    file_key = "sk-or-v1-FILEONLYSENTINEL-9876543210"  # registered nowhere else in the suite
+    env_file = tmp_path / ".env"
+    with pytest.raises(KeyNotFound):
+        load_key(env_file)  # no file
+    env_file.write_text("OTHER=1\n")
+    with pytest.raises(KeyNotFound):
+        load_key(env_file)  # wrong name
+    env_file.write_text(f"OPENROUTER_API_KEY={file_key}\n")
+    assert scrub(file_key) == file_key  # not on the redaction list before the client loads it
+    assert load_key(env_file) == file_key
+    assert "OPENROUTER_API_KEY" not in os.environ
+    assert scrub(f"x {file_key} y") == "x [REDACTED] y"  # a key read from the file is still redacted
+
+
+def test_importing_the_client_and_cli_never_loads_dotenv(tmp_path):
+    (tmp_path / ".env").write_text(f"OPENROUTER_API_KEY={SENTINEL_KEY}\n")
+    code = (
+        "import os, sys\n"
+        "import tariff_compiler.cli, tariff_compiler.llm.client as c, tariff_compiler.llm.probe\n"
+        "try:\n    c.live_transport()\nexcept c.PaidCallsDisabled:\n    pass\n"
+        "print(os.environ.get('OPENROUTER_API_KEY'), 'dotenv' in sys.modules)\n"
+    )
+    env = {k: v for k, v in os.environ.items() if k not in ("OPENROUTER_API_KEY", "UTC_ALLOW_PAID")}
+    env["UTC_ROOT"] = str(tmp_path)
+    out = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, check=True, cwd=tmp_path)
+    assert out.stdout.split() == ["None", "False"]
+
+
+# --- probe ---------------------------------------------------------------------------------------------
+
+PROBE_EST = 31  # "Reply with the single word OK." = 29 bytes -> ceil(29/2) + 16
+PROBE_WORST = (PROBE_EST * 0.0356 + 256 * 0.0815) / 1e6  # 2.19676e-05
+
+
+def test_probe_passes_when_route_usage_and_cost_check_out(tmp_path, ledger):
+    t = FakeTransport({"prompt_tokens": 20, "completion_tokens": 5, "cost": 1.2e-6})
+    out = probe(make_client(tmp_path, ledger, t), GLM)
+    assert out["ok"] is True and out["problems"] == [] and ledger.stop_reason() is None
+    assert out["reserved_worst_case_usd"] == pytest.approx(PROBE_WORST) and out["prompt_tokens_est"] == PROBE_EST
+    assert out["list_price_cost_usd"] == pytest.approx((20 * 0.0356 + 5 * 0.0815) / 1e6)
+    assert t.calls[0][1]["provider"] == {"order": ["relace/fp4"], "allow_fallbacks": False}
+    probe(make_client(tmp_path, ledger, t), GLM)  # a second probe is sent live, not replayed from the cache
+    assert len(t.calls) == 2
+
+
+@pytest.mark.parametrize(
+    ("usage", "provider", "problem"),
+    [
+        ({"prompt_tokens": 20, "completion_tokens": 5}, "Relace", "missing:usage.cost"),
+        ({"completion_tokens": 5, "cost": 1e-6}, "Relace", "missing:usage.prompt_tokens"),
+        ({"prompt_tokens": 20, "completion_tokens": 5, "cost": 1e-6}, None, "missing:provider"),
+        ({"prompt_tokens": 20, "completion_tokens": 5, "cost": 1e-6}, "Novita", "route:served_by=Novita"),
+        ({"prompt_tokens": 20, "completion_tokens": 5, "cost": PROBE_WORST * 1.01}, "Relace", "cost_over_worst_case"),
+        ({"prompt_tokens": PROBE_EST + 1, "completion_tokens": 5, "cost": 1e-6}, "Relace", "prompt_tokens_over_estimate"),
+    ],
+)
+def test_probe_stops_all_paid_work_on_a_missing_field_or_cost_over_worst_case(tmp_path, ledger, usage, provider, problem):
+    out = probe(make_client(tmp_path, ledger, FakeTransport(usage, provider=provider)), GLM)
+    assert out["ok"] is False and out["stopped"] is True
+    assert any(p.startswith(problem) for p in out["problems"]), out["problems"]
+    assert problem.split(":")[0] in (ledger.stop_reason() or "")
+    with pytest.raises(PaidWorkStopped):
+        ledger.reserve("dev_runs", DS, 1, 1, 0.0001)
+    ledger.clear_stop("owner checked the probe")
+    ledger.reserve("dev_runs", DS, 1, 1, 0.0001)
+
+
+def test_probe_stops_paid_work_when_the_call_fails(tmp_path, ledger):
+    out = probe(make_client(tmp_path, ledger, FakeTransport(usage={}, status=404)), DS)
+    assert out["ok"] is False and out["problems"] == ["call_failed:http_404:no_usage"]
+    assert ledger.stop_reason() is not None
+
+
+def test_probe_without_the_switch_stops_nothing_and_a_missing_key_stops_paid_work(tmp_path, ledger):
+    client = OpenRouterClient(ledger=ledger, cache=ResponseCache(tmp_path / "c.sqlite"), spans=SpanWriter(tmp_path / "s.jsonl"))
+    out = probe(client, GLM)
+    assert (out["ok"], out["problems"], out["stopped"]) == (False, ["paid_calls_disabled"], False)
+    assert ledger.stop_reason() is None and ledger.open_reservations() == []
+
+    class NoKey(OpenRouterClient):
+        @property
+        def transport(self):
+            raise KeyNotFound("OPENROUTER_API_KEY not found")
+
+    out = probe(NoKey(ledger=ledger, cache=ResponseCache(tmp_path / "c.sqlite"), spans=SpanWriter(tmp_path / "s.jsonl")), DS)
+    assert out["ok"] is False and out["problems"][0].startswith("key_not_found") and "key_not_found" in ledger.stop_reason()
+    assert ledger.open_reservations() == []
+
+
+def test_cli_probe_exits_nonzero_when_the_probe_fails(tmp_path, monkeypatch, capsys):
+    led = Ledger(tmp_path / "ledger.sqlite")
+    good = FakeTransport({"prompt_tokens": 20, "completion_tokens": 5, "cost": 1e-6})
+    monkeypatch.setattr(client_mod, "default_client", lambda *a, **k: make_client(tmp_path, led, good))
+    cli.main(["probe", "--model", GLM])
+    assert json.loads(capsys.readouterr().out)["ok"] is True
+    bad = FakeTransport({"prompt_tokens": 20, "completion_tokens": 5})
+    monkeypatch.setattr(client_mod, "default_client", lambda *a, **k: make_client(tmp_path, led, bad))
+    with pytest.raises(SystemExit) as ei:
+        cli.main(["probe", "--model", GLM])
+    assert ei.value.code == 1
+

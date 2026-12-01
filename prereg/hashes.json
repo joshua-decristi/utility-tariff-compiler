@@ -1,0 +1,152 @@
+{
+  "pin": "prereg-v0",
+  "ratified": "delegated",
+  "pinned_at": "2026-12-01",
+  "note": "sha256 of file bytes. `untracked` files are git-ignored (spec.md, hillclimb.md). Recomputed by tests/test_prereg.py.",
+  "split_sha256": {
+    "split": "f255263759c0d4c3007684e85d558d89c12c223ae7f5972b51755fcd2e85a35c",
+    "split_v0": "278116d2d49554cc2ef04dacb1a18537b73cb7087a9a10bce87bef1298d0e108"
+  },
+  "split_sizes": {
+    "split_v0": {
+      "dev": {
+        "gtr": {
+          "docs": 34,
+          "instances": 66,
+          "utilities": 16
+        },
+        "gtr_unknown": {
+          "docs": 2,
+          "instances": 16,
+          "utilities": 1
+        }
+      },
+      "test": {
+        "gtr": {
+          "docs": 89,
+          "instances": 184,
+          "utilities": 37
+        },
+        "gtr_unknown": {
+          "docs": 6,
+          "instances": 10,
+          "utilities": 3
+        }
+      }
+    },
+    "split": {
+      "dev": {
+        "gtr": {
+          "docs": 49,
+          "instances": 113,
+          "utilities": 20
+        },
+        "gtr_unknown": {
+          "docs": 2,
+          "instances": 16,
+          "utilities": 1
+        }
+      },
+      "test": {
+        "gtr": {
+          "docs": 74,
+          "instances": 137,
+          "utilities": 33
+        },
+        "gtr_unknown": {
+          "docs": 6,
+          "instances": 10,
+          "utilities": 3
+        }
+      }
+    }
+  },
+  "artifacts": {
+    "bench-v0/urdb_snapshot.json": "94d8d412efd023124b4f76bb0099a0396d1abef5888be2a149589a5d0965e5ed",
+    "bench-v0/docs_manifest.jsonl": "e0f1c7adee36c28637ef51502707b9ffb84e15600441358fa7ef142e11d230cf",
+    "bench-v0/manifest.json": "f730ab708c4e28704ed4dcb98ea8803cadf4c535f213147933c9f14a4a83ed3b",
+    "bench-v0/instances.jsonl": "c6c1a35ecafd6b91cd07483fe22ca0594bee1b9c6d94ea9eff87bf931184c9c9",
+    "bench-v0/yield.json": "e71eb80276589baaf1ccad177af1fbd12e24938f783e86e275a0707fcbd30adb",
+    "bench-v0/sensitivity.json": "d9580a81580fe4967355dc93a66d50d54e6596c2d4045b543fb9bd587075aa95",
+    "bench-v0/books.json": "83ca3e2daac6fae34323b963950fe4456a7d21138039ddaa3afd14c0c36aba40",
+    "bench-v0/panels_manifest.json": "2e5205f347bb8193599a7996cd209d50e1c80a0132fc16f80af67b3f1140ff90",
+    "bench-v0/split-v0.json": "0be49a542692588bf9b82c6279996caf8f5c4e163a3e9cbabd934904689907b5",
+    "bench-v0/split.json": "6ae478b7ffb9d000bcea50552b6d2972901011952ff203dd6f30af9c037c1614",
+    "bench-v0/preinspected.json": "d88efb979a5434d3bffd3a54230a6ff2140435897f4b58f1f695dbea17811875",
+    "prereg/p05-plan.json": "69abad873b93ce929ccc62ad5128e8e56e3880e2800c3981a1288d5869395ebd",
+    "prereg/openrouter_prices.json": "c0d2b930795af93ac694b080c597dc07feef5e4592ffcd29f03bcc2ebdddd2d6"
+  },
+  "untracked": {
+    ".agent/project/spec.md": "f48d3cdc0f8a3699df7479be8843bd68ee6b7977361fa867b1ee967cb6a23a9f",
+    ".agent/project/hillclimb.md": "8e6b1cd8fc75acb94b84b3e87718c37c7981cd88ea6d20b4718c3c92a94ddd73"
+  },
+  "sources": {
+    "src/tariff_compiler/bench/lexicon.py": "04542768c76f90e6b5c28e898856bc86e7af9ae8f6b5bf646355742d0bbc300f",
+    "src/tariff_compiler/bench/gtr.py": "f25b5d8d956ca8fbb6ffe68ba0dbb8792b2dd1fd2a7468ace76421d714b2c277",
+    "src/tariff_compiler/bench/build.py": "976e8459eda1dc1faacac7967e6d5b6cef31b3410c2fd68d627a9e6c67652729",
+    "src/tariff_compiler/bench/split.py": "2fdcadbf2697f615d7e139065289ec9c1cce810b8d343a43d4fc9f2897a19f3f",
+    "src/tariff_compiler/bench/plan.py": "f98cacc442783ab9160cd9f7566d191b1271ddbc690eed60809d0d8d48df419d",
+    "src/tariff_compiler/data/extract.py": "1e8d5344b6716c8335bc4cddae2454ed73a57c26149c8ab4d349d2b6abd6be1c",
+    "src/tariff_compiler/data/urdb.py": "bbbe93bc012a7a6b4dea305ecfd41857d312cac24ba433a5bf0be4063e76456f",
+    "src/tariff_compiler/data/corpus.py": "646dd0b09c7df8840af709ef96b361495f9281162389e199289d8c3fe613ba1e",
+    "src/tariff_compiler/engine/canon.py": "a89e117ced31e796574431ef13b3b8d8be16344cc7ac3e54f0ea33d8cf04834d",
+    "src/tariff_compiler/engine/contract.py": "bf4322bd04eccdb7db604a7a3a4a717fd6708628f0d2db680313a1fe766851a6",
+    "src/tariff_compiler/engine/engine.py": "7060fffffdcbc0c54ab82e7fbdff3855505d16164c3f92a9924e0606a92dd476",
+    "src/tariff_compiler/engine/pysam_worker.py": "0d3ce07e087e791b04534a02ab1a46f2d3ea860cb75737111823e8e3f0c4e07a",
+    "src/tariff_compiler/engine/panels.py": "55f680c35d268402de56a50e89fc888765592e9cda89d18aecbe2cc6163a8959",
+    "src/tariff_compiler/engine/mutate.py": "014ff5a650ca94bf0f42a0f4fe65b5b507d6e91ed82efa7c3153f68f7fe78f29",
+    "src/tariff_compiler/engine/sensitivity.py": "7b68276b89fe9369abf928ce2f71604b3300c171ef1b84252d1f37b94bda0dda"
+  },
+  "versions": {
+    "filter_version": "gtr-role-1",
+    "extractor_version": "pypdf-1",
+    "token_cap": 150000,
+    "scoring_version": "urdbjson-contract-1",
+    "engine_version": "pysam-7.1.1/rates-1/timed",
+    "importer_version": null,
+    "split_seed": "utc-split-v1",
+    "split_dev_fraction": 0.3,
+    "spike_plan_seed": "utc-p05-v1",
+    "scoring_parameters": {
+      "eps_panel_rel": 0.005,
+      "eps_panel_abs": 0.5,
+      "eps_d_rel": 0.01,
+      "eps_d_abs": 0.05,
+      "ladder": [
+        5,
+        10,
+        20,
+        40,
+        80,
+        160
+      ],
+      "margin": 4.0,
+      "material_rel": 0.04,
+      "material_fixed_usd": 0.5,
+      "baseline_probe_hour": 12,
+      "sensitivity_mutant_threshold": 0.95
+    },
+    "paid_run": {
+      "soft_cap_usd": 4.75,
+      "run_ceiling_usd": 5.0,
+      "sub_budgets_usd": {
+        "spike": 1.0,
+        "dev_runs": 3.25,
+        "unallocated": 0.5
+      },
+      "models": {
+        "deepseek/deepseek-v4.1-flash": {
+          "endpoint": "wafer/us",
+          "usd_per_m_in": 0.051,
+          "usd_per_m_out": 0.567
+        },
+        "z-ai/glm-5.3-flash": {
+          "endpoint": "relace/fp4",
+          "usd_per_m_in": 0.0356,
+          "usd_per_m_out": 0.0815
+        }
+      },
+      "prices_read_at": "2026-12-01T19:35Z"
+    }
+  }
+}

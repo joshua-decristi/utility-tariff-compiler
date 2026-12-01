@@ -1,0 +1,54 @@
+# ADR-009: Inference provider is OpenRouter (supersedes ADR-008)
+
+- Status: accepted (owner change, 2026-12-01, hillclimb v6 §2). Supersedes ADR-008 (OpenCode Zen). Returns to spec §14.1.
+- Related: ADR-007 (roster), spec §14.3 (guard), `prereg/openrouter_prices.json`
+
+## Decision
+
+- **Endpoint:** `https://openrouter.ai/api/v1/chat/completions` (OpenAI-compatible). Auth: `Authorization: Bearer
+  $OPENROUTER_API_KEY`.
+- **Key handling.** Only `llm.client.live_transport()` reads the key, and only when `UTC_ALLOW_PAID=1`: from the
+  environment, else from `.env` via `dotenv_values` (which does not export it to `os.environ`). Importing the client
+  or the CLI never reads `.env` (tested in a subprocess with a sentinel `.env`). If the switch is on and the key is
+  missing, `KeyNotFound` stops paid work. The key goes only into the Authorization header and is on the redaction
+  list (`obs.scrub`) applied to span lines, cached request/response text and client error messages.
+- **Pinned routes.** Each request carries `provider = {"order": [<endpoint>], "allow_fallbacks": false}`. The route
+  is part of the cache key and is recorded in the ledger row (`route`) and the span, together with the provider
+  OpenRouter reports as having served the call (`served_provider` / `served_by`).
+
+| Model | Pinned endpoint | Reported provider | $/M in | $/M out |
+| --- | --- | --- | --- | --- |
+| `z-ai/glm-5.3-flash` | `relace/fp4` | Relace | 0.0356 | 0.0815 |
+| `deepseek/deepseek-v4.1-flash` | `wafer/us` | Wafer | 0.051 | 0.567 |
+
+  Rule: pin the endpoint whose price equals the listing's model-level price. **The listing differs from spec §14.2
+  for GLM** (spec 0.036 / 0.081, listing 0.0356 / 0.0815: output is 0.6% higher); the listing is used. DeepSeek
+  matches the spec. A cheaper DeepSeek endpoint exists (`baidu/fp8`, 0.0507 / 0.2028); it is not pinned (owner queue).
+- **Guard** (`llm/ledger.py`; spec §14.3 plus hillclimb §2.1): run ceiling $5.00, in-code soft cap **$4.75** (a
+  ledger can be built with a lower cap, never a higher one), sub-budgets **spike $1.00 / dev_runs $3.25 /
+  unallocated $0.50** seeded into every new ledger and never summing above the cap, model allow-list of exactly the
+  two models (checked by the client before the cache and by the ledger inside the reservation transaction).
+  Reservations are taken under `BEGIN IMMEDIATE`; errored calls hold their reservation until reconciled; the charge
+  is `max(usage.cost, tokens × pinned price)`. Every request sends `usage: {"include": true}`.
+- **Ledger file.** This run's ledger is `data/cache/ledger-openrouter.sqlite`, started at $0. M1's OpenCode ledger
+  (`data/cache/ledger.sqlite`: 0 calls, $0 charged, one test sub-budget) is kept unchanged and `utc ledger` reports it
+  separately as `legacy_opencode`.
+- **Probe** (`utc probe --model <id>`, spec §14.3, hillclimb §2.1 rule 5). One small live call (bypasses the cache
+  read) checks: served by the pinned provider; `usage.prompt_tokens`, `completion_tokens` and `cost` present; cost ≤
+  the reserved worst case; real prompt tokens ≤ the client's estimate. Any failure, including a failed call, writes a
+  stop into the ledger and every later reservation is refused (`PaidWorkStopped`) until `utc ledger clear-stop`.
+
+## What this restores from the spec, and what it does not
+
+| Spec item | Status |
+| --- | --- |
+| `provider.order`, `allow_fallbacks=false` | Restored, recorded per call |
+| Per-key credit limit | The owner sets $5.00 on the key (primary control); the in-code guard holds on its own |
+| `/api/v1/models` prices | Read 2026-12-01T19:35Z (`prereg/openrouter_prices.json`) |
+| `:batch` variants, other roster models | Not used: only the two allowed models may be called (hillclimb §2.3) |
+
+## Consequences
+
+ADR-008's OpenCode code paths are removed (`OpenCodeClient`, `OPENCODE_API_KEY`, the OpenCode roster). Paid calls
+are made only by the orchestrator with `UTC_ALLOW_PAID=1`; tests use a fake transport, and the default suite clears
+both the switch and `OPENROUTER_API_KEY`.

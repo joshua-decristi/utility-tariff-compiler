@@ -1,15 +1,22 @@
-"""OpenCode Zen chat client (OpenAI-compatible Chat Completions) behind the budget guard.
+"""OpenRouter chat client (OpenAI-compatible Chat Completions) behind the budget guard (spec §14, ADR-009).
 
-Order of operations for every call: cache lookup ($0) -> reservation (may refuse) -> send ->
-commit from provider usage | mark errored (reservation stays held). Every outcome is a span.
+Order of operations for every call: allow-list -> cache lookup ($0) -> live transport (needs the paid
+switch) -> reservation (may refuse) -> send -> commit from provider usage | mark errored (reservation
+stays held). Every outcome is a span.
 
-The API key is read from the environment (``OPENCODE_API_KEY``, loaded from ``.env`` by
-python-dotenv). It only ever goes into the Authorization header; it is never part of the
-cache key, the ledger, a span, or an error message.
+Routes are pinned: each request carries ``provider = {"order": [<endpoint>], "allow_fallbacks": false}``
+from ``models.ROSTER``; the route goes into the cache key, the ledger row and the span, together with the
+provider OpenRouter reports as having served the call.
+
+The API key (``OPENROUTER_API_KEY``) is read only by ``live_transport()``, and only when
+``UTC_ALLOW_PAID=1``: first from the environment, else from ``.env`` with ``dotenv_values`` (which does
+not modify ``os.environ``). Importing this module never reads ``.env``. The key only ever goes into the
+Authorization header; it is on the redaction list for spans, cached responses and error messages.
 """
 
 from __future__ import annotations
 
+import json
 import math
 import os
 import time
@@ -22,13 +29,11 @@ import httpx
 from tariff_compiler import paths
 from tariff_compiler.llm.cache import ResponseCache, request_key
 from tariff_compiler.llm.ledger import BudgetRefused, Ledger
-from tariff_compiler.llm.models import price_for
-from tariff_compiler.obs import SpanWriter
+from tariff_compiler.llm.models import ModelPrice, price_for
+from tariff_compiler.obs import SpanWriter, register_secret, scrub
 
-BASE_URL = "https://opencode.ai/inference"
-CHAT_PATH = "/openai/v1/chat/completions"
-
-
+CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
+KEY_VAR = "OPENROUTER_API_KEY"
 PAID_SWITCH = "UTC_ALLOW_PAID"
 
 
@@ -36,33 +41,51 @@ class PaidCallsDisabled(RuntimeError):
     """Live calls need an explicit opt-in, so reviewers and cache replays can never spend money."""
 
 
+class KeyNotFound(RuntimeError):
+    """The switch is on but ``OPENROUTER_API_KEY`` is in neither the environment nor ``.env``: stop paid work."""
+
+
 class Transport(Protocol):
     def post_json(self, url: str, body: dict[str, Any], timeout: float) -> tuple[int, dict[str, Any]]: ...
 
 
+def load_key(env_file: Path) -> str:
+    """The key from the environment, else from ``env_file`` (read without touching ``os.environ``)."""
+    key = os.environ.get(KEY_VAR)
+    if not key and env_file.exists():
+        from dotenv import dotenv_values
+
+        key = dotenv_values(env_file).get(KEY_VAR)
+    if not key:
+        raise KeyNotFound(f"{KEY_VAR} not found in the environment or {env_file.name}; paid work stops here")
+    register_secret(key)
+    return key
+
+
 class HttpxTransport:
-    """The only code that touches the key. Built lazily, on the first cache miss, and only when
-    ``UTC_ALLOW_PAID=1`` is set; otherwise it raises before reading ``.env``."""
+    """Sends one JSON POST with the bearer key. Built only by ``live_transport()`` (or by a test with a
+    sentinel key and an ``httpx.MockTransport``)."""
 
-    def __init__(self, client: httpx.Client | None = None) -> None:
-        if os.environ.get(PAID_SWITCH) != "1":
-            raise PaidCallsDisabled(f"live inference is off; set {PAID_SWITCH}=1 in the shell that may spend money")
-        if not os.environ.get("OPENCODE_API_KEY"):
-            from dotenv import load_dotenv
-
-            load_dotenv(paths.ROOT / ".env", override=False)
-        if not os.environ.get("OPENCODE_API_KEY"):
-            raise RuntimeError("OPENCODE_API_KEY is not set (expected in .env)")
+    def __init__(self, api_key: str, client: httpx.Client | None = None) -> None:
+        self._key = api_key
+        register_secret(api_key)
         self._client = client or httpx.Client()
 
     def post_json(self, url: str, body: dict[str, Any], timeout: float) -> tuple[int, dict[str, Any]]:
-        headers = {"Authorization": "Bearer " + os.environ["OPENCODE_API_KEY"], "Content-Type": "application/json"}
+        headers = {"Authorization": "Bearer " + self._key, "Content-Type": "application/json"}
         r = self._client.post(url, json=body, headers=headers, timeout=timeout)
         try:
             payload = r.json()
         except ValueError:
             payload = {}
         return r.status_code, payload
+
+
+def live_transport(env_file: Path | None = None) -> HttpxTransport:
+    """The only way to a real network transport: refuses unless ``UTC_ALLOW_PAID=1``, before any key lookup."""
+    if os.environ.get(PAID_SWITCH) != "1":
+        raise PaidCallsDisabled(f"live inference is off; set {PAID_SWITCH}=1 in the shell that may spend money")
+    return HttpxTransport(load_key(env_file or paths.ROOT / ".env"))
 
 
 class CallFailed(RuntimeError):
@@ -78,13 +101,16 @@ class ChatResult:
     cached: bool
     cache_key: str
     raw: dict[str, Any]
+    reserved_usd: float = 0.0
+    prompt_tokens_est: int = 0
+    route: dict[str, Any] | None = None
 
 
 def estimate_prompt_tokens(messages: list[dict[str, Any]]) -> int:
     """Conservative upper estimate without a tokenizer: 1 token per 2 UTF-8 bytes, +16 per message.
 
     Typical English/tariff text runs ~3-4 bytes per token, so this over-reserves; the ledger
-    reconciles to provider-reported usage afterwards.
+    reconciles to provider-reported usage afterwards, and the probe checks the estimate holds.
     """
     total = 0
     for m in messages:
@@ -94,7 +120,7 @@ def estimate_prompt_tokens(messages: list[dict[str, Any]]) -> int:
     return total
 
 
-class OpenCodeClient:
+class OpenRouterClient:
     def __init__(
         self,
         *,
@@ -102,20 +128,20 @@ class OpenCodeClient:
         cache: ResponseCache,
         spans: SpanWriter,
         transport: Transport | None = None,
-        base_url: str = BASE_URL,
+        url: str = CHAT_URL,
         timeout: float = 300.0,
     ):
         self.ledger = ledger
         self.cache = cache
         self.spans = spans
         self._transport = transport
-        self.url = base_url + CHAT_PATH
+        self.url = url
         self.timeout = timeout
 
     @property
     def transport(self) -> Transport:
         if self._transport is None:
-            self._transport = HttpxTransport()
+            self._transport = live_transport()
         return self._transport
 
     def chat(
@@ -127,33 +153,37 @@ class OpenCodeClient:
         max_tokens: int,
         temperature: float = 0.0,
         sample_index: int = 0,
-        reasoning_effort: str | None = None,
+        reasoning: dict[str, Any] | None = None,
         response_format: dict[str, Any] | None = None,
+        read_cache: bool = True,
     ) -> ChatResult:
-        price = price_for(model)
-        body: dict[str, Any] = {"model": model, "messages": messages, "max_tokens": max_tokens, "temperature": temperature}
-        if reasoning_effort is not None:
-            body["reasoning_effort"] = reasoning_effort
+        price = price_for(model)  # ModelNotAllowed before anything else happens
+        route = price.route()
+        body: dict[str, Any] = {
+            "model": model, "messages": messages, "max_tokens": max_tokens, "temperature": temperature,
+            "provider": route, "usage": {"include": True},
+        }
+        if reasoning is not None:
+            body["reasoning"] = reasoning
         if response_format is not None:
             body["response_format"] = response_format
         key_material = {"endpoint": self.url, "body": body, "sample_index": sample_index}
         key = request_key(key_material)
-        span = {"experiment": experiment, "model": model, "cache_key": key, "sample_index": sample_index}
+        span = {"experiment": experiment, "model": model, "cache_key": key, "sample_index": sample_index, "route": route}
 
-        hit = self.cache.get(key)
+        hit = self.cache.get(key) if read_cache else None
         if hit is not None:
             usage = hit.get("usage", {})
-            self.spans.write("llm_call", **span, cache_hit=True, charged_usd=0.0,
+            self.spans.write("llm_call", **span, cache_hit=True, charged_usd=0.0, served_by=hit.get("provider"),
                              prompt_tokens=usage.get("prompt_tokens"), completion_tokens=usage.get("completion_tokens"))
-            return ChatResult(_content(hit), usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0), 0.0, True, key, hit)
+            return ChatResult(_content(hit), usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0), 0.0, True,
+                              key, hit, route=route)
 
         transport = self.transport  # raises PaidCallsDisabled before anything is reserved
         prompt_est = estimate_prompt_tokens(messages)
-        if price.max_context_tokens_at_price and prompt_est > price.max_context_tokens_at_price:
-            raise BudgetRefused(f"prompt estimate {prompt_est} exceeds the pinned price tier for {model}")
         worst = price.worst_case_usd(prompt_est, max_tokens)
         try:
-            rid = self.ledger.reserve(experiment, model, prompt_est, max_tokens, worst)
+            rid = self.ledger.reserve(experiment, model, prompt_est, max_tokens, worst, route=json.dumps(route, sort_keys=True))
         except BudgetRefused as e:
             self.spans.write("llm_refused", **span, worst_case_usd=worst, reason=str(e))
             raise
@@ -168,45 +198,48 @@ class OpenCodeClient:
             raise CallFailed(err) from None
         latency = time.monotonic() - t0
 
-        usage = payload.get("usage") if isinstance(payload, dict) else None
+        payload = payload if isinstance(payload, dict) else {}
+        usage = payload.get("usage")
+        served_by = payload.get("provider")
         if status != 200 or not usage or "choices" not in payload:
-            err = f"http_{status}" + ("" if usage else ":no_usage")
+            err = scrub(f"http_{status}" + ("" if usage else ":no_usage"))
             if usage:  # provider billed it: settle from usage even though the call failed
-                self._settle(rid, usage, price)
+                self._settle(rid, usage, price, served_by)
             else:
                 self.ledger.mark_errored(rid, err)
-            self.spans.write("llm_error", **span, reservation_id=rid, error=err, latency_s=round(latency, 3))
+            self.spans.write("llm_error", **span, reservation_id=rid, error=err, latency_s=round(latency, 3), served_by=served_by)
             raise CallFailed(err)
 
-        charged = self._settle(rid, usage, price)
+        charged = self._settle(rid, usage, price, served_by)
         self.cache.put(key, key_material, payload)
         self.spans.write(
             "llm_call", **span, cache_hit=False, reservation_id=rid, reserved_usd=worst, charged_usd=charged,
-            prompt_tokens=usage.get("prompt_tokens"), completion_tokens=usage.get("completion_tokens"),
-            provider_cost=usage.get("cost"), latency_s=round(latency, 3),
+            prompt_tokens_est=prompt_est, prompt_tokens=usage.get("prompt_tokens"),
+            completion_tokens=usage.get("completion_tokens"), provider_cost=usage.get("cost"), served_by=served_by,
+            latency_s=round(latency, 3),
         )
-        return ChatResult(_content(payload), int(usage.get("prompt_tokens", 0)), int(usage.get("completion_tokens", 0)),
-                          charged, False, key, payload)
+        return ChatResult(_content(payload), int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0),
+                          charged, False, key, payload, reserved_usd=worst, prompt_tokens_est=prompt_est, route=route)
 
-    def _settle(self, rid: str, usage: dict[str, Any], price: Any) -> float:
+    def _settle(self, rid: str, usage: dict[str, Any], price: ModelPrice, served_by: Any) -> float:
         pt = int(usage.get("prompt_tokens") or 0)
         ct = int(usage.get("completion_tokens") or 0)
         computed = (pt * price.usd_per_m_in + ct * price.usd_per_m_out) / 1e6
         provider = usage.get("cost")
         provider_cost = float(provider) if isinstance(provider, (int, float)) else None
         return self.ledger.commit(rid, prompt_tokens=pt, completion_tokens=ct, computed_cost_usd=computed,
-                                  provider_cost_usd=provider_cost)
+                                  provider_cost_usd=provider_cost, served_provider=served_by if isinstance(served_by, str) else None)
 
 
 def _content(payload: dict[str, Any]) -> str:
     try:
         return payload["choices"][0]["message"].get("content") or ""
-    except (KeyError, IndexError, TypeError):
+    except (KeyError, IndexError, TypeError, AttributeError):
         return ""
 
 
-def default_client(spans_path: Path | None = None) -> OpenCodeClient:
-    return OpenCodeClient(
+def default_client(spans_path: Path | None = None) -> OpenRouterClient:
+    return OpenRouterClient(
         ledger=Ledger(paths.LEDGER_DB),
         cache=ResponseCache(paths.RESPONSE_CACHE_DB),
         spans=SpanWriter(spans_path or paths.SPANS_DIR / "llm.jsonl"),

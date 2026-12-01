@@ -21,7 +21,7 @@
 
 ```
 src/tariff_compiler/
-  llm/      OpenCode client, ledger (budget guard), response cache, roster/prices
+  llm/      OpenRouter client, ledger (budget guard), response cache, roster/prices, probe
   data/     URDB snapshot, hardened fetcher, corpus fetch, text extraction, blob store
   bench/    GT-R filter (role-based, presence, collisions), split, books/GT-L counts
   engine/   canonicalization + padding, PySAM worker/engine, panels, probes + contract, mutants, sensitivity

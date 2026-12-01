@@ -12,7 +12,9 @@
   "importer_version": null,
   "token_cap": 150000,
   "instances_sha256": "c6c1a35ecafd6b91cd07483fe22ca0594bee1b9c6d94ea9eff87bf931184c9c9",
-  "split_sha256": "278116d2d49554cc2ef04dacb1a18537b73cb7087a9a10bce87bef1298d0e108",
+  "split_sha256": "f255263759c0d4c3007684e85d558d89c12c223ae7f5972b51755fcd2e85a35c",
+  "split_v0_sha256": "278116d2d49554cc2ef04dacb1a18537b73cb7087a9a10bce87bef1298d0e108",
+  "preinspected_sha256": "d88efb979a5434d3bffd3a54230a6ff2140435897f4b58f1f695dbea17811875",
   "panels_manifest_sha256": "2e5205f347bb8193599a7996cd209d50e1c80a0132fc16f80af67b3f1140ff90",
   "files": [
     "urdb_snapshot.json",
@@ -20,6 +22,8 @@
     "instances.jsonl",
     "yield.json",
     "split.json",
+    "split-v0.json",
+    "preinspected.json",
     "books.json",
     "sensitivity.json",
     "panels_manifest.json"

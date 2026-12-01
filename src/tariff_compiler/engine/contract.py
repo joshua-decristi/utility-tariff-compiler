@@ -33,6 +33,7 @@ from tariff_compiler.engine.canon import INF, hour_boundaries
 from tariff_compiler.engine.engine import BillEngine, Job
 from tariff_compiler.engine.pysam_worker import MONTH_OF_HOUR
 
+SCORING_VERSION = "urdbjson-contract-1"  # pinned in prereg-v0; bump with an AMENDMENTS.md entry
 EPS_PANEL_REL, EPS_PANEL_ABS = 0.005, 0.50
 EPS_D_REL, EPS_D_ABS = 0.01, 0.05
 LADDER = (5, 10, 20, 40, 80, 160)
