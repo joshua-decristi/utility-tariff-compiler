@@ -1,0 +1,100 @@
+{
+  "records": 113,
+  "material_mutants": 394,
+  "material_labeled_incorrect": 391,
+  "material_incorrect_rate": 0.9924,
+  "immaterial_excluded": 18,
+  "immaterial_labeled_incorrect": 16,
+  "identity_encodings": 386,
+  "identity_correct_rate": 1.0,
+  "unscorable_or_error": {},
+  "probe_rung_capped": 141,
+  "by_operator": {
+    "breakpoint_move": {
+      "material": 17,
+      "material_flagged_incorrect": 14
+    },
+    "constant_swap": {
+      "material": 131,
+      "material_flagged_incorrect": 131,
+      "immaterial": 10
+    },
+    "season_swap": {
+      "material": 54,
+      "material_flagged_incorrect": 54,
+      "immaterial": 8
+    },
+    "tou_shift": {
+      "material": 192,
+      "material_flagged_incorrect": 192
+    }
+  },
+  "identity_by_encoding": {
+    "identity:energy_cents": {
+      "correct": 113
+    },
+    "identity:fixed_per_day": {
+      "correct": 88
+    },
+    "identity:reorder:demand": {
+      "correct": 11
+    },
+    "identity:reorder:energy": {
+      "correct": 61
+    },
+    "identity:tier_padding": {
+      "correct": 113
+    }
+  },
+  "missed_material_examples": [
+    {
+      "label": "699de10523900752150a30bd",
+      "op": "breakpoint_move",
+      "max_rel_change": 0.0567,
+      "disagreement": 0.72,
+      "worst": "tier:1380.27:80"
+    },
+    {
+      "label": "69ef9ad6ca9e815b0e0a185a",
+      "op": "breakpoint_move",
+      "max_rel_change": 0.1172,
+      "disagreement": 0.811,
+      "worst": "tier:600:40"
+    },
+    {
+      "label": "69ef9adf3d69ffb8fd0df10a",
+      "op": "breakpoint_move",
+      "max_rel_change": 0.1172,
+      "disagreement": 0.811,
+      "worst": "tier:600:40"
+    }
+  ],
+  "identity_failures": [],
+  "passed": true,
+  "runtime": {
+    "comparisons": 798,
+    "workers": 11,
+    "cold": {
+      "simulations": 10647,
+      "worker_sim_seconds": 15.002,
+      "seconds_per_simulation": 0.001409,
+      "jobs_per_comparison": 30.0
+    }
+  },
+  "split": "dev",
+  "compute_gate": {
+    "assumptions": {
+      "test_instances": 237,
+      "candidates_per_instance": 15,
+      "comparisons_per_candidate": 4,
+      "workers": 11,
+      "seconds_per_simulation": 0.001409,
+      "timed_jobs": 10647
+    },
+    "projected_simulations": 426600,
+    "projected_cpu_hours": 0.17,
+    "projected_wall_hours": 0.02,
+    "budget_hours": 8.0,
+    "fits_one_night": true
+  }
+}

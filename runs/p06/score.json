@@ -1,0 +1,340 @@
+{
+  "bill_immaterial_correct": 0,
+  "closed_book_recall": {
+    "k": 0,
+    "n": 103,
+    "note": "pooled over constants; not clustered by instance or utility; a reply that parsed but did not canonicalize is scored on its fixed and minimum charges only",
+    "parsed_not_canonicalizable": 0,
+    "rate": 0.0,
+    "replies": 20,
+    "wilson95": [
+      0.0,
+      0.036
+    ]
+  },
+  "compile_failed": {
+    "deepseek/deepseek-v4.1-flash|open_book|all": {
+      "k": 4,
+      "n": 20,
+      "rate": 0.2,
+      "wilson95": [
+        0.0807,
+        0.416
+      ]
+    },
+    "deepseek/deepseek-v4.1-flash|open_book|s0": {
+      "k": 4,
+      "n": 20,
+      "rate": 0.2,
+      "wilson95": [
+        0.0807,
+        0.416
+      ]
+    },
+    "z-ai/glm-5.3-flash|closed_book|all": {
+      "k": 1,
+      "n": 20,
+      "rate": 0.05,
+      "wilson95": [
+        0.0089,
+        0.2361
+      ]
+    },
+    "z-ai/glm-5.3-flash|closed_book|s0": {
+      "k": 1,
+      "n": 20,
+      "rate": 0.05,
+      "wilson95": [
+        0.0089,
+        0.2361
+      ]
+    },
+    "z-ai/glm-5.3-flash|open_book|all": {
+      "k": 7,
+      "n": 60,
+      "rate": 0.1167,
+      "wilson95": [
+        0.0577,
+        0.2218
+      ]
+    },
+    "z-ai/glm-5.3-flash|open_book|s0": {
+      "k": 2,
+      "n": 20,
+      "rate": 0.1,
+      "wilson95": [
+        0.0279,
+        0.301
+      ]
+    },
+    "z-ai/glm-5.3-flash|open_book|s1": {
+      "k": 3,
+      "n": 20,
+      "rate": 0.15,
+      "wilson95": [
+        0.0524,
+        0.3604
+      ]
+    },
+    "z-ai/glm-5.3-flash|open_book|s2": {
+      "k": 2,
+      "n": 20,
+      "rate": 0.1,
+      "wilson95": [
+        0.0279,
+        0.301
+      ]
+    }
+  },
+  "convention_mismatch": {
+    "of_incorrect_runnable": {
+      "k": 10,
+      "n": 48,
+      "rate": 0.2083,
+      "wilson95": [
+        0.1173,
+        0.3426
+      ]
+    },
+    "of_open_book_replies": {
+      "k": 10,
+      "n": 80,
+      "rate": 0.125,
+      "wilson95": [
+        0.0693,
+        0.215
+      ]
+    }
+  },
+  "correct_at_full_coverage": {
+    "deepseek/deepseek-v4.1-flash|open_book|all": {
+      "k": 5,
+      "n": 20,
+      "rate": 0.25,
+      "wilson95": [
+        0.1119,
+        0.4687
+      ]
+    },
+    "deepseek/deepseek-v4.1-flash|open_book|s0": {
+      "k": 5,
+      "n": 20,
+      "rate": 0.25,
+      "wilson95": [
+        0.1119,
+        0.4687
+      ]
+    },
+    "z-ai/glm-5.3-flash|closed_book|all": {
+      "k": 0,
+      "n": 20,
+      "rate": 0.0,
+      "wilson95": [
+        0.0,
+        0.1611
+      ]
+    },
+    "z-ai/glm-5.3-flash|closed_book|s0": {
+      "k": 0,
+      "n": 20,
+      "rate": 0.0,
+      "wilson95": [
+        0.0,
+        0.1611
+      ]
+    },
+    "z-ai/glm-5.3-flash|open_book|all": {
+      "k": 16,
+      "n": 60,
+      "rate": 0.2667,
+      "wilson95": [
+        0.1713,
+        0.3901
+      ]
+    },
+    "z-ai/glm-5.3-flash|open_book|s0": {
+      "k": 5,
+      "n": 20,
+      "rate": 0.25,
+      "wilson95": [
+        0.1119,
+        0.4687
+      ]
+    },
+    "z-ai/glm-5.3-flash|open_book|s1": {
+      "k": 5,
+      "n": 20,
+      "rate": 0.25,
+      "wilson95": [
+        0.1119,
+        0.4687
+      ]
+    },
+    "z-ai/glm-5.3-flash|open_book|s2": {
+      "k": 6,
+      "n": 20,
+      "rate": 0.3,
+      "wilson95": [
+        0.1455,
+        0.519
+      ]
+    }
+  },
+  "cpu_projection": {
+    "assumptions": {
+      "candidates_per_instance": 15,
+      "comparisons_per_candidate": 4,
+      "seconds_per_simulation": 0.001292,
+      "test_instances": 237,
+      "timed_jobs": 1480,
+      "workers": 11
+    },
+    "budget_hours": 8.0,
+    "fits_one_night": true,
+    "projected_cpu_hours": 0.14,
+    "projected_simulations": 382518,
+    "projected_wall_hours": 0.01
+  },
+  "instances": 20,
+  "power": {
+    "h1_mde_mcnemar": {
+      "measured_psi": {
+        "mde": 0.1061,
+        "psi": 0.2
+      },
+      "note": "alpha 0.05 two-sided, power 0.8 (Connor 1987); measured psi = GLM sample 0 vs sample 1 discordance on dev (same-model proxy for two configs)",
+      "psi_0.10": {
+        "mde": 0.075,
+        "psi": 0.1
+      },
+      "psi_0.20": {
+        "mde": 0.1061,
+        "psi": 0.2
+      },
+      "psi_0.30": {
+        "mde": 0.13,
+        "psi": 0.3
+      }
+    },
+    "h4_floor": {
+      "error_rate_deepseek_s0": 0.55,
+      "error_rate_glm_s0": 0.65,
+      "feasible_on_gtr_a_alone": true,
+      "floor": {
+        "errors": 60,
+        "instances": 30,
+        "utilities": 15
+      },
+      "note": "stratum (a) on GT-R test only: B2-GLM, B2-DeepSeek, loop-GLM (taken as B2-GLM's error rate). low = every config's errors on an instance collapse to one; high = none collapse. GT-P (b) is not built yet and only adds errors. Runnable incorrect replies only",
+      "projected_distinct_errors": {
+        "high": 253.5,
+        "low": 116.5
+      },
+      "projected_error_instances": 116.5,
+      "projected_error_utilities": 26.4,
+      "share_instances_any_error": 0.85,
+      "share_utilities_any_error": 0.8
+    },
+    "test_gtr_instances": 137,
+    "test_utilities": 33
+  },
+  "reasons": {
+    "engine_error:pysam_error": 1,
+    "ok": 88,
+    "parse:json_invalid": 1,
+    "parse:truncated": 1,
+    "unscorable:malformed": 9
+  },
+  "replies": 100,
+  "run": {
+    "cache_replay": {
+      "differs_from_saved": 0,
+      "from_cache": 100,
+      "missing_in_cache": 0
+    },
+    "commit": "7c56aa8712ce608ca9a9acdaea7f5bd5688f0c63",
+    "plan_sha256": "f17a04d7c48dc305a5cd72c3f367d1b03338bc8226d9e0933127578ac2ff6a57",
+    "status": "completed"
+  },
+  "utilities": 10,
+  "v2": {
+    "above_chance": false,
+    "auroc": 0.4633,
+    "citation_codes": {
+      "no_citation": 4,
+      "ok": 362,
+      "quote_not_on_page": 26,
+      "value_not_in_quote": 27
+    },
+    "error_rate_flagged": {
+      "k": 22,
+      "n": 35,
+      "rate": 0.6286,
+      "wilson95": [
+        0.4634,
+        0.7683
+      ]
+    },
+    "error_rate_not_flagged": {
+      "k": 26,
+      "n": 34,
+      "rate": 0.7647,
+      "wilson95": [
+        0.6,
+        0.8756
+      ]
+    },
+    "errors": 48,
+    "items": 69
+  },
+  "v4_same_model_proxy": {
+    "above_chance": true,
+    "auroc": 0.8385,
+    "error_rate_flagged": {
+      "k": 10,
+      "n": 12,
+      "rate": 0.8333,
+      "wilson95": [
+        0.552,
+        0.953
+      ]
+    },
+    "error_rate_not_flagged": {
+      "k": 3,
+      "n": 6,
+      "rate": 0.5,
+      "wilson95": [
+        0.1876,
+        0.8124
+      ]
+    },
+    "errors": 13,
+    "items": 18,
+    "label": "same-model proxy (GLM sample 0 vs sample 1); never mixed into two-family V4"
+  },
+  "v4_two_family": {
+    "above_chance": true,
+    "auroc": 0.7667,
+    "error_rate_flagged": {
+      "k": 24,
+      "n": 30,
+      "rate": 0.8,
+      "wilson95": [
+        0.6269,
+        0.9049
+      ]
+    },
+    "error_rate_not_flagged": {
+      "k": 0,
+      "n": 4,
+      "rate": 0.0,
+      "wilson95": [
+        0.0,
+        0.4899
+      ]
+    },
+    "errors": 24,
+    "items": 34,
+    "label": "two-family V4 (GLM vs DeepSeek): one cross-family comparator, not the spec's two (hillclimb \u00a72.3)"
+  }
+}

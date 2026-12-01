@@ -1,0 +1,62 @@
+{
+  "calls": 100,
+  "ok": 100,
+  "failed": 0,
+  "refused": 0,
+  "not_sent": 0,
+  "complete": true,
+  "by_call": {
+    "deepseek-open_book-s0": {
+      "finish:length": 1,
+      "finish:stop": 19,
+      "ok": 20,
+      "parse:ok": 19,
+      "parse:truncated": 1
+    },
+    "z-ai-closed_book-s0": {
+      "finish:stop": 20,
+      "ok": 20,
+      "parse:ok": 20
+    },
+    "z-ai-open_book-s0": {
+      "finish:stop": 20,
+      "ok": 20,
+      "parse:json_invalid": 1,
+      "parse:ok": 19
+    },
+    "z-ai-open_book-s1": {
+      "finish:stop": 20,
+      "ok": 20,
+      "parse:ok": 20
+    },
+    "z-ai-open_book-s2": {
+      "finish:stop": 20,
+      "ok": 20,
+      "parse:ok": 20
+    }
+  },
+  "by_model": {
+    "deepseek/deepseek-v4.1-flash": {
+      "calls": 20,
+      "cached": 0,
+      "prompt_tokens": 63804,
+      "completion_tokens": 35592,
+      "reasoning_tokens": 0,
+      "charged_usd": 0.023434668,
+      "prompt_tokens_over_estimate": 0
+    },
+    "z-ai/glm-5.3-flash": {
+      "calls": 80,
+      "cached": 0,
+      "prompt_tokens": 204867,
+      "completion_tokens": 139691,
+      "reasoning_tokens": 9550,
+      "charged_usd": 0.018678081,
+      "prompt_tokens_over_estimate": 0
+    }
+  },
+  "failed_calls": [],
+  "instruction_hits": 0,
+  "commit": "7c56aa8712ce608ca9a9acdaea7f5bd5688f0c63",
+  "plan_sha256": "f17a04d7c48dc305a5cd72c3f367d1b03338bc8226d9e0933127578ac2ff6a57"
+}
