@@ -1,0 +1,41 @@
+[project]
+name = "tariff-compiler"
+version = "0.1.0"
+description = "LLM tariff compiler with label-free verification (research benchmark)"
+license = "Apache-2.0"
+authors = [
+    { name = "Joshua DeCristi", email = "joshua.decristi@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "duckdb>=2.0.1",
+    "httpx>=0.29.0",
+    "nrel-pysam>=7.1.1.post1",
+    "numpy>=2.5.5",
+    "pdfplumber>=0.11.11",
+    "pyarrow>=26.0.1",
+    "pydantic>=2.14.4",
+    "pypdf>=7.2.0",
+    "python-dotenv>=1.2.4",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.1,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[project.scripts]
+utc = "tariff_compiler.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not network and not paid and not slow' --strict-markers"
+markers = [
+    "network: touches the internet (deselected by default)",
+    "paid: spends money on inference (deselected by default; must go through the guard)",
+    "slow: takes more than a few seconds (deselected by default)",
+]

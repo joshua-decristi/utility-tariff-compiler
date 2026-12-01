@@ -1,0 +1,234 @@
+"""P0.4 scoring path in URDB-JSON space: canonicalization, padding, PySAM subprocess, §13.0 contract,
+materiality, mutation operators and identity re-encodings. Real PySAM runs (fast, offline).
+
+Expected values are hand-computed from the spec's rules and the tariff numbers, never read
+back from the code.
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+from decimal import Decimal
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from tariff_compiler.engine.canon import NotScorable, canonicalize, lossy_reasons
+from tariff_compiler.engine.contract import ProbeContext, Profile, applicability_scale, compare, is_material, rung
+from tariff_compiler.engine.engine import BillEngine, EngineError, Job
+from tariff_compiler.engine.mutate import identity_encodings, material_mutants
+from tariff_compiler.engine.sensitivity import summarize
+
+FX = json.loads((Path(__file__).parent / "fixtures" / "pnm_1a.json").read_text())
+PNM = copy.deepcopy(FX["record"])
+PNM["fixedchargefirstmeter"] = 10.94  # the printed value (spec §12.1 admitted copy)
+FLAT = [[0] * 24 for _ in range(12)]
+
+
+@pytest.fixture(scope="module")
+def engine(tmp_path_factory):
+    e = BillEngine(cache_path=tmp_path_factory.mktemp("c") / "bills.sqlite", workers=2)
+    yield e
+    e.close()
+
+
+@pytest.fixture(scope="module")
+def panel(tmp_path_factory) -> list[Profile]:
+    d = tmp_path_factory.mktemp("panel")
+    hours = np.arange(8760)
+    shapes = {"const1kw": np.full(8760, 1.0), "evening": 0.6 + 0.8 * ((hours % 24) >= 17) * ((hours % 24) < 22)}
+    out = []
+    for name, arr in shapes.items():
+        np.save(d / f"{name}.npy", arr)
+        out.append(Profile(name, str(d / f"{name}.npy"), arr))
+    return out
+
+
+def test_unit_canonicalization_worked_examples():
+    c = canonicalize({"fixedchargefirstmeter": 0.40, "fixedchargeunits": "$/day"})
+    assert c["fixed_monthly"] == pytest.approx(12.1667, abs=1e-4)  # spec §12: $0.40/day -> $12.1667/month
+    assert canonicalize({"fixedchargefirstmeter": 120, "fixedchargeunits": "$/year"})["fixed_monthly"] == pytest.approx(10.0)
+    assert canonicalize({"fixedchargefirstmeter": 950, "fixedchargeunits": "¢/month"})["fixed_monthly"] == pytest.approx(9.50)
+    assert canonicalize({"mincharge": 500, "minchargeunits": "¢/month"})["min_monthly"] == pytest.approx(5.00)
+    assert canonicalize({"mincharge": 0.5, "minchargeunits": "$/day"})["min_monthly"] == pytest.approx(15.2083, abs=1e-4)
+    c = canonicalize({"energyratestructure": [[{"rate": 11.873, "currency": "¢", "adj": 0.02}]],
+                      "energyweekdayschedule": FLAT, "energyweekendschedule": FLAT})
+    assert c["energy"]["tiers"] == [[(1e38, pytest.approx(0.11873))]]  # cents -> dollars; adj dropped (base only)
+    with pytest.raises(NotScorable, match="lossy"):
+        canonicalize({"energyratestructure": [[{"rate": 0.1, "unit": "kWh daily"}]], "energyweekdayschedule": FLAT})
+
+
+def test_pysam_bills_match_hand_computed_pnm_1a(engine, panel):
+    bills = engine.bills(canonicalize(PNM), [Job(panel[0].path)])[0]
+    jan = 10.94 + 450 * 0.0822519 + (744 - 450) * 0.1176461  # 744 kWh non-summer
+    jul = 10.94 + 450 * 0.0822519 + (744 - 450) * 0.1363443  # summer second block
+    feb = 10.94 + 450 * 0.0822519 + (672 - 450) * 0.1176461
+    assert bills[[0, 1, 6]] == pytest.approx([jan, feb, jul], abs=1e-6)
+
+
+def test_padding_is_bill_neutral_and_non_padable_is_refused(engine, panel):
+    tou = [[0] * 12 + [1] * 12 for _ in range(12)]
+    implicit = {"energyratestructure": [[{"rate": 0.10, "max": 300}, {"rate": 0.20}], [{"rate": 0.30}]],
+                "energyweekdayschedule": tou, "energyweekendschedule": tou}
+    explicit = copy.deepcopy(implicit)
+    explicit["energyratestructure"][1] = [{"rate": 0.30, "max": 300}, {"rate": 0.30}]
+    jobs = [Job(p.path) for p in panel]
+    assert engine.bills(canonicalize(implicit), jobs) == pytest.approx(engine.bills(canonicalize(explicit), jobs), abs=1e-9)
+    bad = copy.deepcopy(implicit)
+    bad["energyratestructure"][1] = [{"rate": 0.30, "max": 500}, {"rate": 0.40}]
+    with pytest.raises(NotScorable, match="non_padable"):
+        canonicalize(bad)
+
+
+def test_panel_tolerance_is_max_half_percent_or_fifty_cents(engine, panel):
+    ctx = ProbeContext.build(panel)
+    gt = canonicalize(PNM)
+    for delta, correct in ((0.40, True), (0.60, False)):
+        cand = copy.deepcopy(PNM)
+        cand["fixedchargefirstmeter"] = 10.94 + delta
+        assert compare(engine, gt, canonicalize(cand), ctx).correct is correct, delta
+
+
+def test_differential_probes_catch_hour_errors_hidden_in_panel_bills(engine, panel, tmp_path):
+    tiny = np.full(8760, 0.05)
+    np.save(tmp_path / "tiny.npy", tiny)
+    ctx = ProbeContext.build([Profile("tiny", str(tmp_path / "tiny.npy"), tiny)])
+    tou = [[0] * 16 + [1] * 5 + [0] * 3 for _ in range(12)]
+    gt = {"fixedchargefirstmeter": 1000.0, "fixedchargeunits": "$/month",
+          "energyratestructure": [[{"rate": 0.10}], [{"rate": 0.30}]], "energyweekdayschedule": tou, "energyweekendschedule": FLAT}
+    wrong = copy.deepcopy(gt)
+    wrong["energyweekdayschedule"] = [[0] * 17 + [1] * 5 + [0] * 2 for _ in range(12)]  # window shifted +1 h
+    v = compare(engine, canonicalize(gt), canonicalize(wrong), ctx)
+    assert v.panel_ratio <= 1.0 < v.probe_ratio and not v.correct
+
+
+def test_materiality_threshold_and_mutant_labels(engine, panel):
+    ctx = ProbeContext.build(panel)
+    gt = canonicalize(PNM)
+    for factor, material in ((1.03, False), (1.05, True)):
+        m = copy.deepcopy(PNM)
+        m["energyratestructure"][0][1]["rate"] *= factor
+        assert is_material(gt, canonicalize(m))[0] is material, factor
+    rows = []
+    for name, mut in material_mutants(PNM, on_page=[]) + identity_encodings(PNM):
+        cand = canonicalize(mut)
+        v = compare(engine, gt, cand, ctx)
+        rows.append({"label": "pnm", "kind": "identity" if name.startswith("identity") else "mutant",
+                     "op": name if name.startswith("identity") else name.split(":")[0],
+                     "material": is_material(gt, cand)[0], "correct": v.correct, "disagreement": v.disagreement,
+                     "worst": v.worst, "max_rel_change": 0})
+    s = summarize(rows)
+    assert s["identity_correct_rate"] == 1.0 and s["identity_encodings"] == 4
+    assert s["material_mutants"] >= 4 and s["material_incorrect_rate"] == 1.0 and s["passed"]
+
+
+def test_identity_encodings_are_genuine_re_encodings():
+    names = {n for n, _ in identity_encodings(PNM)}
+    assert names == {"identity:fixed_per_day", "identity:energy_cents", "identity:tier_padding", "identity:reorder:energy"}
+    enc = dict(identity_encodings(PNM))
+    assert canonicalize(enc["identity:fixed_per_day"])["fixed_monthly"] == pytest.approx(10.94, abs=1e-9)
+    rates = lambda r: [x for t in canonicalize(r)["energy"]["tiers"] for tier in t for x in tier]  # noqa: E731
+    assert rates(enc["identity:energy_cents"]) == pytest.approx(rates(PNM), rel=1e-12)
+    reorder = enc["identity:reorder:energy"]
+    assert reorder["energyratestructure"][0] == PNM["energyratestructure"][1]
+    assert reorder["energyweekdayschedule"][6][0] == 1 - PNM["energyweekdayschedule"][6][0]
+
+
+def test_mutation_operators_produce_the_documented_changes():
+    tou = [[0] * 16 + [1] * 5 + [0] * 3 for _ in range(12)]
+    r = {"energyratestructure": [[{"rate": 0.1, "max": 500}, {"rate": 0.12}], [{"rate": 0.3, "max": 500}, {"rate": 0.32}]],
+         "energyweekdayschedule": tou, "energyweekendschedule": FLAT}
+    muts = dict(material_mutants(r, on_page=[Decimal("600"), Decimal("450")]))
+    assert muts["tou_shift:energy:16:+1"]["energyweekdayschedule"][0][16] == 0
+    assert muts["tou_shift:energy:16:-1"]["energyweekdayschedule"][0][15] == 1
+    assert muts["breakpoint_move:500->450"]["energyratestructure"][1][0]["max"] == 450  # moved in every period
+    swaps = [k for k in muts if k.startswith("constant_swap")]
+    assert len(swaps) == 3
+
+
+def test_applicability_scaling_respects_listed_ranges():
+    load = np.full(8760, 10.0)  # 10 kW peak, 7440 kWh in a 31-day month
+    assert applicability_scale(load, {}) == 1.0
+    assert applicability_scale(load, {"peakkwcapacitymax": 5}) == pytest.approx(0.45)
+    assert applicability_scale(load, {"peakkwcapacitymin": 50}) == pytest.approx(5.5)
+
+
+def test_engine_timeout_kills_and_recovers(panel):
+    with BillEngine(workers=1, timeout_s=0.0001) as e:
+        with pytest.raises(EngineError) as ei:
+            e.bills(canonicalize(PNM), [Job(panel[0].path)] * 50)
+        assert ei.value.reason == "timeout"
+        e.timeout_s = 60
+        assert e.bills(canonicalize(PNM), [Job(panel[0].path)]).shape == (1, 12)
+
+
+def test_bill_cache_reuses_program_probe_results(tmp_path, panel):
+    with BillEngine(cache_path=tmp_path / "b.sqlite", workers=1) as e:
+        e.bills(canonicalize(PNM), [Job(panel[0].path)])
+        e.bills(canonicalize(PNM), [Job(panel[0].path)])
+        assert (e.stats["simulations"], e.stats["cache_hits"]) == (1, 1)
+
+
+@pytest.mark.parametrize("gap,expected", [(0.05, (5, False)), (0.02, (10, False)), (0.004, (80, False)), (0.001, (160, True))])
+def test_rung_is_smallest_ladder_step_resolving_four_times_the_floor(gap, expected):
+    assert rung(gap) == expected  # |dp| x rung >= 4 x $0.05 on the ladder 5..160, capped and logged
+
+
+def _tiny_ctx(tmp_path):
+    tiny = np.full(8760, 0.05)  # ~37 kWh/month: below every breakpoint, negligible demand
+    np.save(tmp_path / "tiny.npy", tiny)
+    return ProbeContext.build([Profile("tiny", str(tmp_path / "tiny.npy"), tiny)])
+
+
+def test_tier_probes_catch_breakpoint_moves_hidden_in_panel_bills(engine, tmp_path):
+    gt = {"energyratestructure": [[{"rate": 0.10, "max": 500}, {"rate": 0.12}]], "energyweekdayschedule": FLAT, "energyweekendschedule": FLAT}
+    moved = copy.deepcopy(gt)
+    moved["energyratestructure"][0][0]["max"] = 450
+    v = compare(engine, canonicalize(gt), canonicalize(moved), _tiny_ctx(tmp_path))
+    assert v.panel_ratio <= 1.0 < v.probe_ratio and v.worst.startswith("tier:")
+
+
+def test_demand_probes_catch_demand_rate_errors_hidden_in_panel_bills(engine, tmp_path):
+    gt = {"flatdemandstructure": [[{"rate": 10.0}]], "flatdemandmonths": [0] * 12}
+    wrong = {"flatdemandstructure": [[{"rate": 15.0}]], "flatdemandmonths": [0] * 12}
+    v = compare(engine, canonicalize(gt), canonicalize(wrong), _tiny_ctx(tmp_path))
+    assert v.panel_ratio <= 1.0 < v.probe_ratio and v.worst.startswith("demand:")
+
+
+def test_flat_price_errors_are_sized_from_the_materiality_floor(engine, tmp_path):
+    """No adjacent gaps: the probe must still resolve a just-material (5%) price error."""
+    gt = {"fixedchargefirstmeter": 1000.0, "fixedchargeunits": "$/month", "energyratestructure": [[{"rate": 0.10}]], "energyweekdayschedule": FLAT, "energyweekendschedule": FLAT}
+    wrong = copy.deepcopy(gt)
+    wrong["energyratestructure"][0][0]["rate"] = 0.105
+    v = compare(engine, canonicalize(gt), canonicalize(wrong), _tiny_ctx(tmp_path))
+    assert v.panel_ratio <= 1.0 < v.probe_ratio
+
+
+@pytest.mark.parametrize("flagged,identity_ok,passed", [(19, 5, True), (18, 5, False), (20, 4, False)])
+def test_sensitivity_gate_is_95pct_material_mutants_and_100pct_identities(flagged, identity_ok, passed):
+    def row(kind, correct, material=True):
+        return {"label": "r", "kind": kind, "op": "op", "material": material, "correct": correct,
+                "disagreement": 0, "worst": "", "max_rel_change": 0}
+    rows = [row("mutant", i >= flagged) for i in range(20)] + [row("mutant", True, material=False)]
+    rows += [row("identity", i < identity_ok) for i in range(5)]
+    s = summarize(rows)
+    assert (s["passed"], s["immaterial_excluded"], s["material_mutants"]) == (passed, 1, 20)
+
+
+@pytest.mark.parametrize("extra,reason", [
+    ({"lookbackpercent": 0.8}, "ratchet"),
+    ({"lookbackmonth3": "True"}, "ratchet"),
+    ({"coincidentratestructure": [[{"rate": 2.0}]]}, "coincident_demand"),
+    ({"demandreactivepowercharge": 0.5}, "reactive_power"),
+    ({"energyratestructure": [[{"rate": 0.1, "unit": "kWh/kW"}]]}, "energy_unit:kWh/kW"),
+    ({"flatdemandstructure": [[{"rate": 5.0}]], "flatdemandunit": "kVA"}, "flatdemandunit:kVA"),
+    ({"demandratestructure": [[{"rate": 5.0, "unit": "hp"}]]}, "demand_unit:hp"),
+    ({"mincharge": 120.0, "minchargeunits": "$/year"}, "min_unit:$/year"),
+    ({"fixedchargefirstmeter": 5.0, "fixedchargeunits": None}, "fixed_unit:None"),
+])
+def test_urdb_field_lossy_detector(extra, reason):
+    base = {"energyratestructure": [[{"rate": 0.1}]], "energyweekdayschedule": FLAT, "energyweekendschedule": FLAT}
+    assert reason in lossy_reasons(base | extra)
+    assert lossy_reasons(base) == []

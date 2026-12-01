@@ -1,0 +1,13 @@
+{
+  "books": 103,
+  "records_on_books": 2130,
+  "records_total_with_docs": 4108,
+  "gtl_candidates": 278,
+  "gtl_candidate_books": 46,
+  "h2_requirement": ">=100 items in >=20 books",
+  "rule": {
+    "book_min_pages": 20,
+    "book_min_schedules": 10,
+    "window_pages": 5
+  }
+}

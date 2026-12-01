@@ -1,0 +1,9 @@
+{
+  "source_url": "https://openei.org/apps/USURDB/download/usurdb.csv.gz",
+  "final_url": "https://apps.openei.org/USURDB/download/usurdb.csv.gz",
+  "fetched_at": "2026-12-01T17:24:05+00:00",
+  "sha256": "2c98c6c9003fcf9db86656410fbbd0758d700be897f2f412f81e983d16d59c92",
+  "bytes": 12218252,
+  "rows": 58920,
+  "license": "CC0 (OpenEI URDB)"
+}

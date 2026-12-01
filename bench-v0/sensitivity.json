@@ -1,0 +1,75 @@
+{
+  "records": 66,
+  "material_mutants": 232,
+  "material_labeled_incorrect": 232,
+  "material_incorrect_rate": 1.0,
+  "immaterial_excluded": 0,
+  "immaterial_labeled_incorrect": 0,
+  "identity_encodings": 223,
+  "identity_correct_rate": 1.0,
+  "unscorable_or_error": {},
+  "probe_rung_capped": 141,
+  "by_operator": {
+    "breakpoint_move": {
+      "material": 12,
+      "material_flagged_incorrect": 12
+    },
+    "constant_swap": {
+      "material": 77,
+      "material_flagged_incorrect": 77
+    },
+    "season_swap": {
+      "material": 35,
+      "material_flagged_incorrect": 35
+    },
+    "tou_shift": {
+      "material": 108,
+      "material_flagged_incorrect": 108
+    }
+  },
+  "identity_by_encoding": {
+    "identity:energy_cents": {
+      "correct": 66
+    },
+    "identity:fixed_per_day": {
+      "correct": 53
+    },
+    "identity:reorder:demand": {
+      "correct": 4
+    },
+    "identity:reorder:energy": {
+      "correct": 34
+    },
+    "identity:tier_padding": {
+      "correct": 66
+    }
+  },
+  "missed_material_examples": [],
+  "identity_failures": [],
+  "passed": true,
+  "runtime": {
+    "wall_seconds": 2.0,
+    "comparisons": 455,
+    "simulations": 0,
+    "cache_hits": 18384,
+    "worker_sim_seconds": 0.0,
+    "seconds_per_simulation": 0.0,
+    "simulations_per_comparison": 0.0,
+    "jobs_per_comparison_cold": 40.4,
+    "workers": 11
+  },
+  "split": "dev",
+  "compute_gate": {
+    "assumptions": {
+      "test_instances": 284,
+      "candidates_per_instance": 15,
+      "comparisons_per_candidate": 4,
+      "workers": 11
+    },
+    "projected_simulations": 688416,
+    "projected_cpu_hours": 0.0,
+    "projected_wall_hours": 0.0,
+    "budget_hours": 8.0,
+    "fits_one_night": true
+  }
+}

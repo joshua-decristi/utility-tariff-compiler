@@ -1,0 +1,77 @@
+{
+  "filter_version": "gtr-role-1",
+  "records": 4472,
+  "gtr_role_based": {
+    "instances": 250,
+    "docs": 123,
+    "utilities": 53,
+    "complexity": {
+      "TOU": 102,
+      "demand": 67,
+      "flat": 45,
+      "tiered": 22,
+      "TOU+tiers": 14
+    }
+  },
+  "gtr_strict_sensitivity": {
+    "instances": 44,
+    "docs": 37,
+    "utilities": 19,
+    "complexity": {
+      "TOU": 18,
+      "flat": 12,
+      "demand": 10,
+      "tiered": 4
+    }
+  },
+  "gtr_unknown": {
+    "instances": 26,
+    "docs": 8,
+    "utilities": 4,
+    "complexity": {
+      "flat": 18,
+      "demand": 7,
+      "TOU": 1
+    }
+  },
+  "gtr_plus_upper_bound_additional": {
+    "instances": 112,
+    "docs": 48,
+    "utilities": 30,
+    "complexity": {
+      "flat": 54,
+      "TOU": 26,
+      "demand": 17,
+      "tiered": 8,
+      "TOU+tiers": 7
+    }
+  },
+  "presence_rate_known": 0.8869,
+  "presence_unknown_rate": 0.0556,
+  "region_ambiguous_in_gtr": 52,
+  "exclusions": {
+    "collision": 1337,
+    "alignment": 1012,
+    "lossy": 843,
+    "fetch_failed": 364,
+    "token_cap": 300,
+    "no_text": 248,
+    "structural_misalignment": 31,
+    "parse_failed": 29,
+    "duplicate": 29,
+    "malformed": 2,
+    "non_padable": 1
+  },
+  "pre_filter_exclusions": {
+    "industrial": 1026,
+    "multiple_sources": 54,
+    "no_source_url": 142,
+    "sector_blank": 1
+  },
+  "working_records": 4472,
+  "docs": {
+    "urls": 887,
+    "fetched": 784,
+    "via_wayback": 142
+  }
+}

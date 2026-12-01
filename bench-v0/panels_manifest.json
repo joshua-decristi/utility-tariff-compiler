@@ -1,0 +1,148 @@
+{
+  "profiles": [
+    {
+      "id": "res-single-family-2A",
+      "sector": "Residential",
+      "source_url": "https://oedi-data-lake.s3.amazonaws.com/nrel-pds-building-stock/end-use-load-profiles-for-us-building-stock/2024/resstock_amy2018_release_2/timeseries_aggregates/by_ashrae_iecc_climate_zone_2004/upgrade=0/ashrae_iecc_climate_zone_2004=2A/up00-2a-single-family_detached.csv",
+      "source_sha256": "87a6a4b072ff2d8e39d516353bb61f3640b1c68f252e324fd92f6427784b7c4f",
+      "annual_kwh": 17195.3,
+      "peak_kw": 5.17,
+      "ev_overlay": false
+    },
+    {
+      "id": "res-single-family-2A-ev",
+      "sector": "Residential",
+      "source_url": "https://oedi-data-lake.s3.amazonaws.com/nrel-pds-building-stock/end-use-load-profiles-for-us-building-stock/2024/resstock_amy2018_release_2/timeseries_aggregates/by_ashrae_iecc_climate_zone_2004/upgrade=0/ashrae_iecc_climate_zone_2004=2A/up00-2a-single-family_detached.csv",
+      "source_sha256": "87a6a4b072ff2d8e39d516353bb61f3640b1c68f252e324fd92f6427784b7c4f",
+      "annual_kwh": 19751.5,
+      "peak_kw": 10.65,
+      "ev_overlay": true
+    },
+    {
+      "id": "res-multi-family-2A",
+      "sector": "Residential",
+      "source_url": "https://oedi-data-lake.s3.amazonaws.com/nrel-pds-building-stock/end-use-load-profiles-for-us-building-stock/2024/resstock_amy2018_release_2/timeseries_aggregates/by_ashrae_iecc_climate_zone_2004/upgrade=0/ashrae_iecc_climate_zone_2004=2A/up00-2a-multi-family_with_5plus_units.csv",
+      "source_sha256": "cbb58be446624c29589c3b728b7a0920ba159bfecb1badecb488e6bafbccffb1",
+      "annual_kwh": 7379.3,
+      "peak_kw": 1.82,
+      "ev_overlay": false
+    },
+    {
+      "id": "res-multi-family-2A-ev",
+      "sector": "Residential",
+      "source_url": "https://oedi-data-lake.s3.amazonaws.com/nrel-pds-building-stock/end-use-load-profiles-for-us-building-stock/2024/resstock_amy2018_release_2/timeseries_aggregates/by_ashrae_iecc_climate_zone_2004/upgrade=0/ashrae_iecc_climate_zone_2004=2A/up00-2a-multi-family_with_5plus_units.csv",
+      "source_sha256": "cbb58be446624c29589c3b728b7a0920ba159bfecb1badecb488e6bafbccffb1",
+      "annual_kwh": 9935.5,
+      "peak_kw": 8.3,
+      "ev_overlay": true
+    },
+    {
+      "id": "com-smalloffice-2A",
+      "sector": "Commercial",
+      "source_url": "https://oedi-data-lake.s3.amazonaws.com/nrel-pds-building-stock/end-use-load-profiles-for-us-building-stock/2024/comstock_amy2018_release_2/timeseries_aggregates/by_ashrae_iecc_climate_zone_2006/upgrade=0/ashrae_iecc_climate_zone_2006=2A/up00-2a-smalloffice.csv",
+      "source_sha256": "3d6b50e10d6b1ec86d6055dffedc7911bf8b9e25c8ad6b6b3085a477869168ed",
+      "annual_kwh": 77395.1,
+      "peak_kw": 20.6,
+      "ev_overlay": false
+    },
+    {
+      "id": "com-retailstandalone-2A",
+      "sector": "Commercial",
+      "source_url": "https://oedi-data-lake.s3.amazonaws.com/nrel-pds-building-stock/end-use-load-profiles-for-us-building-stock/2024/comstock_amy2018_release_2/timeseries_aggregates/by_ashrae_iecc_climate_zone_2006/upgrade=0/ashrae_iecc_climate_zone_2006=2A/up00-2a-retailstandalone.csv",
+      "source_sha256": "45f4ae861cc84e169f41c4cf592a29dd9e46092e82213ed1b2e85ed7998caef1",
+      "annual_kwh": 443998.5,
+      "peak_kw": 122.78,
+      "ev_overlay": false
+    },
+    {
+      "id": "com-warehouse-2A",
+      "sector": "Commercial",
+      "source_url": "https://oedi-data-lake.s3.amazonaws.com/nrel-pds-building-stock/end-use-load-profiles-for-us-building-stock/2024/comstock_amy2018_release_2/timeseries_aggregates/by_ashrae_iecc_climate_zone_2006/upgrade=0/ashrae_iecc_climate_zone_2006=2A/up00-2a-warehouse.csv",
+      "source_sha256": "429b93eca9ee77436ebb55ab48eb913a123e396a6857b9b8208e45f0c00a7d73",
+      "annual_kwh": 386701.8,
+      "peak_kw": 93.53,
+      "ev_overlay": false
+    },
+    {
+      "id": "com-quickservicerestaurant-2A",
+      "sector": "Commercial",
+      "source_url": "https://oedi-data-lake.s3.amazonaws.com/nrel-pds-building-stock/end-use-load-profiles-for-us-building-stock/2024/comstock_amy2018_release_2/timeseries_aggregates/by_ashrae_iecc_climate_zone_2006/upgrade=0/ashrae_iecc_climate_zone_2006=2A/up00-2a-quickservicerestaurant.csv",
+      "source_sha256": "47bbd0f481003ca107a78d8c48c903310c345565638101ba61dc3be59867f508",
+      "annual_kwh": 169837.6,
+      "peak_kw": 35.4,
+      "ev_overlay": false
+    },
+    {
+      "id": "res-single-family-5A",
+      "sector": "Residential",
+      "source_url": "https://oedi-data-lake.s3.amazonaws.com/nrel-pds-building-stock/end-use-load-profiles-for-us-building-stock/2024/resstock_amy2018_release_2/timeseries_aggregates/by_ashrae_iecc_climate_zone_2004/upgrade=0/ashrae_iecc_climate_zone_2004=5A/up00-5a-single-family_detached.csv",
+      "source_sha256": "727a0c6289fd6545f64996811cd98d4c808224195b597d2dbecd721660c3c521",
+      "annual_kwh": 11569.4,
+      "peak_kw": 3.05,
+      "ev_overlay": false
+    },
+    {
+      "id": "res-single-family-5A-ev",
+      "sector": "Residential",
+      "source_url": "https://oedi-data-lake.s3.amazonaws.com/nrel-pds-building-stock/end-use-load-profiles-for-us-building-stock/2024/resstock_amy2018_release_2/timeseries_aggregates/by_ashrae_iecc_climate_zone_2004/upgrade=0/ashrae_iecc_climate_zone_2004=5A/up00-5a-single-family_detached.csv",
+      "source_sha256": "727a0c6289fd6545f64996811cd98d4c808224195b597d2dbecd721660c3c521",
+      "annual_kwh": 14125.6,
+      "peak_kw": 9.65,
+      "ev_overlay": true
+    },
+    {
+      "id": "res-multi-family-5A",
+      "sector": "Residential",
+      "source_url": "https://oedi-data-lake.s3.amazonaws.com/nrel-pds-building-stock/end-use-load-profiles-for-us-building-stock/2024/resstock_amy2018_release_2/timeseries_aggregates/by_ashrae_iecc_climate_zone_2004/upgrade=0/ashrae_iecc_climate_zone_2004=5A/up00-5a-multi-family_with_5plus_units.csv",
+      "source_sha256": "56740730c3721d9921b0e966fda9f93276991d1ff359a19e0ae75ad9303c16cc",
+      "annual_kwh": 7432.1,
+      "peak_kw": 2.61,
+      "ev_overlay": false
+    },
+    {
+      "id": "res-multi-family-5A-ev",
+      "sector": "Residential",
+      "source_url": "https://oedi-data-lake.s3.amazonaws.com/nrel-pds-building-stock/end-use-load-profiles-for-us-building-stock/2024/resstock_amy2018_release_2/timeseries_aggregates/by_ashrae_iecc_climate_zone_2004/upgrade=0/ashrae_iecc_climate_zone_2004=5A/up00-5a-multi-family_with_5plus_units.csv",
+      "source_sha256": "56740730c3721d9921b0e966fda9f93276991d1ff359a19e0ae75ad9303c16cc",
+      "annual_kwh": 9988.3,
+      "peak_kw": 9.11,
+      "ev_overlay": true
+    },
+    {
+      "id": "com-smalloffice-5A",
+      "sector": "Commercial",
+      "source_url": "https://oedi-data-lake.s3.amazonaws.com/nrel-pds-building-stock/end-use-load-profiles-for-us-building-stock/2024/comstock_amy2018_release_2/timeseries_aggregates/by_ashrae_iecc_climate_zone_2006/upgrade=0/ashrae_iecc_climate_zone_2006=5A/up00-5a-smalloffice.csv",
+      "source_sha256": "b9f7a3cc6d04804cb36cd68868e061dcf5825d991dcd403b26f776f7403776ab",
+      "annual_kwh": 64219.8,
+      "peak_kw": 19.0,
+      "ev_overlay": false
+    },
+    {
+      "id": "com-retailstandalone-5A",
+      "sector": "Commercial",
+      "source_url": "https://oedi-data-lake.s3.amazonaws.com/nrel-pds-building-stock/end-use-load-profiles-for-us-building-stock/2024/comstock_amy2018_release_2/timeseries_aggregates/by_ashrae_iecc_climate_zone_2006/upgrade=0/ashrae_iecc_climate_zone_2006=5A/up00-5a-retailstandalone.csv",
+      "source_sha256": "d2a598c9760534a9173dee3eec51b219afc0f6097d3bdb6eb61429269bb426b1",
+      "annual_kwh": 341297.0,
+      "peak_kw": 109.09,
+      "ev_overlay": false
+    },
+    {
+      "id": "com-warehouse-5A",
+      "sector": "Commercial",
+      "source_url": "https://oedi-data-lake.s3.amazonaws.com/nrel-pds-building-stock/end-use-load-profiles-for-us-building-stock/2024/comstock_amy2018_release_2/timeseries_aggregates/by_ashrae_iecc_climate_zone_2006/upgrade=0/ashrae_iecc_climate_zone_2006=5A/up00-5a-warehouse.csv",
+      "source_sha256": "dfa9e775f64869d0de8ed3783547cb43ec39b545beb3bd5e3877d5947d1d7458",
+      "annual_kwh": 320624.5,
+      "peak_kw": 79.39,
+      "ev_overlay": false
+    },
+    {
+      "id": "com-quickservicerestaurant-5A",
+      "sector": "Commercial",
+      "source_url": "https://oedi-data-lake.s3.amazonaws.com/nrel-pds-building-stock/end-use-load-profiles-for-us-building-stock/2024/comstock_amy2018_release_2/timeseries_aggregates/by_ashrae_iecc_climate_zone_2006/upgrade=0/ashrae_iecc_climate_zone_2006=5A/up00-5a-quickservicerestaurant.csv",
+      "source_sha256": "a40c0a5cbea2377a3e9b4ac3ac777e514424c300558d2e56efd174fcdeba1250",
+      "annual_kwh": 162084.8,
+      "peak_kw": 35.68,
+      "ev_overlay": false
+    }
+  ]
+}

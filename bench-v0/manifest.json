@@ -1,0 +1,28 @@
+{
+  "bench": "bench-v0",
+  "urdb_snapshot": {
+    "sha256": "2c98c6c9003fcf9db86656410fbbd0758d700be897f2f412f81e983d16d59c92",
+    "fetched_at": "2026-12-01T17:24:05+00:00",
+    "rows": 58920,
+    "source_url": "https://openei.org/apps/USURDB/download/usurdb.csv.gz"
+  },
+  "docs_manifest_sha256": "e0f1c7adee36c28637ef51502707b9ffb84e15600441358fa7ef142e11d230cf",
+  "extractor_version": "pypdf-1",
+  "filter_version": "gtr-role-1",
+  "importer_version": null,
+  "token_cap": 150000,
+  "instances_sha256": "c6c1a35ecafd6b91cd07483fe22ca0594bee1b9c6d94ea9eff87bf931184c9c9",
+  "split_sha256": "278116d2d49554cc2ef04dacb1a18537b73cb7087a9a10bce87bef1298d0e108",
+  "panels_manifest_sha256": "2e5205f347bb8193599a7996cd209d50e1c80a0132fc16f80af67b3f1140ff90",
+  "files": [
+    "urdb_snapshot.json",
+    "docs_manifest.jsonl",
+    "instances.jsonl",
+    "yield.json",
+    "split.json",
+    "books.json",
+    "sensitivity.json",
+    "panels_manifest.json"
+  ],
+  "redistribution": "documents are not redistributed; rebuild with `uv run utc fetch-docs` and verify sha256"
+}

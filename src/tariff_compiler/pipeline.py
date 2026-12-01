@@ -1,0 +1,143 @@
+"""Phase 0 pipeline steps wired to the real data (P0.2-P0.4). All $0: no model calls."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from collections import Counter
+from decimal import Decimal
+from typing import Any
+
+from tariff_compiler import paths
+from tariff_compiler.bench import books, build, split
+from tariff_compiler.bench import lexicon as lx
+from tariff_compiler.data import corpus, extract, urdb
+from tariff_compiler.engine.canon import NotScorable, canonicalize
+from tariff_compiler.engine.contract import ProbeContext, panel_from_dir
+from tariff_compiler.engine.engine import BillEngine, EngineError, Job
+from tariff_compiler.engine.panels import PANEL_DIR, PANEL_MANIFEST
+
+SENSITIVITY = paths.BENCH / "sensitivity.json"
+BOOKS = paths.BENCH / "books.json"
+MANIFEST = paths.BENCH / "manifest.json"
+
+
+def _sha_file(p) -> str | None:
+    return hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else None
+
+
+def working_records() -> tuple[list[dict[str, Any]], Counter]:
+    kept, excluded = corpus.select_working(urdb.iter_snapshot_rows())
+    return [urdb.row_to_urdb_json(r) for r in kept], excluded
+
+
+def _load_doc(sha: str, kind: str) -> extract.Doc:
+    return extract.extract(sha, kind)
+
+
+def build_bench(freeze_split: bool = False) -> dict[str, Any]:
+    records, pre_excluded = working_records()
+    fetch_rows = corpus.load_manifest()
+    panels = {s: panel_from_dir(s, PANEL_DIR) for s in ("Residential", "Commercial")}
+    engine = BillEngine(cache_path=paths.BILL_CACHE_DB)
+
+    def runnable(r: dict[str, Any]) -> str | None:
+        try:
+            ctx = ProbeContext.build(panels[r["sector"]], r)
+            engine.bills(canonicalize(r), [Job(p.path, (s,) * 12) for p, s in zip(ctx.panel, ctx.scale, strict=True)])
+        except (NotScorable, EngineError) as e:
+            return str(e)[:200]
+        return None
+
+    try:
+        rows, summary = build.build(records, fetch_rows, _load_doc, runnable=runnable)
+    finally:
+        engine.close()
+    summary["pre_filter_exclusions"] = dict(pre_excluded)
+    summary["working_records"] = len(records)
+    summary["docs"] = {
+        "urls": len({r["source"] for r in records}),
+        "fetched": sum(1 for r in {r["source"] for r in records} if fetch_rows.get(r, {}).get("sha256")),
+        "via_wayback": sum(1 for r in {r["source"] for r in records} if fetch_rows.get(r, {}).get("source") == "wayback"),
+    }
+    build.write(rows, summary)
+    inst = [{"label": r.label, "eiaid": r.eiaid, "status": r.status, "complexity": r.complexity, "doc_sha256": r.doc_sha256}
+            for r in rows if r.status in ("gtr", "gtr_unknown")]
+    sp = split.make_split(inst)
+    out = {"yield": summary, "split_counts": sp["counts"], "split_sha256": sp["sha256"]}
+    if freeze_split:
+        split.freeze(sp)
+        out["split_frozen"] = str(split.SPLIT_PATH)
+    write_manifest()
+    return out
+
+
+def count_books() -> dict[str, Any]:
+    records, _ = working_records()
+    fetch_rows = corpus.load_manifest()
+    doc_of = {r["label"]: fetch_rows[r["source"]]["sha256"] for r in records if fetch_rows.get(r["source"], {}).get("sha256")}
+    kinds = {f["sha256"]: f.get("kind", "other") for f in fetch_rows.values() if f.get("sha256")}
+    docs = {}
+    for sha in set(doc_of.values()):
+        d = extract.extract(sha, kinds[sha])
+        if not d.error:
+            docs[sha] = d.pages
+    out = books.count(records, docs, doc_of)
+    BOOKS.write_text(json.dumps(out, indent=2) + "\n")
+    return out
+
+
+def sensitivity(split_name: str = "dev", limit: int = 0) -> dict[str, Any]:
+    from tariff_compiler.engine import sensitivity as sens
+
+    sp = json.loads(split.SPLIT_PATH.read_text())
+    inst = [json.loads(line) for line in build.INSTANCES.read_text().splitlines()]
+    chosen = [r for r in inst if r["status"] == "gtr" and sp["instances"].get(r["label"]) == split_name]
+    if limit:
+        chosen = chosen[:limit]
+    records, _ = working_records()
+    by_label = {r["label"]: r for r in records}
+    fetch_kind = {f["sha256"]: f.get("kind", "other") for f in corpus.load_manifest().values() if f.get("sha256")}
+    panels = {s: panel_from_dir(s, PANEL_DIR) for s in ("Residential", "Commercial")}
+
+    def on_page(label: str) -> list[Decimal]:
+        row = next(r for r in chosen if r["label"] == label)
+        d = extract.extract(row["doc_sha256"], fetch_kind[row["doc_sha256"]])
+        return [o.value for o in lx.occurrences(d.pages)]
+
+    engine = BillEngine(cache_path=paths.BILL_CACHE_DB)
+    try:
+        rows, summary = sens.run([by_label[r["label"]] for r in chosen], lambda s: panels[s], on_page, engine)
+    finally:
+        engine.close()
+    test_n = sp["counts"]["test"]["gtr"]["instances"]
+    summary["split"] = split_name
+    summary["compute_gate"] = sens.compute_gate(summary, test_instances=test_n + 100)
+    paths.WORK.mkdir(parents=True, exist_ok=True)
+    with open(paths.WORK / "sensitivity_rows.jsonl", "w") as f:
+        for r in rows:
+            f.write(json.dumps(r) + "\n")
+    SENSITIVITY.write_text(json.dumps(summary, indent=2) + "\n")
+    write_manifest()
+    return summary
+
+
+def write_manifest() -> dict[str, Any]:
+    snap = urdb.load_manifest()
+    m = {
+        "bench": "bench-v0",
+        "urdb_snapshot": {k: snap[k] for k in ("sha256", "fetched_at", "rows", "source_url")},
+        "docs_manifest_sha256": _sha_file(corpus.DOCS_MANIFEST),
+        "extractor_version": extract.EXTRACTOR_VERSION,
+        "filter_version": lx.FILTER_VERSION,
+        "importer_version": None,
+        "token_cap": extract.TOKEN_CAP,
+        "instances_sha256": _sha_file(build.INSTANCES),
+        "split_sha256": json.loads(split.SPLIT_PATH.read_text())["sha256"] if split.SPLIT_PATH.exists() else None,
+        "panels_manifest_sha256": _sha_file(PANEL_MANIFEST),
+        "files": ["urdb_snapshot.json", "docs_manifest.jsonl", "instances.jsonl", "yield.json", "split.json",
+                  "books.json", "sensitivity.json", "panels_manifest.json"],
+        "redistribution": "documents are not redistributed; rebuild with `uv run utc fetch-docs` and verify sha256",
+    }
+    MANIFEST.write_text(json.dumps(m, indent=2) + "\n")
+    return m
