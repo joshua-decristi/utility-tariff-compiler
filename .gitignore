@@ -1,0 +1,17 @@
+.env
+.env.*
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+data/raw/
+data/cache/
+*.sqlite
+*.sqlite3
+*.duckdb
+.DS_Store
+data/work/
+data/spans/
+.agent/project
