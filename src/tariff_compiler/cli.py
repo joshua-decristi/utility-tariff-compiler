@@ -62,7 +62,39 @@ def cmd_inspect_audit(args: argparse.Namespace) -> None:
 def cmd_plan_spike(args: argparse.Namespace) -> None:
     from tariff_compiler.pipeline import plan_spike
 
-    print(json.dumps(plan_spike(), indent=2))
+    print(json.dumps(plan_spike(amend=args.amend), indent=2))
+
+
+def cmd_spike_run(args: argparse.Namespace) -> None:
+    from tariff_compiler.spike.run import SpikeRefused
+    from tariff_compiler.spike.wiring import spike_run
+
+    try:
+        out = spike_run(resume=args.resume, workers=args.workers)
+    except SpikeRefused as e:
+        print(json.dumps({"refused": e.reason, "detail": e.detail}, default=str), file=sys.stderr)
+        sys.exit(2)
+    print(json.dumps({k: v for k, v in out.items() if k != "failed_calls"} | {"failed_calls": len(out["failed_calls"])}, indent=2))
+    if not out["complete"]:
+        sys.exit(1)
+
+
+def cmd_spike_score(args: argparse.Namespace) -> None:
+    from tariff_compiler.spike.run import SpikeRefused
+    from tariff_compiler.spike.wiring import SCORE, spike_score
+
+    try:
+        spike_score(allow_incomplete=args.allow_incomplete)
+    except SpikeRefused as e:
+        print(json.dumps({"refused": e.reason, "detail": e.detail}, default=str), file=sys.stderr)
+        sys.exit(2)
+    print(SCORE.read_text())
+
+
+def cmd_go_no_go(args: argparse.Namespace) -> None:
+    from tariff_compiler.spike.wiring import go_no_go
+
+    print(json.dumps(go_no_go(), indent=2))
 
 
 def cmd_count_books(args: argparse.Namespace) -> None:
@@ -120,8 +152,14 @@ def _legacy_ledger(path: Path) -> dict[str, object] | None:
 def cmd_probe(args: argparse.Namespace) -> None:
     from tariff_compiler.llm import client
     from tariff_compiler.llm.probe import probe
+    from tariff_compiler.pipeline import SPIKE_PLAN
 
-    out = probe(client.default_client(), args.model, experiment=args.experiment)
+    settings = [p for p in json.loads(SPIKE_PLAN.read_text())["probes"] if p["model"] == args.model]
+    if not settings:
+        print(json.dumps({"model": args.model, "ok": False, "problems": ["not_in_plan_probes"]}))
+        sys.exit(1)
+    out = probe(client.default_client(), args.model, reasoning=settings[0]["reasoning"],
+                max_tokens=settings[0]["max_tokens"], experiment=args.experiment)
     print(json.dumps(out, indent=2))
     if not out["ok"]:
         sys.exit(1)
@@ -141,8 +179,17 @@ def main(argv: list[str] | None = None) -> None:
     b.set_defaults(fn=cmd_build_bench)
     sub.add_parser("split-overlay", help="move preinspected test utilities to dev: split-v0.json -> split.json").set_defaults(
         fn=cmd_split_overlay)
-    sub.add_parser("plan-spike", help="write prereg/p05-plan.json (P0.5: 20 stratified dev instances)").set_defaults(
-        fn=cmd_plan_spike)
+    ps = sub.add_parser("plan-spike", help="write prereg/p05-plan.json (P0.5: 20 stratified dev instances)")
+    ps.add_argument("--amend", action="store_true", help="rewrite settings for an amendment logged in prereg/AMENDMENTS.md")
+    ps.set_defaults(fn=cmd_plan_spike)
+    sr = sub.add_parser("spike-run", help="P0.5: run prereg/p05-plan.json once (needs UTC_ALLOW_PAID=1; exit 2 = refused)")
+    sr.add_argument("--resume", action="store_true", help="finish a started run (same commit and plan); done calls replay at $0")
+    sr.add_argument("--workers", type=int, default=4)
+    sr.set_defaults(fn=cmd_spike_run)
+    ss = sub.add_parser("spike-score", help="P0.6: score the spike from the cache ($0); writes runs/p06/score.json")
+    ss.add_argument("--allow-incomplete", action="store_true", help="score a run whose marker is not completed")
+    ss.set_defaults(fn=cmd_spike_score)
+    sub.add_parser("go-no-go", help="write docs/phase0-go-no-go.md from the committed artifacts").set_defaults(fn=cmd_go_no_go)
     sub.add_parser("count-books", help="P0.3: count tariff books and GT-L candidates").set_defaults(fn=cmd_count_books)
     s = sub.add_parser("sensitivity", help="P0.4: label sensitivity test + compute gate (exit 1 on fail)")
     s.add_argument("--split", default="dev")
@@ -164,7 +211,8 @@ def main(argv: list[str] | None = None) -> None:
     ins.set_defaults(fn=cmd_inspect)
     sub.add_parser("inspect-audit", help="sweep every non-dev item through the inspect refusal path (counts only)"
                    ).set_defaults(fn=cmd_inspect_audit)
-    pr = sub.add_parser("probe", help="one small paid call verifying route, usage and cost (needs UTC_ALLOW_PAID=1)")
+    pr = sub.add_parser("probe", help="one small paid call verifying route, usage and cost with the plan's probe settings "
+                        "(needs UTC_ALLOW_PAID=1)")
     pr.add_argument("--model", required=True)
     pr.add_argument("--experiment", default="spike")
     pr.set_defaults(fn=cmd_probe)

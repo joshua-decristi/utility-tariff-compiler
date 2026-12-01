@@ -20,7 +20,6 @@ import pytest
 
 from tariff_compiler import cli
 from tariff_compiler.llm import client as client_mod
-from tariff_compiler.llm import probe as probe_mod
 from tariff_compiler.llm.cache import ResponseCache
 from tariff_compiler.llm.client import (
     CallFailed,
@@ -276,7 +275,7 @@ def test_reasoning_cannot_be_disabled_on_a_mandatory_reasoning_model_and_is_refu
         with pytest.raises(ReasoningRequired):
             client.chat(experiment="spike", model=GLM, messages=MSG, max_tokens=100, reasoning=off)
     assert t.calls == [] and ledger.open_reservations() == [] and ledger.totals().committed_usd == 0
-    out = probe(client, GLM)  # the plan's {"enabled": false} on GLM: refused before sending, paid work stops
+    out = probe(client, GLM, reasoning={"enabled": False})  # prereg-v0's setting on GLM: refused before sending
     assert out["ok"] is False and out["stopped"] is True and out["problems"][0].startswith("reasoning_required:")
     assert t.calls == [] and "reasoning_required" in (ledger.stop_reason() or "")
     ledger.clear_stop("test")
@@ -288,7 +287,7 @@ def test_probe_request_body_has_the_documented_openrouter_shape(tmp_path, ledger
     """Chat Completions body per the OpenRouter API reference: provider {"order": [endpoint slug
     provider[/variant]], "allow_fallbacks": false}, reasoning object, max_tokens, temperature, messages, model."""
     t = FakeTransport({"prompt_tokens": 20, "completion_tokens": 5, "cost": 1e-6}, provider="Wafer")
-    probe(make_client(tmp_path, ledger, t), DS)
+    probe(make_client(tmp_path, ledger, t), DS, reasoning={"enabled": False}, max_tokens=256)
     ((url, body),) = t.calls
     assert url == "https://openrouter.ai/api/v1/chat/completions"
     assert body == {
@@ -485,23 +484,24 @@ PROBE_EST = 31  # "Reply with the single word OK." = 29 bytes -> ceil(29/2) + 16
 PROBE_WORST = (PROBE_EST * 0.0356 + 256 * 0.0815) / 1e6  # 2.19676e-05
 
 
-@pytest.fixture
-def glm_probe_reasoning(monkeypatch):
-    """The usage/route/cost checks below run on GLM, whose listing marks reasoning mandatory, so the plan's
-    ``{"enabled": false}`` is refused before sending. These tests swap in a setting GLM lists ("low")."""
-    monkeypatch.setattr(probe_mod, "PROBE_REASONING", {"effort": "low"})
+# The usage/route/cost checks below run on GLM with a setting its listing accepts ("low") and a 256-token cap.
+GLM_PROBE = {"reasoning": {"effort": "low"}, "max_tokens": 256}
+DS_PROBE = {"reasoning": {"enabled": False}, "max_tokens": 256}
 
 
-def test_probe_passes_when_route_usage_and_cost_check_out(tmp_path, ledger, glm_probe_reasoning):
+def test_probe_passes_when_route_usage_and_cost_check_out(tmp_path, ledger):
     t = FakeTransport({"prompt_tokens": 20, "completion_tokens": 5, "cost": 1.2e-6})
-    out = probe(make_client(tmp_path, ledger, t), GLM)
+    out = probe(make_client(tmp_path, ledger, t), GLM, **GLM_PROBE)
     assert out["ok"] is True and out["problems"] == [] and ledger.stop_reason() is None
     assert out["reserved_worst_case_usd"] == pytest.approx(PROBE_WORST) and out["prompt_tokens_est"] == PROBE_EST
     assert out["list_price_cost_usd"] == pytest.approx((20 * 0.0356 + 5 * 0.0815) / 1e6)
     assert t.calls[0][1]["provider"] == {"order": ["relace/fp4"], "allow_fallbacks": False}
     t.usage = {"prompt_tokens": 20, "completion_tokens": 256, "cost": 1.2e-6}  # exactly max_tokens is within bounds
-    again = probe(make_client(tmp_path, ledger, t), GLM)  # a second probe is sent live, not replayed from the cache
+    again = probe(make_client(tmp_path, ledger, t), GLM, **GLM_PROBE)  # a second probe is sent live, not replayed from the cache
     assert len(t.calls) == 2 and again["ok"] is True and ledger.stop_reason() is None
+    t.usage = {"prompt_tokens": 20, "completion_tokens": 900, "cost": 1.2e-6}  # within the plan's 1024 for GLM's probe
+    wide = probe(make_client(tmp_path, ledger, t), GLM, reasoning={"effort": "low"}, max_tokens=1024)
+    assert wide["ok"] is True and wide["max_tokens"] == 1024 and t.calls[-1][1]["max_tokens"] == 1024
 
 
 @pytest.mark.parametrize(
@@ -520,9 +520,8 @@ def test_probe_passes_when_route_usage_and_cost_check_out(tmp_path, ledger, glm_
         ({"prompt_tokens": 15, "completion_tokens": 257, "cost": 1e-6}, "Relace", "completion_tokens_over_max_tokens:257>256"),
     ],
 )
-def test_probe_stops_all_paid_work_on_a_missing_field_or_cost_over_worst_case(tmp_path, ledger, usage, provider, problem,
-                                                                               glm_probe_reasoning):
-    out = probe(make_client(tmp_path, ledger, FakeTransport(usage, provider=provider)), GLM)
+def test_probe_stops_all_paid_work_on_a_missing_field_or_cost_over_worst_case(tmp_path, ledger, usage, provider, problem):
+    out = probe(make_client(tmp_path, ledger, FakeTransport(usage, provider=provider)), GLM, **GLM_PROBE)
     assert out["ok"] is False and out["stopped"] is True
     assert any(p.startswith(problem) for p in out["problems"]), out["problems"]
     assert problem.split(":")[0] in (ledger.stop_reason() or "")
@@ -533,14 +532,14 @@ def test_probe_stops_all_paid_work_on_a_missing_field_or_cost_over_worst_case(tm
 
 
 def test_probe_stops_paid_work_when_the_call_fails(tmp_path, ledger):
-    out = probe(make_client(tmp_path, ledger, FakeTransport(usage={}, status=404)), DS)
+    out = probe(make_client(tmp_path, ledger, FakeTransport(usage={}, status=404)), DS, **DS_PROBE)
     assert out["ok"] is False and out["problems"] == ["call_failed:http_404:no_usage"]
     assert ledger.stop_reason() is not None
 
 
 def test_probe_without_the_switch_stops_nothing_and_a_missing_key_stops_paid_work(tmp_path, ledger):
     client = OpenRouterClient(ledger=ledger, cache=ResponseCache(tmp_path / "c.sqlite"), spans=SpanWriter(tmp_path / "s.jsonl"))
-    out = probe(client, DS)
+    out = probe(client, DS, **DS_PROBE)
     assert (out["ok"], out["problems"], out["stopped"]) == (False, ["paid_calls_disabled"], False)
     assert ledger.stop_reason() is None and ledger.open_reservations() == []
 
@@ -549,17 +548,25 @@ def test_probe_without_the_switch_stops_nothing_and_a_missing_key_stops_paid_wor
         def transport(self):
             raise KeyNotFound("OPENROUTER_API_KEY not found")
 
-    out = probe(NoKey(ledger=ledger, cache=ResponseCache(tmp_path / "c.sqlite"), spans=SpanWriter(tmp_path / "s.jsonl")), DS)
+    out = probe(NoKey(ledger=ledger, cache=ResponseCache(tmp_path / "c.sqlite"), spans=SpanWriter(tmp_path / "s.jsonl")), DS,
+                **DS_PROBE)
     assert out["ok"] is False and out["problems"][0].startswith("key_not_found") and "key_not_found" in ledger.stop_reason()
     assert ledger.open_reservations() == []
 
 
-def test_cli_probe_exits_nonzero_when_the_probe_fails(tmp_path, monkeypatch, capsys, glm_probe_reasoning):
+def test_cli_probe_sends_the_plans_reasoning_setting_and_exits_nonzero_when_the_probe_fails(tmp_path, monkeypatch, capsys):
+    """Amendment 1 (D7): the GLM probe sends the spike's GLM setting, reasoning effort "low", with 1024 tokens;
+    the DeepSeek probe keeps reasoning off and 256 tokens (the probe already run in M1.5)."""
     led = Ledger(tmp_path / "ledger.sqlite")
     good = FakeTransport({"prompt_tokens": 20, "completion_tokens": 5, "cost": 1e-6})
     monkeypatch.setattr(client_mod, "default_client", lambda *a, **k: make_client(tmp_path, led, good))
     cli.main(["probe", "--model", GLM])
     assert json.loads(capsys.readouterr().out)["ok"] is True
+    assert (good.calls[-1][1]["reasoning"], good.calls[-1][1]["max_tokens"]) == ({"effort": "low"}, 1024)
+    good.provider = "Wafer"
+    cli.main(["probe", "--model", DS])
+    assert json.loads(capsys.readouterr().out)["ok"] is True
+    assert (good.calls[-1][1]["reasoning"], good.calls[-1][1]["max_tokens"]) == ({"enabled": False}, 256)
     bad = FakeTransport({"prompt_tokens": 20, "completion_tokens": 5})
     monkeypatch.setattr(client_mod, "default_client", lambda *a, **k: make_client(tmp_path, led, bad))
     with pytest.raises(SystemExit) as ei:

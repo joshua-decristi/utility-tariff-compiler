@@ -48,12 +48,37 @@ def test_selection_caps_instances_per_utility_and_per_document_then_relaxes_to_f
     assert len(plan.select(only_a, {r["label"]: "dev" for r in only_a}, n=4)) == 4  # caps relax when nothing else fits
 
 
-def test_worst_case_uses_pinned_prices_estimator_and_max_tokens_for_every_call():
+def test_worst_case_uses_pinned_prices_estimator_and_each_models_max_tokens_for_every_call():
     one = [{"label": "L", "eiaid": 1, "doc_sha256": "d", "complexity": "TOU", "approx_tokens": 5000}]
     wc = plan.worst_case_usd(one)
-    # prompt estimate 2*5000 + 3000 = 13000; GLM x3 open + 1 closed (3000 in), DeepSeek x1, plus one probe each
-    glm = 3 * (13000 * 0.0356 + 4096 * 0.0815) + (3000 * 0.0356 + 4096 * 0.0815) + (31 * 0.0356 + 256 * 0.0815)
+    # prompt estimate 2*5000 + 3000 = 13000; GLM x3 open + 1 closed (3000 in), DeepSeek x1, plus one probe each.
+    # Amendment 1: GLM max_tokens 16384 (reasoning effort low) and a 1024-token probe; DeepSeek 4096 and 256.
+    glm = 3 * (13000 * 0.0356 + 16384 * 0.0815) + (3000 * 0.0356 + 16384 * 0.0815) + (31 * 0.0356 + 1024 * 0.0815)
     ds = (13000 * 0.051 + 4096 * 0.567) + (31 * 0.051 + 256 * 0.567)
     assert wc["z-ai/glm-5.3-flash"] == pytest.approx(glm / 1e6, abs=1e-6)
     assert wc["deepseek/deepseek-v4.1-flash"] == pytest.approx(ds / 1e6, abs=1e-6)
     assert wc["total"] == pytest.approx((glm + ds) / 1e6, abs=2e-6)
+
+
+def test_amending_the_plan_may_change_settings_but_never_the_selected_instances(tmp_path):
+    """`utc plan-spike --amend` (R3 amendments): batch over the committed bench, identifiers only."""
+    import json
+
+    from tariff_compiler import paths, pipeline
+
+    committed = json.loads((paths.ROOT / "prereg" / "p05-plan.json").read_text())
+    out = tmp_path / "plan.json"
+    out.write_text(json.dumps(committed | {"models": {}}, indent=2) + "\n")  # settings differ
+    with pytest.raises(FileExistsError):
+        pipeline.plan_spike(out)
+    assert pipeline.plan_spike(out, amend=True)["sha256_after"] == plan_sha(out)
+    assert json.loads(out.read_text()) == committed
+    out.write_text(json.dumps(committed | {"instances": committed["instances"][1:]}, indent=2) + "\n")
+    with pytest.raises(ValueError, match="never the selected instances"):
+        pipeline.plan_spike(out, amend=True)
+
+
+def plan_sha(path):
+    import hashlib
+
+    return hashlib.sha256(path.read_bytes()).hexdigest()

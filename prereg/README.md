@@ -12,7 +12,8 @@ OpenCode ledger has 0 calls). The tag `prereg-v0` is created by the orchestrator
 | `order-of-events.md` | When yield and sensitivity results were visible before filter, fetch or scoring code changed; how often each ran |
 | `p05-plan.json` | The P0.5 spike plan (hillclimb §2.2): 20 stratified dev instances, calls per instance, temperatures, `max_tokens`, sub-budget, worst case |
 | `openrouter_prices.json` | The public OpenRouter listing for the two allowed models, read 2026-12-01T19:35Z |
-| `AMENDMENTS.md` | Changes after the tag (none) |
+| `p05-prompt.md` | The P0.5 prompt (system, open-book and closed-book sections); its sha256 is in `p05-plan.json` (amendment 2) |
+| `AMENDMENTS.md` | Changes after the tag: 1 (GLM reasoning "low", 16384 tokens), 2 (prompt pointer) |
 | `tools/scan_transcripts.py` | The identifier-only transcript scan behind `bench-v0/preinspected.json`. Its `split_v0` column comes from `split-v0.json`; detail goes to `--out` (default `data/work/scan_out.json`, git-ignored; a path in `prereg/` is refused) |
 
 ## The split move (hillclimb §3 step 2)
@@ -34,5 +35,6 @@ Moved test → dev: 803, 9094, 15500, 18429. Already dev: 15473, 17718. Listed b
 ## Known gaps in the pin
 
 - `bench-v0/sensitivity.json` describes split-v0 dev (66 records); it was not re-run on the overlaid dev.
-- The P0.5 prompt does not exist yet (M2). Its path and hash are added to `p05-plan.json` before the run.
+- The P0.5 prompt was added in M2 (amendment 2). The label sensitivity test on the overlaid dev split runs once
+  inside `utc spike-score` and is written to `runs/p06/sensitivity-dev.json`, beside the pinned split-v0 one.
 - `preinspected.json` states how complete it is: identification needs a name, label or hash in the same tool call.

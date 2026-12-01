@@ -19,7 +19,7 @@ ARTIFACTS = (
     "bench-v0/urdb_snapshot.json", "bench-v0/docs_manifest.jsonl", "bench-v0/manifest.json", "bench-v0/instances.jsonl",
     "bench-v0/yield.json", "bench-v0/sensitivity.json", "bench-v0/books.json", "bench-v0/panels_manifest.json",
     "bench-v0/split-v0.json", "bench-v0/split.json", "bench-v0/preinspected.json", "prereg/p05-plan.json",
-    "prereg/openrouter_prices.json",
+    "prereg/openrouter_prices.json", "prereg/p05-prompt.md",
 )
 UNTRACKED = (".agent/project/spec.md", ".agent/project/hillclimb.md")  # git-ignored; hashed where present
 SOURCES = (  # filter, extractor, split, scoring and sensitivity code (R3: changes are amendments)

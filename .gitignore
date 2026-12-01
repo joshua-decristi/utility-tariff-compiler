@@ -16,3 +16,5 @@ data/work/
 data/spans/
 .agent/project
 scan_out*.json
+runs/*/calls/
+runs/*/items.jsonl

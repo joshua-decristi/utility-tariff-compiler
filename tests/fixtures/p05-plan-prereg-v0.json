@@ -1,0 +1,220 @@
+{
+  "plan": "P0.5 spike (spec \u00a719.2 P0.5 restricted by hillclimb v6 \u00a72.2)",
+  "split_sha256": "f255263759c0d4c3007684e85d558d89c12c223ae7f5972b51755fcd2e85a35c",
+  "selection": {
+    "seed": "utc-p05-v1",
+    "n": 20,
+    "doc_token_limit": 20000,
+    "per_utility": 3,
+    "per_doc": 2,
+    "by_complexity": {
+      "demand": 6,
+      "TOU+tiers": 2,
+      "TOU": 6,
+      "tiered": 2,
+      "flat": 4
+    },
+    "utilities": 10,
+    "docs": 18
+  },
+  "instances": [
+    {
+      "label": "67c229523a832dfd74041ea8",
+      "eiaid": 803,
+      "doc_sha256": "67f021d21772f07b72c8fff47a84587eefac0a15d0a1d67881087b8fc62eb60c",
+      "complexity": "demand",
+      "approx_tokens": 2310
+    },
+    {
+      "label": "67c60b400b46b4b499044e9c",
+      "eiaid": 803,
+      "doc_sha256": "a15e0ef076bfa4e27c71bf2254cd232ba2a7ea5b277d898f039c39e2a6de6cdc",
+      "complexity": "demand",
+      "approx_tokens": 2415
+    },
+    {
+      "label": "67e18d5d5d9a5780fa0ec091",
+      "eiaid": 17718,
+      "doc_sha256": "44767cef3aa00325cc5648db9c1dadd4e4faf7857b24fa14c9b48372181f211b",
+      "complexity": "demand",
+      "approx_tokens": 1940
+    },
+    {
+      "label": "69b32769652dc57b320c71cd",
+      "eiaid": 17718,
+      "doc_sha256": "56d7a29d50d3ddf2fc6a967d1a11a275313e990e3e24f5a38018b7e49a2c0cd6",
+      "complexity": "demand",
+      "approx_tokens": 1384
+    },
+    {
+      "label": "67c5fcc4a5cda132c60f91ec",
+      "eiaid": 803,
+      "doc_sha256": "d791d206b5f95ffa869d183964b368a975f4544f31bb6521398bd2a01c113250",
+      "complexity": "demand",
+      "approx_tokens": 2040
+    },
+    {
+      "label": "69b4204f821b99a1830c1c3e",
+      "eiaid": 17718,
+      "doc_sha256": "44767cef3aa00325cc5648db9c1dadd4e4faf7857b24fa14c9b48372181f211b",
+      "complexity": "demand",
+      "approx_tokens": 1940
+    },
+    {
+      "label": "69efdbe69c8c5a071f0e879d",
+      "eiaid": 13478,
+      "doc_sha256": "85637bfc7f9221c01aac75d71092722a6cc01d26b36fce507cc3cb6bfdbc796b",
+      "complexity": "TOU+tiers",
+      "approx_tokens": 935
+    },
+    {
+      "label": "67b4fd1ae5073ed70b0e5511",
+      "eiaid": 15473,
+      "doc_sha256": "04d234d9e1b08a4985150a0adc6e4fafcfbd3d98ad93a88203e51f43f2993f49",
+      "complexity": "TOU+tiers",
+      "approx_tokens": 1573
+    },
+    {
+      "label": "66984374ec6e6d21cd0a9baf",
+      "eiaid": 15473,
+      "doc_sha256": "e6a3d043d393e81bd4c671d80d260464acbd0c9db1b115f4d8dc40ef2fea14be",
+      "complexity": "TOU",
+      "approx_tokens": 2569
+    },
+    {
+      "label": "6698427ed0446e33710e3ba2",
+      "eiaid": 15473,
+      "doc_sha256": "5700eb54ed99594c1f8489b4131fa82b9c9945858472fd90f929b68edb13f28e",
+      "complexity": "TOU",
+      "approx_tokens": 1838
+    },
+    {
+      "label": "677451bcb5f9d561220eceda",
+      "eiaid": 19436,
+      "doc_sha256": "434f54a3d839c38cfc3eec8cc80470f597e89c5cfb2c122f40e6ef43f4a4a4cc",
+      "complexity": "TOU",
+      "approx_tokens": 10383
+    },
+    {
+      "label": "68a628c3c19e647eed0abdf8",
+      "eiaid": 60402,
+      "doc_sha256": "30c8c338dd41205fcdc7ab6c4143e8c0b3042f38294ab4be565681096d57211e",
+      "complexity": "TOU",
+      "approx_tokens": 976
+    },
+    {
+      "label": "68a628b2260c0709330e55b8",
+      "eiaid": 60402,
+      "doc_sha256": "30c8c338dd41205fcdc7ab6c4143e8c0b3042f38294ab4be565681096d57211e",
+      "complexity": "TOU",
+      "approx_tokens": 976
+    },
+    {
+      "label": "69b424bccdc3e6e8f6072871",
+      "eiaid": 17718,
+      "doc_sha256": "bcf8dd9bdc531fc554f68340b131e879aa123e5dc45b387cb68bb762f8bba7a8",
+      "complexity": "TOU",
+      "approx_tokens": 1363
+    },
+    {
+      "label": "67914c28cbf99770e30b927e",
+      "eiaid": 14610,
+      "doc_sha256": "e3d856df0be38133faf8c2d468300cedeec7d62b45302522387894c6d08c4cd4",
+      "complexity": "tiered",
+      "approx_tokens": 1655
+    },
+    {
+      "label": "697ba0e8a92c91692f045e1d",
+      "eiaid": 18339,
+      "doc_sha256": "df5dc6bd451a3d23e41687c29152315b3eb38250a21b5dbb37d30da7fbdb76db",
+      "complexity": "tiered",
+      "approx_tokens": 1218
+    },
+    {
+      "label": "6877df0bffcc8e1d050fa08f",
+      "eiaid": 6443,
+      "doc_sha256": "e19f777474fed901fe10cd44a797bd6abac277c773b3d99cea5b89331c2e1bf1",
+      "complexity": "flat",
+      "approx_tokens": 6143
+    },
+    {
+      "label": "699de4eb0359af59d703a97e",
+      "eiaid": 9094,
+      "doc_sha256": "cf32b53b2eab3de381a496393e47d3bfb1340b8d3272fd4ff4c6d6ca9e39b36d",
+      "complexity": "flat",
+      "approx_tokens": 4240
+    },
+    {
+      "label": "66a11f2d912026ab9a045e3c",
+      "eiaid": 14610,
+      "doc_sha256": "8a0dea2d098505f85783981ad9e169cac26ce8149376368e5821d81db1ef65b2",
+      "complexity": "flat",
+      "approx_tokens": 1654
+    },
+    {
+      "label": "6998d61fc1078d54eb035f8e",
+      "eiaid": 14610,
+      "doc_sha256": "381b40b5748c1231bb4e547d517b7d11304dc3d999675e845efb30d33b687a14",
+      "complexity": "flat",
+      "approx_tokens": 1655
+    }
+  ],
+  "calls_per_instance": [
+    {
+      "model": "z-ai/glm-5.3-flash",
+      "arm": "open_book",
+      "sample_index": 0,
+      "temperature": 0.0
+    },
+    {
+      "model": "z-ai/glm-5.3-flash",
+      "arm": "open_book",
+      "sample_index": 1,
+      "temperature": 0.7
+    },
+    {
+      "model": "z-ai/glm-5.3-flash",
+      "arm": "open_book",
+      "sample_index": 2,
+      "temperature": 0.7
+    },
+    {
+      "model": "deepseek/deepseek-v4.1-flash",
+      "arm": "open_book",
+      "sample_index": 0,
+      "temperature": 0.0
+    },
+    {
+      "model": "z-ai/glm-5.3-flash",
+      "arm": "closed_book",
+      "sample_index": 0,
+      "temperature": 0.0
+    }
+  ],
+  "probes": [
+    {
+      "model": "z-ai/glm-5.3-flash"
+    },
+    {
+      "model": "deepseek/deepseek-v4.1-flash"
+    }
+  ],
+  "max_tokens": 4096,
+  "reasoning": {
+    "enabled": false
+  },
+  "prompt": {
+    "status": "written in M2 (P0.5 tooling); its path and sha256 are added here before the run, and any change after that is logged in DECISIONS.md (hillclimb \u00a72.2: output-format fixes only)",
+    "path": null,
+    "sha256": null,
+    "overhead_tokens_est": 3000
+  },
+  "experiment": "spike",
+  "sub_budget_usd": 1.0,
+  "worst_case_usd": {
+    "deepseek/deepseek-v4.1-flash": 0.054674,
+    "z-ai/glm-5.3-flash": 0.045783,
+    "total": 0.100457
+  },
+  "run_once": true
+}

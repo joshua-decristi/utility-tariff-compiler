@@ -1,0 +1,68 @@
+"""The small statistics toolkit Phase 0 needs (spec §13.4, §19.2): Wilson intervals, AUROC with ties, McNemar MDE.
+
+Phase 0 is dev-only and small (20 instances): intervals are Wilson 95% on the item count, not clustered by utility.
+Every report that uses them says so.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Sequence
+from statistics import NormalDist
+
+Z95 = NormalDist().inv_cdf(0.975)  # 1.959963984540054
+
+
+def wilson(k: int, n: int, z: float = Z95) -> tuple[float, float] | None:
+    """Wilson score interval for k successes in n trials; None when n == 0."""
+    if n <= 0:
+        return None
+    if not 0 <= k <= n:
+        raise ValueError(f"k={k} outside [0, {n}]")
+    p = k / n
+    denom = 1 + z * z / n
+    centre = (p + z * z / (2 * n)) / denom
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / denom
+    return max(0.0, centre - half), min(1.0, centre + half)
+
+
+def rate(k: int, n: int) -> dict[str, object]:
+    ci = wilson(k, n)
+    return {"k": k, "n": n, "rate": round(k / n, 4) if n else None,
+            "wilson95": [round(ci[0], 4), round(ci[1], 4)] if ci else None}
+
+
+def auroc(scores: Sequence[float], positive: Sequence[bool]) -> float | None:
+    """P(score of a random positive > score of a random negative), ties counted 1/2 (Mann-Whitney U / n1 n0).
+    None unless both classes are present. Scores may be ``math.inf`` (e.g. V4 with no valid comparator)."""
+    pos = [s for s, y in zip(scores, positive, strict=True) if y]
+    neg = [s for s, y in zip(scores, positive, strict=True) if not y]
+    if not pos or not neg:
+        return None
+    wins = sum((p > q) + 0.5 * (p == q) for p in pos for q in neg)
+    return wins / (len(pos) * len(neg))
+
+
+def mcnemar_n(delta: float, psi: float, alpha: float = 0.05, power: float = 0.8) -> float:
+    """Pairs needed to detect a difference ``delta`` in paired proportions with discordant rate ``psi``
+    (Connor 1987): n = (z_a sqrt(psi) + z_b sqrt(psi - delta^2))^2 / delta^2, two-sided alpha."""
+    za, zb = NormalDist().inv_cdf(1 - alpha / 2), NormalDist().inv_cdf(power)
+    return (za * math.sqrt(psi) + zb * math.sqrt(max(0.0, psi - delta * delta))) ** 2 / (delta * delta)
+
+
+def mde_mcnemar(n: int, psi: float, alpha: float = 0.05, power: float = 0.8) -> float | None:
+    """Smallest detectable difference in paired proportions at n pairs (inverse of ``mcnemar_n``), or None if even
+    delta = sqrt(psi) (every discordant pair one way) is not detectable."""
+    if n <= 0 or psi <= 0:
+        return None
+    hi = math.sqrt(psi)
+    if mcnemar_n(hi, psi, alpha, power) > n:
+        return None
+    lo = 1e-9
+    for _ in range(200):  # mcnemar_n is decreasing in delta on (0, sqrt(psi)]
+        mid = (lo + hi) / 2
+        if mcnemar_n(mid, psi, alpha, power) > n:
+            lo = mid
+        else:
+            hi = mid
+    return hi

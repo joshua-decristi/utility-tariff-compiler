@@ -143,7 +143,7 @@ class ReasoningRequired(ValueError):
     """The request disables reasoning on a model whose listing marks reasoning mandatory; refused before reserving."""
 
 
-def _disables_reasoning(reasoning: dict[str, Any] | None) -> bool:
+def disables_reasoning(reasoning: dict[str, Any] | None) -> bool:
     return reasoning is not None and (reasoning.get("enabled") is False or reasoning.get("effort") == "none")
 
 
@@ -232,7 +232,7 @@ class OpenRouterClient:
         read_cache: bool = True,
     ) -> ChatResult:
         price = price_for(model)  # ModelNotAllowed before anything else happens
-        if price.reasoning_mandatory and _disables_reasoning(reasoning):
+        if price.reasoning_mandatory and disables_reasoning(reasoning):
             raise ReasoningRequired(f"{model}: reasoning is mandatory (OpenRouter listing); refusing reasoning={reasoning}")
         route = price.route()
         body: dict[str, Any] = {

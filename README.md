@@ -59,6 +59,21 @@ uv run utc inspect-audit                      # every non-dev item through the r
 `utc inspect` is the only way to look at a single item. It refuses anything not tied to dev utilities only (exit 2)
 and appends every request to `bench-v0/inspect_log.jsonl` (identifiers and reason codes only).
 
+## Phase 0 spike (P0.5–P0.7)
+
+```bash
+UTC_ALLOW_PAID=1 uv run utc probe --model <id>   # first call to a model, with the plan's reasoning setting
+UTC_ALLOW_PAID=1 uv run utc spike-run           # P0.5: prereg/p05-plan.json once, dev only (exit 2 = refused)
+uv run utc spike-score                          # P0.6: $0 replay from the cache; runs/p06/score.json
+uv run utc go-no-go                             # docs/phase0-go-no-go.md from the committed artifacts
+```
+
+The spike's output contract is URDB-shaped JSON with a citation `{page, quote}` per scored number, a different
+contract from the MVP's `RateProgram` IR. The runner refuses a second run (`runs/p05/run_marker.json` holds the
+commit), any non-dev instance before a document is loaded, and uncommitted changes. Per-call replies are written to
+the git-ignored `runs/p05/calls/`; aggregates to `runs/p05/summary.json` and `runs/p06/score.json`. P0.7 notes
+(ComStock licence, EIA-861 fields for V5): `docs/p07-research.md`.
+
 ## Roadmap
 
 Code Mode navigation of tariff books (January, runway #1), then open-world selective prediction (spec §19.4).

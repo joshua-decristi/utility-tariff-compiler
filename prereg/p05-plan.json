@@ -193,28 +193,46 @@
   ],
   "probes": [
     {
-      "model": "z-ai/glm-5.3-flash"
+      "model": "z-ai/glm-5.3-flash",
+      "reasoning": {
+        "effort": "low"
+      },
+      "max_tokens": 1024
     },
     {
-      "model": "deepseek/deepseek-v4.1-flash"
+      "model": "deepseek/deepseek-v4.1-flash",
+      "reasoning": {
+        "enabled": false
+      },
+      "max_tokens": 256
     }
   ],
-  "max_tokens": 4096,
-  "reasoning": {
-    "enabled": false
+  "models": {
+    "z-ai/glm-5.3-flash": {
+      "reasoning": {
+        "effort": "low"
+      },
+      "max_tokens": 16384
+    },
+    "deepseek/deepseek-v4.1-flash": {
+      "reasoning": {
+        "enabled": false
+      },
+      "max_tokens": 4096
+    }
   },
   "prompt": {
-    "status": "written in M2 (P0.5 tooling); its path and sha256 are added here before the run, and any change after that is logged in DECISIONS.md (hillclimb \u00a72.2: output-format fixes only)",
-    "path": null,
-    "sha256": null,
+    "status": "any change after the run starts is logged in DECISIONS.md first (hillclimb \u00a72.2: output-format fixes only)",
+    "path": "prereg/p05-prompt.md",
+    "sha256": "b28d7f2e3d42e810565c7ef6bec8b739d9c35be4574d396c3047856f00a09709",
     "overhead_tokens_est": 3000
   },
   "experiment": "spike",
   "sub_budget_usd": 1.0,
   "worst_case_usd": {
     "deepseek/deepseek-v4.1-flash": 0.054674,
-    "z-ai/glm-5.3-flash": 0.045783,
-    "total": 0.100457
+    "z-ai/glm-5.3-flash": 0.125963,
+    "total": 0.180637
   },
   "run_once": true
 }

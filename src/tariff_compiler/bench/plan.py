@@ -26,8 +26,17 @@ DOC_TOKEN_LIMIT = 20_000
 PER_UTILITY = 3
 PER_DOC = 2
 GLM, DEEPSEEK = "z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash"
-MAX_TOKENS = 4096  # spec §14.4: <=20k in / 4k out; covers reasoning (spec §14.3)
-PROMPT_OVERHEAD_TOKENS_EST = 3000  # instructions + output schema, in the client's estimator units; re-checked in M2
+# Per-model request settings (spec §14.3: "reasoning is disabled or capped"; max_tokens covers reasoning).
+# Amendment 1 (prereg/AMENDMENTS.md, DECISIONS D7): GLM 5.3 Flash lists reasoning as mandatory and rejects a disable
+# (HTTP 400 at the M1.5 probe), so GLM runs at the lowest listed effort, "low", with max_tokens 16384 = the spec's
+# 4096 output tokens (§14.4) plus 12288 for reasoning (3x the output budget). DeepSeek is unchanged: reasoning off,
+# 4096 tokens.
+MODEL_SETTINGS: dict[str, dict[str, Any]] = {
+    GLM: {"reasoning": {"effort": "low"}, "max_tokens": 16384},
+    DEEPSEEK: {"reasoning": {"enabled": False}, "max_tokens": 4096},
+}
+PROMPT_OVERHEAD_TOKENS_EST = 3000  # instructions + output schema + page markers, in the client's estimator units
+PROMPT_PATH = "prereg/p05-prompt.md"  # relative to the project root; its sha256 is recorded in the plan
 # One row per call made for each instance (hillclimb §2.2): GLM x3 samples, DeepSeek x1, one closed-book GLM.
 CALLS = (
     {"model": GLM, "arm": "open_book", "sample_index": 0, "temperature": 0.0},
@@ -36,7 +45,12 @@ CALLS = (
     {"model": DEEPSEEK, "arm": "open_book", "sample_index": 0, "temperature": 0.0},
     {"model": GLM, "arm": "closed_book", "sample_index": 0, "temperature": 0.0},
 )
-PROBES = ({"model": GLM}, {"model": DEEPSEEK})
+# The first call to each model (hillclimb §2.1 rule 5) uses that model's spike reasoning setting. GLM's probe gets
+# 1024 tokens so a one-word reply fits after low-effort reasoning; DeepSeek's probe is the one already run (256).
+PROBES = (
+    {"model": GLM, "reasoning": MODEL_SETTINGS[GLM]["reasoning"], "max_tokens": 1024},
+    {"model": DEEPSEEK, "reasoning": MODEL_SETTINGS[DEEPSEEK]["reasoning"], "max_tokens": PROBE_MAX_TOKENS},
+)
 
 
 def _h(label: str) -> str:
@@ -92,19 +106,19 @@ def select(rows: list[dict[str, Any]], split_instances: dict[str, str], n: int =
 
 def worst_case_usd(chosen: list[dict[str, Any]]) -> dict[str, float]:
     """Worst case at the pinned prices, with the client's estimator: document bytes/2 (= 2 x the table's
-    bytes/4 tokens) + the prompt overhead, and ``MAX_TOKENS`` out for every call."""
+    bytes/4 tokens) + the prompt overhead, and the model's ``max_tokens`` out for every call."""
     by_model: Counter = Counter()
     for r in chosen:
         doc_est = 2 * int(r["approx_tokens"]) + PROMPT_OVERHEAD_TOKENS_EST
         for c in CALLS:
             prompt = doc_est if c["arm"] == "open_book" else PROMPT_OVERHEAD_TOKENS_EST
-            by_model[c["model"]] += price_for(c["model"]).worst_case_usd(prompt, MAX_TOKENS)
+            by_model[c["model"]] += price_for(c["model"]).worst_case_usd(prompt, MODEL_SETTINGS[c["model"]]["max_tokens"])
     for p in PROBES:
-        by_model[p["model"]] += price_for(p["model"]).worst_case_usd(estimate_prompt_tokens(PROBE_MESSAGES), PROBE_MAX_TOKENS)
+        by_model[p["model"]] += price_for(p["model"]).worst_case_usd(estimate_prompt_tokens(PROBE_MESSAGES), p["max_tokens"])
     return {m: round(v, 6) for m, v in sorted(by_model.items())} | {"total": round(sum(by_model.values()), 6)}
 
 
-def build_plan(rows: list[dict[str, Any]], split: dict[str, Any]) -> dict[str, Any]:
+def build_plan(rows: list[dict[str, Any]], split: dict[str, Any], prompt_sha256: str | None = None) -> dict[str, Any]:
     chosen = select(rows, split["instances"])
     return {
         "plan": "P0.5 spike (spec §19.2 P0.5 restricted by hillclimb v6 §2.2)",
@@ -115,11 +129,10 @@ def build_plan(rows: list[dict[str, Any]], split: dict[str, Any]) -> dict[str, A
         "instances": [{k: r[k] for k in ("label", "eiaid", "doc_sha256", "complexity", "approx_tokens")} for r in chosen],
         "calls_per_instance": list(CALLS),
         "probes": list(PROBES),
-        "max_tokens": MAX_TOKENS,
-        "reasoning": {"enabled": False},
-        "prompt": {"status": "written in M2 (P0.5 tooling); its path and sha256 are added here before the run, and any "
-                   "change after that is logged in DECISIONS.md (hillclimb §2.2: output-format fixes only)",
-                   "path": None, "sha256": None, "overhead_tokens_est": PROMPT_OVERHEAD_TOKENS_EST},
+        "models": {m: dict(v) for m, v in MODEL_SETTINGS.items()},
+        "prompt": {"status": "any change after the run starts is logged in DECISIONS.md first (hillclimb §2.2: "
+                   "output-format fixes only)",
+                   "path": PROMPT_PATH, "sha256": prompt_sha256, "overhead_tokens_est": PROMPT_OVERHEAD_TOKENS_EST},
         "experiment": "spike",
         "sub_budget_usd": 1.00,
         "worst_case_usd": worst_case_usd(chosen),

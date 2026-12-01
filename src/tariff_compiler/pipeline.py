@@ -165,19 +165,29 @@ PREREG = paths.ROOT / "prereg"
 SPIKE_PLAN = PREREG / "p05-plan.json"
 
 
-def plan_spike(out: Path = SPIKE_PLAN) -> dict[str, Any]:
-    """Write the P0.5 plan once (identifiers and aggregate sizes only); refuse to change a written plan."""
+def plan_spike(out: Path = SPIKE_PLAN, amend: bool = False) -> dict[str, Any]:
+    """Write the P0.5 plan once (identifiers and aggregate sizes only); refuse to change a written plan.
+
+    ``amend`` rewrites it for an amendment logged in prereg/AMENDMENTS.md (R3): only settings may change, never the
+    selected instances; the old and new sha256 are returned for the log."""
     from tariff_compiler.bench import plan
 
     sp = json.loads(split.SPLIT_PATH.read_text())
     rows = [json.loads(line) for line in build.INSTANCES.read_text().splitlines()]
-    p = plan.build_plan(rows, sp)
+    prompt = paths.ROOT / plan.PROMPT_PATH
+    p = plan.build_plan(rows, sp, prompt_sha256=_sha_file(prompt))
     text = json.dumps(p, indent=2) + "\n"
-    if out.exists() and out.read_text() != text:
-        raise FileExistsError(f"{out} is already written with different content; a plan changes only by a logged amendment")
+    old = out.read_text() if out.exists() else None
+    if old is not None and old != text:
+        if not amend:
+            raise FileExistsError(f"{out} is already written with different content; a plan changes only by a logged amendment")
+        if json.loads(old)["instances"] != p["instances"]:
+            raise ValueError("an amendment may change plan settings, never the selected instances")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text)
-    return {k: p[k] for k in ("selection", "worst_case_usd", "sub_budget_usd")}
+    return {k: p[k] for k in ("selection", "worst_case_usd", "sub_budget_usd", "models", "probes")} | {
+        "sha256_before": hashlib.sha256(old.encode()).hexdigest() if old is not None else None,
+        "sha256_after": hashlib.sha256(text.encode()).hexdigest()}
 
 
 def _viewer_index() -> viewer.Index:

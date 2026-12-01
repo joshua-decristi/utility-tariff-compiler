@@ -73,8 +73,9 @@
     "bench-v0/split-v0.json": "0be49a542692588bf9b82c6279996caf8f5c4e163a3e9cbabd934904689907b5",
     "bench-v0/split.json": "6ae478b7ffb9d000bcea50552b6d2972901011952ff203dd6f30af9c037c1614",
     "bench-v0/preinspected.json": "d88efb979a5434d3bffd3a54230a6ff2140435897f4b58f1f695dbea17811875",
-    "prereg/p05-plan.json": "69abad873b93ce929ccc62ad5128e8e56e3880e2800c3981a1288d5869395ebd",
-    "prereg/openrouter_prices.json": "c0d2b930795af93ac694b080c597dc07feef5e4592ffcd29f03bcc2ebdddd2d6"
+    "prereg/p05-plan.json": "d17da827997780188447cb079e94ed833949600dffa4408572c485f4379065a9",
+    "prereg/openrouter_prices.json": "c0d2b930795af93ac694b080c597dc07feef5e4592ffcd29f03bcc2ebdddd2d6",
+    "prereg/p05-prompt.md": "b28d7f2e3d42e810565c7ef6bec8b739d9c35be4574d396c3047856f00a09709"
   },
   "untracked": {
     ".agent/project/spec.md": "f48d3cdc0f8a3699df7479be8843bd68ee6b7977361fa867b1ee967cb6a23a9f",
@@ -85,7 +86,7 @@
     "src/tariff_compiler/bench/gtr.py": "f25b5d8d956ca8fbb6ffe68ba0dbb8792b2dd1fd2a7468ace76421d714b2c277",
     "src/tariff_compiler/bench/build.py": "976e8459eda1dc1faacac7967e6d5b6cef31b3410c2fd68d627a9e6c67652729",
     "src/tariff_compiler/bench/split.py": "2fdcadbf2697f615d7e139065289ec9c1cce810b8d343a43d4fc9f2897a19f3f",
-    "src/tariff_compiler/bench/plan.py": "f98cacc442783ab9160cd9f7566d191b1271ddbc690eed60809d0d8d48df419d",
+    "src/tariff_compiler/bench/plan.py": "bb8a9ec0549f61a948dd33a71c10ea8ed2ea4d3569f90826196d2c712639ced9",
     "src/tariff_compiler/data/extract.py": "1e8d5344b6716c8335bc4cddae2454ed73a57c26149c8ab4d349d2b6abd6be1c",
     "src/tariff_compiler/data/urdb.py": "bbbe93bc012a7a6b4dea305ecfd41857d312cac24ba433a5bf0be4063e76456f",
     "src/tariff_compiler/data/corpus.py": "646dd0b09c7df8840af709ef96b361495f9281162389e199289d8c3fe613ba1e",
