@@ -1,7 +1,12 @@
 """Find split utilities whose per-item data appeared in an agent tool call (identifiers only).
 
-Prints: eiaid, utility name, split-v0 side, and counts by evidence kind and transcript. Never prints
-transcript content, document text or record values.
+Prints: eiaid, utility name, split-v0 side (from bench-v0/split-v0.json, the frozen split, not the overlaid
+split.json), and counts by evidence kind and transcript. Never prints transcript content, document text or
+record values.
+
+Usage: python -I scan_transcripts.py REPO [--out PATH] TRANSCRIPT...
+The per-utility detail goes to PATH (default REPO/data/work/scan_out.json, git-ignored). A PATH inside
+prereg/ is refused, so the pinned directory is never written.
 
 A tool call counts as a per-item read when either
   (a) its input names a per-item path (raw blobs, extracted pages, instances table, URDB dump,
@@ -14,14 +19,11 @@ Identifiers searched in the call's input + result: URDB labels (24 hex), doc sha
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
-import sys
 from collections import defaultdict
 from pathlib import Path
-
-REPO = Path(sys.argv[1])
-TRANSCRIPTS = [Path(p) for p in sys.argv[2:]]
 
 PER_ITEM_PATH = re.compile(
     r"data/raw|data/work/pages|blobs/|instances\.jsonl|urdb_snapshot|docs_manifest|split\.json|"
@@ -54,8 +56,22 @@ def text_of(content) -> str:
     return json.dumps(content) if content is not None else ""
 
 
-def main() -> None:
-    split = json.loads((REPO / "bench-v0/split.json").read_text())["utilities"]
+def parse_args(argv: list[str] | None = None) -> tuple[Path, Path, list[Path]]:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("repo", type=Path)
+    ap.add_argument("--out", type=Path, default=None, help="detail output (default REPO/data/work/scan_out.json)")
+    ap.add_argument("transcripts", type=Path, nargs="+")
+    a = ap.parse_args(argv)
+    out = (a.out or a.repo / "data" / "work" / "scan_out.json").resolve()
+    pinned = (Path(__file__).resolve().parent.parent, (a.repo / "prereg").resolve())
+    if any(out.is_relative_to(d) for d in pinned):
+        ap.error("--out must be outside prereg/ (the pinned directory)")
+    return a.repo, out, a.transcripts
+
+
+def main(argv: list[str] | None = None) -> None:
+    REPO, out_path, TRANSCRIPTS = parse_args(argv)
+    split = json.loads((REPO / "bench-v0/split-v0.json").read_text())["utilities"]
     rows = [json.loads(line) for line in (REPO / "bench-v0/instances.jsonl").read_text().splitlines()]
     labels: dict[str, str] = {}
     shas: dict[str, set[str]] = defaultdict(set)
@@ -139,8 +155,8 @@ def main() -> None:
         print(json.dumps({k: v for k, v in out[-1].items() if k != "detail"}))
         for d in sorted(detail[u]):
             print("    ", d)
-    (Path(__file__).parent / "scan_out.json").write_text(json.dumps(
-        {"rows": out, "where": {u: sorted(v) for u, v in where.items()}}, indent=1))
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps({"rows": out, "where": {u: sorted(v) for u, v in where.items()}}, indent=1))
 
 
 if __name__ == "__main__":

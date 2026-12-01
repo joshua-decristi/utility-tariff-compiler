@@ -22,7 +22,7 @@ import os
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Callable, Protocol
 
 import httpx
 
@@ -62,23 +62,57 @@ def load_key(env_file: Path) -> str:
     return key
 
 
+MAX_RESPONSE_BYTES = 4 * 1024 * 1024  # a chat completion with max_tokens <= 4096 is a few tens of KB
+PER_READ_TIMEOUT_S = 30.0  # bound on each blocking connect/read/write; the deadline is checked between reads
+
+
+class DeadlineExceeded(RuntimeError):
+    """The response was still arriving at the call's wall-clock deadline (e.g. keep-alive whitespace)."""
+
+
+class ResponseTooLarge(RuntimeError):
+    """The response body (declared or read so far) is larger than ``MAX_RESPONSE_BYTES``."""
+
+
 class HttpxTransport:
     """Sends one JSON POST with the bearer key. Built only by ``live_transport()`` (or by a test with a
-    sentinel key and an ``httpx.MockTransport``)."""
+    sentinel key and an ``httpx.MockTransport``).
 
-    def __init__(self, api_key: str, client: httpx.Client | None = None) -> None:
+    ``timeout`` is a total wall-clock deadline, not httpx's per-phase inactivity timeout: the body is streamed,
+    and the call aborts with ``DeadlineExceeded`` once the clock passes the deadline, or with ``ResponseTooLarge``
+    once the body passes ``max_bytes``. Each blocking phase waits at most ``min(timeout, PER_READ_TIMEOUT_S)``, so
+    a call ends within the deadline plus one per-read wait. The chat client turns either abort into ``CallFailed``
+    with the reservation held."""
+
+    def __init__(self, api_key: str, client: httpx.Client | None = None, *, max_bytes: int = MAX_RESPONSE_BYTES,
+                 clock: Callable[[], float] = time.monotonic) -> None:
         self._key = api_key
         register_secret(api_key)
         self._client = client or httpx.Client()
+        self._max_bytes = max_bytes
+        self._clock = clock
 
     def post_json(self, url: str, body: dict[str, Any], timeout: float) -> tuple[int, dict[str, Any]]:
         headers = {"Authorization": "Bearer " + self._key, "Content-Type": "application/json"}
-        r = self._client.post(url, json=body, headers=headers, timeout=timeout)
+        deadline = self._clock() + timeout
+        per_phase = httpx.Timeout(min(timeout, PER_READ_TIMEOUT_S))
+        with self._client.stream("POST", url, json=body, headers=headers, timeout=per_phase) as r:
+            declared = r.headers.get("content-length", "")
+            if declared.isdigit() and int(declared) > self._max_bytes:
+                raise ResponseTooLarge(f"declared {declared} bytes > {self._max_bytes}")
+            buf = bytearray()
+            for chunk in r.iter_bytes():
+                buf += chunk
+                if len(buf) > self._max_bytes:
+                    raise ResponseTooLarge(f"> {self._max_bytes} bytes")
+                if self._clock() > deadline:
+                    raise DeadlineExceeded(f"> {timeout} s")
+            status = r.status_code
         try:
-            payload = r.json()
+            payload = json.loads(bytes(buf))
         except ValueError:
             payload = {}
-        return r.status_code, payload
+        return status, payload if isinstance(payload, dict) else {}
 
 
 def live_transport(env_file: Path | None = None) -> HttpxTransport:
@@ -129,7 +163,7 @@ class OpenRouterClient:
         spans: SpanWriter,
         transport: Transport | None = None,
         url: str = CHAT_URL,
-        timeout: float = 300.0,
+        timeout: float = 300.0,  # total wall-clock deadline per call (HttpxTransport)
     ):
         self.ledger = ledger
         self.cache = cache

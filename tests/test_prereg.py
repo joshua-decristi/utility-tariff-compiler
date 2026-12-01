@@ -94,3 +94,47 @@ def test_roster_prices_and_routes_match_the_saved_openrouter_listing():
         assert float(ep["completion"]) * 1e6 == pytest.approx(price.usd_per_m_out)
         level = listing[mid]["model_level"]
         assert (float(level["prompt"]), float(level["completion"])) == (float(ep["prompt"]), float(ep["completion"]))
+
+
+def test_scan_tool_labels_split_v0_from_split_v0_json_and_writes_only_where_told(tmp_path):
+    """The pinned scan behind preinspected.json must reproduce its split_v0 column after the overlay (which moved
+    test utilities to dev in split.json), and must not write per-utility detail into prereg/. Synthetic repo and
+    transcript only."""
+    import subprocess
+    import sys
+
+    tool = paths.ROOT / "prereg" / "tools" / "scan_transcripts.py"
+    repo = tmp_path / "repo"
+    (repo / "bench-v0").mkdir(parents=True)
+    sha = "ab" * 32
+    (repo / "bench-v0" / "instances.jsonl").write_text(json.dumps(
+        {"eiaid": 90001, "label": "c" * 24, "utility": "Synthetic Power Cooperative", "doc_sha256": sha}) + "\n")
+    (repo / "bench-v0" / "split-v0.json").write_text(json.dumps({"utilities": {"90001": "test"}}))
+    (repo / "bench-v0" / "split.json").write_text(json.dumps({"utilities": {"90001": "dev"}}))  # after the overlay
+    transcript = tmp_path / "agent-synthetic.jsonl"
+    transcript.write_text("\n".join(json.dumps(e) for e in (
+        {"message": {"content": [{"type": "tool_use", "id": "t1", "name": "Read",
+                                  "input": {"file_path": f"data/raw/blobs/{sha}"}}]}},
+        {"message": {"content": [{"type": "tool_result", "tool_use_id": "t1",
+                                  "content": "Synthetic Power Cooperative tariff"}]}},
+    )) + "\n")
+    before = sorted(p.name for p in tool.parent.iterdir())
+
+    out = tmp_path / "scan.json"
+    run = subprocess.run([sys.executable, "-I", str(tool), str(repo), "--out", str(out), str(transcript)],
+                         capture_output=True, text=True, timeout=60)
+    assert run.returncode == 0, run.stderr
+    (row,) = json.loads(out.read_text())["rows"]
+    assert (row["eiaid"], row["split_v0"]) == ("90001", "test")
+
+    inside = paths.ROOT / "prereg" / "tools" / "scan_out.json"
+    try:
+        refused = subprocess.run([sys.executable, "-I", str(tool), str(repo), "--out", str(inside), str(transcript)],
+                                 capture_output=True, text=True, timeout=60)
+        assert refused.returncode != 0 and not inside.exists()
+    finally:
+        inside.unlink(missing_ok=True)  # never leave a write into prereg/ behind, even when the check fails
+    default = subprocess.run([sys.executable, "-I", str(tool), str(repo), str(transcript)],
+                             capture_output=True, text=True, timeout=60)
+    assert default.returncode == 0 and (repo / "data" / "work" / "scan_out.json").exists()  # git-ignored dir
+    assert sorted(p.name for p in tool.parent.iterdir()) == before

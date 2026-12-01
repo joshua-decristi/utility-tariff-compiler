@@ -4,3 +4,5 @@
 {"agent": "unknown", "decision": "refused", "eiaids": [], "id": "nosuchlabel", "kind": "record", "reason": "unknown_label", "ts": "2026-12-01T19:59:46+00:00"}
 {"agent": "unknown", "counts": {"docs": {"loaded": 0, "non_dev": 643, "refused": 643}, "records": {"loaded": 0, "non_dev": 4051, "refused": 4051}}, "decision": "summary", "kind": "audit", "passed": true, "ts": "2026-12-01T20:03:45+00:00"}
 {"agent": "unknown", "decision": "refused", "eiaids": ["1179"], "id": "e62ded54bb564d59cd39abbd9940bc4c195fc7c0f0f8f675c4d02abc42dd3147", "kind": "doc", "reason": "not_dev", "ts": "2026-12-01T20:03:46+00:00"}
+{"agent": "unknown", "counts": {"docs": {"loaded": 0, "non_dev": 643, "refused": 643}, "records": {"loaded": 0, "non_dev": 4051, "refused": 4051}}, "decision": "summary", "kind": "audit", "passed": true, "ts": "2026-12-01T20:15:11+00:00"}
+{"agent": "unknown", "decision": "refused", "eiaids": [], "id": "0000000000000000000000000000000000000000000000000000000000000000", "kind": "doc", "reason": "unknown_doc", "ts": "2026-12-01T20:15:12+00:00"}

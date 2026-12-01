@@ -295,6 +295,71 @@ def test_httpx_transport_sends_bearer_key_and_body_to_the_given_url():
     (req,) = seen
     assert str(req.url) == "https://openrouter.ai/api/v1/chat/completions"
     assert req.headers["authorization"] == f"Bearer {SENTINEL_KEY}" and json.loads(req.content) == {"model": GLM}
+    # Each blocking phase is bounded by min(deadline, per-read cap), so a deadline check is never more than one
+    # per-read wait away; a 300 s deadline must not become a 300 s per-read wait.
+    assert set(req.extensions["timeout"].values()) == {5}
+    t.post_json(client_mod.CHAT_URL, {"model": GLM}, timeout=300)
+    assert max(seen[1].extensions["timeout"].values()) < 300
+
+
+class _Endless(httpx.SyncByteStream):
+    """A response body that does not end on its own: each chunk runs ``tick`` first (advance a fake clock).
+    A guard ends it after 2x the size cap (or 1000 chunks) with an error, so a transport that reads on fails the
+    test instead of hanging the suite."""
+
+    def __init__(self, chunk: bytes, tick=lambda: None) -> None:
+        self.chunk, self.tick, self.sent = chunk, tick, 0
+        self.limit = max(1000, 2 * client_mod.MAX_RESPONSE_BYTES // len(chunk))
+
+    def __iter__(self):
+        while True:
+            if self.sent >= self.limit:
+                raise RuntimeError("test guard: the transport kept reading an endless body")
+            self.tick()
+            self.sent += 1
+            yield self.chunk
+
+
+def _streaming_client(tmp_path, ledger, response: httpx.Response, **transport_kw) -> OpenRouterClient:
+    mock = httpx.Client(transport=httpx.MockTransport(lambda request: response))
+    return make_client(tmp_path, ledger, HttpxTransport(SENTINEL_KEY, client=mock, **transport_kw))
+
+
+def _assert_failed_and_held(ledger, error: str) -> None:
+    worst = 1016 * GLM_IN + 100 * GLM_OUT
+    ((_rid, _exp, status, held, err),) = ledger.open_reservations()
+    assert (status, err) == ("errored", error) and held == pytest.approx(worst)
+    assert ledger.totals().held_usd == pytest.approx(worst) and ledger.totals().committed_usd == 0
+
+
+def test_a_response_kept_alive_past_the_wall_clock_deadline_fails_and_holds_the_reservation(tmp_path, ledger):
+    """Keep-alive whitespace every 100 s never trips httpx's per-read timeout; the total deadline (300 s) must."""
+    now = [0.0]
+    body = _Endless(b" ", tick=lambda: now.__setitem__(0, now[0] + 100.0))
+    client = _streaming_client(tmp_path, ledger, httpx.Response(200, stream=body), clock=lambda: now[0])
+    assert client.timeout == 300.0
+    with pytest.raises(CallFailed, match="transport:DeadlineExceeded"):
+        client.chat(experiment="spike", model=GLM, messages=MSG, max_tokens=100)
+    assert body.sent == 4 and now[0] == 400.0  # aborted at the first chunk past 300 s, not read on
+    _assert_failed_and_held(ledger, "transport:DeadlineExceeded")
+
+
+def test_an_oversized_response_is_aborted_unread_and_holds_the_reservation(tmp_path, ledger):
+    body = _Endless(b"x" * 65536)
+    client = _streaming_client(tmp_path, ledger, httpx.Response(200, stream=body))
+    with pytest.raises(CallFailed, match="transport:ResponseTooLarge"):
+        client.chat(experiment="spike", model=GLM, messages=MSG, max_tokens=100)
+    assert body.sent == client_mod.MAX_RESPONSE_BYTES // 65536 + 1  # stopped at the first chunk over the cap
+    _assert_failed_and_held(ledger, "transport:ResponseTooLarge")
+
+
+def test_a_declared_oversized_body_is_refused_before_reading_it(tmp_path, ledger):
+    body = _Endless(b"x")
+    big = httpx.Response(200, headers={"content-length": str(client_mod.MAX_RESPONSE_BYTES + 1)}, stream=body)
+    with pytest.raises(CallFailed, match="transport:ResponseTooLarge"):
+        _streaming_client(tmp_path, ledger, big).chat(experiment="spike", model=GLM, messages=MSG, max_tokens=100)
+    assert body.sent == 0
+    _assert_failed_and_held(ledger, "transport:ResponseTooLarge")
 
 
 def test_live_transport_refuses_without_the_switch_before_any_key_lookup(tmp_path, ledger, monkeypatch):
@@ -353,8 +418,9 @@ def test_probe_passes_when_route_usage_and_cost_check_out(tmp_path, ledger):
     assert out["reserved_worst_case_usd"] == pytest.approx(PROBE_WORST) and out["prompt_tokens_est"] == PROBE_EST
     assert out["list_price_cost_usd"] == pytest.approx((20 * 0.0356 + 5 * 0.0815) / 1e6)
     assert t.calls[0][1]["provider"] == {"order": ["relace/fp4"], "allow_fallbacks": False}
-    probe(make_client(tmp_path, ledger, t), GLM)  # a second probe is sent live, not replayed from the cache
-    assert len(t.calls) == 2
+    t.usage = {"prompt_tokens": 20, "completion_tokens": 256, "cost": 1.2e-6}  # exactly max_tokens is within bounds
+    again = probe(make_client(tmp_path, ledger, t), GLM)  # a second probe is sent live, not replayed from the cache
+    assert len(t.calls) == 2 and again["ok"] is True and ledger.stop_reason() is None
 
 
 @pytest.mark.parametrize(
@@ -367,6 +433,10 @@ def test_probe_passes_when_route_usage_and_cost_check_out(tmp_path, ledger):
         ({"prompt_tokens": 20, "completion_tokens": 5, "cost": 1e-6}, "Novita", "route:served_by=Novita"),
         ({"prompt_tokens": 20, "completion_tokens": 5, "cost": PROBE_WORST * 1.01}, "Relace", "cost_over_worst_case"),
         ({"prompt_tokens": PROBE_EST + 1, "completion_tokens": 5, "cost": 1e-6}, "Relace", "prompt_tokens_over_estimate"),
+        # Reasoning billed outside max_tokens at a discounted cost: cost 1.9e-5 < PROBE_WORST, prompt 15 < estimate,
+        # yet 400 > 256 means every later reservation under-counts (spec §14.3: max_tokens covers reasoning).
+        ({"prompt_tokens": 15, "completion_tokens": 400, "cost": 1.9e-5}, "Relace", "completion_tokens_over_max_tokens:400>256"),
+        ({"prompt_tokens": 15, "completion_tokens": 257, "cost": 1e-6}, "Relace", "completion_tokens_over_max_tokens:257>256"),
     ],
 )
 def test_probe_stops_all_paid_work_on_a_missing_field_or_cost_over_worst_case(tmp_path, ledger, usage, provider, problem):

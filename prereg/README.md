@@ -13,7 +13,7 @@ OpenCode ledger has 0 calls). The tag `prereg-v0` is created by the orchestrator
 | `p05-plan.json` | The P0.5 spike plan (hillclimb §2.2): 20 stratified dev instances, calls per instance, temperatures, `max_tokens`, sub-budget, worst case |
 | `openrouter_prices.json` | The public OpenRouter listing for the two allowed models, read 2026-12-01T19:35Z |
 | `AMENDMENTS.md` | Changes after the tag (none) |
-| `tools/scan_transcripts.py` | The identifier-only transcript scan behind `bench-v0/preinspected.json` |
+| `tools/scan_transcripts.py` | The identifier-only transcript scan behind `bench-v0/preinspected.json`. Its `split_v0` column comes from `split-v0.json`; detail goes to `--out` (default `data/work/scan_out.json`, git-ignored; a path in `prereg/` is refused) |
 
 ## The split move (hillclimb §3 step 2)
 

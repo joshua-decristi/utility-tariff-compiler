@@ -30,12 +30,18 @@
   two models (checked by the client before the cache and by the ledger inside the reservation transaction).
   Reservations are taken under `BEGIN IMMEDIATE`; errored calls hold their reservation until reconciled; the charge
   is `max(usage.cost, tokens × pinned price)`. Every request sends `usage: {"include": true}`.
+- **Bounded transport.** The client's `timeout` (300 s) is a total wall-clock deadline: the response is streamed and
+  the call aborts with `DeadlineExceeded` once the deadline passes (keep-alive whitespace never trips httpx's
+  per-read timeout), or with `ResponseTooLarge` once the body, or its declared length, passes 4 MiB. Each blocking
+  phase waits at most min(deadline, 30 s), so a call ends within the deadline plus one 30 s wait. Both aborts are
+  `CallFailed` with the reservation held.
 - **Ledger file.** This run's ledger is `data/cache/ledger-openrouter.sqlite`, started at $0. M1's OpenCode ledger
   (`data/cache/ledger.sqlite`: 0 calls, $0 charged, one test sub-budget) is kept unchanged and `utc ledger` reports it
   separately as `legacy_opencode`.
 - **Probe** (`utc probe --model <id>`, spec §14.3, hillclimb §2.1 rule 5). One small live call (bypasses the cache
   read) checks: served by the pinned provider; `usage.prompt_tokens`, `completion_tokens` and `cost` present; cost ≤
-  the reserved worst case; real prompt tokens ≤ the client's estimate. Any failure, including a failed call, writes a
+  the reserved worst case; real prompt tokens ≤ the client's estimate; completion tokens ≤ the probe's `max_tokens`
+  (256; spec §14.3: `max_tokens` covers reasoning, and every worst case assumes it). Any failure, including a failed call, writes a
   stop into the ledger and every later reservation is refused (`PaidWorkStopped`) until `utc ledger clear-stop`.
 
 ## What this restores from the spec, and what it does not

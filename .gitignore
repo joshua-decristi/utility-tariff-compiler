@@ -15,3 +15,4 @@ data/cache/
 data/work/
 data/spans/
 .agent/project
+scan_out*.json
