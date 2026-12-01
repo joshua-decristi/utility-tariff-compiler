@@ -421,6 +421,13 @@ def test_identities_and_material_mutants_without_a_label_count_as_failures():
         assert (s["passed"], s["identity_encodings"], s["identity_correct_rate"]) == (False, 2, 0.5), extra
     s = summarize(rows + [ok | {"kind": "mutant", "outcome": "engine_error:timeout"}])  # 20 / 21 = 95.2%
     assert (s["material_mutants"], s["material_labeled_incorrect"], s["material_incorrect_rate"]) == (21, 20, 0.9524)
+    # The errored material mutant is neither immaterial nor missing from the per-operator breakdown.
+    assert s["immaterial_excluded"] == 0
+    assert sum(c.get("material", 0) for c in s["by_operator"].values()) == s["material_mutants"] == 21
+    assert s["by_operator"]["op"].get("material_unlabeled") == 1
+    # An errored immaterial mutant is still an immaterial exclusion.
+    s = summarize(rows + [ok | {"kind": "mutant", "material": False, "outcome": "engine_error:timeout"}])
+    assert (s["material_mutants"], s["immaterial_excluded"], s["by_operator"]["op"]["immaterial"]) == (20, 1, 1)
 
 
 @pytest.mark.parametrize("extra,reason", [

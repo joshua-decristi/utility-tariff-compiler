@@ -58,10 +58,13 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
     muts = [r for r in rows if r["kind"] == "mutant" and "correct" in r]
     material = [r for r in rows if r["kind"] == "mutant" and r.get("material")]
     ids = [r for r in rows if r["kind"] == "identity"]
+    immaterial = [r for r in rows if r["kind"] == "mutant" and r.get("material") is False]
     by_op: dict[str, Counter] = defaultdict(Counter)
-    for r in muts:
+    for r in material + immaterial:  # every mutant whose materiality is known, labeled or not
         by_op[r["op"]]["material" if r["material"] else "immaterial"] += 1
-        if r["material"] and not r["correct"]:
+        if "correct" not in r:
+            by_op[r["op"]]["material_unlabeled" if r["material"] else "immaterial_unlabeled"] += 1
+        elif r["material"] and not r["correct"]:
             by_op[r["op"]]["material_flagged_incorrect"] += 1
     id_by: dict[str, Counter] = defaultdict(Counter)
     for r in ids:
@@ -74,7 +77,7 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "material_mutants": len(material),
         "material_labeled_incorrect": len(flagged),
         "material_incorrect_rate": round(mut_rate, 4) if mut_rate is not None else None,
-        "immaterial_excluded": len(muts) - len(material),
+        "immaterial_excluded": len(immaterial),
         "immaterial_labeled_incorrect": sum(not r["correct"] for r in muts if not r["material"]),
         "identity_encodings": len(ids),
         "identity_correct_rate": round(id_rate, 4) if id_rate is not None else None,
