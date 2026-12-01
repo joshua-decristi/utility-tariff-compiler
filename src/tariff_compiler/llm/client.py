@@ -8,6 +8,10 @@ Routes are pinned: each request carries ``provider = {"order": [<endpoint>], "al
 from ``models.ROSTER``; the route goes into the cache key, the ledger row and the span, together with the
 provider OpenRouter reports as having served the call.
 
+A failed call keeps the provider's error text (``error_detail``: code, message, upstream provider and raw text, or
+the start of a non-JSON body), scrubbed and capped at ``ERROR_DETAIL_CHARS``, in the span, the ledger row and
+``CallFailed``. A request that disables reasoning on a model whose listing marks it mandatory is refused at $0.
+
 The API key (``OPENROUTER_API_KEY``) is read only by ``live_transport()``, and only when
 ``UTC_ALLOW_PAID=1``: first from the environment, else from ``.env`` with ``dotenv_values`` (which does
 not modify ``os.environ``). Importing this module never reads ``.env``. The key only ever goes into the
@@ -63,6 +67,13 @@ def load_key(env_file: Path) -> str:
 
 
 MAX_RESPONSE_BYTES = 4 * 1024 * 1024  # a chat completion with max_tokens <= 4096 is a few tens of KB
+ERROR_DETAIL_CHARS = 300  # cap on the provider's error text kept in spans, ledger rows and CallFailed
+RAW_BODY_FIELD = "_raw_body_head"  # set by HttpxTransport when the body is not a JSON object (scrubbed, capped)
+
+
+def _capped(text: str, limit: int = ERROR_DETAIL_CHARS) -> str:
+    """Scrub first, then cap: capping first could cut the key in two and leave a prefix that ``scrub`` misses."""
+    return scrub(text)[:limit]
 PER_READ_TIMEOUT_S = 30.0  # bound on each blocking connect/read/write; the deadline is checked between reads
 
 
@@ -111,8 +122,10 @@ class HttpxTransport:
         try:
             payload = json.loads(bytes(buf))
         except ValueError:
-            payload = {}
-        return status, payload if isinstance(payload, dict) else {}
+            payload = None
+        if not isinstance(payload, dict):  # keep the start of a non-JSON body (e.g. a proxy's error page) for diagnosis
+            return status, {RAW_BODY_FIELD: _capped(bytes(buf).decode("utf-8", "replace"))} if buf else {}
+        return status, payload
 
 
 def live_transport(env_file: Path | None = None) -> HttpxTransport:
@@ -124,6 +137,33 @@ def live_transport(env_file: Path | None = None) -> HttpxTransport:
 
 class CallFailed(RuntimeError):
     """A paid call failed after its reservation; the reservation is held until reconciled."""
+
+
+class ReasoningRequired(ValueError):
+    """The request disables reasoning on a model whose listing marks reasoning mandatory; refused before reserving."""
+
+
+def _disables_reasoning(reasoning: dict[str, Any] | None) -> bool:
+    return reasoning is not None and (reasoning.get("enabled") is False or reasoning.get("effort") == "none")
+
+
+def error_detail(payload: dict[str, Any]) -> str:
+    """The provider's own explanation of a failed call, scrubbed and capped at ``ERROR_DETAIL_CHARS``.
+
+    OpenRouter errors are ``{"error": {"code", "message", "metadata"?}}``; for upstream failures the metadata
+    carries ``provider_name`` and the upstream ``raw`` text. A non-JSON body arrives as ``RAW_BODY_FIELD``."""
+    err = payload.get("error")
+    if isinstance(err, dict):
+        parts = [f"{k}={err[k]}" for k in ("code", "message") if err.get(k) not in (None, "")]
+        meta = err.get("metadata")
+        if isinstance(meta, dict):
+            parts += [f"{k}={meta[k]}" for k in ("provider_name", "raw") if meta.get(k) not in (None, "")]
+        text = " ".join(str(p) for p in parts)
+    elif err not in (None, ""):
+        text = str(err)
+    else:
+        text = str(payload.get(RAW_BODY_FIELD) or "")
+    return _capped(" ".join(text.split()))
 
 
 @dataclass(frozen=True)
@@ -192,6 +232,8 @@ class OpenRouterClient:
         read_cache: bool = True,
     ) -> ChatResult:
         price = price_for(model)  # ModelNotAllowed before anything else happens
+        if price.reasoning_mandatory and _disables_reasoning(reasoning):
+            raise ReasoningRequired(f"{model}: reasoning is mandatory (OpenRouter listing); refusing reasoning={reasoning}")
         route = price.route()
         body: dict[str, Any] = {
             "model": model, "messages": messages, "max_tokens": max_tokens, "temperature": temperature,
@@ -236,7 +278,8 @@ class OpenRouterClient:
         usage = payload.get("usage")
         served_by = payload.get("provider")
         if status != 200 or not usage or "choices" not in payload:
-            err = scrub(f"http_{status}" + ("" if usage else ":no_usage"))
+            detail = error_detail(payload)
+            err = scrub(f"http_{status}" + ("" if usage else ":no_usage") + (f": {detail}" if detail else ""))
             if usage:  # provider billed it: settle from usage even though the call failed
                 self._settle(rid, usage, price, served_by)
             else:

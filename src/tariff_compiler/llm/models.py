@@ -24,6 +24,9 @@ class ModelPrice:
     provider_name: str  # the name OpenRouter reports in a response's ``provider`` field for that endpoint
     usd_per_m_in: float
     usd_per_m_out: float
+    # ``reasoning.mandatory`` in the public /api/v1/models listing (read 2026-12-01). OpenRouter's reasoning docs: when
+    # true, "do not send `effort: "none"` -- the model rejects it"; the client refuses any disable request at $0.
+    reasoning_mandatory: bool = False
 
     def worst_case_usd(self, prompt_tokens: int, max_tokens: int) -> float:
         return (prompt_tokens * self.usd_per_m_in + max_tokens * self.usd_per_m_out) / 1e6
@@ -37,8 +40,10 @@ ROSTER: dict[str, ModelPrice] = {
     m.model: m
     for m in [
         # Listing: model level 0.0356 / 0.0815 (spec §14.2 rounded: 0.036 / 0.081) = endpoint relace/fp4.
-        ModelPrice("z-ai/glm-5.3-flash", "Zhipu", "reference-1 / default compiler", "relace/fp4", "Relace", 0.0356, 0.0815),
-        # Listing: model level 0.051 / 0.567 (as in spec §14.2) = endpoint wafer/us.
+        # /api/v1/models: reasoning {"mandatory": true, "supported_efforts": ["max", "high", "low"], "default_effort": "max"}.
+        ModelPrice("z-ai/glm-5.3-flash", "Zhipu", "reference-1 / default compiler", "relace/fp4", "Relace", 0.0356, 0.0815,
+                   reasoning_mandatory=True),
+        # Listing: model level 0.051 / 0.567 (as in spec §14.2) = endpoint wafer/us. Reasoning: mandatory false, "none" listed.
         ModelPrice("deepseek/deepseek-v4.1-flash", "DeepSeek", "reference-2", "wafer/us", "Wafer", 0.051, 0.567),
     ]
 }

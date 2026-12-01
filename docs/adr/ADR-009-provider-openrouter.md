@@ -35,6 +35,15 @@
   per-read timeout), or with `ResponseTooLarge` once the body, or its declared length, passes 4 MiB. Each blocking
   phase waits at most min(deadline, 30 s), so a call ends within the deadline plus one 30 s wait. Both aborts are
   `CallFailed` with the reservation held.
+- **Error diagnostics** (2026-12-01). A failed call keeps the provider's own explanation (`error.code`, `error.message`,
+  `metadata.provider_name`, `metadata.raw`, or the start of a non-JSON body), scrubbed of the key and then capped at
+  300 characters, in `CallFailed`, the `llm_error` span and the ledger row (column capped at 200). The first live probe
+  had recorded only `http_400:no_usage`.
+- **Mandatory reasoning** (2026-12-01). `/api/v1/models` lists `z-ai/glm-5.3-flash` with reasoning
+  `{"mandatory": true, "supported_efforts": ["max", "high", "low"]}`; OpenRouter's reasoning docs say a mandatory model
+  rejects a disable. The roster marks it (`reasoning_mandatory`), and the client refuses `{"enabled": false}` or
+  `{"effort": "none"}` for it before reserving (`ReasoningRequired`, $0); the probe reports `reasoning_required` and
+  stops paid work. The P0.5 setting `reasoning: {"enabled": false}` therefore cannot be sent to GLM: an owner decision.
 - **Ledger file.** This run's ledger is `data/cache/ledger-openrouter.sqlite`, started at $0. M1's OpenCode ledger
   (`data/cache/ledger.sqlite`: 0 calls, $0 charged, one test sub-budget) is kept unchanged and `utc ledger` reports it
   separately as `legacy_opencode`.

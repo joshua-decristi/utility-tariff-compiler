@@ -14,12 +14,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from tariff_compiler.llm.client import CallFailed, KeyNotFound, OpenRouterClient, PaidCallsDisabled
+from tariff_compiler.llm.client import CallFailed, KeyNotFound, OpenRouterClient, PaidCallsDisabled, ReasoningRequired
 from tariff_compiler.llm.models import price_for
 
 PROBE_MESSAGES = [{"role": "user", "content": "Reply with the single word OK."}]
 PROBE_MAX_TOKENS = 256
-PROBE_REASONING: dict[str, Any] = {"enabled": False}  # the P0.5 plan's setting; the probe checks it is accepted
+# The P0.5 plan's setting; the probe checks it is accepted. For a model whose listing marks reasoning mandatory
+# (GLM 5.3 Flash) the client refuses it at $0 and the probe fails with ``reasoning_required``: an owner decision.
+PROBE_REASONING: dict[str, Any] = {"enabled": False}
 
 
 def _num(x: Any) -> bool:
@@ -35,8 +37,9 @@ def probe(client: OpenRouterClient, model: str, experiment: str = "spike") -> di
                         temperature=0.0, reasoning=PROBE_REASONING, read_cache=False)
     except PaidCallsDisabled:
         return out | {"ok": False, "problems": ["paid_calls_disabled"], "stopped": False}
-    except (CallFailed, KeyNotFound) as e:
-        problems = [f"{'call_failed' if isinstance(e, CallFailed) else 'key_not_found'}:{e}"]
+    except (CallFailed, KeyNotFound, ReasoningRequired) as e:
+        kind = {CallFailed: "call_failed", KeyNotFound: "key_not_found", ReasoningRequired: "reasoning_required"}[type(e)]
+        problems = [f"{kind}:{e}"]
         client.ledger.stop(f"probe {model}: " + "; ".join(problems))
         return out | {"ok": False, "problems": problems, "stopped": True}
     usage = r.raw.get("usage") or {}

@@ -20,6 +20,7 @@ import pytest
 
 from tariff_compiler import cli
 from tariff_compiler.llm import client as client_mod
+from tariff_compiler.llm import probe as probe_mod
 from tariff_compiler.llm.cache import ResponseCache
 from tariff_compiler.llm.client import (
     CallFailed,
@@ -27,6 +28,7 @@ from tariff_compiler.llm.client import (
     KeyNotFound,
     OpenRouterClient,
     PaidCallsDisabled,
+    ReasoningRequired,
     live_transport,
     load_key,
 )
@@ -43,8 +45,9 @@ GLM_IN, GLM_OUT = 0.0356e-6, 0.0815e-6
 
 class FakeTransport:
     def __init__(self, usage: dict[str, Any] | None = None, status: int = 200, exc: Exception | None = None,
-                 provider: str | None = "Relace"):
+                 provider: str | None = "Relace", payload: dict[str, Any] | None = None):
         self.calls: list[tuple[str, dict[str, Any]]] = []
+        self.payload = payload  # returned as-is when given (e.g. an error body)
         self.usage = usage if usage is not None else {"prompt_tokens": 1000, "completion_tokens": 200}
         self.status = status
         self.exc = exc
@@ -54,6 +57,8 @@ class FakeTransport:
         self.calls.append((url, body))
         if self.exc:
             raise self.exc
+        if self.payload is not None:
+            return self.status, self.payload
         payload: dict[str, Any] = {"choices": [{"message": {"content": "ok"}}], "usage": self.usage}
         if self.provider is not None:
             payload["provider"] = self.provider
@@ -227,6 +232,75 @@ def test_http_error_without_usage_is_held_and_with_usage_is_settled(tmp_path, le
     assert ledger.totals().committed_usd == pytest.approx(1000 * GLM_IN)  # billed by provider usage
 
 
+FAKE_KEY = "sk-or-v1-FAKEERRORBODYKEY9876543210fedcba"  # not the sentinel: only the environment makes it a secret
+
+
+def test_a_failed_call_keeps_the_providers_error_text_scrubbed_and_capped(tmp_path, ledger, monkeypatch):
+    """OpenRouter's 400 body {"error": {"code", "message", "metadata"}} reaches CallFailed, the span and the ledger
+    row; the key it echoes is redacted, and the 300-char cap applies after redaction (no key prefix survives)."""
+    monkeypatch.setenv("OPENROUTER_API_KEY", FAKE_KEY)
+    msg = f"Reasoning is mandatory for this endpoint and cannot be disabled. (auth: Bearer {FAKE_KEY})"
+    head = ("code=400 message=Reasoning is mandatory for this endpoint and cannot be disabled. "
+            "(auth: Bearer [REDACTED]) provider_name=Relace raw=")
+    # The upstream raw text puts a second copy of the key across the cap: redacted it ends exactly at char 300.
+    raw = "r" * (300 - len(head) - len("[REDACTED]")) + FAKE_KEY + " trailing text past the cap"
+    body = {"error": {"code": 400, "message": msg, "metadata": {"provider_name": "Relace", "raw": raw}}}
+    with pytest.raises(CallFailed) as ei:
+        make_client(tmp_path, ledger, FakeTransport(status=400, payload=body)).chat(
+            experiment="spike", model=GLM, messages=MSG, max_tokens=100)
+    detail = head + "r" * (300 - len(head) - len("[REDACTED]")) + "[REDACTED]"
+    assert len(detail) == 300 and str(ei.value) == "http_400:no_usage: " + detail
+    span = json.loads((tmp_path / "spans.jsonl").read_text().splitlines()[-1])
+    assert span["kind"] == "llm_error" and span["error"] == "http_400:no_usage: " + detail
+    ((_rid, _exp, status, _held, err),) = ledger.open_reservations()
+    assert status == "errored" and err == ("http_400:no_usage: " + detail)[:200]  # the ledger column is capped at 200
+    for text in (str(ei.value), span["error"], err, (tmp_path / "spans.jsonl").read_text()):
+        assert FAKE_KEY[:10] not in text  # neither the key nor a cut-off prefix of it
+
+
+def test_a_non_json_error_body_is_kept_as_scrubbed_text(tmp_path, ledger):
+    page = f"<html><body>502 Bad Gateway upstream said Bearer {SENTINEL_KEY}</body></html>"
+    client = _streaming_client(tmp_path, ledger, httpx.Response(502, text=page))
+    with pytest.raises(CallFailed) as ei:
+        client.chat(experiment="spike", model=GLM, messages=MSG, max_tokens=100)
+    assert str(ei.value) == "http_502:no_usage: <html><body>502 Bad Gateway upstream said Bearer [REDACTED]</body></html>"
+    assert SENTINEL_KEY.encode() not in (tmp_path / "spans.jsonl").read_bytes()
+
+
+def test_reasoning_cannot_be_disabled_on_a_mandatory_reasoning_model_and_is_refused_at_zero_cost(tmp_path, ledger):
+    """Listing (2026-12-01): GLM 5.3 Flash reasoning {"mandatory": true, "supported_efforts": ["max", "high", "low"]};
+    DeepSeek V4.1 Flash {"mandatory": false, ... "none"}. OpenRouter docs: when mandatory, do not send a disable."""
+    t = FakeTransport()
+    client = make_client(tmp_path, ledger, t)
+    for off in ({"enabled": False}, {"effort": "none"}):
+        with pytest.raises(ReasoningRequired):
+            client.chat(experiment="spike", model=GLM, messages=MSG, max_tokens=100, reasoning=off)
+    assert t.calls == [] and ledger.open_reservations() == [] and ledger.totals().committed_usd == 0
+    out = probe(client, GLM)  # the plan's {"enabled": false} on GLM: refused before sending, paid work stops
+    assert out["ok"] is False and out["stopped"] is True and out["problems"][0].startswith("reasoning_required:")
+    assert t.calls == [] and "reasoning_required" in (ledger.stop_reason() or "")
+    ledger.clear_stop("test")
+    client.chat(experiment="spike", model=GLM, messages=MSG, max_tokens=100, reasoning={"effort": "low"})
+    assert t.calls[-1][1]["reasoning"] == {"effort": "low"}
+
+
+def test_probe_request_body_has_the_documented_openrouter_shape(tmp_path, ledger):
+    """Chat Completions body per the OpenRouter API reference: provider {"order": [endpoint slug
+    provider[/variant]], "allow_fallbacks": false}, reasoning object, max_tokens, temperature, messages, model."""
+    t = FakeTransport({"prompt_tokens": 20, "completion_tokens": 5, "cost": 1e-6}, provider="Wafer")
+    probe(make_client(tmp_path, ledger, t), DS)
+    ((url, body),) = t.calls
+    assert url == "https://openrouter.ai/api/v1/chat/completions"
+    assert body == {
+        "model": "deepseek/deepseek-v4.1-flash",
+        "messages": [{"role": "user", "content": "Reply with the single word OK."}],
+        "max_tokens": 256, "temperature": 0.0,
+        "provider": {"order": ["wafer/us"], "allow_fallbacks": False},
+        "usage": {"include": True},  # deprecated with no effect per the usage-accounting docs; kept (cache keys)
+        "reasoning": {"enabled": False},
+    }
+
+
 def test_cache_replays_identical_requests_for_free_and_keys_on_full_request(tmp_path, ledger):
     t = FakeTransport()
     client = make_client(tmp_path, ledger, t)
@@ -236,7 +310,7 @@ def test_cache_replays_identical_requests_for_free_and_keys_on_full_request(tmp_
     assert (len(t.calls), b.cached, b.charged_usd, b.content) == (1, True, 0.0, a.content)
     assert ledger.totals().committed_usd == committed
     for kw in ({"sample_index": 1}, {"temperature": 0.7}, {"max_tokens": 101}, {"model": DS},
-               {"reasoning": {"enabled": False}}, {"messages": [{"role": "user", "content": "y"}]}):
+               {"reasoning": {"effort": "low"}}, {"messages": [{"role": "user", "content": "y"}]}):
         args = {"experiment": "spike", "model": GLM, "messages": MSG, "max_tokens": 100} | kw
         assert client.chat(**args).cached is False, kw
     assert client.chat(experiment="spike", model=GLM, messages=MSG, max_tokens=100, read_cache=False).cached is False
@@ -411,7 +485,14 @@ PROBE_EST = 31  # "Reply with the single word OK." = 29 bytes -> ceil(29/2) + 16
 PROBE_WORST = (PROBE_EST * 0.0356 + 256 * 0.0815) / 1e6  # 2.19676e-05
 
 
-def test_probe_passes_when_route_usage_and_cost_check_out(tmp_path, ledger):
+@pytest.fixture
+def glm_probe_reasoning(monkeypatch):
+    """The usage/route/cost checks below run on GLM, whose listing marks reasoning mandatory, so the plan's
+    ``{"enabled": false}`` is refused before sending. These tests swap in a setting GLM lists ("low")."""
+    monkeypatch.setattr(probe_mod, "PROBE_REASONING", {"effort": "low"})
+
+
+def test_probe_passes_when_route_usage_and_cost_check_out(tmp_path, ledger, glm_probe_reasoning):
     t = FakeTransport({"prompt_tokens": 20, "completion_tokens": 5, "cost": 1.2e-6})
     out = probe(make_client(tmp_path, ledger, t), GLM)
     assert out["ok"] is True and out["problems"] == [] and ledger.stop_reason() is None
@@ -439,7 +520,8 @@ def test_probe_passes_when_route_usage_and_cost_check_out(tmp_path, ledger):
         ({"prompt_tokens": 15, "completion_tokens": 257, "cost": 1e-6}, "Relace", "completion_tokens_over_max_tokens:257>256"),
     ],
 )
-def test_probe_stops_all_paid_work_on_a_missing_field_or_cost_over_worst_case(tmp_path, ledger, usage, provider, problem):
+def test_probe_stops_all_paid_work_on_a_missing_field_or_cost_over_worst_case(tmp_path, ledger, usage, provider, problem,
+                                                                               glm_probe_reasoning):
     out = probe(make_client(tmp_path, ledger, FakeTransport(usage, provider=provider)), GLM)
     assert out["ok"] is False and out["stopped"] is True
     assert any(p.startswith(problem) for p in out["problems"]), out["problems"]
@@ -458,7 +540,7 @@ def test_probe_stops_paid_work_when_the_call_fails(tmp_path, ledger):
 
 def test_probe_without_the_switch_stops_nothing_and_a_missing_key_stops_paid_work(tmp_path, ledger):
     client = OpenRouterClient(ledger=ledger, cache=ResponseCache(tmp_path / "c.sqlite"), spans=SpanWriter(tmp_path / "s.jsonl"))
-    out = probe(client, GLM)
+    out = probe(client, DS)
     assert (out["ok"], out["problems"], out["stopped"]) == (False, ["paid_calls_disabled"], False)
     assert ledger.stop_reason() is None and ledger.open_reservations() == []
 
@@ -472,7 +554,7 @@ def test_probe_without_the_switch_stops_nothing_and_a_missing_key_stops_paid_wor
     assert ledger.open_reservations() == []
 
 
-def test_cli_probe_exits_nonzero_when_the_probe_fails(tmp_path, monkeypatch, capsys):
+def test_cli_probe_exits_nonzero_when_the_probe_fails(tmp_path, monkeypatch, capsys, glm_probe_reasoning):
     led = Ledger(tmp_path / "ledger.sqlite")
     good = FakeTransport({"prompt_tokens": 20, "completion_tokens": 5, "cost": 1e-6})
     monkeypatch.setattr(client_mod, "default_client", lambda *a, **k: make_client(tmp_path, led, good))
