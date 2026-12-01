@@ -6,7 +6,7 @@
 
 **Thesis.** Can an LLM document compiler tell when its own output is wrong, without labels at inference time, when the only public label source (URDB) is noisy? The headline result will be a risk–coverage curve on held-out real tariffs. All claims are about the *base-tariff bill*, never a real bill.
 
-Status: **Phase 0** (feasibility spike). P0.0–P0.4 are implemented and cost $0. See `bench-v0/` for the frozen artifacts and `docs/adr/` for the decisions.
+Status: **Phase 0** done (spike $0.042); **MVP part A** (M3) built at $0, its paid dev run pending. See `bench-v0/` for the frozen artifacts and `docs/adr/` for the decisions.
 
 ## Quick start
 
@@ -73,6 +73,28 @@ contract from the MVP's `RateProgram` IR. The runner refuses a second run (`runs
 commit), any non-dev instance before a document is loaded, and uncommitted changes. Per-call replies are written to
 the git-ignored `runs/p05/calls/`; aggregates to `runs/p05/summary.json` and `runs/p06/score.json`. P0.7 notes
 (ComStock licence, EIA-861 fields for V5): `docs/p07-research.md`.
+
+## MVP part A (M3): IR v0, importer, B1/B2, verifiers
+
+```bash
+uv run utc ir-schema [--write]                  # RateProgram IR v0 JSON Schema (docs/ir/rate-program-v0.schema.json)
+uv run utc roundtrip                            # importer round trip + drop-report agreement -> runs/m3/roundtrip.json
+uv run utc eia861 [--download]                  # V5 price table from the public EIA-861 2025 file (data/work/, counts only)
+uv run utc plan-dev-run                         # prereg/m3-dev-plan.json (written once)
+UTC_ALLOW_PAID=1 uv run utc dev-run             # B1 and B2 for both models on dev GT-R, once (exit 2 = refused)
+uv run utc dev-score                            # $0 replay: runs/m3-dev/score.json and docs/m3-dev-results.md
+```
+
+The compile target is `RateProgram` IR v0 (ADR-001, `src/tariff_compiler/ir/`): period rules expanded
+deterministically to 12×24 matrices, a constant with unit, charge class and provenance for every number. Projection
+P (`ir/project.py`) re-shapes the IR into URDB fields and hands it to M1's canonicalization, padding and PySAM, the
+same path the GT record takes (spec §7.3). The importer (`ir/importer.py`) turns a URDB record into the IR with a
+drop report that must equal the P0.2 lossy detector. Verifiers (`src/tariff_compiler/verify/`): V0 schema (the
+Pydantic model), V1 invariants, V2 provenance against the document's pages, V5 bill-per-kWh against EIA-861.
+B1 is one call; B2 adds one retry when the reply fails V0 or V1 (`compiler/baselines.py`). The dev runner refuses a
+second run, any non-dev instance before a document is loaded or a prompt is built, uncommitted changes, an unpinned
+bench file and a worst case over the run's $1.00 slice; a run cut short resumes on the same commit with finished
+calls replayed from the cache at $0.
 
 ## Roadmap
 

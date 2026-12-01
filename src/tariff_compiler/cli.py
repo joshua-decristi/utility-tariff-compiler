@@ -165,6 +165,72 @@ def cmd_probe(args: argparse.Namespace) -> None:
         sys.exit(1)
 
 
+def _refusable(fn):  # a refusal prints its reason code and exits 2
+    def wrapped(args: argparse.Namespace) -> None:
+        from tariff_compiler.spike.run import SpikeRefused
+
+        try:
+            fn(args)
+        except SpikeRefused as e:
+            print(json.dumps({"refused": e.reason, "detail": e.detail}, default=str), file=sys.stderr)
+            sys.exit(2)
+    return wrapped
+
+
+def cmd_ir_schema(args: argparse.Namespace) -> None:
+    from tariff_compiler.ir import model
+
+    if args.write:
+        model.SCHEMA_PATH.parent.mkdir(parents=True, exist_ok=True)
+        model.SCHEMA_PATH.write_text(model.schema_text())
+    print(model.schema_text(), end="")
+
+
+@_refusable
+def cmd_roundtrip(args: argparse.Namespace) -> None:
+    from tariff_compiler.devrun.wiring import roundtrip_check
+
+    out = roundtrip_check()
+    print(json.dumps({k: {x: v for x, v in out[k].items() if x not in ("unexplained", "disagree")} | {
+        "unexplained": len(out[k].get("unexplained", [])), "disagree": len(out[k].get("disagree", []))}
+        for k in ("dev_gtr", "working_records", "drop_report")}, indent=2))
+    failed = out["dev_gtr"]["unexplained"] or out["working_records"]["unexplained"] or out["drop_report"]["disagree"] \
+        or out["dev_gtr"]["records"] != out["dev_gtr"]["expected"]
+    if failed:
+        sys.exit(1)
+
+
+def cmd_eia861(args: argparse.Namespace) -> None:
+    from tariff_compiler.devrun.wiring import eia861_table
+
+    print(json.dumps(eia861_table(download=args.download), indent=2))
+
+
+@_refusable
+def cmd_plan_dev_run(args: argparse.Namespace) -> None:
+    from tariff_compiler.devrun.wiring import plan_dev_run
+
+    print(json.dumps(plan_dev_run(), indent=2))
+
+
+@_refusable
+def cmd_dev_run(args: argparse.Namespace) -> None:
+    from tariff_compiler.devrun.wiring import dev_run
+
+    out = dev_run(resume=args.resume, workers=args.workers)
+    print(json.dumps({k: v for k, v in out.items() if k != "failed_calls"} | {"failed_calls": len(out["failed_calls"])}, indent=2))
+    if not out["complete"]:
+        sys.exit(1)
+
+
+@_refusable
+def cmd_dev_score(args: argparse.Namespace) -> None:
+    from tariff_compiler.devrun.wiring import RESULTS, dev_score
+
+    dev_score(allow_incomplete=args.allow_incomplete)
+    print(RESULTS.read_text())
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="utc")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -216,6 +282,25 @@ def main(argv: list[str] | None = None) -> None:
     pr.add_argument("--model", required=True)
     pr.add_argument("--experiment", default="spike")
     pr.set_defaults(fn=cmd_probe)
+    ir = sub.add_parser("ir-schema", help="print the RateProgram IR v0 JSON Schema (--write: docs/ir/rate-program-v0.schema.json)")
+    ir.add_argument("--write", action="store_true")
+    ir.set_defaults(fn=cmd_ir_schema)
+    sub.add_parser("roundtrip", help="M3: importer round trip (dev GT-R bills; all working records canonical) and "
+                   "drop-report agreement; writes runs/m3/roundtrip.json (exit 1 on any unexplained failure)"
+                   ).set_defaults(fn=cmd_roundtrip)
+    ea = sub.add_parser("eia861", help="build the V5 EIA-861 price table (data/work/eia861_prices.json); counts only")
+    ea.add_argument("--download", action="store_true", help="re-download the public EIA-861 2025 zip")
+    ea.set_defaults(fn=cmd_eia861)
+    sub.add_parser("plan-dev-run", help="write prereg/m3-dev-plan.json (B1/B2, both models, dev GT-R <= 20k tokens)"
+                   ).set_defaults(fn=cmd_plan_dev_run)
+    dr = sub.add_parser("dev-run", help="M3: run prereg/m3-dev-plan.json once (needs UTC_ALLOW_PAID=1; exit 2 = refused)")
+    dr.add_argument("--resume", action="store_true", help="finish a started run (same commit and plan); done calls replay at $0")
+    dr.add_argument("--workers", type=int, default=4)
+    dr.set_defaults(fn=cmd_dev_run)
+    ds = sub.add_parser("dev-score", help="M3: score the dev run from the cache ($0); writes runs/m3-dev/score.json and "
+                        "docs/m3-dev-results.md")
+    ds.add_argument("--allow-incomplete", action="store_true", help="score a run whose marker is not completed")
+    ds.set_defaults(fn=cmd_dev_score)
     args = p.parse_args(argv)
     args.fn(args)
 

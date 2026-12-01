@@ -72,3 +72,17 @@ ADR-009, and the choices made in M1.5. Changing any of them after `prereg-v0` is
 | M8 | convention_mismatch: incorrect runnable reply with GT's tier maxima at every hour, every differing price higher than GT's by one printed number or a sum of two (to 5e-7 $) | `spike/score.py` |
 | M9 | Go/no-go: headroom row uses the higher sample-0 rate of the two models; the verifier row cannot reach Stop while V5 is unbuilt; yield rows for all documents and for live-fetched only (a doc fetched live from any URL counts as live) | `spike/gonogo.py` |
 | M10 | H1 MDE: Connor (1987) McNemar formula, alpha 0.05 two-sided, power 0.8, n = GT-R test instances, psi = GLM sample 0 vs 1 discordance on dev (same-model proxy) plus 0.1/0.2/0.3; H4 floor projected from dev error rates of B2-GLM, B2-DeepSeek and loop-GLM (= B2-GLM) | `spike/score.py` |
+
+## Added in M3 (IR v0, importer, B1/B2, V0-V2, V5; spec silent or under-specified)
+
+| # | Choice | Where |
+| --- | --- | --- |
+| I1 | IR v0 shape (ADR-001): energy and TOU demand each own a list of period names covering every cell once; flat demand keyed by seasons (a season without an entry has no flat charge); `hours` half-open with wrap; tier `prices` summed over base constants of one unit | `ir/model.py`, `ir/project.py` |
+| I2 | V0 strictness: unknown fields refused, numbers must be JSON numbers, `charge_class` defaults to `base`, `provenance` defaults to empty (a missing citation is a V2 failure, not a V0 failure), a program without any component fails V0, caps 48 periods / 1,152 rules / 20 tiers / 5 spans | `ir/model.py` |
+| I3 | V1 non-negative applies to base constants only (DECISIONS Q23); V1 does not flag a component period without rules | `verify/v1.py` |
+| I4 | V2: quote located by its whitespace-separated tokens in order; value forms as printed or in the constant's currency (¢/$); `sum` = 1-3 occurrences, same page, same cents mark, exact; `unit_conversion` = printed × {365/12, 1/12, 0.01, 100, 0.01×365/12, 0.01/12} to half a unit in the value's last decimal (at least 2 decimals); keyword class = the lexicon's role window (`classify`) for prices and charges, small-quantity adjacency for tier maxima; zero values exempt and counted (DECISIONS Q24) | `verify/v2.py` |
+| I5 | V5 load: the sector's first panel profile (the probe base) with applicability scaling; EIA-861 2025 bundled revenue/sales summed over states and parts (Q26); abstain without a price | `verify/v5.py`, `data/eia861.py` |
+| I6 | B2 = attempt 0 (= B1) plus at most **one** V0/V1 retry carrying the previous reply and the failed checks (codes and locations, no input values); B2's output = its latest attempt with a reply (DECISIONS Q25) | `compiler/baselines.py` |
+| I7 | IR prompt `prereg/m3-ir-prompt.md`: the P0.5 base definition verbatim, provenance contract per number, one invented example (checked V0/V1-clean by a test), a retry section | `prereg/m3-ir-prompt.md` |
+| I8 | Dev-run plan `prereg/m3-dev-plan.json`: dev GT-R with documents ≤ 20k tokens (the P0.5 limit), label order, 74 instances / 42 docs / 15 utilities (39 over the limit); both models sample 0 at temperature 0.0 with amendment-1 settings; experiment `dev_runs`, run slice $1.00, worst case $0.757093 | `devrun/plan.py` |
+| I9 | Scoring GT through importer -> IR -> P (spec §7.3 diagram), with the raw-leg equality recorded per row; hard fail = no runnable program, V0 or V1 failure; S without V4 = (hard_fail, V2 failures, V5 flag) | `devrun/score.py` |

@@ -1,0 +1,500 @@
+{
+  "$defs": {
+    "AssumptionFlag": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 500,
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "title": "AssumptionFlag",
+      "type": "object"
+    },
+    "Constant": {
+      "additionalProperties": false,
+      "properties": {
+        "charge_class": {
+          "default": "base",
+          "enum": [
+            "base",
+            "adjustment",
+            "rider",
+            "supply",
+            "unknown"
+          ],
+          "title": "Charge Class",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "unit": {
+          "enum": [
+            "$/kWh",
+            "¢/kWh",
+            "$/kW",
+            "¢/kW",
+            "kWh",
+            "kW",
+            "$/month",
+            "$/day",
+            "$/year",
+            "¢/month",
+            "¢/day",
+            "¢/year"
+          ],
+          "title": "Unit",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "value",
+        "unit"
+      ],
+      "title": "Constant",
+      "type": "object"
+    },
+    "FeatureNote": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Kind",
+          "type": "string"
+        },
+        "quote": {
+          "default": "",
+          "maxLength": 400,
+          "title": "Quote",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "FeatureNote",
+      "type": "object"
+    },
+    "FlatDemand": {
+      "additionalProperties": false,
+      "properties": {
+        "seasons": {
+          "items": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "Seasons",
+          "type": "array"
+        },
+        "tiers": {
+          "items": {
+            "$ref": "#/$defs/Tier"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Tiers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "seasons",
+        "tiers"
+      ],
+      "title": "FlatDemand",
+      "type": "object"
+    },
+    "Meta": {
+      "additionalProperties": false,
+      "properties": {
+        "doc_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Doc Sha256"
+        },
+        "schedule_code": {
+          "default": "",
+          "title": "Schedule Code",
+          "type": "string"
+        },
+        "sector": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sector"
+        },
+        "utility_eia_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Utility Eia Id"
+        },
+        "variant_keys": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Variant Keys",
+          "type": "object"
+        }
+      },
+      "title": "Meta",
+      "type": "object"
+    },
+    "PeriodRule": {
+      "additionalProperties": false,
+      "properties": {
+        "daytypes": {
+          "items": {
+            "enum": [
+              "weekday",
+              "weekend"
+            ],
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 1,
+          "title": "Daytypes",
+          "type": "array"
+        },
+        "hours": {
+          "items": {
+            "maximum": 24,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "title": "Hours",
+          "type": "array"
+        },
+        "period": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Period",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "season": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Season",
+          "type": "string"
+        }
+      },
+      "required": [
+        "period",
+        "season",
+        "daytypes",
+        "hours"
+      ],
+      "title": "PeriodRule",
+      "type": "object"
+    },
+    "PeriodTiers": {
+      "additionalProperties": false,
+      "properties": {
+        "period": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Period",
+          "type": "string"
+        },
+        "tiers": {
+          "items": {
+            "$ref": "#/$defs/Tier"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Tiers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "period",
+        "tiers"
+      ],
+      "title": "PeriodTiers",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "default": "identity",
+          "enum": [
+            "identity",
+            "sum",
+            "unit_conversion"
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        },
+        "spans": {
+          "items": {
+            "$ref": "#/$defs/Span"
+          },
+          "maxItems": 5,
+          "title": "Spans",
+          "type": "array"
+        }
+      },
+      "title": "Provenance",
+      "type": "object"
+    },
+    "Season": {
+      "additionalProperties": false,
+      "properties": {
+        "months": {
+          "items": {
+            "maximum": 12,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Months",
+          "type": "array"
+        },
+        "name": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        }
+      },
+      "required": [
+        "name",
+        "months"
+      ],
+      "title": "Season",
+      "type": "object"
+    },
+    "Span": {
+      "additionalProperties": false,
+      "properties": {
+        "char_end": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Char End"
+        },
+        "char_start": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Char Start"
+        },
+        "page": {
+          "maximum": 10000,
+          "minimum": 1,
+          "title": "Page",
+          "type": "integer"
+        },
+        "quote": {
+          "maxLength": 400,
+          "title": "Quote",
+          "type": "string"
+        }
+      },
+      "required": [
+        "page",
+        "quote"
+      ],
+      "title": "Span",
+      "type": "object"
+    },
+    "Tier": {
+      "additionalProperties": false,
+      "properties": {
+        "max": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Constant"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "prices": {
+          "items": {
+            "$ref": "#/$defs/Constant"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "title": "Prices",
+          "type": "array"
+        }
+      },
+      "required": [
+        "prices"
+      ],
+      "title": "Tier",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "assumptions": {
+      "items": {
+        "$ref": "#/$defs/AssumptionFlag"
+      },
+      "maxItems": 50,
+      "title": "Assumptions",
+      "type": "array"
+    },
+    "demand_flat": {
+      "items": {
+        "$ref": "#/$defs/FlatDemand"
+      },
+      "maxItems": 12,
+      "title": "Demand Flat",
+      "type": "array"
+    },
+    "demand_tou": {
+      "items": {
+        "$ref": "#/$defs/PeriodTiers"
+      },
+      "maxItems": 48,
+      "title": "Demand Tou",
+      "type": "array"
+    },
+    "energy": {
+      "items": {
+        "$ref": "#/$defs/PeriodTiers"
+      },
+      "maxItems": 48,
+      "title": "Energy",
+      "type": "array"
+    },
+    "fixed_charges": {
+      "items": {
+        "$ref": "#/$defs/Constant"
+      },
+      "maxItems": 10,
+      "title": "Fixed Charges",
+      "type": "array"
+    },
+    "ir_version": {
+      "const": "0.1",
+      "default": "0.1",
+      "title": "Ir Version",
+      "type": "string"
+    },
+    "meta": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Meta"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "minimum_charges": {
+      "items": {
+        "$ref": "#/$defs/Constant"
+      },
+      "maxItems": 10,
+      "title": "Minimum Charges",
+      "type": "array"
+    },
+    "periods": {
+      "items": {
+        "$ref": "#/$defs/PeriodRule"
+      },
+      "maxItems": 1152,
+      "title": "Periods",
+      "type": "array"
+    },
+    "seasons": {
+      "items": {
+        "$ref": "#/$defs/Season"
+      },
+      "maxItems": 12,
+      "title": "Seasons",
+      "type": "array"
+    },
+    "unsupported": {
+      "items": {
+        "$ref": "#/$defs/FeatureNote"
+      },
+      "maxItems": 50,
+      "title": "Unsupported",
+      "type": "array"
+    }
+  },
+  "title": "RateProgram",
+  "type": "object"
+}

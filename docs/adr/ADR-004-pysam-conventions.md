@@ -92,3 +92,18 @@ spec asks for ResStock EV profiles.
 3. The 4%-of-smallest-price floor on |Δp|_min and the padding "adopt breakpoints" step (both above) go beyond the
    spec's text.
 - Annual minimum charges and blank-unit fixed charges are treated as lossy (conservative).
+
+## Listed in M3 (IR v0, verifiers): divergences, not adjudicated (R4, spec §7.2)
+
+- **Negative adjustments in GT vs V1's non-negative invariant.** URDB `adj` values are negative (credits) on 3 of
+  the 113 dev GT-R records (12 constants). The importer keeps them as `adjustment` constants; V1 checks
+  non-negativity on base constants only, since P drops the other classes. Owner queue (DECISIONS Q23).
+- **Unused URDB periods.** Some records define periods no schedule cell uses. The importer keeps them in place
+  (no rules) so P rebuilds the same canonical program; V1 does not flag a component period without rules (it is
+  never in force), only cells with no period or with two.
+- **Flat demand in some months only.** URDB maps every month to a flat-demand period; the IR lets a season have no
+  flat charge, and P maps such months to an added zero-rate period. Bill-neutral; listed because the IR and URDB
+  shapes differ.
+- **V5's "total average price".** EIA-861 bundled rows (revenue / sales) summed over every state the utility
+  reports, because URDB records carry no state (DECISIONS Q18, extended as Q26). A delivery-only tariff compared
+  with a bundled price is what the [0.1, 3.0] band is meant to absorb (spec §10.1).

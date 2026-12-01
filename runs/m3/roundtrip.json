@@ -1,0 +1,32 @@
+{
+  "dev_gtr": {
+    "by_outcome": {
+      "identical": 113
+    },
+    "comparison": "bills on every panel profile and probe, each leg simulated separately (tolerance 1e-6 $)",
+    "expected": 113,
+    "imported_program_v1": {
+      "clean": 113
+    },
+    "records": 113,
+    "unexplained": []
+  },
+  "drop_report": {
+    "agree": 4472,
+    "disagree": [],
+    "records": 4472
+  },
+  "importer_version": "urdb-ir-0.1",
+  "ir_version": "0.1",
+  "working_records": {
+    "by_outcome": {
+      "identical": 3400,
+      "lossy": 1068,
+      "raw_unscorable:malformed": 3,
+      "raw_unscorable:non_padable": 1
+    },
+    "comparison": "canonical programs (equal canonical programs give equal bills)",
+    "records": 4472,
+    "unexplained": []
+  }
+}
