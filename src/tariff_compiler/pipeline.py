@@ -90,7 +90,8 @@ def count_books() -> dict[str, Any]:
 
 def sensitivity(split_name: str = "dev", limit: int = 0, budget_hours: float = 8.0, out: Path = SENSITIVITY) -> dict[str, Any]:
     """Run the P0.4 label sensitivity test and compute gate; write the summary to ``out``. Only a run
-    written to the committed ``bench-v0/sensitivity.json`` refreshes the bench manifest."""
+    written to the committed ``bench-v0/sensitivity.json`` refreshes the bench manifest and the git-ignored
+    per-row file ``data/work/sensitivity_rows.jsonl``."""
     from tariff_compiler.engine import sensitivity as sens
 
     sp = json.loads(split.SPLIT_PATH.read_text())
@@ -116,14 +117,15 @@ def sensitivity(split_name: str = "dev", limit: int = 0, budget_hours: float = 8
     test_n = sp["counts"]["test"]["gtr"]["instances"]
     summary["split"] = split_name
     summary["compute_gate"] = sens.compute_gate(summary, test_instances=test_n + 100, budget_hours=budget_hours)
-    paths.WORK.mkdir(parents=True, exist_ok=True)
-    with open(paths.WORK / "sensitivity_rows.jsonl", "w") as f:
-        for r in rows:
-            f.write(json.dumps(r) + "\n")
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     sens.write_artifact(out, summary)  # this_run is printed by the CLI, not committed
     if out.resolve() == SENSITIVITY.resolve():
+        # The per-row work file belongs to the committed run: a replay elsewhere (--out, --limit) leaves it alone.
+        paths.WORK.mkdir(parents=True, exist_ok=True)
+        with open(paths.WORK / "sensitivity_rows.jsonl", "w") as f:
+            for r in rows:
+                f.write(json.dumps(r) + "\n")
         write_manifest()
     return summary
 
