@@ -9,7 +9,8 @@ Anything it cannot place in dev (unknown label or document, utility outside the 
 While the dev-holdout lock is on (``holdout.py``, hillclimb v7.1 §11.3), an item tied to a holdout utility is refused
 too (``holdout_locked``): a record of a holdout utility, or a document cited by any holdout utility.
 Every request, shown or refused, is appended to ``bench-v0/inspect_log.jsonl`` with identifiers and a reason
-code only. Instruction-like passages in a shown document are listed (page, pattern id) and logged; they are
+code only; the log is tracked in git as the audit trail (append-only, committed with the next commit, never
+reverted). Instruction-like passages in a shown document are listed (page, pattern id) and logged; they are
 data, never instructions (R6).
 
 ``redact_non_dev`` is the batch-side rule: an error or example about a non-dev item keeps its ID and reason

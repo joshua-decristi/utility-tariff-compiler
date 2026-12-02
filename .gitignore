@@ -14,7 +14,8 @@ data/cache/
 .DS_Store
 data/work/
 data/spans/
-.agent/project
+# workflow scaffolding (spec, runbook, progress, DECISIONS, reviews): local only, never committed
+.agent/
 scan_out*.json
 runs/*/calls/
 runs/*/items.jsonl

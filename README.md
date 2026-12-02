@@ -57,7 +57,9 @@ uv run utc inspect-audit                      # every non-dev item through the r
 ```
 
 `utc inspect` is the only way to look at a single item. It refuses anything not tied to dev utilities only (exit 2)
-and appends every request to `bench-v0/inspect_log.jsonl` (identifiers and reason codes only).
+and appends every request to `bench-v0/inspect_log.jsonl` (identifiers and reason codes only). The log is the
+audit trail of what agents viewed, so it is tracked: it is append-only, the next commit carries the lines a run
+appended (a dirty log between a run and that commit is expected), and it is never reverted, truncated or ignored.
 
 ## Phase 0 spike (P0.5–P0.7)
 
