@@ -153,3 +153,16 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
   bytes so the pin again detects any later change. **For the orchestrator to confirm** that v7 is the owner's text.
 - **Admitted counts: unchanged** (no code changed).
 
+
+## Amendment 7 (2026-12-01, M4 fix run 4): re-pin of the runbook after the owner's v7.1
+
+- **What.** `prereg/hashes.json` `untracked[".agent/project/hillclimb.md"]` `3c1fcc1f…c56643f216` ->
+  `76c765a3…560017e8fa7871`. No other entry changed.
+- **Why.** `tests/test_prereg.py::test_pinned_spec_and_runbook_hash` failed in this fix run (454 passed, 1 failed)
+  because the git-ignored runbook changed after commit e607b25 (file mtime 2026-12-01 19:42). Its status line now
+  reads "v7.1 (2026-12-01)", and its "What changed in v7.1" line says only §11 was revised (milestones reordered and
+  renumbered; "Section numbers are unchanged" for §1–§10 per v7). Its "On reading this" line asks for a re-pin with an
+  amendment entry as amendment 6 did. The implementer did not edit the runbook; this entry records the new bytes so
+  the pin again detects any later change. **For the orchestrator to confirm** that v7.1 is the owner's text. The
+  STATE.md update and the two §11.3 steps that v7.1 asks for are the orchestrator's and were not done here.
+- **Admitted counts: unchanged** (no code changed).

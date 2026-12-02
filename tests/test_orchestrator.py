@@ -147,6 +147,8 @@ class Script:
             return Attempt(k, "refused", error="SliceExhausted: over the slice")
         if r == "MISS":  # CacheSender: a request the replayed run never made
             return Attempt(k, "not_sent", error="cache_miss")
+        if r == "STOPPED":  # ClientSender after an outage set the run's stop event (a paid run, not a replay)
+            return Attempt(k, "not_sent", error="run_stopped")
         return Attempt(k, "ok", content=r, finish_reason="stop", prompt_tokens=1000, completion_tokens=500)
 
 
@@ -257,6 +259,13 @@ def test_a_replay_cache_miss_abstains_with_its_own_reason_code_not_compile_faile
     out = run(cfg(v4_on=True), [tier(Script(["clean#a"]))], refs, table_cmp({}))
     assert path(out) == [("Compile", "Verify1", "reply"), ("Verify1", "FanOut", "clean"), ("FanOut", "Abstain", "replay_cache_miss")]
     assert out.selection is None and out.best_guess.id == "system:cheap:0"
+    # not every not_sent is a replay miss: a stopped paid run is compile_failed
+    out = run(cfg(), [tier(Script(["STOPPED"]))])
+    assert path(out) == [("Compile", "CompileFailed", "not_sent:run_stopped"), ("CompileFailed", "Abstain", "compile_failed")]
+    # nor is every reference halt: a guard refusal of DeepSeek still goes to Select (partial reference set)
+    out = run(cfg(v4_on=True), [tier(Script(["clean#a"]))], refset(ds_replies=("REFUSED",)), table_cmp({}))
+    assert ("FanOut", "Select", "references") in path(out)
+    assert all(t["reason"] != "replay_cache_miss" for t in out.transitions) and out.reason != "replay_cache_miss"
 
 
 # --- fan-out, select, tau, escalation ---------------------------------------------------------------------------------
