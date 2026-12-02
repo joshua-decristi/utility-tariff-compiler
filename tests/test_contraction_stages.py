@@ -582,3 +582,108 @@ def test_ending_blocked_when_every_open_structural_finding_was_reverted_twice(lo
     end = loop.stages("ending")
     assert (end["ending"], end["blocked"], end["all_open_structural_blocked"]) == ("Blocked", ["F1"], True)
     assert end["below_5"]["alpha/1"]["open"][0]["why"] == "blocked: two reverted changes named it"
+
+
+# --- review round 1 (S1-S4) ----------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("by", ["new-low", "new-best"])
+@pytest.mark.parametrize("how", ["gate-fail", "reverted-after-record"])
+def test_a_fix_confirmed_in_a_cycle_that_does_not_count_is_judged_at_the_next_counted_cycle(loop: Loop, how: str,
+                                                                                         by: str) -> None:
+    # cycle 1 (baseline): structural F1 a/1, F2 b/1, F3 c/1: open structural 3, the low; a/1 best 3
+    loop.grade(1, ["alpha/1", "beta/1", "gamma/1"], new=(
+        finding("alpha/1", "structural", A, 1), finding("beta/1", "structural", B, 2),
+        finding("gamma/1", "structural", C, 3)))
+    # cycle 2 does not count (its gate failed, or it passed and was reverted after `record`), but both its reviewers
+    # confirm F1, fixed by an earlier change (a/1 3 -> 5): open structural 2; with "new-best" it also raises structural
+    # F4 in c/1, so the count stays 3. The marks stay where they were: low 3, a/1 best 3.
+    new = (finding("gamma/1", "structural", C, 4),) if by == "new-best" else ()
+    loop.grade(2, ["alpha/1", "gamma/1"], fixed=("F1",), new=new, gate="fail" if how == "gate-fail" else "pass")
+    if how == "reverted-after-record":
+        loop.scorecard("revert", "--cycle", "2", "--findings", "F2")
+    count = 3 if by == "new-best" else 2
+    st = loop.stages("status")
+    assert (st["low"], st["plateau"], st["open_structural"]) == (3, 0, count)
+    # cycle 3, the next counted cycle, judges the fix of F1: the count 2 is below the low 3 ("new-low"), or a/1 at 5 is
+    # above its best 3 ("new-best"): progress either way
+    out = loop.grade(3, ["beta/1"])
+    assert (out["cycle"]["carried"], out["cycle"]["progress"], out["plateau"], out["low"]) == (["F1"], True, 0, count)
+    # cycles 4 and 5: nothing; two counted cycles without progress, so stage 1 is not over
+    assert loop.grade(4, ["beta/1"])["plateau"] == 1
+    out = loop.grade(5, ["beta/1"])
+    assert (out["plateau"], out["stage1_over"]) == (2, False)
+
+
+def test_a_small_finding_named_by_a_reverted_stage_one_change_is_blocked_by_its_first_reverted_batch(
+        loop: Loop) -> None:
+    # cycle 1: structural F1 a/1, small F2 b/2
+    loop.grade(1, ["alpha/1", "beta/2"], new=(finding("alpha/1", "structural", A, 10),
+                                              finding("beta/2", "small", B, 20)))
+    # cycle 2's change names F1 and F2 (step 2: the small fix lies in code it rewrites); its gate fails, it is reverted
+    loop.grade(2, ["alpha/1"], named="F1,F2", gate="fail")
+    loop.scorecard("revert", "--cycle", "2", "--findings", "F1,F2")
+    # cycle 3: F1 confirmed fixed, nothing structural is workable: the triage puts F2 on the work list
+    assert loop.grade(3, ["alpha/1"], fixed=("F1",))["stage"] == "triage"
+    both = {"F2": "counts"}
+    loop.stages("triage", "ingest", loop.write({"reviewer": "t1", "answers": both}),
+                loop.write({"reviewer": "t2", "answers": both}))
+    assert loop.stages("sweep", "next")["batch"]["items"] == ["W1"]
+    # the batch (cycle 4) is reverted: the second reverted change that named F2, so F2 is blocked and not retried
+    out = loop.stages("sweep", "reverted", "--cycle", "4")
+    assert (out["blocked"], out["retries"], out["stage"]) == (["F2"], [], "closing")
+    led = loop.ledger()
+    assert (led["findings"]["F2"]["status"], led["stages"]["items"]["W1"]["status"]) == ("blocked", "blocked")
+
+
+def test_init_turns_a_git_failure_or_timeout_into_an_error(tmp_path: Path, capsys: pytest.CaptureFixture[str],
+                                                           monkeypatch: pytest.MonkeyPatch) -> None:
+    lp = Loop(tmp_path, capsys)
+    assert "git log no-such-ref-x9 failed" in lp.stages("init", "--git-range", "no-such-ref-x9", ok=False)["error"]
+
+    def hang(cmd: list[str], **kw: Any) -> None:
+        raise subprocess.TimeoutExpired(cmd, kw["timeout"])  # a call without a timeout fails here
+
+    monkeypatch.setattr(subprocess, "run", hang)
+    assert "timed out" in lp.stages("init", "--git-range", "HEAD", ok=False)["error"]
+    assert "stages" not in lp.ledger()
+
+
+def test_docs_closing_grading_records_cold_read_and_claims_pass_findings_whatever_line_they_are_on(
+        loop: Loop) -> None:
+    # §13.4's final pass: rows are files (README.md) or a directory (docs/packages, the package pages as one row)
+    readme, page, other = "README.md", "docs/packages/devrun.md", "docs/packages/plan.md"
+    loop.grade(1, ["README.md/1", "docs/packages/1", "docs/packages/3"], new=(
+        finding("README.md/1", "structural", readme, 10), finding("docs/packages/3", "small", page, 5)))
+    assert loop.grade(2, ["README.md/1"], fixed=("F1",))["stage"] == "triage"
+    both = {"F2": "counts"}
+    loop.stages("triage", "ingest", loop.write({"reviewer": "t1", "answers": both}),
+                loop.write({"reviewer": "t2", "answers": both}))
+    loop.stages("sweep", "next")
+    loop.stages("sweep", "done", "--cycle", "3")
+    # the sweep changed a package page: the whole row is graded (docs/packages/1 as well), the README is not
+    changed = {page: [5]}
+    closing = loop.stages("closing", "start", "--changed", loop.write(changed))
+    assert (closing["cycle"], closing["cells"]) == (4, ["docs/packages/1", "docs/packages/3"])
+    # a failed core question (cold read) and an unsupported claim (claims pass) on unchanged lines are kept; a plain
+    # structural finding on an unchanged line and a small claims-pass finding become notes
+    r1 = {"reviewer": "c4a", "grades": dict.fromkeys(closing["cells"], 5), "open_findings": {"F2": "fixed"},
+          "new_findings": [finding("docs/packages/3", "structural", page, 40, source="cold-read"),
+                           finding("docs/packages/1", "structural", other, 7, source="claims-pass"),
+                           finding("docs/packages/3", "structural", page, 41),
+                           finding("docs/packages/1", "small", other, 8, source="claims-pass")]}
+    r2 = {"reviewer": "c4b", "grades": dict.fromkeys(closing["cells"], 5), "open_findings": {"F2": "fixed"},
+          "new_findings": []}
+    changed_out, paths = loop.tmp / "changed4.json", []
+    for r in (r1, r2):
+        paths.append(str(loop.tmp / f"filtered4{r['reviewer']}.json"))
+        loop.stages("filter", loop.write(r), "--out", paths[-1], "--changed-out", str(changed_out))
+    # docs/packages/1 is locked (no finding after cycle 1): the scorecard takes its finding only on a changed line
+    assert json.loads(changed_out.read_text()) == {page: [5, 40], other: [7]}
+    loop.scorecard("ingest", "--cycle", "4", "--gate", "pass", *paths, "--changed", str(changed_out))
+    out = loop.stages("record", "--cycle", "4")
+    led = loop.ledger()
+    assert [(led["findings"][f]["file"], led["findings"][f]["line"]) for f in led["cycles"][-1]["new"]] == [
+        (page, 40), (other, 7)]
+    assert {f"{page}:41", f"{other}:8"} <= set(led["stages"]["notes"])
+    assert (out["stage"], sorted(out["workable_structural"])) == ("structural-again", ["F3", "F4"])

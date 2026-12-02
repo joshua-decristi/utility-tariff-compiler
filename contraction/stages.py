@@ -9,8 +9,8 @@ only a finding's ``status`` (``blocked``, ``closed``, ``note``) or ``kind``, and
 
 **Run it after every ``tools/scorecard.py`` command.** Every command below first syncs: it records each ledger cycle it
 has not seen (stage-1 progress), moves the low mark and the best grades to what the ledger now shows (so a ruling moves
-them without being progress), settles work-list items whose findings were ruled, and takes any stage transition that is
-due. ``status`` (alias ``sync``) does only that.
+them without being progress; a fix not yet judged is still counted open there), settles work-list items whose findings
+were ruled, and takes any stage transition that is due. ``status`` (alias ``sync``) does only that.
 
 What it owns
 ------------
@@ -19,10 +19,15 @@ What it owns
 * **Stage-1 progress** of a cycle: a confirmed fix of a counted structural finding (closed by both reviewers in that
   cycle) after which the count of open structural findings is below the low mark, or the fixed finding's cell is above
   its best grade. A small finding closing, a ruling, or a count or grade that worsens and comes back is not progress.
-  The first counted cycle of a run is its baseline. A cycle counts when its gate passed and it was not reverted.
+  The first counted cycle of a run is its baseline. A cycle counts when its gate passed and it was not reverted. The
+  marks move only with a counted cycle (and with rulings): a fix confirmed in a cycle that does not count is
+  ``carried`` and judged at the next counted cycle, against the marks as they stood. A cycle reverted after it was
+  recorded gives its marks back and carries its fixes, if no later cycle was recorded (else a warning).
 * **Plateau**: counted cycles since the last progress (reverted cycles neither break nor extend the run); stage 1 ends
   at 3, or as soon as no counted structural finding is **workable** (open and not blocked). In ``structural-again`` only
-  structural findings raised in the closing grading or later are counted, workable and set the low mark.
+  structural findings raised in the closing grading or later are counted, workable and set the low mark. Reading of
+  "at the first grading after which no structural finding is workable": the end is checked on every sync, so a revert
+  or a ruling that leaves nothing workable ends stage 1 at once (nothing is left to refactor before another grading).
 * **Notes**: a reviewer's separate ``notes`` list and every finding the filter removes, one per file and line, kept out
   of every grade and off the settled list.
 * **Triage** (§12.6 table): two answers per open small finding (``fixed`` | ``counts`` | ``note``). Both fixed: closed.
@@ -34,10 +39,14 @@ What it owns
   --assign W=pkg`` puts it with the package that will hold the single definition (``assign_due`` lists them). In C3 a
   package is a test file, and ``--assign`` is how several test files form one batch.
 * **Sweep**: a batch is the items of one package and takes the next unused cycle number. A reverted batch is retried
-  once, split by cost (the finding's category; ``--split-by file`` at init for C3). A finding in two reverted batches is
-  blocked. An item is done when a kept commit names it, when it is blocked, or when a ruling settles it.
+  once, split by cost (the finding's category; ``--split-by file`` at init for C3). A finding is blocked once two
+  reverted changes named it: its stage-1 reverts (the scorecard's ``reverts``) plus its reverted batches. An item is
+  done when a kept commit names it, when it is blocked, or when a ruling settles it.
 * **Closing grading**: takes the next unused cycle number; its cells are every cell whose package changed since its
-  last grading and every cell with a work-list item; it is shown every work-list finding.
+  last grading and every cell with a work-list item; it is shown every work-list finding. A cell's package (its name
+  up to the last ``/``) holds a file when it equals the file's package or is a directory above the file: in the docs
+  pass (§13.4) the rows are ``README.md/<category>``, ``docs/architecture.md/<category>`` and the package pages as one
+  directory row, e.g. ``docs/packages/<category>``.
 * **Kind rulings**: only before a change naming the finding was committed. Ruled down from structural, a finding goes
   straight to the work list (never triaged, never a note).
 * **Endings**: Clean (no finding open), Structural clean (no structural finding open), Plateau (a stage-1 run ended on
@@ -55,16 +64,23 @@ Filter (before ``tools/scorecard.py ingest``)
 nothing. In ``structural-again`` it removes every small finding. In ``closing`` it also removes every structural finding
 not on a line changed since the cell's last grading (the ``--changed`` map given to ``closing start``, the format
 ``tools/scorecard.py ingest --changed`` takes: ``{file: [lines]}``, each file's lines changed since the last grading of
-the package that holds it; pass the same file to the scorecard). Everything removed, and the review's ``notes`` list
-(``[{"cell", "file", "line", "what"}]``), is kept as notes. It also lists, for sending back once, structural findings
-whose ``changes`` is not one of modules / interface / responsibility and small findings with no ``cost``.
+the package that holds it). A finding with ``"source": "cold-read"`` (a core question failed by the readers) or
+``"claims-pass"`` (an unsupported claim) is exempt from that line rule (§13.4: recorded whatever line it is on); a
+small one is still removed after the triage. ``--changed-out FILE`` writes the map to pass to ``scorecard.py ingest
+--changed``: the given lines plus the line of every kept cold-read or claims-pass finding of this cycle so far (filter
+both reviews with the same FILE, so a lock does not reject such a finding either). Everything removed, and the
+review's ``notes`` list (``[{"cell", "file", "line", "what"}]``), is kept as notes. It also lists, for sending back
+once, structural findings whose ``changes`` is not one of modules / interface / responsibility and small findings with
+no ``cost``.
 
 Commands (all take ``--state PATH``; output is JSON)::
 
     stages.py init [--git-range contraction-base..HEAD --commit-prefix C1 | --named-log FILE] [--split-by cost|file]
+                                                       # git log runs with a 60 s timeout; a failure is an error
     stages.py status                                   # alias: sync
-    stages.py filter REVIEW.json --out FILTERED.json
+    stages.py filter REVIEW.json --out FILTERED.json [--changed changed.json] [--changed-out CHANGED.json]
     stages.py record --cycle N [--named F1,F2] [--reverted] [--merge new=old1,old2]     # after scorecard ingest/revert
+                                                       # --reverted: the cycle does not count (same as scorecard revert)
     stages.py triage list
     stages.py triage ingest ANSWERS.json [ANSWERS.json ...]  # {"reviewer": id, "answers": {"F7": "counts" | {...}}}
     stages.py triage rule RULING.json                  # third reviewer: {"F7": "counts" | "note", ...}
@@ -76,7 +92,8 @@ Commands (all take ``--state PATH``; output is JSON)::
     stages.py rule-kind --finding F --kind small|structural [--disputed-in N]
     stages.py ending
 
-Sequence for one stage-1 cycle: ``filter`` both reviews -> ``scorecard.py ingest --cycle N`` on the filtered files ->
+Sequence for one stage-1 cycle: ``filter`` both reviews (same ``--changed-out``) -> ``scorecard.py ingest --cycle N``
+on the filtered files with ``--changed`` that map ->
 (on a failed gate ``scorecard.py revert``) -> ``record --cycle N --named ...``. ``status`` gives the stage, the plateau
 count, the workable structural ids, whether stage 1 is over, the next cycle number and the next action, one of:
 ``cycle`` (grade cycle N), ``triage-answers`` (findings still without two answers), ``triage-rule`` (the split
@@ -116,6 +133,8 @@ TRIAGE_TABLE = {  # §12.6: the two answers -> what happens to the finding
 }
 STRUCTURAL_CHANGES = ("modules", "interface", "responsibility")  # §12.4: what a structural finding's fix changes
 ITEM_DONE = ("done", "blocked", "ruled")
+ANYWHERE = ("cold-read", "claims-pass")  # §13.4: these findings are recorded whatever line they are on
+GIT_TIMEOUT = 60  # seconds for `git log` at init
 COMMIT_RE = re.compile(r'^(?:Revert ")?\[(?P<prefix>[A-Z]\d+)-c(?P<cycle>\d+)\]')
 
 
@@ -139,7 +158,8 @@ def new_stages(split_by: str = "cost") -> dict[str, Any]:
     return {"stage": "structural", "run": 1, "floor": 0, "split_by": split_by, "cycles": {}, "low": None, "best": {},
             "best_from": {}, "stage1_ends": [], "notes": {}, "triage": None, "items": {}, "next_item": 1, "batches": [],
             "retry_queue": [], "batch_reverts": {}, "closed_small": [], "kind_rulings": {}, "named": {},
-            "used_cycles": [], "closing": None, "ending": None, "warnings": []}
+            "used_cycles": [], "closing": None, "ending": None, "warnings": [], "carried": [], "undo": None,
+            "reverted_cycles": [], "anywhere": {}}
 
 
 # --- reading the ledger ---------------------------------------------------------------------------------------------
@@ -258,19 +278,33 @@ def plateau_count(st: dict[str, Any]) -> int:
     return run
 
 
-def _evaluate_cycle(state: dict[str, Any], st: dict[str, Any], rec: dict[str, Any], count: int) -> dict[str, Any]:
-    entry = {"run": st["run"], "kind": "structural", "gate": rec["gate"], "reverted": bool(rec.get("reverted")),
-             "progress": False, "fixes": [], "open_structural": count}
+def _grade_at(state: dict[str, Any], cell: str, cycle: int) -> int | None:
+    """A cell's grade as the ledger computed it at its last grading up to ``cycle``."""
+    grades = [g for c, g in state["cells"].get(cell, {}).get("history", []) if c <= cycle]
+    return grades[-1] if grades else None
+
+
+def _evaluate_cycle(state: dict[str, Any], st: dict[str, Any], rec: dict[str, Any], count: int,
+                    reverted: bool) -> dict[str, Any]:
+    """A counted cycle judges its own confirmed structural fixes and those ``carried`` from cycles that did not count
+    since the last counted one (their gate failed or they were reverted: the marks did not move with them)."""
+    entry = {"run": st["run"], "kind": "structural", "gate": rec["gate"], "reverted": reverted,
+             "progress": False, "fixes": [], "carried": [], "open_structural": count}
     fixes = [fid for fid in rec.get("closed", []) if state["findings"][fid]["kind"] == "structural"
              and state["findings"][fid]["raised_cycle"] >= st["floor"]]
     entry["fixes"] = fixes
+    if not _counts(entry):
+        st["carried"] = [*st["carried"], *(f for f in fixes if f not in st["carried"])]
+        return entry
+    entry["carried"], st["carried"] = st["carried"], []
     baseline = not any(e["run"] == st["run"] and _counts(e) for e in st["cycles"].values())
-    if _counts(entry) and not baseline and fixes:
+    judged = entry["carried"] + fixes
+    if not baseline and judged:
         new_low = st["low"] is not None and count < st["low"]
         new_best = False
-        for fid in fixes:
+        for fid in judged:
             cell = state["findings"][fid]["cell"]
-            grade, best = rec.get("grades", {}).get(cell), st["best"].get(cell)
+            grade, best = _grade_at(state, cell, rec["cycle"]), st["best"].get(cell)
             new_best |= grade is not None and best is not None and grade > best
         entry["progress"] = new_low or new_best
     return entry
@@ -288,6 +322,33 @@ def _move_marks(st: dict[str, Any], count: int | None, grades: dict[str, int], c
             st["best"][cell] = max(st["best"][cell], g)
 
 
+def _marks_view(state: dict[str, Any], st: dict[str, Any]) -> tuple[int, dict[str, int]]:
+    """The open structural count and the grades as the ledger shows them, with every carried fix still open: a ruling
+    moves the marks at once, an uncredited fix only at the next counted cycle."""
+    carried = {fid for fid in st["carried"] if not is_open(state["findings"][fid])}
+    grades = {cell: sc.grade_from([f | {"status": "open"} if f["id"] in carried else f
+                                   for f in sc.cell_findings(state, cell)]) for cell in state["cells"]}
+    return len(counted_structural(state, st)) + len(carried), grades
+
+
+def _undo_marks(state: dict[str, Any], st: dict[str, Any], n: int) -> None:
+    """A counted cycle reverted after it was recorded: it no longer counts. If it is the last cycle recorded, its marks
+    are taken back and its fixes are carried to the next counted cycle."""
+    entry = st["cycles"][str(n)]
+    if entry["reverted"]:
+        return
+    entry["reverted"] = True
+    if entry["kind"] != "structural" or entry["gate"] != "pass":
+        return
+    undo = st["undo"]
+    if undo is None or undo["cycle"] != n:
+        st["warnings"].append(f"cycle {n} was reverted after a later cycle was recorded: its marks stay")
+        return
+    st["low"], st["best"], st["best_from"] = undo["low"], undo["best"], undo["best_from"]
+    st["carried"] = entry["carried"] + [f for f in entry["fixes"] if f not in entry["carried"]]
+    entry["progress"], entry["carried"], st["undo"] = False, [], None
+
+
 def _record_closing(state: dict[str, Any], st: dict[str, Any], rec: dict[str, Any]) -> None:
     k = rec["cycle"]
     swept = [fid for item in st["items"].values() for fid in item["findings"]]
@@ -300,15 +361,20 @@ def _record_closing(state: dict[str, Any], st: dict[str, Any], rec: dict[str, An
         st["low"] = len(counted_structural(state, st))
     else:
         st["stage"] = "done"
+    st["carried"] = []
     st["cycles"][str(k)] = {"run": st["run"], "kind": "closing", "gate": rec["gate"],
                             "reverted": bool(rec.get("reverted")), "progress": False, "fixes": [],
                             "open_structural": len(counted_structural(state, st))}
 
 
+def _is_reverted(st: dict[str, Any], rec: dict[str, Any]) -> bool:
+    return bool(rec.get("reverted")) or rec["cycle"] in st["reverted_cycles"]
+
+
 def _record_cycles(state: dict[str, Any], st: dict[str, Any]) -> None:
-    for rec in state["cycles"]:  # a scorecard revert after the cycle was recorded
-        if rec.get("reverted") and str(rec["cycle"]) in st["cycles"]:
-            st["cycles"][str(rec["cycle"])]["reverted"] = True
+    for rec in state["cycles"]:  # a revert after the cycle was recorded
+        if _is_reverted(st, rec) and str(rec["cycle"]) in st["cycles"]:
+            _undo_marks(state, st, rec["cycle"])
     pending = sorted((c for c in state["cycles"] if str(c["cycle"]) not in st["cycles"]), key=lambda c: c["cycle"])
     if st["floor"] > 0 and len(pending) > 1:
         raise StagesError(f"cycles {[c['cycle'] for c in pending]} were ingested without stages.py in between")
@@ -325,8 +391,11 @@ def _record_cycles(state: dict[str, Any], st: dict[str, Any]) -> None:
         # the scorecard's own count is the stage-1 count while every structural finding counts (floor 0); later
         # only the newest cycle can be pending, so the ledger as it stands is the state after it
         count = rec["open_structural"] if st["floor"] == 0 else len(counted_structural(state, st))
-        st["cycles"][str(n)] = _evaluate_cycle(state, st, rec, count)
-        _move_marks(st, count, rec.get("grades", {}), n)
+        undo = {"cycle": n, "low": st["low"], "best": dict(st["best"]), "best_from": dict(st["best_from"])}
+        entry = st["cycles"][str(n)] = _evaluate_cycle(state, st, rec, count, _is_reverted(st, rec))
+        if _counts(entry):  # the marks move only with a counted cycle
+            st["undo"] = undo
+            _move_marks(st, count, rec.get("grades", {}), n)
 
 
 def _settle_items(state: dict[str, Any], st: dict[str, Any]) -> None:
@@ -371,8 +440,7 @@ def sync(state: dict[str, Any], root: Path = REPO) -> dict[str, Any]:
     st = _st(state)
     _record_cycles(state, st)
     if any(e["run"] == st["run"] for e in st["cycles"].values()):  # marks start at the run's first grading
-        _move_marks(st, len(counted_structural(state, st)), live_grades(state),
-                    max((c["cycle"] for c in state["cycles"]), default=0))
+        _move_marks(st, *_marks_view(state, st), max((c["cycle"] for c in state["cycles"]), default=0))
     _settle_items(state, st)
     _end_stage1(state, st, root)
     if st["stage"] == "triage":
@@ -400,7 +468,8 @@ def _removal(stage: str, nf: dict[str, Any], changed: dict[str, list[int]]) -> s
     """Why the filter takes a new finding out of a review, or None to keep it."""
     if stage != "structural" and nf.get("kind") == "small":
         return "small finding after the triage"
-    if stage == "closing" and nf.get("line") not in changed.get(nf.get("file") or "", []):
+    if stage == "closing" and nf.get("source") not in ANYWHERE and nf.get("line") not in changed.get(
+            nf.get("file") or "", []):
         return "structural finding not on a line changed since the cell's last grading"
     return None
 
@@ -414,9 +483,26 @@ def _incomplete(nf: dict[str, Any]) -> str | None:
     return None
 
 
+def _keep_anywhere(st: dict[str, Any], cyc: int, nf: dict[str, Any]) -> None:
+    """Remember the line of a kept cold-read or claims-pass finding, for the scorecard's ``--changed``."""
+    if nf.get("source") in ANYWHERE and nf.get("file"):
+        lines = st["anywhere"].setdefault(str(cyc), {}).setdefault(nf["file"], [])
+        lines += [] if nf.get("line") in lines else [nf.get("line")]
+
+
+def _changed_for_scorecard(*maps: dict[str, Any]) -> dict[str, list[Any]]:
+    merged: dict[str, set[Any]] = {}
+    for src in maps:
+        for file, lines in src.items():
+            merged.setdefault(file, set()).update(lines)
+    return {f: sorted(ls) for f, ls in sorted(merged.items())}
+
+
 def filter_review(state: dict[str, Any], review: dict[str, Any], changed: dict[str, Any] | None = None,
                   root: Path = REPO) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Return (the review the scorecard should ingest, a summary). Removed findings and the notes list become notes."""
+    """Return (the review the scorecard should ingest, a summary). Removed findings and the notes list become notes.
+    The summary's ``changed`` is the map to pass to ``scorecard.py ingest --changed``: the given lines plus the line of
+    every kept cold-read or claims-pass finding of this cycle (so a lock does not reject it either)."""
     st = sync(state, root)
     stage = st["stage"]
     if stage not in (*STRUCTURAL_STAGES, "closing"):
@@ -434,6 +520,7 @@ def filter_review(state: dict[str, Any], review: dict[str, Any], changed: dict[s
             add_note(st, {**nf, "source": f"filtered: {reason}", "reviewer": who, "cycle": cyc})
             continue
         kept.append(nf)
+        _keep_anywhere(st, cyc, nf)
         why = _incomplete(nf)
         if why:
             send_back.append({"cell": nf["cell"], "file": nf.get("file"), "line": nf.get("line"), "why": why})
@@ -441,7 +528,8 @@ def filter_review(state: dict[str, Any], review: dict[str, Any], changed: dict[s
         add_note(st, {**note, "source": "reviewer notes", "reviewer": who, "cycle": cyc})
     out = {k: v for k, v in review.items() if k != "notes"} | {"new_findings": kept}
     summary = {"mode": stage, "kept": len(kept), "removed": len(removed), "notes": len(st["notes"]),
-               "send_back": send_back}
+               "send_back": send_back,
+               "changed": _changed_for_scorecard(changed or {}, st["anywhere"].get(str(cyc), {}))}
     return out, summary
 
 
@@ -468,13 +556,12 @@ def record(state: dict[str, Any], facts: CycleFacts, root: Path = REPO) -> dict[
         _finding(state, fid)
         if facts.cycle not in st["named"].setdefault(fid, []):
             st["named"][fid].append(facts.cycle)
+    if facts.reverted and facts.cycle not in st["reverted_cycles"]:
+        st["reverted_cycles"].append(facts.cycle)
     sync(state, root)
     entry: dict[str, Any] | None = st["cycles"].get(str(facts.cycle))
     if entry is None:
         raise StagesError(f"cycle {facts.cycle} is not in the ledger: ingest it with tools/scorecard.py first")
-    if facts.reverted and not entry["reverted"]:
-        entry["reverted"] = True
-        sync(state, root)
     return entry
 
 
@@ -755,7 +842,8 @@ def sweep_done(state: dict[str, Any], cycle: int, items: list[str] | None, root:
 
 
 def sweep_reverted(state: dict[str, Any], cycle: int, root: Path = REPO) -> dict[str, Any]:
-    """A finding in two reverted batches is blocked; what is left of a reverted batch is retried, split by cost."""
+    """A finding named by two reverted changes is blocked (§12.6), counting the stage-1 reverts the scorecard holds
+    (``reverts``) and the reverted batches; what is left of a reverted batch is retried, split by cost."""
     st = sync(state, root)
     b = _batch(st, cycle)
     b["outcome"] = "reverted"
@@ -764,7 +852,7 @@ def sweep_reverted(state: dict[str, Any], cycle: int, root: Path = REPO) -> dict
         st["named"].setdefault(fid, []).append(cycle)
         st["batch_reverts"][fid] = st["batch_reverts"].get(fid, 0) + 1
         f = state["findings"][fid]
-        if st["batch_reverts"][fid] >= 2 and f["status"] == "open":
+        if f.get("reverts", 0) + st["batch_reverts"][fid] >= 2 and f["status"] == "open":
             f["status"] = "blocked"
             blocked.append(fid)
     splits: dict[str, list[str]] = {}
@@ -786,6 +874,11 @@ def sweep_reverted(state: dict[str, Any], cycle: int, root: Path = REPO) -> dict
 # --- closing grading -------------------------------------------------------------------------------------------------
 
 
+def _holds(row: str, pkg: str) -> bool:
+    """A cell's package (row) holds a file's package: the same, or a directory row (the docs pass's package pages)."""
+    return row == pkg or pkg.startswith(row + "/")
+
+
 def closing_start(state: dict[str, Any], changed: dict[str, Any], root: Path = REPO) -> dict[str, Any]:
     st = sync(state, root)
     if st["stage"] != "closing":
@@ -793,7 +886,8 @@ def closing_start(state: dict[str, Any], changed: dict[str, Any], root: Path = R
     if st["closing"]:
         return dict(st["closing"])
     pkgs = {package_of_file(f) for f, lines in changed.items() if lines}
-    cells = {c for c in state["cells"] if sc.package_of(c) in pkgs or (pkgs and sc.package_of(c) == "whole-repo")}
+    cells = {c for c in state["cells"] if any(_holds(sc.package_of(c), p) for p in pkgs)
+             or (pkgs and sc.package_of(c) == "whole-repo")}
     work = [fid for it in st["items"].values() for fid in it["findings"]]
     cells |= {state["findings"][fid]["cell"] for fid in work}
     if not cells:
@@ -989,6 +1083,7 @@ def _parser() -> argparse.ArgumentParser:
     f.add_argument("review", type=Path)
     f.add_argument("--out", type=Path, required=True)
     f.add_argument("--changed", type=Path)
+    f.add_argument("--changed-out", type=Path)
     r = sub.add_parser("record")
     r.add_argument("--cycle", type=int, required=True)
     r.add_argument("--named", default="")
@@ -1028,15 +1123,28 @@ def _init_named(a: argparse.Namespace) -> dict[str, list[int]]:
     if a.named_log:
         return named_from_log(a.named_log.read_text(), a.commit_prefix)
     if a.git_range:
-        out = subprocess.run(["git", "log", "--format=%B%x1e", a.git_range], cwd=a.repo, capture_output=True,
-                             text=True, check=True).stdout
-        return named_from_log(out, a.commit_prefix)
+        return named_from_log(_git_log(a.repo, a.git_range), a.commit_prefix)
     return {}
+
+
+def _git_log(repo: Path, rng: str) -> str:
+    try:
+        out: str = subprocess.run(["git", "log", "--format=%B%x1e", rng], cwd=repo, capture_output=True, text=True,
+                                  check=True, timeout=GIT_TIMEOUT).stdout
+    except subprocess.TimeoutExpired as e:
+        raise StagesError(f"git log {rng} timed out after {GIT_TIMEOUT} s") from e
+    except subprocess.CalledProcessError as e:
+        raise StagesError(f"git log {rng} failed: {(e.stderr or '').strip()}") from e
+    except OSError as e:
+        raise StagesError(f"git log {rng} failed: {e}") from e
+    return out
 
 
 def _filter(a: argparse.Namespace, state: dict[str, Any], root: Path) -> Any:
     out, summary = filter_review(state, _read(a.review), _read(a.changed) if a.changed else None, root)
     a.out.write_text(json.dumps(out, indent=1) + "\n")
+    if a.changed_out:
+        a.changed_out.write_text(json.dumps(summary["changed"], indent=1) + "\n")
     return summary
 
 
