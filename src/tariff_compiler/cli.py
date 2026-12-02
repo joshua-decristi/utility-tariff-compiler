@@ -67,7 +67,15 @@ def cmd_inspect(args: argparse.Namespace) -> None:
     from tariff_compiler.viewer import NotDev
 
     try:
-        print(inspect(args.kind, args.id, page=args.page))
+        if args.kind == "output":
+            from tariff_compiler.pipeline import inspect_output
+
+            if not args.label or not args.config:
+                print("inspect output needs <run> <label> --config <config>", file=sys.stderr)
+                sys.exit(2)
+            print(inspect_output(args.id, args.label, args.config))
+        else:
+            print(inspect(args.kind, args.id, page=args.page))
     except NotDev as e:
         print(str(e), file=sys.stderr)
         sys.exit(2)
@@ -348,9 +356,13 @@ def main(argv: list[str] | None = None) -> None:
     led.add_argument("--usd", type=float)
     led.add_argument("--note", default="")
     led.set_defaults(fn=cmd_ledger)
-    ins = sub.add_parser("inspect", help="show ONE dev document or URDB record (refuses non-dev; logged)")
-    ins.add_argument("kind", choices=["doc", "record"])
-    ins.add_argument("id", help="document sha256 or URDB label")
+    ins = sub.add_parser("inspect", help="show ONE dev document, URDB record or saved model output (refuses non-dev "
+                         "and holdout; logged)")
+    ins.add_argument("kind", choices=["doc", "record", "output"])
+    ins.add_argument("id", help="document sha256, URDB label, or (output) the run, e.g. m3-dev or m4-dev")
+    ins.add_argument("label", nargs="?", default=None, help="output only: the instance label")
+    ins.add_argument("--config", default=None, help="output only: the configuration, e.g. 'B2|z-ai/glm-5.3-flash' or "
+                     "'loop' (as `utc error-breakdown` lists them)")
     ins.add_argument("--page", type=int, default=None, help="1-based page (doc only)")
     ins.set_defaults(fn=cmd_inspect)
     sub.add_parser("inspect-audit", help="sweep every non-dev item through the inspect refusal path (counts only)"

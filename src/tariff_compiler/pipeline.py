@@ -233,6 +233,14 @@ def inspect(kind: str, item: str, page: int | None = None) -> str:
     return viewer.view_doc(item, index, lambda sha: extract.extract(sha, kinds[sha]), page=page)
 
 
+def inspect_output(run: str, label: str, config: str) -> str:
+    """``utc inspect output``: one saved dev model output with its verifier findings (viewer.py); refuses anything
+    not tied to dev only, and holdout items while the lock is on."""
+    from tariff_compiler.diagnosis import outputs
+
+    return viewer.view_output(run, label, config, _viewer_index(), lambda r, lab, c: outputs.load(r, lab, c))
+
+
 def write_manifest() -> dict[str, Any]:
     snap = urdb.load_manifest()
     m = {

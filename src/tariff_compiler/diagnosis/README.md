@@ -9,10 +9,14 @@ Why dev outputs are wrong, worked out by code from results that already exist ($
   `program_codes` compares the two canonical programs component by component; `assign` keeps a program code only
   when a failing check can see it, else maps the failing families to codes; `for_unrunnable` codes an output with
   no runnable program. `PRIMARY_ORDER` picks one code per output for cross-tabs.
+- `outputs.py`: the git-ignored saved-output index (`runs/dev-diagnosis/items.jsonl`): per (run, label, config)
+  the reply's cache key, verifier findings and codes. `utc inspect output <run> <label> --config C` reads one row
+  through `load`, after the viewer's dev, document and holdout checks, and logs the request.
 
 ## Public interface
 
-`reasons.assign`, `reasons.for_unrunnable`, `reasons.failing_families`, `reasons.program_codes`, `reasons.CODES`.
+`reasons.assign`, `reasons.for_unrunnable`, `reasons.failing_families`, `reasons.program_codes`, `reasons.CODES`;
+`outputs.write`, `outputs.load`.
 
 ## What it does not do
 
