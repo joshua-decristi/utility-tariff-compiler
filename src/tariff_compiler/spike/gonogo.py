@@ -16,7 +16,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from tariff_compiler.bench.plan import DEEPSEEK, GLM
-from tariff_compiler.spike import stats
+from tariff_compiler.runs import stats
 
 MEASURED, PROXY, NOT_MEASURED = "measured", "proxy", "not measured"
 

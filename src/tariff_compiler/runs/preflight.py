@@ -114,6 +114,29 @@ def load_documents(plan: dict[str, Any], load_pages: Callable[[str], list[str]])
     return docs
 
 
+# --- a planned instance, as every run reads it once its plan's checks have passed -------------------------------------
+
+@dataclass(frozen=True)
+class Instance:
+    """A planned instance as a run reads it: its IDs and its document (the worst-case inputs stay in the plan)."""
+
+    label: str
+    eiaid: int
+    doc_sha256: str
+    complexity: str
+
+    @classmethod
+    def from_json(cls, d: Mapping[str, Any]) -> Instance:
+        return cls(d["label"], d["eiaid"], d["doc_sha256"], d["complexity"])
+
+    def ids(self) -> dict[str, Any]:
+        """The IDs a call record starts with, in the record's key order."""
+        return {"label": self.label, "eiaid": self.eiaid, "doc_sha256": self.doc_sha256, "complexity": self.complexity}
+
+    def to_json(self) -> dict[str, Any]:
+        return self.ids()
+
+
 # --- the plan rules every run's validator shares (codes only) --------------------------------------------------------
 
 

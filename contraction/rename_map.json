@@ -124,6 +124,18 @@
         {
             "old": "tariff_compiler.devrun.score._attempt",
             "new": "tariff_compiler.devrun.score.parse_attempt"
+        },
+        {
+            "old": "tariff_compiler.spike.stats",
+            "new": "tariff_compiler.runs.stats"
+        },
+        {
+            "old": "tariff_compiler.spike.run.git_commit",
+            "new": "tariff_compiler.runs.lifecycle.git_commit"
+        },
+        {
+            "old": "tariff_compiler.spike.run.subprocess",
+            "new": "tariff_compiler.runs.lifecycle.subprocess"
         }
     ],
     "adapters": [

@@ -36,14 +36,14 @@ from tariff_compiler.compiler import prompt as prompt_mod
 from tariff_compiler.compiler.baselines import Attempt, ClientSender, Send, SliceGuard, compile_b2
 from tariff_compiler.data.extract import instruction_hits
 from tariff_compiler.devrun import plan as plan_mod
-from tariff_compiler.devrun.plan import Call, DevPlan, Instance, LoopInstance, LoopPlan, Settings
+from tariff_compiler.devrun.plan import Call, DevPlan, LoopInstance, LoopPlan, Settings
 from tariff_compiler.ir.model import Meta
 from tariff_compiler.llm.client import OpenRouterClient, estimate_prompt_tokens
 from tariff_compiler.llm.models import price_for
 from tariff_compiler.orchestrator.machine import Config, Limits, Orchestrator, Outcome, OutcomeRecord, Tier
 from tariff_compiler.runs import lifecycle, preflight
+from tariff_compiler.runs.preflight import Instance
 from tariff_compiler.runs.records import token_totals
-from tariff_compiler.spike.run import git_commit
 from tariff_compiler.verify.checks import InstanceVerifier
 
 DEV_DIR = paths.ROOT / "runs" / "m3-dev"  # the baselines run
@@ -138,7 +138,7 @@ class RunDeps:
     bench_sha256: dict[str, str]
     out_dir: Path
     root: Path
-    commit: Callable[[], tuple[str, bool]] = git_commit
+    commit: Callable[[], tuple[str, bool]] = lifecycle.git_commit
 
 
 def call_name(call: dict[str, Any]) -> str:

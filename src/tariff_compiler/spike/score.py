@@ -30,15 +30,16 @@ import math
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal, NotRequired, TypedDict
 
 from tariff_compiler.bench import lexicon as lx
 from tariff_compiler.bench.plan import DEEPSEEK, GLM
 from tariff_compiler.engine.canon import NotScorable, canonicalize
 from tariff_compiler.engine.contract import ProbeContext, Profile, compare, score
 from tariff_compiler.engine.engine import BillEngine, EngineError
-from tariff_compiler.spike import stats
-from tariff_compiler.spike.parse import parse, scored_numbers
+from tariff_compiler.runs import stats
+from tariff_compiler.spike.parse import scored_numbers
+from tariff_compiler.spike.run import Arm, Key, SavedCall, SavedReply, SpikePlan
 
 WORST = math.inf
 COMPONENTS = (("energy", "energyratestructure"), ("demand_tou", "demandratestructure"), ("demand_flat", "flatdemandstructure"))
@@ -72,15 +73,21 @@ def check_citation(value: float, cit: dict[str, Any], pages: list[str]) -> str:
     return "value_not_in_quote"
 
 
-def v2_check(program: dict[str, Any], citations: list[dict[str, Any]], pages: list[str]) -> dict[str, Any]:
+class V2Check(TypedDict):
+    numbers: int  # scored numbers in the reply
+    failures: int  # of those, without a passing citation
+    codes: dict[str, int]  # check code -> count
+
+
+def v2_check(program: dict[str, Any], citations: list[dict[str, Any]], pages: list[str]) -> V2Check:
     by_path: dict[str, dict[str, Any]] = {}
     for c in citations:
         if isinstance(c.get("path"), str):
             by_path.setdefault(c["path"], c)
-    codes: Counter = Counter()
+    codes: Counter[str] = Counter()
     for path, value in scored_numbers(program):
-        c = by_path.get(path)
-        codes["no_citation" if c is None else check_citation(value, c, pages)] += 1
+        cit = by_path.get(path)
+        codes["no_citation" if cit is None else check_citation(value, cit, pages)] += 1
     n = sum(codes.values())
     return {"numbers": n, "failures": n - codes["ok"], "codes": dict(sorted(codes.items()))}
 
@@ -216,64 +223,103 @@ def v4(engine: BillEngine, a: dict[str, Any] | None, b: dict[str, Any] | None, c
 
 # --- scoring -------------------------------------------------------------------------------------------------
 
-def key(label: str, model: str, arm: str, sample: int) -> tuple[str, str, str, int]:
+Status = Literal["correct", "incorrect", "compile_failed"]
+
+
+class Signals(TypedDict):
+    """What a planned call scored: ``reason`` is ``ok`` or why its reply got no verdict. ``_verdict`` gives the fields
+    of the reply alone; recall and V4 are added per instance."""
+
+    status: Status
+    reason: str
+    v2: NotRequired[V2Check]  # open book, once the reply parsed
+    bill_immaterial: NotRequired[bool]  # with a verdict
+    disagreement_vs_gt: NotRequired[float]  # with a verdict
+    convention_mismatch: NotRequired[bool]  # open book, incorrect
+    recall_scalars_only: NotRequired[bool]  # closed book, parsed but not canonicalizable
+    recall_hits: NotRequired[int]  # closed book
+    recall_total: NotRequired[int]  # closed book
+    v4_two_family: NotRequired[float]  # GLM and DeepSeek sample 0, open book
+    v4_same_model_proxy: NotRequired[float]  # GLM sample 0, open book
+
+
+class ScoreRow(Signals):
+    """One row per planned call (``items.jsonl``): IDs and signals, never text."""
+
+    label: str
+    eiaid: int
+    complexity: str
+    model: str
+    arm: Arm
+    sample_index: int
+
+
+def key(label: str, model: str, arm: str, sample: int) -> Key:
     return label, model, arm, sample
+
+
+def _verdict(arm: Arm, saved: SavedCall | None, gt: dict[str, Any], ctx: ProbeContext, pages: list[str],
+             engine: BillEngine) -> tuple[Signals, dict[str, Any] | None, dict[str, Any] | None]:
+    """A planned call's verdict, its canonical program if it got a verdict (V4 compares those), and what closed-book
+    recall is scored on (the canonical program, the ``scalar_charges`` of one that does not canonicalize, or None)."""
+    if saved is None or not isinstance(saved.outcome, SavedReply):
+        return {"status": "compile_failed", "reason": f"no_output:{saved.status if saved else 'missing'}"}, None, None
+    parsed = saved.outcome.parsed
+    if not parsed.ok or parsed.program is None:
+        return {"status": "compile_failed", "reason": f"parse:{parsed.reason}"}, None, None
+    program = parsed.program
+    v2 = v2_check(program, parsed.citations, pages) if arm == "open_book" else None
+    verdict_cand = recall_cand = None
+    try:
+        cand = canonicalize(program)
+    except NotScorable as e:
+        out: Signals = {"status": "compile_failed", "reason": f"unscorable:{e.reason}"}
+        if arm == "closed_book":
+            recall_cand, out["recall_scalars_only"] = scalar_charges(program), True
+    else:
+        recall_cand = cand  # recall needs no bill (spec §12)
+        try:
+            v = score(engine, gt, cand, ctx)
+        except EngineError as e:
+            out = {"status": "compile_failed", "reason": f"engine_error:{e.reason}"}
+        else:
+            verdict_cand = cand
+            out = {"status": "correct" if v.correct else "incorrect", "reason": "ok",
+                   "bill_immaterial": v.bill_immaterial, "disagreement_vs_gt": round(v.disagreement, 3)}
+            if not v.correct and arm == "open_book":
+                out["convention_mismatch"] = convention_mismatch(gt, cand, pages)
+    if v2 is not None:
+        out["v2"] = v2
+    return out, verdict_cand, recall_cand
 
 
 def score_outputs(plan: dict[str, Any], records: list[dict[str, Any]], *, gt_for: Callable[[str], dict[str, Any]],
                   pages_for: Callable[[str], list[str]], panel_for: Callable[[str], list[Profile]],
-                  engine: BillEngine) -> list[dict[str, Any]]:
+                  engine: BillEngine) -> list[ScoreRow]:
     """One row per planned call: status, reason, V2, V4, recall, convention flag. Rows carry IDs, never text."""
-    recs = {key(r["label"], r["model"], r["arm"], r["sample_index"]): r for r in records}
-    rows: list[dict[str, Any]] = []
-    for inst in plan["instances"]:
-        record = gt_for(inst["label"])
+    p = SpikePlan.from_json(plan)
+    saved = {c.key: c for c in map(SavedCall.from_json, records)}
+    rows: list[ScoreRow] = []
+    for inst in p.instances:
+        record = gt_for(inst.label)
         gt = canonicalize(record)
         ctx = ProbeContext.build(panel_for(record["sector"]), record)
-        pages = pages_for(inst["doc_sha256"])
-        canons: dict[tuple[str, str, str, int], dict[str, Any]] = {}
-        by_key: dict[tuple[str, str, str, int], dict[str, Any]] = {}
-        for call in plan["calls_per_instance"]:
-            k = key(inst["label"], call["model"], call["arm"], call["sample_index"])
-            row: dict[str, Any] = {"label": inst["label"], "eiaid": inst["eiaid"], "complexity": inst["complexity"],
-                                   "model": call["model"], "arm": call["arm"], "sample_index": call["sample_index"],
-                                   "status": "compile_failed"}
-            rec = recs.get(k)
-            cand = recall_cand = None
-            if rec is None or rec.get("status") != "ok":
-                row["reason"] = f"no_output:{rec.get('status') if rec else 'missing'}"
-            else:
-                parsed = parse(rec.get("content"), rec.get("finish_reason"))
-                if not parsed.ok:
-                    row["reason"] = f"parse:{parsed.reason}"
-                else:
-                    if call["arm"] == "open_book":
-                        row["v2"] = v2_check(parsed.program, parsed.citations, pages)
-                    try:
-                        cand = canonicalize(parsed.program)
-                    except NotScorable as e:
-                        row["reason"] = f"unscorable:{e.reason}"
-                        if call["arm"] == "closed_book":
-                            recall_cand, row["recall_scalars_only"] = scalar_charges(parsed.program), True
-                    else:
-                        recall_cand = cand  # recall needs no bill (spec §12)
-                        try:
-                            v = score(engine, gt, cand, ctx)
-                        except EngineError as e:
-                            row["reason"] = f"engine_error:{e.reason}"
-                            cand = None
-                        else:
-                            canons[k] = cand
-                            row |= {"status": "correct" if v.correct else "incorrect", "reason": "ok",
-                                    "bill_immaterial": v.bill_immaterial, "disagreement_vs_gt": round(v.disagreement, 3)}
-                            if not v.correct and call["arm"] == "open_book":
-                                row["convention_mismatch"] = convention_mismatch(gt, cand, pages)
-            if call["arm"] == "closed_book":
+        pages = pages_for(inst.doc_sha256)
+        canons: dict[Key, dict[str, Any]] = {}
+        by_key: dict[Key, ScoreRow] = {}
+        for call in p.calls:
+            k = key(inst.label, call.model, call.arm, call.sample_index)
+            verdict, cand, recall_cand = _verdict(call.arm, saved.get(k), gt, ctx, pages, engine)
+            row: ScoreRow = {"label": inst.label, "eiaid": inst.eiaid, "complexity": inst.complexity,
+                             "model": call.model, "arm": call.arm, "sample_index": call.sample_index, **verdict}
+            if cand is not None:
+                canons[k] = cand
+            if call.arm == "closed_book":
                 row["recall_hits"], row["recall_total"] = recall(record, recall_cand)
             by_key[k] = row
             rows.append(row)
-        g0, g1 = key(inst["label"], GLM, "open_book", 0), key(inst["label"], GLM, "open_book", 1)
-        d0 = key(inst["label"], DEEPSEEK, "open_book", 0)
+        g0, g1 = key(inst.label, GLM, "open_book", 0), key(inst.label, GLM, "open_book", 1)
+        d0 = key(inst.label, DEEPSEEK, "open_book", 0)
         two = v4(engine, canons.get(g0), canons.get(d0), ctx)
         for k in (g0, d0):
             if k in by_key:
@@ -283,17 +329,18 @@ def score_outputs(plan: dict[str, Any], records: list[dict[str, Any]], *, gt_for
     return rows
 
 
-def _runnable(r: dict[str, Any]) -> bool:
+def _runnable(r: ScoreRow) -> bool:
     return r["status"] in ("correct", "incorrect")
 
 
-def _signal(rows: list[dict[str, Any]], field: str, flagged: Callable[[Any], bool]) -> dict[str, Any]:
-    items = [r for r in rows if _runnable(r) and field in r]
-    score_of = (lambda r: r[field]["failures"]) if field == "v2" else (lambda r: r[field])
-    wrong = [r["status"] == "incorrect" for r in items]
-    a = stats.auroc([score_of(r) for r in items], wrong)
-    f = [r for r in items if flagged(score_of(r))]
-    nf = [r for r in items if not flagged(score_of(r))]
+def _signal(rows: list[ScoreRow], value: Callable[[ScoreRow], float | None]) -> dict[str, Any]:
+    """How well a signal (``value``: None on a row that does not carry it) ranks the runnable rows that carry it by
+    error, and the error rates of the rows it flags (value > 0) and does not."""
+    items = [(r, x) for r in rows if _runnable(r) and (x := value(r)) is not None]
+    wrong = [r["status"] == "incorrect" for r, _ in items]
+    a = stats.auroc([x for _, x in items], wrong)
+    f = [r for r, x in items if x > 0]
+    nf = [r for r, x in items if not x > 0]
     return {
         "items": len(items), "errors": sum(wrong), "auroc": round(a, 4) if a is not None else None,
         "error_rate_flagged": stats.rate(sum(r["status"] == "incorrect" for r in f), len(f)),
@@ -302,10 +349,10 @@ def _signal(rows: list[dict[str, Any]], field: str, flagged: Callable[[Any], boo
     }
 
 
-def summarize(rows: list[dict[str, Any]], *, test_instances: int, test_utilities: int) -> dict[str, Any]:
+def summarize(rows: list[ScoreRow], *, test_instances: int, test_utilities: int) -> dict[str, Any]:
     out: dict[str, Any] = {"instances": len({r["label"] for r in rows}), "utilities": len({r["eiaid"] for r in rows}),
                            "replies": len(rows)}
-    groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    groups: dict[str, list[ScoreRow]] = defaultdict(list)
     for r in rows:
         groups[f"{r['model']}|{r['arm']}|s{r['sample_index']}"].append(r)
         groups[f"{r['model']}|{r['arm']}|all"].append(r)
@@ -313,11 +360,11 @@ def summarize(rows: list[dict[str, Any]], *, test_instances: int, test_utilities
     out["compile_failed"] = {g: stats.rate(sum(r["status"] == "compile_failed" for r in v), len(v)) for g, v in sorted(groups.items())}
     out["reasons"] = dict(sorted(Counter(r["reason"] for r in rows).items()))
     out["bill_immaterial_correct"] = sum(bool(r.get("bill_immaterial")) for r in rows)
-    out["v2"] = _signal(rows, "v2", lambda f: f > 0) | {
+    out["v2"] = _signal(rows, lambda r: r["v2"]["failures"] if "v2" in r else None) | {
         "citation_codes": dict(sorted(sum((Counter(r["v2"]["codes"]) for r in rows if "v2" in r), Counter()).items()))}
-    out["v4_two_family"] = _signal(rows, "v4_two_family", lambda d: d > 0) | {
+    out["v4_two_family"] = _signal(rows, lambda r: r.get("v4_two_family")) | {
         "label": "two-family V4 (GLM vs DeepSeek): one cross-family comparator, not the spec's two (hillclimb §2.3)"}
-    out["v4_same_model_proxy"] = _signal(rows, "v4_same_model_proxy", lambda d: d > 0) | {
+    out["v4_same_model_proxy"] = _signal(rows, lambda r: r.get("v4_same_model_proxy")) | {
         "label": "same-model proxy (GLM sample 0 vs sample 1); never mixed into two-family V4"}
     cb = [r for r in rows if r["arm"] == "closed_book"]
     out["closed_book_recall"] = stats.rate(sum(r["recall_hits"] for r in cb), sum(r["recall_total"] for r in cb)) | {
@@ -333,7 +380,7 @@ def summarize(rows: list[dict[str, Any]], *, test_instances: int, test_utilities
     return out
 
 
-def power(rows: list[dict[str, Any]], *, test_instances: int, test_utilities: int) -> dict[str, Any]:
+def power(rows: list[ScoreRow], *, test_instances: int, test_utilities: int) -> dict[str, Any]:
     """Re-derived MDE (H1, McNemar) and H4 error-corpus floor feasibility, projected from dev to GT-R test."""
     by = {(r["label"], r["model"], r["sample_index"]): r for r in rows if r["arm"] == "open_book"}
     labels = sorted({r["label"] for r in rows})
@@ -351,7 +398,8 @@ def power(rows: list[dict[str, Any]], *, test_instances: int, test_utilities: in
         v = [by[(lab, model, 0)]["status"] == "incorrect" for lab in labels if (lab, model, 0) in by]
         return sum(v) / len(v) if v else None
 
-    any_err = [lab for lab in labels if any(by.get((lab, m, 0), {}).get("status") == "incorrect" for m in (GLM, DEEPSEEK))]
+    any_err = [lab for lab in labels
+               if any((r := by.get((lab, m, 0))) is not None and r["status"] == "incorrect" for m in (GLM, DEEPSEEK))]
     p_any = len(any_err) / len(labels) if labels else 0.0
     u_share = len({util[lab] for lab in any_err}) / len(set(util.values())) if util else 0.0
     e_glm, e_ds = err(GLM) or 0.0, err(DEEPSEEK) or 0.0

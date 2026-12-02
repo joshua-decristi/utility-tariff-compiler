@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +22,7 @@ from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.engine.panels import PANEL_DIR
 from tariff_compiler.engine.sensitivity import compute_gate
 from tariff_compiler.llm.cache import ResponseCache
+from tariff_compiler.llm.client import OpenRouterClient
 from tariff_compiler.orchestrator.trace import jsonable
 from tariff_compiler.runs import lifecycle, preflight
 from tariff_compiler.runs import records as call_records
@@ -49,7 +52,7 @@ def _context() -> tuple[dict[str, Any], preflight.Bench]:
     return json.loads(SPIKE_PLAN.read_text()), preflight.load_bench(paths.ROOT)
 
 
-def _pages_loader() -> Any:
+def _pages_loader() -> Callable[[str], list[str]]:
     """doc sha256 -> page texts; ``DocumentUnavailable`` (cause code only) on an extraction error or no text."""
     kinds = {f["sha256"]: f.get("kind", "other") for f in corpus.load_manifest().values() if f.get("sha256")}
 
@@ -66,7 +69,7 @@ def _pages_loader() -> Any:
     return load
 
 
-def spike_deps(client: Any = None) -> run_mod.SpikeDeps:
+def spike_deps(client: OpenRouterClient | None = None) -> run_mod.SpikeDeps:
     from tariff_compiler.llm.client import default_client
 
     plan, bench = _context()
@@ -127,7 +130,8 @@ def spike_score(allow_incomplete: bool = False) -> dict[str, Any]:
     counts = sp["counts"]["test"]["gtr"]
     summary = score_mod.summarize(items, test_instances=counts["instances"], test_utilities=counts["utilities"])
     comparisons = sum(1 for r in items if r["status"] in ("correct", "incorrect")) + sum(
-        1 for r in items for k in ("v4_two_family", "v4_same_model_proxy") if r.get(k, float("inf")) != float("inf"))
+        (r.get("v4_two_family", math.inf) != math.inf) + (r.get("v4_same_model_proxy", math.inf) != math.inf)
+        for r in items)
     runtime = {"workers": workers, "cold": {"simulations": timed, "seconds_per_simulation": round(timed_s / timed, 6) if timed else None,
                                              "jobs_per_comparison": round(jobs / max(1, comparisons), 1)}}
     summary["cpu_projection"] = compute_gate({"runtime": runtime}, test_instances=counts["instances"] + 100)

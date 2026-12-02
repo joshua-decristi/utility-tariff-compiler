@@ -19,7 +19,8 @@ from tariff_compiler.bench import plan as plan_mod
 from tariff_compiler.engine.contract import Profile
 from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.llm.cache import ResponseCache
-from tariff_compiler.spike import gonogo, stats
+from tariff_compiler.spike import gonogo
+from tariff_compiler.runs import stats
 from tariff_compiler.spike import score as sc
 from tariff_compiler.spike.wiring import load_call_records
 import tariff_compiler.runs.preflight as _rn_0

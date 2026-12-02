@@ -69,7 +69,7 @@ from tariff_compiler.ir.importer import IMPORTER_VERSION
 from tariff_compiler.ir.model import IR_VERSION
 from tariff_compiler.llm.models import REPLY_EST_PER_TOKEN, price_for
 from tariff_compiler.runs import preflight
-from tariff_compiler.runs.preflight import check_dev
+from tariff_compiler.runs.preflight import Instance, check_dev
 
 EXPERIMENT = "dev_runs"
 SUB_BUDGET_USD = 3.25  # hillclimb §2.1(3)
@@ -93,27 +93,6 @@ Settings = dict[str, Any]  # a model's request settings as a plan pins them: rea
 # A plan's JSON is what is pinned and hashed (the run marker's plan_sha256) and what its validator checks; once the
 # validator has passed, a run or a scorer parses the parts it reads here, once. ``to_json`` gives back exactly the keys
 # ``from_json`` read (the whole pinned plan is the file's; ``build_plan`` and ``build_loop_plan`` write it).
-
-@dataclass(frozen=True)
-class Instance:
-    """A planned instance as a run reads it: its IDs and its document (the worst-case inputs stay in the plan)."""
-
-    label: str
-    eiaid: int
-    doc_sha256: str
-    complexity: str
-
-    @classmethod
-    def from_json(cls, d: Mapping[str, Any]) -> Instance:
-        return cls(d["label"], d["eiaid"], d["doc_sha256"], d["complexity"])
-
-    def ids(self) -> dict[str, Any]:
-        """The IDs a call record starts with, in the record's key order."""
-        return {"label": self.label, "eiaid": self.eiaid, "doc_sha256": self.doc_sha256, "complexity": self.complexity}
-
-    def to_json(self) -> dict[str, Any]:
-        return self.ids()
-
 
 @dataclass(frozen=True)
 class LoopInstance(Instance):

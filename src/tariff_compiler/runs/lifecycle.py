@@ -2,7 +2,7 @@
 
 ``open_run``, in order, each a ``RunRefused`` before anything is sent or written:
 ``bench_unpinned``; ``plan_invalid`` (the run's own validator); ``non_dev_instance``; ``uncommitted_changes``
-(nothing under src/, prereg/, bench-v0/, pyproject.toml, uv.lock differs from HEAD); the run marker
+(nothing under ``WATCHED`` differs from HEAD, ``git_commit``); the run marker
 ``<run dir>/run_marker.json``: ``already_run`` if it is completed, ``already_started`` unless resuming,
 ``resume_mismatch`` if the commit or plan differs, ``nothing_to_resume`` if resuming without one.
 A run's own refusals (B2-n's derivation) come between ``open_run`` and ``execute``; a run is
@@ -24,19 +24,22 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Literal, Protocol, TypeGuard
 
-from tariff_compiler import viewer
+from tariff_compiler import paths, viewer
 from tariff_compiler.llm.client import KeyNotFound, OpenRouterClient, PaidCallsDisabled
 from tariff_compiler.runs import records
 from tariff_compiler.runs.preflight import RunRefused, bench_unpinned, check_dev, load_documents
 
 MARKER = "run_marker.json"
 SUMMARY = "summary.json"
+WATCHED = ("src", "prereg", "bench-v0", "pyproject.toml", "uv.lock")  # a run's results depend on these, as committed
+GIT_TIMEOUT_S = 30
 
 Validator = Callable[[dict[str, Any], Path, str], list[str]]  # (plan, root, split sha256) -> problem codes
 Pins = Mapping[str, str | int]  # identifiers and parameters a run adds to its marker
@@ -134,6 +137,21 @@ class RunMarker:
 
 def _now() -> str:
     return dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
+
+
+def git_commit(root: Path | None = None) -> tuple[str, bool]:
+    """(HEAD commit, whether anything under ``WATCHED`` differs from it, untracked files included) of the repository
+    at ``root`` (the project's, by default): what ``Inputs.commit`` gives a real run. Each git call is cut off after
+    ``GIT_TIMEOUT_S`` (a hung credential helper or fsmonitor hook): ``RunRefused("git_unavailable")``."""
+    root = paths.ROOT if root is None else root
+    try:
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True,
+                              timeout=GIT_TIMEOUT_S).stdout.strip()
+        st = subprocess.run(["git", "status", "--porcelain", "--", *WATCHED], cwd=root, capture_output=True, text=True,
+                            check=True, timeout=GIT_TIMEOUT_S).stdout
+    except (subprocess.TimeoutExpired, OSError):
+        raise RunRefused("git_unavailable") from None
+    return head, bool(st.strip())
 
 
 def sha256_json(obj: Any) -> str:

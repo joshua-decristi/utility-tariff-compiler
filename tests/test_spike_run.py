@@ -25,6 +25,7 @@ from tariff_compiler.spike.parse import parse, scored_numbers
 from tariff_compiler.spike import run as run_mod
 from tariff_compiler.runs.preflight import DocumentUnavailable, RunRefused as SpikeRefused
 from tariff_compiler.spike.run import SpikeDeps, load_bench, run_spike, validate_plan
+import tariff_compiler.runs.lifecycle as _rn_0
 
 GLM, DS = "z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash"
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -303,7 +304,7 @@ def test_git_commit_reports_head_and_flags_changes_under_watched_paths_only(tmp_
     """The marker's commit and the dirty-tree refusal come from ``git_commit``: offline, a throwaway repo in tmp."""
     import subprocess
 
-    from tariff_compiler.spike.run import git_commit
+    from tariff_compiler.runs.lifecycle import git_commit
 
     def git(*args: str) -> str:
         cfg = ("-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false",
@@ -348,9 +349,9 @@ def test_a_hung_git_is_cut_off_after_30_seconds_and_refuses_the_run(tmp_path, mo
             raise subprocess.TimeoutExpired(cmd, kw.get("timeout"))
         return subprocess.CompletedProcess(cmd, 0, stdout="c0ffee\n", stderr="")
 
-    monkeypatch.setattr(run_mod.subprocess, "run", fake_run)
+    monkeypatch.setattr(_rn_0.subprocess, "run", fake_run)
     with pytest.raises(SpikeRefused) as e:
-        run_mod.git_commit(tmp_path)
+        _rn_0.git_commit(tmp_path)
     assert e.value.reason == "git_unavailable" and timeouts == [30] * (hangs + 1)
 
 

@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from typing import Any, Literal, NotRequired, TypedDict
 
 from tariff_compiler.compiler.baselines import Attempt, final_attempt
-from tariff_compiler.devrun.plan import BASELINES, Instance
+from tariff_compiler.devrun.plan import BASELINES
 from tariff_compiler.devrun.run import SavedB2Job
 from tariff_compiler.engine.canon import NotScorable, canonicalize
 from tariff_compiler.engine.contract import ProbeContext, Profile, Verdict, score
@@ -30,8 +30,9 @@ from tariff_compiler.ir.importer import ImportFailed
 from tariff_compiler.ir.model import Meta
 from tariff_compiler.ir.project import ProjectionError
 from tariff_compiler.ir.roundtrip import ir_leg
-from tariff_compiler.spike import stats
-from tariff_compiler.spike.stats import pct
+from tariff_compiler.runs import stats
+from tariff_compiler.runs.preflight import Instance
+from tariff_compiler.runs.stats import pct
 from tariff_compiler.verify.checks import check
 from tariff_compiler.verify.v1 import codes
 from tariff_compiler.verify.v2 import V2Result

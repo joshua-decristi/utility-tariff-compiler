@@ -60,8 +60,8 @@ from tariff_compiler.orchestrator.machine import (
 )
 from tariff_compiler.orchestrator.select import Candidate, Comparator, contract_verdict, select, v4
 from tariff_compiler.orchestrator.trace import jsonable
-from tariff_compiler.spike import stats
-from tariff_compiler.spike.stats import pct
+from tariff_compiler.runs import stats
+from tariff_compiler.runs.stats import pct
 from tariff_compiler.verify.checks import InstanceVerifier, check
 from tariff_compiler.verify.v5 import V5Status, v5
 
