@@ -129,8 +129,8 @@ def g_tests(suite: dict[str, Any]) -> tuple[bool, dict[str, Any]]:
     base = json.loads(TEST_BASELINE.read_text())
     lost = sorted(set(base["passed"]) - set(suite["passed"]))
     skip_diff = sorted(set(base["skipped"]) ^ set(suite["skipped"]))
-    return not lost and not skip_diff, {"lost": lost, "skipped_changed": skip_diff, "passed": len(suite["passed"]),
-                                        "skipped": len(suite["skipped"]), "failed": suite["failed"]}
+    return not lost and not skip_diff, {"lost": lost, "skipped_changed": skip_diff, "n_passed": len(suite["passed"]),
+                                        "n_skipped": len(suite["skipped"]), "failed": suite["failed"]}
 
 
 def g_suite_green(suite: dict[str, Any]) -> tuple[bool, dict[str, Any]]:
@@ -140,13 +140,13 @@ def g_suite_green(suite: dict[str, Any]) -> tuple[bool, dict[str, Any]]:
 def g_prereg(suite: dict[str, Any]) -> tuple[bool, dict[str, Any]]:
     mine = [t for t in suite["failed"] if t.startswith("tests.test_prereg")]
     ran = [t for t in suite["passed"] if t.startswith("tests.test_prereg")]
-    return not mine and bool(ran), {"failed": mine, "passed": len(ran)}
+    return not mine and bool(ran), {"failed": mine, "n_passed": len(ran)}
 
 
 def g_protected_tests(suite: dict[str, Any]) -> tuple[bool, dict[str, Any]]:
     mine = [t for t in suite["failed"] if any(t.startswith(c[:-3].replace("/", ".")) for c in C0_TESTS)]
     ran = [t for t in suite["passed"] if any(t.startswith(c[:-3].replace("/", ".")) for c in C0_TESTS)]
-    return not mine and bool(ran), {"failed": mine, "passed": len(ran)}
+    return not mine and bool(ran), {"failed": mine, "n_passed": len(ran)}
 
 
 def g_replay() -> tuple[bool, dict[str, Any]]:
@@ -317,6 +317,11 @@ def g_mutants_still_killed(code_done: str) -> tuple[bool, dict[str, Any]]:
 
 # --- driver -----------------------------------------------------------------------------------------------------------
 
+def entry(ok: bool, detail: dict[str, Any]) -> dict[str, Any]:
+    """A gate's report entry: its details, then the verdict (a detail can never overwrite ``passed``)."""
+    return {**detail, "passed": bool(ok)}
+
+
 def run_gates(loop: str, base: str, since: str, code_done: str, sealed_zero: bool, skip: set[str]) -> dict[str, Any]:
     report: dict[str, Any] = {"loop": loop, "base": base, "gates": {}, "seconds": {}}
     t_all = time.monotonic()
@@ -328,7 +333,7 @@ def run_gates(loop: str, base: str, since: str, code_done: str, sealed_zero: boo
         t0 = time.monotonic()
         ok, detail = fn(*args)
         report["seconds"][name] = round(time.monotonic() - t0, 1)
-        report["gates"][name] = {"passed": ok, **detail}
+        report["gates"][name] = entry(ok, detail)
 
     before = git_status()
     with tempfile.TemporaryDirectory(prefix="utc-gate-") as d:

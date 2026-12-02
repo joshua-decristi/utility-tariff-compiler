@@ -43,6 +43,7 @@
   "tests.test_c0_tools::test_check_test_diff_applies_declared_adapters_and_requires_their_round_trip_test",
   "tests.test_c0_tools::test_check_test_diff_follows_a_module_renamed_under_a_full_dotted_import",
   "tests.test_c0_tools::test_check_test_diff_rewrites_renames_through_every_binding_and_nothing_else",
+  "tests.test_c0_tools::test_gate_verdict_is_never_overwritten_by_a_gates_counts",
   "tests.test_c0_tools::test_grades_come_from_open_findings_by_the_rubric_table",
   "tests.test_c0_tools::test_ledger_a_finding_closes_only_when_both_reviewers_of_a_later_cycle_confirm_the_fix",
   "tests.test_c0_tools::test_mutant_keys_carry_the_qualified_name_of_the_containing_function_or_method",

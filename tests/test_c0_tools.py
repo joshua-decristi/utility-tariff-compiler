@@ -410,3 +410,20 @@ def test_nothing_left_to_try_when_every_open_finding_is_blocked_or_out_of_reach(
     assert st["stop"] == "nothing_left_to_try" and sc.current_grades(st) == {"p/1": 3}  # blocked still counts
     with pytest.raises(ValueError):
         sc.ingest(st, 4, [rv("a", {}), rv("a", {})], gate_passed=True)  # two distinct reviewers
+
+
+# --- gate (§12.2) -----------------------------------------------------------------------------------------------------
+
+gate = _load("gate")
+
+
+def test_gate_verdict_is_never_overwritten_by_a_gates_counts(tmp_path, monkeypatch):
+    """A lost test id fails ``tests_pass_and_skip`` and appears in the report's ``failed`` list, although the gate's
+    detail also reports how many tests passed."""
+    base = tmp_path / "test-baseline.json"
+    base.write_text(json.dumps({"passed": ["tests.t::a", "tests.t::b"], "skipped": []}))
+    monkeypatch.setattr(gate, "TEST_BASELINE", base)
+    ok, detail = gate.g_tests({"passed": ["tests.t::a"], "skipped": [], "failed": ["tests.t::b"]})
+    entry = gate.entry(ok, detail)
+    assert entry["passed"] is False and entry["lost"] == ["tests.t::b"] and entry["n_passed"] == 1
+    assert gate.entry(True, {"n_passed": 3})["passed"] is True
