@@ -43,7 +43,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Literal, NotRequired, TypedDict, Unpack
+from typing import TYPE_CHECKING, Any, Final, Literal, NotRequired, TypedDict, Unpack
 
 from tariff_compiler.compiler.baselines import (
     CACHE_MISS,
@@ -63,7 +63,7 @@ from tariff_compiler.orchestrator.trace import jsonable
 if TYPE_CHECKING:
     from tariff_compiler.verify.checks import Verification, VerificationSummary
 
-REPLAY_CACHE_MISS = "replay_cache_miss"  # reason code: a cache replay needed a request the run never made
+REPLAY_CACHE_MISS: Final = "replay_cache_miss"  # reason code: a cache replay needed a request the run never made
 # Escalation context (spec §8.1 "fresh context + verifier report"). Not part of a pinned prompt: no paid call may use
 # it before a prompt section for it is pinned (mid is never called in this run, hillclimb §2.1).
 ESCALATION_NOTE = ("A first attempt at this conversion did not pass these checks:\n{problems}\n\n"
@@ -225,6 +225,30 @@ class SelectRecord(TypedDict):
     v4: float
 
 
+class BestGuessRecord(TypedDict):
+    """The best guess as ``Outcome.as_dict`` writes it: the candidate's IDs, no program."""
+    id: str
+    model: str
+    family: str
+    runnable: bool
+    v2_failures: int
+
+
+class OutcomeRecord(TypedDict):
+    """An outcome as ``Outcome.as_dict`` writes it and the run files and scored items hold it (strict JSON: an
+    infinite V4 is the string ``"worst"``)."""
+    decision: Decision
+    reason: str
+    tier_reached: TierName | None
+    best_guess: BestGuessRecord | None
+    v4: float | str | None
+    selection: SelectRecord | None
+    calls: int
+    usd: float
+    transitions: list[Transition]
+    attempts: list[AttemptRecord]
+
+
 @dataclass(frozen=True)
 class Halt:
     """Why the guard ended every call for the instance: a ``refused`` or ``not_sent`` attempt and the first field of
@@ -264,10 +288,10 @@ class Outcome:
         bg = self.best_guess
         return None if bg is None or bg.payload is None else bg.payload["attempt"]
 
-    def as_dict(self) -> dict[str, Any]:
+    def as_dict(self) -> OutcomeRecord:
         """IDs, codes and numbers only (no reply or document text)."""
         bg = self.best_guess
-        out: dict[str, Any] = jsonable({
+        out: OutcomeRecord = jsonable({
             "decision": self.decision, "reason": self.reason, "tier_reached": self.tier_reached,
             "best_guess": None if bg is None else {"id": bg.id, "model": bg.model, "family": bg.family,
                                                    "runnable": bg.runnable, "v2_failures": bg.v2_failures},
@@ -518,6 +542,7 @@ class Orchestrator:
         return self.refs.worst(self._ref_families(st))
 
 
-__all__ = ["CACHE_MISS_HALT", "ESCALATION_NOTE", "REPLAY_CACHE_MISS", "AttemptRecord", "Config", "Decision", "Halt",
-           "Limits", "Member", "Orchestrator", "Outcome", "Provenance", "ReferenceSet", "SelectRecord", "State", "Tier",
-           "TierName", "Transition", "TransitionDetail", "escalation_messages"]
+__all__ = ["CACHE_MISS_HALT", "ESCALATION_NOTE", "REPLAY_CACHE_MISS", "AttemptRecord", "BestGuessRecord", "Config",
+           "Decision", "Halt", "Limits", "Member", "Orchestrator", "Outcome", "OutcomeRecord", "Provenance",
+           "ReferenceSet", "SelectRecord", "State", "Tier", "TierName", "Transition", "TransitionDetail",
+           "escalation_messages"]

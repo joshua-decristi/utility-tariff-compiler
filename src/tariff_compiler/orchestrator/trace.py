@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import html
 import math
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -67,7 +68,7 @@ def _table(head: list[str], rows: list[list[Any]]) -> str:
     return f'<div class="wrap"><table><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table></div>'
 
 
-def render_trace(outcome: dict[str, Any], *, title: str, label: str, why: str, banner: str = "",
+def render_trace(outcome: Mapping[str, Any], *, title: str, label: str, why: str, banner: str = "",
                  verdict: dict[str, Any] | None = None) -> str:
     o = jsonable(outcome)
     steps = o.get("transitions", [])

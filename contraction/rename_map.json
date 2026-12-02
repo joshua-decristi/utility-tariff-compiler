@@ -126,7 +126,38 @@
             "new": "tariff_compiler.devrun.score.parse_attempt"
         }
     ],
-    "adapters": [],
+    "adapters": [
+        {
+            "call": "tariff_compiler.devrun.m4score.derive",
+            "arg": 0,
+            "wrap": "tariff_compiler.devrun.plan.LoopPlan.from_json",
+            "roundtrip_test": "tests/test_c1_plan_adapters.py::test_property_loop_plan_round_trip"
+        },
+        {
+            "call": "tariff_compiler.devrun.m4score.choose_tau",
+            "arg": 0,
+            "wrap": "tariff_compiler.devrun.plan.LoopPlan.from_json",
+            "roundtrip_test": "tests/test_c1_plan_adapters.py::test_property_loop_plan_round_trip"
+        },
+        {
+            "call": "tariff_compiler.devrun.m4score.choose_tau",
+            "arg": 1,
+            "wrap": "tariff_compiler.devrun.plan.DevPlan.from_json",
+            "roundtrip_test": "tests/test_c1_plan_adapters.py::test_property_dev_plan_round_trip"
+        },
+        {
+            "call": "tariff_compiler.devrun.m4score.score_instance",
+            "arg": 2,
+            "wrap": "tariff_compiler.devrun.plan.LoopPlan.from_json",
+            "roundtrip_test": "tests/test_c1_plan_adapters.py::test_property_loop_plan_round_trip"
+        },
+        {
+            "call": "tariff_compiler.devrun.m4score.score_instance",
+            "arg": 3,
+            "wrap": "tariff_compiler.devrun.plan.DevPlan.from_json",
+            "roundtrip_test": "tests/test_c1_plan_adapters.py::test_property_dev_plan_round_trip"
+        }
+    ],
     "pairs": [
         {
             "new": "src/tariff_compiler/llm/models.py",

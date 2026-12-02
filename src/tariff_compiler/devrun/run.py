@@ -40,7 +40,7 @@ from tariff_compiler.devrun.plan import Call, DevPlan, Instance, LoopInstance, L
 from tariff_compiler.ir.model import Meta
 from tariff_compiler.llm.client import OpenRouterClient, estimate_prompt_tokens
 from tariff_compiler.llm.models import price_for
-from tariff_compiler.orchestrator.machine import Config, Limits, Orchestrator, Outcome, Tier
+from tariff_compiler.orchestrator.machine import Config, Limits, Orchestrator, Outcome, OutcomeRecord, Tier
 from tariff_compiler.runs import lifecycle, preflight
 from tariff_compiler.runs.records import token_totals
 from tariff_compiler.spike.run import git_commit
@@ -73,8 +73,27 @@ class B2Record:
 
 
 def saved_attempts(record: Mapping[str, Any]) -> list[Attempt]:
-    """A saved B2 job record's attempts (``B2Record.to_json``), parsed: what the scorers read of the record."""
+    """A saved B2 job record's attempts (``B2Record.to_json``), parsed."""
     return [Attempt.from_json(a) for a in record["attempts"]]
+
+
+@dataclass(frozen=True)
+class SavedB2Job:
+    """A saved B2 job record (``B2Record.to_json``) as the run summary and the baselines scorer read it, parsed once:
+    its IDs and its attempts. ``eiaid`` is None when the record does not name its utility (then a holdout report
+    withholds it)."""
+
+    label: str
+    eiaid: int | None
+    model: str
+    sample_index: int
+    attempts: list[Attempt]
+    instruction_hits: int  # 0 when the record holds no count (B2-n)
+
+    @classmethod
+    def from_json(cls, d: Mapping[str, Any]) -> SavedB2Job:
+        return cls(d["label"], d.get("eiaid"), d["model"], d["sample_index"], saved_attempts(d),
+                   d.get("instruction_hits", 0))
 
 
 @dataclass(frozen=True)
@@ -89,6 +108,19 @@ class LoopRecord:
     def to_json(self) -> dict[str, Any]:
         return {**self.inst.ids(), "model": GLM, "r_max_run": self.r_max_run, "outcome": self.outcome.as_dict(),
                 "complete": all(a["status"] == "ok" for a in self.outcome.attempts)}
+
+
+@dataclass(frozen=True)
+class SavedLoop:
+    """A saved repair-loop record (``LoopRecord.to_json``) as the loop summary and the scorer read it, parsed once."""
+
+    label: str
+    outcome: OutcomeRecord
+    complete: bool
+
+    @classmethod
+    def from_json(cls, d: Mapping[str, Any]) -> SavedLoop:
+        return cls(d["label"], d["outcome"], d["complete"])
 
 
 @dataclass
@@ -153,29 +185,29 @@ def summarize_run(records: list[dict[str, Any]], slice_held_usd: float = 0.0, lo
     """Aggregates; ``failed_calls`` lists a failed or refused call by ID only for tune utilities while the dev-holdout
     lock is on (holdout ones are counted in ``failed_calls_holdout_withheld``)."""
     lock = lock or holdout.load()
-    status: Counter = Counter()
-    first_parse: Counter = Counter()
-    retried: Counter = Counter()
+    jobs = [SavedB2Job.from_json(r) for r in records]
+    status: Counter[str] = Counter()
+    first_parse: Counter[str] = Counter()
+    retried: Counter[str] = Counter()
     failed = []
-    for r in records:
-        atts = r["attempts"]
-        for a in atts:
-            status[a["status"]] += 1
-            if a["status"] in ("failed", "refused"):
-                failed.append({"label": r["label"], "eiaid": r.get("eiaid"), "model": r["model"], "attempt": a["index"],
-                               "error": a["error"][:120]})
-        if atts and atts[0]["status"] == "ok":
-            first_parse[f"{r['model']}|{atts[0]['parse_reason']}"] += 1
-        retried[f"{r['model']}|retries={len(atts) - 1}"] += 1
-    complete = all(a["status"] == "ok" for r in records for a in r["attempts"]) and all(r["attempts"] for r in records)
+    for j in jobs:
+        for a in j.attempts:
+            status[a.status] += 1
+            if a.status in ("failed", "refused"):
+                failed.append({"label": j.label, "eiaid": j.eiaid, "model": j.model, "attempt": a.index,
+                               "error": a.error[:120]})
+        if j.attempts and j.attempts[0].status == "ok":
+            first_parse[f"{j.model}|{j.attempts[0].parse_reason}"] += 1
+        retried[f"{j.model}|retries={len(j.attempts) - 1}"] += 1
+    complete = all(a.status == "ok" for j in jobs for a in j.attempts) and all(j.attempts for j in jobs)
     failed, withheld = lock.tune_only(failed, lambda f: f["eiaid"])
     return {
-        "jobs": len(records), "calls": sum(status.values()), "by_status": dict(sorted(status.items())),
+        "jobs": len(jobs), "calls": sum(status.values()), "by_status": dict(sorted(status.items())),
         "complete": complete, "attempt0_parse": dict(sorted(first_parse.items())), "retries": dict(sorted(retried.items())),
-        "by_model": token_totals((r["model"], a) for r in records for a in r["attempts"]),
+        "by_model": token_totals((j.model, a.as_dict()) for j in jobs for a in j.attempts),
         "failed_calls": failed,
         "failed_calls_holdout_withheld": withheld,
-        "instruction_hits": sum(r.get("instruction_hits", 0) for r in records),
+        "instruction_hits": sum(j.instruction_hits for j in jobs),
         "slice_held_usd": round(slice_held_usd, 6),
     }
 
@@ -235,20 +267,21 @@ def run_loop(deps: RunDeps, *, resume: bool = False, workers: int = 4) -> dict[s
 
 
 def summarize_loop(records: list[dict[str, Any]], slice_held_usd: float = 0.0) -> dict[str, Any]:
-    status: Counter = Counter()
-    decisions: Counter = Counter()
-    repairs: Counter = Counter()
+    loops = [SavedLoop.from_json(r) for r in records]
+    status: Counter[str] = Counter()
+    decisions: Counter[str] = Counter()
+    repairs: Counter[int] = Counter()
     charged = cached = 0.0
-    for r in records:
-        o = r["outcome"]
+    for r in loops:
+        o = r.outcome
         decisions[f"{o['decision']}:{o['reason']}"] += 1
         repairs[sum(t["to"] == "Repair" for t in o["transitions"])] += 1
         for a in o["attempts"]:
             status[a["status"]] += 1
             charged += a.get("charged_usd") or 0.0
             cached += int(bool(a.get("cached")))
-    return {"jobs": len(records), "calls": sum(status.values()), "by_status": dict(sorted(status.items())),
-            "complete": all(r["complete"] for r in records), "decisions": dict(sorted(decisions.items())),
+    return {"jobs": len(loops), "calls": sum(status.values()), "by_status": dict(sorted(status.items())),
+            "complete": all(r.complete for r in loops), "decisions": dict(sorted(decisions.items())),
             "repairs": {str(k): v for k, v in sorted(repairs.items())}, "cached_calls": int(cached),
             "charged_usd": round(charged, 6), "slice_held_usd": round(slice_held_usd, 6)}
 

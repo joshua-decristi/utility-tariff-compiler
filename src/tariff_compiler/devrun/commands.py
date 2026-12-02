@@ -37,6 +37,7 @@ from tariff_compiler.orchestrator.machine import (
     Limits,
     Member,
     Orchestrator,
+    OutcomeRecord,
     ReferenceSet,
     Tier,
 )
@@ -201,19 +202,21 @@ def _sources(cache: ResponseCache, with_b2n: bool) -> tuple[m4score.Sources, dic
     return m4score.Sources(cache, m3, loop, b2n), {"m3": m3_replay, "b2n": b2n_replay, "loop_records": len(loop)}
 
 
-def _context() -> tuple[dict[str, Any], dict[str, Any], dict[str, str], list[m4score.Inst]]:
-    """The loop plan and the baselines plan it was built from, the prompt template and the scored instances."""
+def _context() -> tuple[plan_mod.LoopPlan, plan_mod.DevPlan, dict[str, str], list[m4score.Inst]]:
+    """The loop plan and the baselines plan it was built from, each parsed once its checks have passed, the prompt
+    template and the scored instances."""
     plan = json.loads(plan_mod.LOOP_PLAN_PATH.read_text())
     m3plan = json.loads((paths.ROOT / plan_mod.PLAN_FILE).read_text())
     ctx = _scoring(plan, m3plan, plan_mod.validate_loop_plan)
-    template = prompt_mod.load_template(paths.ROOT / plan["prompt"]["path"])
+    loop_plan = plan_mod.LoopPlan.from_json(plan)
+    template = prompt_mod.load_template(paths.ROOT / loop_plan.prompt_path)
     insts = m4score.build_insts(plan, template, gt_for=ctx.gt.__getitem__, pages_for=ctx.docs.__getitem__,
                                 panel_for=ctx.panels.__getitem__, meta_for=ctx.rows.meta,
                                 eia_price_for=ctx.table.price, descriptor_for=ctx.rows.descriptor)
-    return plan, m3plan, template, insts
+    return loop_plan, plan_mod.DevPlan.from_json(m3plan), template, insts
 
 
-def derive_n() -> dict[str, Any]:
+def derive_n() -> m4score.Derivation:
     """$0: R_max and n by the plan's rules; writes runs/m4-dev/derivation.json (read by ``utc m4-b2n-run``)."""
     loop_marker = _completed_loop()
     plan, _, template, insts = _context()
@@ -250,7 +253,7 @@ def m4_score() -> dict[str, Any]:
     meta = {"runs": runs, "cache_misses": dict(src.misses), "record_replay": replay,
             "derivation_matches_saved": None if saved is None else (saved.get("r_max"), saved.get("n")) == (der["r_max"], der["n"]),
             "spans_by_kind": spans}
-    out = jsonable(summary | {"derivation": der, "tau": tau, "meta": meta})
+    out: dict[str, Any] = jsonable(summary | {"derivation": der, "tau": tau, "meta": meta})
     SCORE.parent.mkdir(parents=True, exist_ok=True)
     SCORE.write_text(json.dumps(out, indent=2, sort_keys=True) + "\n")
     with open(ITEMS, "w") as f:
@@ -260,7 +263,7 @@ def m4_score() -> dict[str, Any]:
     return out
 
 
-def _withhold_ids(der: dict[str, Any], insts: list[m4score.Inst], lock: holdout.Lock) -> None:
+def _withhold_ids(der: m4score.Derivation, insts: list[m4score.Inst], lock: holdout.Lock) -> None:
     """The derivation's per-item ID list names tune instances only while the lock is on; holdout ones are counted."""
     eiaid = {i.label: i.plan.get("eiaid") for i in insts}
     ids = lock.report_ids(der["replay_differs_from_run"], eiaid.get)
@@ -270,19 +273,19 @@ def _withhold_ids(der: dict[str, Any], insts: list[m4score.Inst], lock: holdout.
 
 # --- traces -----------------------------------------------------------------------------------------------------------
 
-def item_eiaid(it: dict[str, Any]) -> Any:
+def item_eiaid(it: m4score.ScoredItem) -> Any:
     """The utility of a scored item (its rows carry it); None if it cannot be told (then it is withheld)."""
     rows = it.get("rows") or []
     return rows[0].get("eiaid") if rows else None
 
 
-def pick_traces(items: list[dict[str, Any]], lock: holdout.Lock) -> dict[str, dict[str, Any] | None]:
+def pick_traces(items: list[m4score.ScoredItem], lock: holdout.Lock) -> dict[str, m4score.ScoredItem | None]:
     """The first tune instance (label order) meeting each rule; while the dev-holdout lock is on, holdout items are
     filtered out before any rule is tried. A repair that fixed a real error: B1 GLM (the loop's attempt 0) is not
     correct, the loop's best guess is correct, and the loop repaired. A correct abstain: the full system abstained
     and its best guess is not correct. A replay that ended ``replay_cache_miss`` (a call the run never made) shows
     no decision of the system and is never picked."""
-    def row(it: dict[str, Any], c: str) -> dict[str, Any]:
+    def row(it: m4score.ScoredItem, c: str) -> m4score.Row:
         return next(r for r in it["rows"] if r["config"] == c)
     repair = abstain = None
     tune, _ = lock.tune_only(items, item_eiaid)
@@ -310,7 +313,7 @@ class _Script:
         return Attempt(k, "ok", content=r, finish_reason="stop", prompt_tokens=8000, completion_tokens=2000)
 
 
-def fake_escalation() -> dict[str, Any]:
+def fake_escalation() -> OutcomeRecord:
     """An escalation path on fake senders and a fake comparator (no client, no transport, no money): the mid model is
     never called in this run (hillclimb §2.1); this shows the machine's path only."""
     def verify(a: Attempt, v5_on: bool) -> Verification:
@@ -349,13 +352,13 @@ def m4_traces(lock: holdout.Lock | None = None) -> dict[str, Any]:
         if it is None:
             out[name] = None
             continue
-        key, cfg = ("loop_outcome", "loop") if name == "repair_fixed" else ("full_outcome", "full_system")
+        outcome, cfg = (it["loop_outcome"], "loop") if name == "repair_fixed" else (it["full_outcome"], "full_system")
         row = next(r for r in it["rows"] if r["config"] == cfg)
         verdict = {k: row.get(k) for k in ("status", "reason", "disagreement_vs_gt", "v4", "S", "S_prime")}
         title = {"repair_fixed": "Repair that fixed a real error", "correct_abstain": "Correct abstain"}[name]
         why = {"repair_fixed": "B1 GLM (attempt 0) was not correct; the loop's output is correct",
                "correct_abstain": "the full system abstained; its best guess is not correct"}[name]
-        (traces_dir / f"{name}.html").write_text(render_trace(it[key], title=title, label=it["label"], why=why, verdict=verdict))
+        (traces_dir / f"{name}.html").write_text(render_trace(outcome, title=title, label=it["label"], why=why, verdict=verdict))
         out[name] = it["label"]
     (traces_dir / "escalation_fake.html").write_text(render_trace(
         fake_escalation(), title="Escalation (fake transport)", label="synthetic",

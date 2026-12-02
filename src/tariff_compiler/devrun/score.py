@@ -18,11 +18,11 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, NotRequired, TypedDict
 
 from tariff_compiler.compiler.baselines import Attempt, final_attempt
 from tariff_compiler.devrun.plan import BASELINES, Instance
-from tariff_compiler.devrun.run import saved_attempts
+from tariff_compiler.devrun.run import SavedB2Job
 from tariff_compiler.engine.canon import NotScorable, canonicalize
 from tariff_compiler.engine.contract import ProbeContext, Profile, Verdict, score
 from tariff_compiler.engine.engine import BillEngine, EngineError
@@ -38,6 +38,54 @@ from tariff_compiler.verify.v2 import V2Result
 from tariff_compiler.verify.v5 import V5Result, v5
 
 ScoreStatus = Literal["correct", "incorrect", "compile_failed"]
+
+
+class ScoreFields(TypedDict):
+    """The scoring fields of a row (``Score.to_json``): the checks' fields only when the reply passed V0, the
+    verdict's only when the candidate ran in the engine."""
+
+    status: ScoreStatus
+    hard_fail: bool
+    v0_ok: bool
+    reason: str
+    v1: NotRequired[dict[str, int]]  # V1 finding codes and counts
+    v2: NotRequired[dict[str, Any]]  # ``V2Result.as_dict``
+    v5: NotRequired[dict[str, Any]]  # ``V5Result.as_dict``
+    S: NotRequired[list[float]]  # the verifier score of spec §10.2 (here without V4; the M4 rows add it)
+    bill_immaterial: NotRequired[bool]
+    disagreement_vs_gt: NotRequired[float]
+
+
+class RowIds(TypedDict):
+    """The instance IDs every score row starts with."""
+
+    label: str
+    eiaid: int
+    complexity: str
+
+
+class _BaselineKeys(RowIds):
+    model: str
+    baseline: str
+
+
+class GtUnavailableRow(_BaselineKeys):
+    """A baselines-run row whose GT program could not be built: nothing was scored."""
+
+    status: Literal["gt_unavailable"]
+    reason: str
+
+
+class ScoredRow(_BaselineKeys, ScoreFields):
+    """A baselines-run row with a score: the baseline's final attempt against the GT program."""
+
+    gt_legs_identical: bool
+    attempts: int  # B1: 1; B2: the attempts its job made
+    attempt_status: list[str]
+
+
+ScoreRow = ScoredRow | GtUnavailableRow  # a row of ``score_dev`` as ``items.jsonl`` holds it
+
 
 # contraction/rename_map.json is append-only and maps this module's old ``_attempt`` here; the gate requires the name
 # to stay bound. The reader itself is ``Attempt.from_json``, beside the writer ``Attempt.as_dict``.
@@ -82,9 +130,9 @@ class Score:
         """The reply's runnable canonical program (what V4 compares), or None. Not part of the row."""
         return None if self.checks is None else self.checks.canon
 
-    def to_json(self) -> dict[str, Any]:
-        row: dict[str, Any] = {"status": self.status, "hard_fail": self.hard_fail, "v0_ok": self.checks is not None,
-                               "reason": self.reason}
+    def to_json(self) -> ScoreFields:
+        row: ScoreFields = {"status": self.status, "hard_fail": self.hard_fail, "v0_ok": self.checks is not None,
+                            "reason": self.reason}
         c = self.checks
         if c is None:
             return row
@@ -124,22 +172,22 @@ def score_one(attempt: Attempt | None, *, gt: dict[str, Any], ctx: ProbeContext,
 
 def score_dev(plan: Mapping[str, Any], records: list[dict[str, Any]], *, gt_for: Callable[[str], dict[str, Any]],
               pages_for: Callable[[str], list[str]], panel_for: Callable[[str], list[Profile]], engine: BillEngine,
-              meta_for: Callable[[str], Meta | None], eia_price_for: Callable[[Any, str], float | None]) -> list[dict[str, Any]]:
-    """One row per (instance, model, baseline). Rows carry IDs, codes and numbers, never document or reply text.
-    The plan's instances and calls and the records' attempts are parsed once, here."""
-    replies = {(r["label"], r["model"], r["sample_index"]): saved_attempts(r) for r in records}
+              meta_for: Callable[[str], Meta | None], eia_price_for: Callable[[Any, str], float | None]) -> list[ScoreRow]:
+    """One row per (instance, model, baseline). The plan's instances and calls and the records are parsed once, here.
+    The calls are read as (model, sample) pairs: a scorer needs no more of them."""
+    replies = {(j.label, j.model, j.sample_index): j.attempts for j in map(SavedB2Job.from_json, records)}
     calls = [(c["model"], c["sample_index"]) for c in plan["calls_per_instance"]]
-    rows: list[dict[str, Any]] = []
+    rows: list[ScoreRow] = []
     for inst in map(Instance.from_json, plan["instances"]):
         record = gt_for(inst.label)
-        base = {"label": inst.label, "eiaid": inst.eiaid, "complexity": inst.complexity}
+        ids: RowIds = {"label": inst.label, "eiaid": inst.eiaid, "complexity": inst.complexity}
         try:
             gt = ir_leg(record)
         except (ImportFailed, ProjectionError, NotScorable) as e:
             for model, _ in calls:
                 for b in BASELINES:
-                    rows.append(base | {"model": model, "baseline": b, "status": "gt_unavailable",
-                                        "reason": f"gt:{getattr(e, 'reason', type(e).__name__)}"})
+                    rows.append(GtUnavailableRow(**ids, model=model, baseline=b, status="gt_unavailable",
+                                                 reason=f"gt:{getattr(e, 'reason', type(e).__name__)}"))
             continue
         gt_identical = gt == canonicalize(record)
         ctx = ProbeContext.build(panel_for(record["sector"]), record)
@@ -148,13 +196,12 @@ def score_dev(plan: Mapping[str, Any], records: list[dict[str, Any]], *, gt_for:
         for model, sample in calls:
             attempts = replies.get((inst.label, model, sample), [])
             for b in BASELINES:
-                a = final_attempt(attempts, b)
-                row = base | {"model": model, "baseline": b, "gt_legs_identical": gt_identical,
-                              "attempts": 1 if b == "B1" else len(attempts),
-                              "attempt_status": [x.status for x in (attempts[:1] if b == "B1" else attempts)]}
-                scored = score_one(a, gt=gt, ctx=ctx, pages=pages, meta=meta_for(inst.label), engine=engine,
-                                   eia_price=eia)
-                rows.append(row | scored.to_json())
+                made = attempts[:1] if b == "B1" else attempts
+                scored = score_one(final_attempt(attempts, b), gt=gt, ctx=ctx, pages=pages, meta=meta_for(inst.label),
+                                   engine=engine, eia_price=eia)
+                rows.append(ScoredRow(**ids, model=model, baseline=b, gt_legs_identical=gt_identical,
+                                      attempts=1 if b == "B1" else len(attempts),
+                                      attempt_status=[x.status for x in made], **scored.to_json()))
     return rows
 
 
@@ -162,8 +209,8 @@ def _mean(xs: list[float]) -> float | None:
     return round(sum(xs) / len(xs), 4) if xs else None
 
 
-def summarize(rows: list[dict[str, Any]], records: list[dict[str, Any]] | None = None) -> dict[str, Any]:
-    groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
+def summarize(rows: list[ScoreRow], records: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    groups: dict[str, list[ScoreRow]] = defaultdict(list)
     for r in rows:
         groups[f"{r['baseline']}|{r['model']}"].append(r)
     table = {}
@@ -198,9 +245,9 @@ def summarize(rows: list[dict[str, Any]], records: list[dict[str, Any]] | None =
     }
     if records is not None:
         cost: dict[str, float] = {}
-        for rec in records:
-            for a in saved_attempts(rec):
-                cost[rec["model"]] = cost.get(rec["model"], 0) + (a.charged_usd or 0.0)
+        for job in map(SavedB2Job.from_json, records):
+            for a in job.attempts:
+                cost[job.model] = cost.get(job.model, 0) + (a.charged_usd or 0.0)
         out["charged_usd"] = {m: round(v, 6) for m, v in sorted(cost.items())} | {"total": round(sum(cost.values()), 6)}
     return out
 

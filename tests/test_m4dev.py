@@ -33,6 +33,7 @@ from tariff_compiler.ir.model import Meta
 from tariff_compiler.llm.ledger import Ledger
 from tariff_compiler.spike.run import load_bench
 import tariff_compiler.devrun.commands as _rn_0
+import tariff_compiler.devrun.plan as _rn_1
 
 GLM, DS = "z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash"
 BAD_L1 = reply(0.12, "$/kWh")  # quotes "Energy Charge: 10.0¢ per kWh": V2 value_not_in_quote
@@ -181,7 +182,7 @@ def test_loop_and_b2n_runs_then_the_derivation_and_the_zero_dollar_scorer(tmp_pa
     insts = m4score.build_insts(plan, template, **insts_args)
     with BillEngine(cache_path=tmp_path / "bills.sqlite", workers=1) as engine:
         src = _sources(deps, m3deps, False)
-        der = m4score.derive(plan, insts, src, template, engine)
+        der = m4score.derive(_rn_1.LoopPlan.from_json(plan), insts, src, template, engine)
     assert der["correct_by_r"] == {"1": 2, "2": 2, "3": 2} and der["r_max"] == 1
     assert der["loop_mean_usd"] == pytest.approx(1.5 * CALL_USD[GLM]) and der["b2_glm_mean_usd"] == pytest.approx(CALL_USD[GLM])
     assert (der["n"], der["b2n_runnable"], der["replay_differs_from_run"]) == (3, True, [])
@@ -193,7 +194,7 @@ def test_loop_and_b2n_runs_then_the_derivation_and_the_zero_dollar_scorer(tmp_pa
     rec["outcome"]["transitions"] = rec["outcome"]["transitions"][:1] + rec["outcome"]["transitions"][-1:]  # no repair
     rec_path.write_text(json.dumps(rec))
     with BillEngine(cache_path=tmp_path / "bills.sqlite", workers=1) as engine:
-        assert m4score.derive(plan, insts, _sources(deps, m3deps, False), template, engine)["replay_differs_from_run"] == ["L1"]
+        assert m4score.derive(_rn_1.LoopPlan.from_json(plan), insts, _sources(deps, m3deps, False), template, engine)["replay_differs_from_run"] == ["L1"]
     rec_path.write_text(saved)
 
     with pytest.raises(RunRefused) as e:
@@ -210,8 +211,8 @@ def test_loop_and_b2n_runs_then_the_derivation_and_the_zero_dollar_scorer(tmp_pa
 
     with BillEngine(cache_path=tmp_path / "bills.sqlite", workers=1) as engine:
         src = _sources(deps, m3deps, True)
-        tau = m4score.choose_tau(plan, m3, insts, src, template, engine, der["r_max"])
-        items = [m4score.score_instance(i, src, plan, m3, template, engine, r_max=1, n=3, tau=tau["tau_v4"]) for i in insts]
+        tau = m4score.choose_tau(_rn_1.LoopPlan.from_json(plan), _rn_1.DevPlan.from_json(m3), insts, src, template, engine, der["r_max"])
+        items = [m4score.score_instance(i, src, _rn_1.LoopPlan.from_json(plan), _rn_1.DevPlan.from_json(m3), template, engine, r_max=1, n=3, tau=tau["tau_v4"]) for i in insts]
     assert sum(src.misses.values()) == 0
     # full system: both reach Select; L1 agrees with DeepSeek (V4 0), L2 does not (0.09 vs 0.12 $/kWh: V4 > 10)
     assert tau["coverage_by_tau"]["0"] == 0.5 and tau["coverage_by_tau"]["None"] == 1.0 and tau["tau_v4"] is None
@@ -459,8 +460,8 @@ def test_derivation_counts_every_call_at_list_price_and_uses_the_chosen_r_max(tm
                                 descriptor_for=lambda lab: desc(next(r for r in ROWS if r["label"] == lab)))
     with BillEngine(cache_path=tmp_path / "bills.sqlite", workers=1) as engine:
         src = _sources(deps, m3deps, False)
-        der = m4score.derive(plan, insts, src, template, engine)
-        item = m4score.score_instance(insts[1], src, plan, m3, template, engine, r_max=1, n=None, tau=None)
+        der = m4score.derive(_rn_1.LoopPlan.from_json(plan), insts, src, template, engine)
+        item = m4score.score_instance(insts[1], src, _rn_1.LoopPlan.from_json(plan), _rn_1.DevPlan.from_json(m3), template, engine, r_max=1, n=None, tau=None)
     f = (1000 * 0.0356 + 300 * 0.0815) / 1e6
     r = (2000 * 0.0356 + 300 * 0.0815) / 1e6
     assert der["correct_by_r"] == {"1": 1, "2": 1, "3": 1} and der["r_max"] == 1
@@ -485,7 +486,7 @@ def test_derivation_counts_every_call_at_list_price_and_uses_the_chosen_r_max(tm
     sent = len(t.calls)
     with BillEngine(cache_path=tmp_path / "bills.sqlite", workers=1) as engine:
         src = _sources(deps, m3deps, False)
-        item = m4score.score_instance(insts[1], src, plan, m3, template, engine, r_max=1, n=None, tau=None)
+        item = m4score.score_instance(insts[1], src, _rn_1.LoopPlan.from_json(plan), _rn_1.DevPlan.from_json(m3), template, engine, r_max=1, n=None, tau=None)
     assert len(t.calls) == sent and src.misses["full_system"] == 1 and src.misses["loop:r1"] == 0
     assert [x["reason"] for x in item["full_outcome"]["transitions"]] == [
         "reply", "v5_flag", "feedback", "not_sent:cache_miss", "replay_cache_miss"]
@@ -497,7 +498,7 @@ def test_derivation_counts_every_call_at_list_price_and_uses_the_chosen_r_max(tm
     assert (s["full_system"]["replay_cache_miss"], s["loop"]["replay_cache_miss"]) == (1, 0)
     assert s["full_system"]["accepted"]["decisions"] == {"abstain:replay_cache_miss": 1}
     with BillEngine(cache_path=tmp_path / "bills.sqlite", workers=1) as engine:
-        tau = m4score.choose_tau(plan, m3, insts, _sources(deps, m3deps, False), template, engine, 1)
+        tau = m4score.choose_tau(_rn_1.LoopPlan.from_json(plan), _rn_1.DevPlan.from_json(m3), insts, _sources(deps, m3deps, False), template, engine, 1)
     # nothing is left to cover: coverage 0 everywhere, so the target min(0.8, 0) is met by the smallest tau
     assert (tau["instances_in_coverage"], tau["replay_cache_miss"], tau["coverage_by_tau"]["None"], tau["tau_v4"]) == (0, 2, 0.0, 0)
     assert len(t.calls) == sent
@@ -506,7 +507,7 @@ def test_derivation_counts_every_call_at_list_price_and_uses_the_chosen_r_max(tm
     src = _sources(deps, m3deps, False)
     with BillEngine(cache_path=tmp_path / "bills.sqlite", workers=1) as engine:
         bare = m4score.score_instance(insts[1], m4score.Sources(ResponseCache(tmp_path / "empty.sqlite"), src.m3, src.loop),
-                                      plan, m3, template, engine, r_max=1, n=None, tau=None)
+                                      _rn_1.LoopPlan.from_json(plan), _rn_1.DevPlan.from_json(m3), template, engine, r_max=1, n=None, tau=None)
     bare_loop = next(x for x in bare["rows"] if x["config"] == "loop")
     assert (bare_loop["decision_reason"], bare_loop["replay_cache_miss"], bare_loop["status"]) == (
         "replay_cache_miss", True, "compile_failed")

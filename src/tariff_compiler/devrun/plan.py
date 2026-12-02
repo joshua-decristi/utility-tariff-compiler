@@ -91,7 +91,8 @@ Settings = dict[str, Any]  # a model's request settings as a plan pins them: rea
 
 # --- a plan as its runs read it ---------------------------------------------------------------------------------------
 # A plan's JSON is what is pinned and hashed (the run marker's plan_sha256) and what its validator checks; once the
-# validator has passed, a run parses the parts it reads here, once.
+# validator has passed, a run or a scorer parses the parts it reads here, once. ``to_json`` gives back exactly the keys
+# ``from_json`` read (the whole pinned plan is the file's; ``build_plan`` and ``build_loop_plan`` write it).
 
 @dataclass(frozen=True)
 class Instance:
@@ -110,6 +111,9 @@ class Instance:
         """The IDs a call record starts with, in the record's key order."""
         return {"label": self.label, "eiaid": self.eiaid, "doc_sha256": self.doc_sha256, "complexity": self.complexity}
 
+    def to_json(self) -> dict[str, Any]:
+        return self.ids()
+
 
 @dataclass(frozen=True)
 class LoopInstance(Instance):
@@ -120,6 +124,9 @@ class LoopInstance(Instance):
     @classmethod
     def from_json(cls, d: Mapping[str, Any]) -> LoopInstance:
         return cls(d["label"], d["eiaid"], d["doc_sha256"], d["complexity"], d["loop_worst_usd"])
+
+    def to_json(self) -> dict[str, Any]:
+        return self.ids() | {"loop_worst_usd": self.loop_worst_usd}
 
 
 @dataclass(frozen=True)
@@ -133,6 +140,9 @@ class Call:
     @classmethod
     def from_json(cls, d: Mapping[str, Any]) -> Call:
         return cls(d["model"], d["sample_index"], d["temperature"])
+
+    def to_json(self) -> dict[str, Any]:
+        return {"model": self.model, "sample_index": self.sample_index, "temperature": self.temperature}
 
 
 @dataclass(frozen=True)
@@ -153,6 +163,12 @@ class DevPlan:
         return cls(plan["experiment"], tuple(Instance.from_json(i) for i in plan["instances"]),
                    tuple(Call.from_json(c) for c in plan["calls_per_instance"]), plan["models"], plan["prompt"]["path"],
                    plan["prompt"]["retry_overhead_tokens_est"], plan["max_schema_retries"], plan["slice_usd"])
+
+    def to_json(self) -> dict[str, Any]:
+        return {"experiment": self.experiment, "instances": [i.to_json() for i in self.instances],
+                "calls_per_instance": [c.to_json() for c in self.calls], "models": dict(self.settings),
+                "prompt": {"path": self.prompt_path, "retry_overhead_tokens_est": self.retry_overhead},
+                "max_schema_retries": self.max_schema_retries, "slice_usd": self.slice_usd}
 
 
 @dataclass(frozen=True)
@@ -194,6 +210,15 @@ class LoopPlan:
                    LoopRun(loop["r_max_run"], tuple(loop["r_max_grid"]), loop["slice_usd"]),
                    B2nRun(b2n["n_max"], b2n["max_schema_retries"], b2n["temperature_samples_1_plus"], b2n["slice_usd"]),
                    plan["procedures"])
+
+    def to_json(self) -> dict[str, Any]:
+        loop, b2n = self.loop, self.b2n
+        return {"instances": [i.to_json() for i in self.instances], "settings": self.settings,
+                "prompt": {"path": self.prompt_path, "retry_overhead_tokens_est": self.retry_overhead},
+                "loop": {"r_max_run": loop.r_max_run, "r_max_grid": list(loop.r_max_grid), "slice_usd": loop.slice_usd},
+                "b2n": {"n_max": b2n.n_max, "max_schema_retries": b2n.max_schema_retries,
+                        "temperature_samples_1_plus": b2n.temperature, "slice_usd": b2n.slice_usd},
+                "procedures": dict(self.procedures)}
 
 
 def select(rows: list[dict[str, Any]], split: dict[str, Any], index: viewer.Index) -> tuple[list[dict[str, Any]], dict[str, int]]:
