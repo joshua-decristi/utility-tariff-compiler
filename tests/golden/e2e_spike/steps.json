@@ -1,0 +1,424 @@
+[
+ {
+  "step": "non_dev_instance",
+  "refused": "non_dev_instance",
+  "detail": [
+   {
+    "label": "L3",
+    "reason": "label_not_dev"
+   }
+  ],
+  "sent": [],
+  "ledger": {
+   "spike": [
+    0.0,
+    0.0
+   ],
+   "dev_runs": [
+    0.0,
+    0.0
+   ],
+   "unallocated": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ {
+  "step": "uncommitted_changes",
+  "refused": "uncommitted_changes",
+  "detail": [
+   "src",
+   "prereg",
+   "bench-v0",
+   "pyproject.toml",
+   "uv.lock"
+  ],
+  "sent": [],
+  "ledger": {
+   "spike": [
+    0.0,
+    0.0
+   ],
+   "dev_runs": [
+    0.0,
+    0.0
+   ],
+   "unallocated": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ {
+  "step": "paid_calls_disabled",
+  "refused": "paid_calls_disabled",
+  "detail": null,
+  "sent": [],
+  "ledger": {
+   "spike": [
+    0.0,
+    0.0
+   ],
+   "dev_runs": [
+    0.0,
+    0.0
+   ],
+   "unallocated": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ {
+  "step": "guard_headroom",
+  "refused": "worst_case_over_sub_budget_headroom",
+  "detail": {
+   "worst_case_usd": 0.015886,
+   "headroom_usd": 1e-06
+  },
+  "sent": [],
+  "ledger": {
+   "spike": [
+    0.0,
+    0.0
+   ],
+   "dev_runs": [
+    0.0,
+    0.0
+   ],
+   "unallocated": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ {
+  "step": "run_with_outage",
+  "result": {
+   "calls": 10,
+   "ok": 8,
+   "failed": 2,
+   "refused": 0,
+   "not_sent": 0,
+   "complete": false,
+   "by_call": {
+    "deepseek-open_book-s0": {
+     "failed": 2
+    },
+    "z-ai-closed_book-s0": {
+     "finish:stop": 2,
+     "ok": 2,
+     "parse:ok": 2
+    },
+    "z-ai-open_book-s0": {
+     "finish:stop": 2,
+     "ok": 2,
+     "parse:ok": 2
+    },
+    "z-ai-open_book-s1": {
+     "finish:stop": 2,
+     "ok": 2,
+     "parse:ok": 2
+    },
+    "z-ai-open_book-s2": {
+     "finish:stop": 2,
+     "ok": 2,
+     "parse:ok": 2
+    }
+   },
+   "by_model": {
+    "z-ai/glm-5.3-flash": {
+     "calls": 8,
+     "cached": 0,
+     "prompt_tokens": 4000,
+     "completion_tokens": 2400,
+     "reasoning_tokens": 0,
+     "charged_usd": 0.000338,
+     "prompt_tokens_over_estimate": 0
+    }
+   },
+   "failed_calls": [
+    {
+     "label": "L1",
+     "model": "deepseek/deepseek-v4.1-flash",
+     "arm": "open_book",
+     "sample_index": 0,
+     "error": "http_503:no_usage: code=503 message=upstream unavailable"
+    },
+    {
+     "label": "L2",
+     "model": "deepseek/deepseek-v4.1-flash",
+     "arm": "open_book",
+     "sample_index": 0,
+     "error": "http_503:no_usage: code=503 message=upstream unavailable"
+    }
+   ],
+   "failed_calls_holdout_withheld": 0,
+   "instruction_hits": 1,
+   "marker": {
+    "status": "started",
+    "commit": "c0ffee",
+    "plan_sha256": "a6ee94a45221d52bd832369a1c16741c24ab3064879f34808d0e8658a2139bb7",
+    "prompt_sha256": "b28d7f2e3d42e810565c7ef6bec8b739d9c35be4574d396c3047856f00a09709",
+    "split_sha256": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "started_at": "<volatile>",
+    "resumes": 0,
+    "preflight_worst_case_usd": 0.015886
+   }
+  },
+  "sent": [
+   [
+    "z-ai/glm-5.3-flash",
+    0.0,
+    2
+   ],
+   [
+    "z-ai/glm-5.3-flash",
+    0.7,
+    2
+   ],
+   [
+    "z-ai/glm-5.3-flash",
+    0.7,
+    2
+   ],
+   [
+    "deepseek/deepseek-v4.1-flash",
+    0.0,
+    2
+   ],
+   [
+    "z-ai/glm-5.3-flash",
+    0.0,
+    2
+   ],
+   [
+    "z-ai/glm-5.3-flash",
+    0.0,
+    2
+   ],
+   [
+    "z-ai/glm-5.3-flash",
+    0.7,
+    2
+   ],
+   [
+    "z-ai/glm-5.3-flash",
+    0.7,
+    2
+   ],
+   [
+    "deepseek/deepseek-v4.1-flash",
+    0.0,
+    2
+   ],
+   [
+    "z-ai/glm-5.3-flash",
+    0.0,
+    2
+   ]
+  ],
+  "ledger": {
+   "spike": [
+    0.000338,
+    0.004792917
+   ],
+   "dev_runs": [
+    0.0,
+    0.0
+   ],
+   "unallocated": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ {
+  "step": "already_started",
+  "refused": "already_started",
+  "detail": {
+   "commit": "c0ffee",
+   "started_at": "<volatile>"
+  },
+  "sent": [],
+  "ledger": {
+   "spike": [
+    0.000338,
+    0.004792917
+   ],
+   "dev_runs": [
+    0.0,
+    0.0
+   ],
+   "unallocated": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ {
+  "step": "resume_mismatch",
+  "refused": "resume_mismatch",
+  "detail": {
+   "marker_commit": "c0ffee",
+   "commit": "other"
+  },
+  "sent": [],
+  "ledger": {
+   "spike": [
+    0.000338,
+    0.004792917
+   ],
+   "dev_runs": [
+    0.0,
+    0.0
+   ],
+   "unallocated": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ {
+  "step": "nothing_to_resume",
+  "refused": "nothing_to_resume",
+  "detail": null,
+  "sent": [],
+  "ledger": {
+   "spike": [
+    0.000338,
+    0.004792917
+   ],
+   "dev_runs": [
+    0.0,
+    0.0
+   ],
+   "unallocated": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ {
+  "step": "resume",
+  "result": {
+   "calls": 10,
+   "ok": 10,
+   "failed": 0,
+   "refused": 0,
+   "not_sent": 0,
+   "complete": true,
+   "by_call": {
+    "deepseek-open_book-s0": {
+     "finish:stop": 2,
+     "ok": 2,
+     "parse:ok": 2
+    },
+    "z-ai-closed_book-s0": {
+     "finish:stop": 2,
+     "ok": 2,
+     "parse:ok": 2
+    },
+    "z-ai-open_book-s0": {
+     "finish:stop": 2,
+     "ok": 2,
+     "parse:ok": 2
+    },
+    "z-ai-open_book-s1": {
+     "finish:stop": 2,
+     "ok": 2,
+     "parse:ok": 2
+    },
+    "z-ai-open_book-s2": {
+     "finish:stop": 2,
+     "ok": 2,
+     "parse:ok": 2
+    }
+   },
+   "by_model": {
+    "deepseek/deepseek-v4.1-flash": {
+     "calls": 2,
+     "cached": 0,
+     "prompt_tokens": 1000,
+     "completion_tokens": 600,
+     "reasoning_tokens": 0,
+     "charged_usd": 0.0003912,
+     "prompt_tokens_over_estimate": 0
+    },
+    "z-ai/glm-5.3-flash": {
+     "calls": 8,
+     "cached": 8,
+     "prompt_tokens": 4000,
+     "completion_tokens": 2400,
+     "reasoning_tokens": 0,
+     "charged_usd": 0.0,
+     "prompt_tokens_over_estimate": 0
+    }
+   },
+   "failed_calls": [],
+   "failed_calls_holdout_withheld": 0,
+   "instruction_hits": 1,
+   "marker": {
+    "status": "completed",
+    "commit": "c0ffee",
+    "plan_sha256": "a6ee94a45221d52bd832369a1c16741c24ab3064879f34808d0e8658a2139bb7",
+    "prompt_sha256": "b28d7f2e3d42e810565c7ef6bec8b739d9c35be4574d396c3047856f00a09709",
+    "split_sha256": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "started_at": "<volatile>",
+    "resumes": 1,
+    "preflight_worst_case_usd": 0.015886,
+    "completed_at": "<volatile>"
+   }
+  },
+  "sent": [
+   [
+    "deepseek/deepseek-v4.1-flash",
+    0.0,
+    2
+   ],
+   [
+    "deepseek/deepseek-v4.1-flash",
+    0.0,
+    2
+   ]
+  ],
+  "ledger": {
+   "spike": [
+    0.0007292,
+    0.004792917
+   ],
+   "dev_runs": [
+    0.0,
+    0.0
+   ],
+   "unallocated": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ {
+  "step": "already_run",
+  "refused": "already_run",
+  "detail": {
+   "commit": "c0ffee",
+   "completed_at": "<volatile>"
+  },
+  "sent": [],
+  "ledger": {
+   "spike": [
+    0.0007292,
+    0.004792917
+   ],
+   "dev_runs": [
+    0.0,
+    0.0
+   ],
+   "unallocated": [
+    0.0,
+    0.0
+   ]
+  }
+ }
+]

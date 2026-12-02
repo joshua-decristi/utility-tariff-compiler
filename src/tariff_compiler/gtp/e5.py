@@ -14,7 +14,7 @@ summary holds totals by op and validator outcome, split into tune and holdout to
 Outputs (git-ignored, never committed): perturbed documents and GT programs as content-addressed blobs under
 ``data/work/gtp/blobs/`` (sha256 of the JSON bytes), and the per-item manifest ``data/work/gtp/e5-items.jsonl``
 (IDs, ops, reason codes, check results, blob hashes). The committed summary ``runs/gtp-e5/dry-run.json`` holds totals
-only.
+only, plus ``items_sha256``, the sha256 of the manifest's bytes (it names every built blob by content hash).
 """
 
 from __future__ import annotations
@@ -143,8 +143,12 @@ def dry_run() -> dict[str, Any]:
                 gts[r["label"]] = None
     rows, summary = build_set(plan, bench.split, bench.index, gts.get, spike_wiring._pages_loader(), holdout.load())
     ITEMS.parent.mkdir(parents=True, exist_ok=True)
-    ITEMS.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in rows))
-    summary |= {"plan": "prereg/m3-dev-plan.json", "plan_sha256": hashlib.sha256(PLAN_PATH.read_bytes()).hexdigest()}
+    manifest = "".join(json.dumps(r, sort_keys=True) + "\n" for r in rows)
+    ITEMS.write_text(manifest)
+    # items_sha256 (added in C0): the manifest names each built item's document and GT blob by content hash, so this one
+    # hash covers the built items' content, not only their count
+    summary |= {"plan": "prereg/m3-dev-plan.json", "plan_sha256": hashlib.sha256(PLAN_PATH.read_bytes()).hexdigest(),
+                "items_sha256": hashlib.sha256(manifest.encode()).hexdigest()}
     SUMMARY.parent.mkdir(parents=True, exist_ok=True)
     SUMMARY.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
     return summary

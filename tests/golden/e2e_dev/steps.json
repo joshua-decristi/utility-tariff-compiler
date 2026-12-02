@@ -1,0 +1,277 @@
+[
+ {
+  "step": "b3_model_not_allowed",
+  "refused": "model_not_allowed",
+  "detail": [
+   "anthropic/claude-opus-5.5:batch"
+  ],
+  "sent": [],
+  "ledger": {
+   "spike": [
+    0.0,
+    0.0
+   ],
+   "dev_runs": [
+    0.0,
+    0.0
+   ],
+   "unallocated": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ {
+  "step": "guard_headroom",
+  "refused": "worst_case_over_headroom",
+  "detail": {
+   "worst_case_usd": 0.019004,
+   "headroom_usd": 1e-06
+  },
+  "sent": [],
+  "ledger": {
+   "spike": [
+    0.0,
+    0.0
+   ],
+   "dev_runs": [
+    0.0,
+    0.0
+   ],
+   "unallocated": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ {
+  "step": "run_with_outage",
+  "result": {
+   "jobs": 4,
+   "calls": 5,
+   "by_status": {
+    "failed": 2,
+    "ok": 3
+   },
+   "complete": false,
+   "attempt0_parse": {
+    "z-ai/glm-5.3-flash|no_json_object": 1,
+    "z-ai/glm-5.3-flash|ok": 1
+   },
+   "retries": {
+    "deepseek/deepseek-v4.1-flash|retries=0": 2,
+    "z-ai/glm-5.3-flash|retries=0": 1,
+    "z-ai/glm-5.3-flash|retries=1": 1
+   },
+   "by_model": {
+    "z-ai/glm-5.3-flash": {
+     "calls": 3,
+     "cached": 0,
+     "prompt_tokens": 1500,
+     "completion_tokens": 900,
+     "reasoning_tokens": 0,
+     "charged_usd": 0.00012675,
+     "prompt_tokens_over_estimate": 0
+    }
+   },
+   "failed_calls": [
+    {
+     "label": "L1",
+     "eiaid": 1,
+     "model": "deepseek/deepseek-v4.1-flash",
+     "attempt": 0,
+     "error": "http_503:no_usage: code=503 message=upstream unavailable"
+    },
+    {
+     "label": "L2",
+     "eiaid": 2,
+     "model": "deepseek/deepseek-v4.1-flash",
+     "attempt": 0,
+     "error": "http_503:no_usage: code=503 message=upstream unavailable"
+    }
+   ],
+   "failed_calls_holdout_withheld": 0,
+   "instruction_hits": 2,
+   "slice_held_usd": 0.009267,
+   "marker": {
+    "status": "started",
+    "commit": "c0ffee",
+    "plan_sha256": "430c706f3540d37d92074cd1eb28d770a2932b5fefa98c7352d6bb3152a0f685",
+    "prompt_sha256": "eb69d5dd03b8b0c5a941df9703130bc74885c39759a50212b878cff19ce36655",
+    "split_sha256": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "started_at": "<volatile>",
+    "resumes": 0,
+    "preflight_worst_case_usd": 0.019004
+   }
+  },
+  "sent": [
+   [
+    "z-ai/glm-5.3-flash",
+    0.0,
+    2
+   ],
+   [
+    "z-ai/glm-5.3-flash",
+    0.0,
+    4
+   ],
+   [
+    "deepseek/deepseek-v4.1-flash",
+    0.0,
+    2
+   ],
+   [
+    "z-ai/glm-5.3-flash",
+    0.0,
+    2
+   ],
+   [
+    "deepseek/deepseek-v4.1-flash",
+    0.0,
+    2
+   ]
+  ],
+  "ledger": {
+   "spike": [
+    0.0,
+    0.0
+   ],
+   "dev_runs": [
+    0.00012675,
+    0.004943367
+   ],
+   "unallocated": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ {
+  "step": "already_started",
+  "refused": "already_started",
+  "detail": {
+   "commit": "c0ffee",
+   "started_at": "<volatile>"
+  },
+  "sent": [],
+  "ledger": {
+   "spike": [
+    0.0,
+    0.0
+   ],
+   "dev_runs": [
+    0.00012675,
+    0.004943367
+   ],
+   "unallocated": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ {
+  "step": "resume",
+  "result": {
+   "jobs": 4,
+   "calls": 5,
+   "by_status": {
+    "ok": 5
+   },
+   "complete": true,
+   "attempt0_parse": {
+    "deepseek/deepseek-v4.1-flash|ok": 2,
+    "z-ai/glm-5.3-flash|no_json_object": 1,
+    "z-ai/glm-5.3-flash|ok": 1
+   },
+   "retries": {
+    "deepseek/deepseek-v4.1-flash|retries=0": 2,
+    "z-ai/glm-5.3-flash|retries=0": 1,
+    "z-ai/glm-5.3-flash|retries=1": 1
+   },
+   "by_model": {
+    "deepseek/deepseek-v4.1-flash": {
+     "calls": 2,
+     "cached": 0,
+     "prompt_tokens": 1000,
+     "completion_tokens": 600,
+     "reasoning_tokens": 0,
+     "charged_usd": 0.0003912,
+     "prompt_tokens_over_estimate": 0
+    },
+    "z-ai/glm-5.3-flash": {
+     "calls": 3,
+     "cached": 3,
+     "prompt_tokens": 1500,
+     "completion_tokens": 900,
+     "reasoning_tokens": 0,
+     "charged_usd": 0.0,
+     "prompt_tokens_over_estimate": 0
+    }
+   },
+   "failed_calls": [],
+   "failed_calls_holdout_withheld": 0,
+   "instruction_hits": 2,
+   "slice_held_usd": 0.004943,
+   "marker": {
+    "status": "completed",
+    "commit": "c0ffee",
+    "plan_sha256": "430c706f3540d37d92074cd1eb28d770a2932b5fefa98c7352d6bb3152a0f685",
+    "prompt_sha256": "eb69d5dd03b8b0c5a941df9703130bc74885c39759a50212b878cff19ce36655",
+    "split_sha256": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "started_at": "<volatile>",
+    "resumes": 1,
+    "preflight_worst_case_usd": 0.019004,
+    "completed_at": "<volatile>"
+   }
+  },
+  "sent": [
+   [
+    "deepseek/deepseek-v4.1-flash",
+    0.0,
+    2
+   ],
+   [
+    "deepseek/deepseek-v4.1-flash",
+    0.0,
+    2
+   ]
+  ],
+  "ledger": {
+   "spike": [
+    0.0,
+    0.0
+   ],
+   "dev_runs": [
+    0.00051795,
+    0.004943367
+   ],
+   "unallocated": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ {
+  "step": "already_run",
+  "refused": "already_run",
+  "detail": {
+   "commit": "c0ffee",
+   "completed_at": "<volatile>"
+  },
+  "sent": [],
+  "ledger": {
+   "spike": [
+    0.0,
+    0.0
+   ],
+   "dev_runs": [
+    0.00051795,
+    0.004943367
+   ],
+   "unallocated": [
+    0.0,
+    0.0
+   ]
+  }
+ }
+]

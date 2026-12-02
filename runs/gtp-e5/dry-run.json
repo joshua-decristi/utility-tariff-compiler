@@ -47,6 +47,7 @@
   "gtp_version": "gtp-v1",
   "instances": 74,
   "items": 148,
+  "items_sha256": "e56471880d59388a477b63dd6aa6580a38e0debe12a54a44887ff635725eea89",
   "max_items": 150,
   "ok": 129,
   "over_cap": 0,

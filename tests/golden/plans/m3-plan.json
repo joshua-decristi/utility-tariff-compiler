@@ -1,0 +1,94 @@
+{
+  "plan": "M3 dev run: B1 and B2 for both models on dev GT-R (hillclimb \u00a72.2, spec \u00a713.2)",
+  "experiment": "dev_runs",
+  "split_sha256": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+  "selection": {
+    "rule": "dev GT-R (status gtr), document <= doc_token_limit tokens, passes the dev check; label order",
+    "doc_token_limit": 20000,
+    "dev_gtr": 2,
+    "over_doc_token_limit": 0,
+    "refused_by_dev_check": 0,
+    "n": 2,
+    "docs": 2,
+    "utilities": 2,
+    "by_complexity": {
+      "flat": 2
+    }
+  },
+  "instances": [
+    {
+      "label": "L1",
+      "eiaid": 1,
+      "doc_sha256": "d1",
+      "complexity": "flat",
+      "approx_tokens": 30,
+      "n_pages": 2,
+      "prompt_tokens_est": 2947
+    },
+    {
+      "label": "L2",
+      "eiaid": 2,
+      "doc_sha256": "d2",
+      "complexity": "flat",
+      "approx_tokens": 30,
+      "n_pages": 1,
+      "prompt_tokens_est": 2930
+    }
+  ],
+  "calls_per_instance": [
+    {
+      "model": "z-ai/glm-5.3-flash",
+      "sample_index": 0,
+      "temperature": 0.0
+    },
+    {
+      "model": "deepseek/deepseek-v4.1-flash",
+      "sample_index": 0,
+      "temperature": 0.0
+    }
+  ],
+  "baselines": [
+    "B1",
+    "B2"
+  ],
+  "max_schema_retries": 1,
+  "samples": 1,
+  "models": {
+    "deepseek/deepseek-v4.1-flash": {
+      "reasoning": {
+        "enabled": false
+      },
+      "max_tokens": 4096
+    },
+    "z-ai/glm-5.3-flash": {
+      "reasoning": {
+        "effort": "low"
+      },
+      "max_tokens": 16384
+    }
+  },
+  "models_source": "prereg/AMENDMENTS.md amendment 1 (bench/plan.MODEL_SETTINGS)",
+  "prompt": {
+    "path": "prereg/m3-ir-prompt.md",
+    "sha256": "eb69d5dd03b8b0c5a941df9703130bc74885c39759a50212b878cff19ce36655",
+    "retry_overhead_tokens_est": 1101
+  },
+  "versions": {
+    "ir_version": "0.1",
+    "importer_version": "urdb-ir-0.1",
+    "scoring_version": "urdbjson-contract-1",
+    "engine_version": "pysam-7.1.1/rates-1/timed"
+  },
+  "v5_source": {
+    "eia861_zip_sha256": null
+  },
+  "sub_budget_usd": 3.25,
+  "slice_usd": 1.0,
+  "worst_case_usd": {
+    "deepseek/deepseek-v4.1-flash": 0.010837,
+    "z-ai/glm-5.3-flash": 0.008171,
+    "total": 0.019008
+  },
+  "worst_case_assumptions": "first prompt = 2 x approx_tokens + measured overhead; retry prompt adds 2 estimator tokens per max_tokens and the retry template; max_tokens out on every call; 1 retry per (instance, model)",
+  "run_once": true
+}

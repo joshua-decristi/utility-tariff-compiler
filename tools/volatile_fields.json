@@ -1,0 +1,26 @@
+{
+  "about": "hillclimb v10 §12.1 B: the only fields tools/replay_check.py ignores when it compares a replayed result with the committed one. JSON rules are dotted paths ('*' = any one key or list index), by committed file glob; text rules are regular expressions whose matches are blanked, by file glob. Protected after contraction-base (§12.2): adding a rule needs the owner. Charged and cached counters in these results are read from the saved call records, so they do not vary between replays and are compared, not ignored.",
+  "json": {
+    "runs/p06/score.json": [
+      "run.commit",
+      "cpu_projection.assumptions.seconds_per_simulation",
+      "cpu_projection.assumptions.timed_jobs",
+      "cpu_projection.assumptions.workers",
+      "cpu_projection.projected_cpu_hours",
+      "cpu_projection.projected_wall_hours"
+    ],
+    "runs/m3-dev/score.json": ["run.commit"],
+    "runs/m4-dev/derivation.json": ["loop_commit"],
+    "runs/m4-dev/score.json": ["meta.runs.loop.commit", "meta.runs.b2n.commit"]
+  },
+  "text": {
+    "docs/phase0-go-no-go.md": [
+      "(?<=from spike scoring: )[0-9.]+(?= wall-h)",
+      "[0-9.]+ wall-h / [0-9.]+ CPU-h projected",
+      "(?<=`runs/p06/score\\.json`: )[0-9a-f]{64}"
+    ],
+    "docs/m3-dev-results.md": ["(?<=commit `)[0-9a-f]{40}(?=`)"],
+    "docs/m4-dev-results.md": ["(?<='commit': ')[0-9a-f]{40}(?=')"]
+  },
+  "inspect_audit_keys": ["kind", "decision", "counts", "holdout_counts", "passed"]
+}

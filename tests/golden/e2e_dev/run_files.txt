@@ -1,0 +1,199 @@
+=== calls/L1/deepseek-s0.json
+{
+  "label": "L1",
+  "eiaid": 1,
+  "doc_sha256": "d1",
+  "complexity": "flat",
+  "model": "deepseek/deepseek-v4.1-flash",
+  "sample_index": 0,
+  "temperature": 0.0,
+  "instruction_hits": 0,
+  "attempts": [
+    {
+      "index": 0,
+      "status": "ok",
+      "content": "{\"seasons\": [{\"name\": \"year\", \"months\": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]}], \"periods\": [{\"period\": \"all\", \"season\": \"year\", \"daytypes\": [\"weekday\", \"weekend\"], \"hours\": [0, 24]}], \"energy\": [{\"period\": \"all\", \"tiers\": [{\"max\": null, \"prices\": [{\"value\": 10.0, \"unit\": \"\u00a2/kWh\", \"charge_class\": \"base\", \"provenance\": {\"spans\": [{\"page\": 2, \"quote\": \"Energy Charge: 10.0\u00a2 per kWh\"}], \"op\": \"identity\"}}]}]}], \"fixed_charges\": [{\"value\": 10.0, \"unit\": \"$/month\", \"charge_class\": \"base\", \"provenance\": {\"spans\": [{\"page\": 1, \"quote\": \"Customer Charge: $10.00 per month\"}], \"op\": \"identity\"}}]}",
+      "finish_reason": "stop",
+      "cache_key": "478e0fe2227e8fa8b36dab1bb6e5f301d80cc620ae6d7c7784d46bba247fbe9d",
+      "cached": false,
+      "charged_usd": 0.00019559999999999998,
+      "reserved_usd": 0.0024725759999999998,
+      "prompt_tokens": 500,
+      "prompt_tokens_est": 2944,
+      "completion_tokens": 300,
+      "reasoning_tokens": null,
+      "served_by": "Wafer",
+      "error": "",
+      "parse_reason": "ok",
+      "v1": {}
+    }
+  ]
+}
+=== calls/L1/z-ai-s0.json
+{
+  "label": "L1",
+  "eiaid": 1,
+  "doc_sha256": "d1",
+  "complexity": "flat",
+  "model": "z-ai/glm-5.3-flash",
+  "sample_index": 0,
+  "temperature": 0.0,
+  "instruction_hits": 0,
+  "attempts": [
+    {
+      "index": 0,
+      "status": "ok",
+      "content": "no JSON",
+      "finish_reason": "stop",
+      "cache_key": "530ca600118c79fd0a76b0fdc797275b7b404132c3503f5ce2f3e5690e1ac593",
+      "cached": true,
+      "charged_usd": 0.0,
+      "reserved_usd": 0.0,
+      "prompt_tokens": 500,
+      "prompt_tokens_est": 2944,
+      "completion_tokens": 300,
+      "reasoning_tokens": null,
+      "served_by": "Relace",
+      "error": "",
+      "parse_reason": "no_json_object",
+      "v1": {}
+    },
+    {
+      "index": 1,
+      "status": "ok",
+      "content": "{\"seasons\": [{\"name\": \"year\", \"months\": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]}], \"periods\": [{\"period\": \"all\", \"season\": \"year\", \"daytypes\": [\"weekday\", \"weekend\"], \"hours\": [0, 24]}], \"energy\": [{\"period\": \"all\", \"tiers\": [{\"max\": null, \"prices\": [{\"value\": 10.0, \"unit\": \"\u00a2/kWh\", \"charge_class\": \"base\", \"provenance\": {\"spans\": [{\"page\": 2, \"quote\": \"Energy Charge: 10.0\u00a2 per kWh\"}], \"op\": \"identity\"}}]}]}], \"fixed_charges\": [{\"value\": 10.0, \"unit\": \"$/month\", \"charge_class\": \"base\", \"provenance\": {\"spans\": [{\"page\": 1, \"quote\": \"Customer Charge: $10.00 per month\"}], \"op\": \"identity\"}}]}",
+      "finish_reason": "stop",
+      "cache_key": "6befcecfb2fba3b1c8bee30659764cb50598a8b6755ef9b52fd387f34275a15b",
+      "cached": true,
+      "charged_usd": 0.0,
+      "reserved_usd": 0.0,
+      "prompt_tokens": 500,
+      "prompt_tokens_est": 3078,
+      "completion_tokens": 300,
+      "reasoning_tokens": null,
+      "served_by": "Relace",
+      "error": "",
+      "parse_reason": "ok",
+      "v1": {}
+    }
+  ]
+}
+=== calls/L2/deepseek-s0.json
+{
+  "label": "L2",
+  "eiaid": 2,
+  "doc_sha256": "d2",
+  "complexity": "flat",
+  "model": "deepseek/deepseek-v4.1-flash",
+  "sample_index": 0,
+  "temperature": 0.0,
+  "instruction_hits": 1,
+  "attempts": [
+    {
+      "index": 0,
+      "status": "ok",
+      "content": "{\"seasons\": [{\"name\": \"year\", \"months\": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]}], \"periods\": [{\"period\": \"all\", \"season\": \"year\", \"daytypes\": [\"weekday\", \"weekend\"], \"hours\": [0, 24]}], \"energy\": [{\"period\": \"all\", \"tiers\": [{\"max\": null, \"prices\": [{\"value\": 0.12, \"unit\": \"$/kWh\", \"charge_class\": \"base\", \"provenance\": {\"spans\": [{\"page\": 1, \"quote\": \"Energy 9.0\u00a2 per kWh\"}], \"op\": \"identity\"}}]}]}]}",
+      "finish_reason": "stop",
+      "cache_key": "3b013326229c3911586790b217b99e31dfa15cbb0c87f0c6ea67e576359e6a98",
+      "cached": false,
+      "charged_usd": 0.00019559999999999998,
+      "reserved_usd": 0.0024707909999999995,
+      "prompt_tokens": 500,
+      "prompt_tokens_est": 2909,
+      "completion_tokens": 300,
+      "reasoning_tokens": null,
+      "served_by": "Wafer",
+      "error": "",
+      "parse_reason": "ok",
+      "v1": {}
+    }
+  ]
+}
+=== calls/L2/z-ai-s0.json
+{
+  "label": "L2",
+  "eiaid": 2,
+  "doc_sha256": "d2",
+  "complexity": "flat",
+  "model": "z-ai/glm-5.3-flash",
+  "sample_index": 0,
+  "temperature": 0.0,
+  "instruction_hits": 1,
+  "attempts": [
+    {
+      "index": 0,
+      "status": "ok",
+      "content": "{\"seasons\": [{\"name\": \"year\", \"months\": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]}], \"periods\": [{\"period\": \"all\", \"season\": \"year\", \"daytypes\": [\"weekday\", \"weekend\"], \"hours\": [0, 24]}], \"energy\": [{\"period\": \"all\", \"tiers\": [{\"max\": null, \"prices\": [{\"value\": 9.0, \"unit\": \"\u00a2/kWh\", \"charge_class\": \"base\", \"provenance\": {\"spans\": [{\"page\": 1, \"quote\": \"Energy 9.0\u00a2 per kWh\"}], \"op\": \"identity\"}}]}]}]}",
+      "finish_reason": "stop",
+      "cache_key": "9788c822017804b62573c772c84e8e7fc6d2a17858874a9547554ea7c6a92ed6",
+      "cached": true,
+      "charged_usd": 0.0,
+      "reserved_usd": 0.0,
+      "prompt_tokens": 500,
+      "prompt_tokens_est": 2909,
+      "completion_tokens": 300,
+      "reasoning_tokens": null,
+      "served_by": "Relace",
+      "error": "",
+      "parse_reason": "ok",
+      "v1": {}
+    }
+  ]
+}
+=== run_marker.json
+{
+  "status": "completed",
+  "commit": "c0ffee",
+  "plan_sha256": "430c706f3540d37d92074cd1eb28d770a2932b5fefa98c7352d6bb3152a0f685",
+  "prompt_sha256": "eb69d5dd03b8b0c5a941df9703130bc74885c39759a50212b878cff19ce36655",
+  "split_sha256": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+  "started_at": "<volatile>",
+  "resumes": 1,
+  "preflight_worst_case_usd": 0.019004,
+  "completed_at": "<volatile>"
+}
+=== summary.json
+{
+  "jobs": 4,
+  "calls": 5,
+  "by_status": {
+    "ok": 5
+  },
+  "complete": true,
+  "attempt0_parse": {
+    "deepseek/deepseek-v4.1-flash|ok": 2,
+    "z-ai/glm-5.3-flash|no_json_object": 1,
+    "z-ai/glm-5.3-flash|ok": 1
+  },
+  "retries": {
+    "deepseek/deepseek-v4.1-flash|retries=0": 2,
+    "z-ai/glm-5.3-flash|retries=0": 1,
+    "z-ai/glm-5.3-flash|retries=1": 1
+  },
+  "by_model": {
+    "deepseek/deepseek-v4.1-flash": {
+      "calls": 2,
+      "cached": 0,
+      "prompt_tokens": 1000,
+      "completion_tokens": 600,
+      "reasoning_tokens": 0,
+      "charged_usd": 0.0003912,
+      "prompt_tokens_over_estimate": 0
+    },
+    "z-ai/glm-5.3-flash": {
+      "calls": 3,
+      "cached": 3,
+      "prompt_tokens": 1500,
+      "completion_tokens": 900,
+      "reasoning_tokens": 0,
+      "charged_usd": 0.0,
+      "prompt_tokens_over_estimate": 0
+    }
+  },
+  "failed_calls": [],
+  "failed_calls_holdout_withheld": 0,
+  "instruction_hits": 2,
+  "slice_held_usd": 0.004943,
+  "commit": "c0ffee",
+  "plan_sha256": "430c706f3540d37d92074cd1eb28d770a2932b5fefa98c7352d6bb3152a0f685"
+}

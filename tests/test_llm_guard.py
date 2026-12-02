@@ -448,8 +448,12 @@ def test_live_transport_refuses_without_the_switch_before_any_key_lookup(tmp_pat
 
 
 def test_load_key_reads_env_file_without_exporting_it_and_fails_closed(tmp_path, monkeypatch):
+    from tariff_compiler import obs
     from tariff_compiler.obs import scrub
 
+    # a fresh redaction list: the test registers file_key itself, so a second run in one process (mutmut's stats and
+    # clean runs) must not find it already registered
+    monkeypatch.setattr(obs, "_REGISTERED", set())
     file_key = "sk-or-v1-FILEONLYSENTINEL-9876543210"  # registered nowhere else in the suite
     env_file = tmp_path / ".env"
     with pytest.raises(KeyNotFound):

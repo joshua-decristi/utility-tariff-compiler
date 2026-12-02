@@ -27,7 +27,11 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "hypothesis>=6.170.27",
+    "mutmut>=3.9.0",
+    "mypy>=2.4.1",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
 ]
 
 [project.scripts]
@@ -41,3 +45,55 @@ markers = [
     "paid: spends money on inference (deselected by default; must go through the guard)",
     "slow: takes more than a few seconds (deselected by default)",
 ]
+
+[tool.mypy]
+# hillclimb v10 §12.1 I / §12.2: `uv run mypy` = mypy --strict on src/. The gate requires the error count not to rise
+# (C1) and zero errors in the 15 sealed files after C2. Third-party packages without stubs are not checked.
+python_version = "3.13"
+files = ["src"]
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["PySAM", "PySAM.*", "openpyxl", "openpyxl.*", "pdfplumber", "pdfplumber.*", "pypdf", "pypdf.*"]
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+src = ["src", "tests"]
+extend-exclude = ["mutants"]
+
+[tool.ruff.lint]
+# hillclimb v10 §12.1 I: pyflakes/pycodestyle/bugbear/pyupgrade/simplify/isort plus complexity (C901, mccabe 10) and
+# the pylint size rules (arguments > 5, branches > 12, returns > 6, statements > 50). The gate requires the total
+# count not to rise.
+select = ["E", "W", "F", "B", "UP", "SIM", "I", "C90", "PLR0911", "PLR0912", "PLR0913", "PLR0915"]
+
+[tool.ruff.lint.per-file-ignores]
+# The 15 sealed files (prereg/hashes.json "sources"): only annotations may change in them (§12.7), so nothing a lint
+# rule asks for can be fixed there.
+"src/tariff_compiler/bench/lexicon.py" = ["ALL"]
+"src/tariff_compiler/bench/gtr.py" = ["ALL"]
+"src/tariff_compiler/bench/build.py" = ["ALL"]
+"src/tariff_compiler/bench/split.py" = ["ALL"]
+"src/tariff_compiler/bench/plan.py" = ["ALL"]
+"src/tariff_compiler/data/extract.py" = ["ALL"]
+"src/tariff_compiler/data/urdb.py" = ["ALL"]
+"src/tariff_compiler/data/corpus.py" = ["ALL"]
+"src/tariff_compiler/engine/canon.py" = ["ALL"]
+"src/tariff_compiler/engine/contract.py" = ["ALL"]
+"src/tariff_compiler/engine/engine.py" = ["ALL"]
+"src/tariff_compiler/engine/pysam_worker.py" = ["ALL"]
+"src/tariff_compiler/engine/panels.py" = ["ALL"]
+"src/tariff_compiler/engine/mutate.py" = ["ALL"]
+"src/tariff_compiler/engine/sensitivity.py" = ["ALL"]
+
+[tool.mutmut]
+# hillclimb v10 §12.1 G. tools/mutation.py copies the tree and rewrites only_mutate in the copy for each run; it never
+# runs mutmut in the working tree. tests/test_prereg.py is not in the copy (hash pins kill every sealed-file mutant).
+source_paths = ["src"]
+only_mutate = ["src/tariff_compiler/llm/cache.py"]
+pytest_add_cli_args = ["-p", "no:cacheprovider"]
+pytest_add_cli_args_test_selection = ["tests/"]
+also_copy = ["prereg", "bench-v0", "docs", "runs", "tools", "README.md", "contraction"]
+use_git_change_detection = false

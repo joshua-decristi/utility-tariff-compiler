@@ -298,6 +298,15 @@ def cmd_gtp_e5_dry_run(args: argparse.Namespace) -> None:
     print(json.dumps(dry_run(), indent=2, sort_keys=True))
 
 
+def cmd_replay_keys(args: argparse.Namespace) -> None:
+    from tariff_compiler.replay_keys import rederive
+
+    out = rederive()
+    print(json.dumps(out, indent=2, sort_keys=True))
+    if not out.get("passed"):
+        sys.exit(1)
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="utc")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -387,6 +396,9 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("gtp-e5-dry-run", help="M5 ($0): build the E5 GT-P set (M3 plan documents, value op + rotated format "
                    "op per instance) and print totals by op and validator outcome; blobs and the item manifest stay "
                    "git-ignored").set_defaults(fn=cmd_gtp_e5_dry_run)
+    sub.add_parser("replay-keys", help="C0 ($0): re-derive the cache key of every saved call from its plan and document "
+                   "and count matches; count the response cache's keys (counts only; exit 1 on any mismatch)"
+                   ).set_defaults(fn=cmd_replay_keys)
     args = p.parse_args(argv)
     args.fn(args)
 

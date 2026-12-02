@@ -1,0 +1,108 @@
+{
+  "plan": "P0.5 spike (spec \u00a719.2 P0.5 restricted by hillclimb v6 \u00a72.2)",
+  "split_sha256": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+  "selection": {
+    "seed": "utc-p05-v1",
+    "n": 2,
+    "doc_token_limit": 20000,
+    "per_utility": 3,
+    "per_doc": 2,
+    "by_complexity": {
+      "flat": 2
+    },
+    "utilities": 2,
+    "docs": 2
+  },
+  "instances": [
+    {
+      "label": "L1",
+      "eiaid": 1,
+      "doc_sha256": "d1",
+      "complexity": "flat",
+      "approx_tokens": 30
+    },
+    {
+      "label": "L2",
+      "eiaid": 2,
+      "doc_sha256": "d2",
+      "complexity": "flat",
+      "approx_tokens": 30
+    }
+  ],
+  "calls_per_instance": [
+    {
+      "model": "z-ai/glm-5.3-flash",
+      "arm": "open_book",
+      "sample_index": 0,
+      "temperature": 0.0
+    },
+    {
+      "model": "z-ai/glm-5.3-flash",
+      "arm": "open_book",
+      "sample_index": 1,
+      "temperature": 0.7
+    },
+    {
+      "model": "z-ai/glm-5.3-flash",
+      "arm": "open_book",
+      "sample_index": 2,
+      "temperature": 0.7
+    },
+    {
+      "model": "deepseek/deepseek-v4.1-flash",
+      "arm": "open_book",
+      "sample_index": 0,
+      "temperature": 0.0
+    },
+    {
+      "model": "z-ai/glm-5.3-flash",
+      "arm": "closed_book",
+      "sample_index": 0,
+      "temperature": 0.0
+    }
+  ],
+  "probes": [
+    {
+      "model": "z-ai/glm-5.3-flash",
+      "reasoning": {
+        "effort": "low"
+      },
+      "max_tokens": 1024
+    },
+    {
+      "model": "deepseek/deepseek-v4.1-flash",
+      "reasoning": {
+        "enabled": false
+      },
+      "max_tokens": 256
+    }
+  ],
+  "models": {
+    "z-ai/glm-5.3-flash": {
+      "reasoning": {
+        "effort": "low"
+      },
+      "max_tokens": 16384
+    },
+    "deepseek/deepseek-v4.1-flash": {
+      "reasoning": {
+        "enabled": false
+      },
+      "max_tokens": 4096
+    }
+  },
+  "prompt": {
+    "status": "any change after the run starts is logged in DECISIONS.md first (hillclimb \u00a72.2: output-format fixes only)",
+    "path": "prereg/p05-prompt.md",
+    "sha256": "b28d7f2e3d42e810565c7ef6bec8b739d9c35be4574d396c3047856f00a09709",
+    "overhead_tokens_est": 3000
+  },
+  "experiment": "spike",
+  "sub_budget_usd": 1.0,
+  "worst_case_usd": {
+    "deepseek/deepseek-v4.1-flash": 0.005104,
+    "z-ai/glm-5.3-flash": 0.011634,
+    "total": 0.016738
+  },
+  "run_once": true
+}

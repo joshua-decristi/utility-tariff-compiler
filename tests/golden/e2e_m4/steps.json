@@ -1,0 +1,388 @@
+[
+ {
+  "step": "m3_run",
+  "result": {
+   "jobs": 4,
+   "calls": 4,
+   "by_status": {
+    "ok": 4
+   },
+   "complete": true,
+   "attempt0_parse": {
+    "deepseek/deepseek-v4.1-flash|ok": 2,
+    "z-ai/glm-5.3-flash|ok": 2
+   },
+   "retries": {
+    "deepseek/deepseek-v4.1-flash|retries=0": 2,
+    "z-ai/glm-5.3-flash|retries=0": 2
+   },
+   "by_model": {
+    "deepseek/deepseek-v4.1-flash": {
+     "calls": 2,
+     "cached": 0,
+     "prompt_tokens": 1000,
+     "completion_tokens": 600,
+     "reasoning_tokens": 0,
+     "charged_usd": 0.0003912,
+     "prompt_tokens_over_estimate": 0
+    },
+    "z-ai/glm-5.3-flash": {
+     "calls": 2,
+     "cached": 0,
+     "prompt_tokens": 1000,
+     "completion_tokens": 600,
+     "reasoning_tokens": 0,
+     "charged_usd": 8.45e-05,
+     "prompt_tokens_over_estimate": 0
+    }
+   },
+   "failed_calls": [],
+   "failed_calls_holdout_withheld": 0,
+   "instruction_hits": 2,
+   "slice_held_usd": 0.007822,
+   "marker": {
+    "status": "completed",
+    "commit": "c0ffee",
+    "plan_sha256": "430c706f3540d37d92074cd1eb28d770a2932b5fefa98c7352d6bb3152a0f685",
+    "prompt_sha256": "eb69d5dd03b8b0c5a941df9703130bc74885c39759a50212b878cff19ce36655",
+    "split_sha256": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "started_at": "<volatile>",
+    "resumes": 0,
+    "preflight_worst_case_usd": 0.019004,
+    "completed_at": "<volatile>"
+   }
+  },
+  "sent": [
+   [
+    "z-ai/glm-5.3-flash",
+    0.0,
+    2
+   ],
+   [
+    "deepseek/deepseek-v4.1-flash",
+    0.0,
+    2
+   ],
+   [
+    "z-ai/glm-5.3-flash",
+    0.0,
+    2
+   ],
+   [
+    "deepseek/deepseek-v4.1-flash",
+    0.0,
+    2
+   ]
+  ],
+  "ledger": {
+   "spike": [
+    0.0,
+    0.0
+   ],
+   "dev_runs": [
+    0.0004757,
+    0.0
+   ],
+   "unallocated": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ {
+  "step": "b2n_before_loop",
+  "refused": "loop_not_completed",
+  "detail": null,
+  "sent": [],
+  "ledger": {
+   "spike": [
+    0.0,
+    0.0
+   ],
+   "dev_runs": [
+    0.0004757,
+    0.0
+   ],
+   "unallocated": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ {
+  "step": "loop_with_outage",
+  "result": {
+   "jobs": 2,
+   "calls": 3,
+   "by_status": {
+    "failed": 1,
+    "ok": 2
+   },
+   "complete": false,
+   "decisions": {
+    "abstain:compile_failed": 1,
+    "accept:clean": 1
+   },
+   "repairs": {
+    "0": 1,
+    "1": 1
+   },
+   "cached_calls": 2,
+   "charged_usd": 0.0,
+   "slice_held_usd": 0.001456,
+   "marker": {
+    "status": "started",
+    "commit": "c0ffee",
+    "plan_sha256": "89da13e4384aa1365c269fc73e14b2ca8b41ffec7e91c008887dacdef3803916",
+    "started_at": "<volatile>",
+    "resumes": 0,
+    "preflight_worst_case_usd": 0.01875,
+    "run": "loop",
+    "r_max_run": 3
+   }
+  },
+  "sent": [
+   [
+    "z-ai/glm-5.3-flash",
+    0.0,
+    4
+   ]
+  ],
+  "ledger": {
+   "spike": [
+    0.0,
+    0.0
+   ],
+   "dev_runs": [
+    0.0004757,
+    0.001456087
+   ],
+   "unallocated": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ {
+  "step": "loop_resume_mismatch",
+  "refused": "resume_mismatch",
+  "detail": {
+   "marker_commit": "c0ffee",
+   "commit": "other"
+  },
+  "sent": [],
+  "ledger": {
+   "spike": [
+    0.0,
+    0.0
+   ],
+   "dev_runs": [
+    0.0004757,
+    0.001456087
+   ],
+   "unallocated": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ {
+  "step": "loop_resume",
+  "result": {
+   "jobs": 2,
+   "calls": 3,
+   "by_status": {
+    "ok": 3
+   },
+   "complete": true,
+   "decisions": {
+    "accept:clean": 2
+   },
+   "repairs": {
+    "0": 1,
+    "1": 1
+   },
+   "cached_calls": 2,
+   "charged_usd": 4.2e-05,
+   "slice_held_usd": 0.001456,
+   "marker": {
+    "status": "completed",
+    "commit": "c0ffee",
+    "plan_sha256": "89da13e4384aa1365c269fc73e14b2ca8b41ffec7e91c008887dacdef3803916",
+    "started_at": "<volatile>",
+    "resumes": 1,
+    "preflight_worst_case_usd": 0.01875,
+    "run": "loop",
+    "r_max_run": 3,
+    "completed_at": "<volatile>"
+   }
+  },
+  "sent": [
+   [
+    "z-ai/glm-5.3-flash",
+    0.0,
+    4
+   ]
+  ],
+  "ledger": {
+   "spike": [
+    0.0,
+    0.0
+   ],
+   "dev_runs": [
+    0.00051795,
+    0.001456087
+   ],
+   "unallocated": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ {
+  "step": "loop_already_run",
+  "refused": "already_run",
+  "detail": {
+   "commit": "c0ffee",
+   "completed_at": "<volatile>"
+  },
+  "sent": [],
+  "ledger": {
+   "spike": [
+    0.0,
+    0.0
+   ],
+   "dev_runs": [
+    0.00051795,
+    0.001456087
+   ],
+   "unallocated": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ {
+  "step": "b2n_no_derivation",
+  "refused": "no_derivation",
+  "detail": null,
+  "sent": [],
+  "ledger": {
+   "spike": [
+    0.0,
+    0.0
+   ],
+   "dev_runs": [
+    0.00051795,
+    0.001456087
+   ],
+   "unallocated": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ {
+  "step": "b2n_even_n",
+  "refused": "n_over_plan_max",
+  "detail": {
+   "n": 4,
+   "n_max": 3
+  },
+  "sent": [],
+  "ledger": {
+   "spike": [
+    0.0,
+    0.0
+   ],
+   "dev_runs": [
+    0.00051795,
+    0.001456087
+   ],
+   "unallocated": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ {
+  "step": "b2n_run",
+  "result": {
+   "jobs": 4,
+   "calls": 4,
+   "by_status": {
+    "ok": 4
+   },
+   "complete": true,
+   "attempt0_parse": {
+    "z-ai/glm-5.3-flash|ok": 4
+   },
+   "retries": {
+    "z-ai/glm-5.3-flash|retries=0": 4
+   },
+   "by_model": {
+    "z-ai/glm-5.3-flash": {
+     "calls": 4,
+     "cached": 0,
+     "prompt_tokens": 2000,
+     "completion_tokens": 1200,
+     "reasoning_tokens": 0,
+     "charged_usd": 0.000169,
+     "prompt_tokens_over_estimate": 0
+    }
+   },
+   "failed_calls": [],
+   "failed_calls_holdout_withheld": 0,
+   "instruction_hits": 0,
+   "slice_held_usd": 0.005758,
+   "n": 3,
+   "marker": {
+    "status": "completed",
+    "commit": "c0ffee",
+    "plan_sha256": "89da13e4384aa1365c269fc73e14b2ca8b41ffec7e91c008887dacdef3803916",
+    "started_at": "<volatile>",
+    "resumes": 0,
+    "preflight_worst_case_usd": 0.016339,
+    "run": "b2n",
+    "n": 3,
+    "completed_at": "<volatile>"
+   }
+  },
+  "sent": [
+   [
+    "z-ai/glm-5.3-flash",
+    0.7,
+    2
+   ],
+   [
+    "z-ai/glm-5.3-flash",
+    0.7,
+    2
+   ],
+   [
+    "z-ai/glm-5.3-flash",
+    0.7,
+    2
+   ],
+   [
+    "z-ai/glm-5.3-flash",
+    0.7,
+    2
+   ]
+  ],
+  "ledger": {
+   "spike": [
+    0.0,
+    0.0
+   ],
+   "dev_runs": [
+    0.00068695,
+    0.001456087
+   ],
+   "unallocated": [
+    0.0,
+    0.0
+   ]
+  }
+ }
+]

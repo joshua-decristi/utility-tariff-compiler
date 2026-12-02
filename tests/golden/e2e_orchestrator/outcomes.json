@@ -1,0 +1,162 @@
+[
+ {
+  "decision": "abstain",
+  "reason": "compile_failed",
+  "tier_reached": "cheap",
+  "best_guess": {
+   "id": "system:cheap:0",
+   "model": "z-ai/glm-5.3-flash",
+   "family": "z-ai",
+   "runnable": true,
+   "v2_failures": 1
+  },
+  "v4": null,
+  "selection": null,
+  "calls": 1,
+  "usd": 4.225e-05,
+  "transitions": [
+   {
+    "step": 0,
+    "tier": "cheap",
+    "from": "Compile",
+    "to": "Verify1",
+    "reason": "reply"
+   },
+   {
+    "step": 1,
+    "tier": "cheap",
+    "from": "Verify1",
+    "to": "Escalate",
+    "reason": "repairs_exhausted"
+   },
+   {
+    "step": 2,
+    "tier": "mid",
+    "from": "Escalate",
+    "to": "Compile",
+    "reason": "next_tier",
+    "model": "openai/gpt-6.1-terra"
+   },
+   {
+    "step": 3,
+    "tier": "mid",
+    "from": "Compile",
+    "to": "CompileFailed",
+    "reason": "refused:ModelNotAllowed"
+   },
+   {
+    "step": 4,
+    "tier": "mid",
+    "from": "CompileFailed",
+    "to": "Abstain",
+    "reason": "compile_failed"
+   }
+  ],
+  "attempts": [
+   {
+    "tier": "cheap",
+    "model": "z-ai/glm-5.3-flash",
+    "kind": "compile",
+    "index": 0,
+    "status": "ok",
+    "cached": false,
+    "cache_key": "530ca600118c79fd0a76b0fdc797275b7b404132c3503f5ce2f3e5690e1ac593",
+    "usd": 4.225e-05,
+    "charged_usd": 4.225e-05,
+    "prompt_tokens": 500,
+    "completion_tokens": 300,
+    "error": "",
+    "verification": {
+     "parse_reason": "ok",
+     "runnable": true,
+     "runnable_reason": "",
+     "v1": {},
+     "v2_failures": 1,
+     "v2_codes": {
+      "ok": 1,
+      "value_not_in_quote": 1
+     },
+     "v5": "off",
+     "clean": false
+    }
+   },
+   {
+    "tier": "mid",
+    "model": "openai/gpt-6.1-terra",
+    "kind": "compile",
+    "index": 0,
+    "status": "refused",
+    "cached": false,
+    "cache_key": null,
+    "usd": 0.0,
+    "charged_usd": 0.0,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "error": "ModelNotAllowed"
+   }
+  ]
+ },
+ {
+  "decision": "abstain",
+  "reason": "budget:usd_per_instance",
+  "tier_reached": "cheap",
+  "best_guess": {
+   "id": "system:cheap:0",
+   "model": "z-ai/glm-5.3-flash",
+   "family": "z-ai",
+   "runnable": true,
+   "v2_failures": 1
+  },
+  "v4": null,
+  "selection": null,
+  "calls": 1,
+  "usd": 4.225e-05,
+  "transitions": [
+   {
+    "step": 0,
+    "tier": "cheap",
+    "from": "Compile",
+    "to": "Verify1",
+    "reason": "reply"
+   },
+   {
+    "step": 1,
+    "tier": "cheap",
+    "from": "Verify1",
+    "to": "Abstain",
+    "reason": "budget:usd_per_instance",
+    "layers": [
+     "v2_failures"
+    ]
+   }
+  ],
+  "attempts": [
+   {
+    "tier": "cheap",
+    "model": "z-ai/glm-5.3-flash",
+    "kind": "compile",
+    "index": 0,
+    "status": "ok",
+    "cached": false,
+    "cache_key": "9788c822017804b62573c772c84e8e7fc6d2a17858874a9547554ea7c6a92ed6",
+    "usd": 4.225e-05,
+    "charged_usd": 4.225e-05,
+    "prompt_tokens": 500,
+    "completion_tokens": 300,
+    "error": "",
+    "verification": {
+     "parse_reason": "ok",
+     "runnable": true,
+     "runnable_reason": "",
+     "v1": {},
+     "v2_failures": 1,
+     "v2_codes": {
+      "value_not_in_quote": 1
+     },
+     "v5": "off",
+     "clean": false
+    }
+   }
+  ]
+ }
+]

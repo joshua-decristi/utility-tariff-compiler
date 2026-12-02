@@ -258,3 +258,31 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
   (pinned) is unchanged; the P0.4 gate inputs (rates, counts) are unchanged. Committed files: a totals-only count
   finds 0 holdout examples in `bench-v0/sensitivity.json` (0 examples) and in `runs/p06/sensitivity-dev.json`
   (3 examples, 0 holdout); neither file was rewritten.
+
+## Amendment 12 (2026-12-01, C0 implementer): runbook v10 re-pin; C0 safety net added (no rule, parameter or benchmark change)
+
+- **What (runbook).** `prereg/hashes.json` `untracked[".agent/project/hillclimb.md"]` `80dd1409…57531ac` ->
+  `f974253c…2ce9b3cfa5`. No other entry changed. The git-ignored runbook changed after amendment 10's pin (file mtime
+  2026-12-01 21:35 EST); its status line reads "v10 (2026-12-01)": §13 (documentation pass) is new and §12 (the
+  contraction) is revised after a second review (findings ledger, plateau rule, rename map in `contraction/`, the
+  loops' scripts in C0, `tools/replay_check.py`). `tests/test_prereg.py::test_pinned_spec_and_runbook_hash` failed at
+  the start of C0 (258 passed, 1 failed with `-x`). The implementer did not edit the runbook. **For the orchestrator to
+  confirm** that v10 is the owner's text (the C0 brief names v10).
+- **Added, not changed (no pinned source, artifact, parameter, seed or benchmark definition touched; the 15 sealed
+  files are byte-identical):**
+  - `runs/gtp-e5/dry-run.json` gains one field, `items_sha256` (sha256 of the git-ignored item manifest, which names
+    every built document and GT blob by content hash), so the replay check covers the GT-P items' content and not only
+    their count (§12.1 B). Every other field is unchanged (`git diff`: one line added); the E5 counts are unchanged
+    (148 items, 129 ok, 19 skipped). Code: `src/tariff_compiler/gtp/e5.py` (`dry_run` writes the hash; build rule, ops,
+    seed and validators untouched).
+  - `utc replay-keys` (`src/tariff_compiler/replay_keys.py`, `cli.py`): re-derives every saved call's cache key from its
+    plan and document at $0 (dev only; counts only). At C0: 715 saved keys, 715 equal, 0 differ, 0 not re-derived;
+    605 cache rows, 0 whose stored request re-hashes differently.
+  - checks, tools and baselines only: `tools/` (replay check, mutation harness, check_test_diff, annotations_only,
+    scorecard, gate), `tests/test_c0_*.py` + `tests/c0_world.py` + `tests/golden/`, `docs/*-baseline.json`,
+    `docs/contraction.md`, `contraction/rename_map.json`, `[tool.mypy]`/`[tool.ruff]`/`[tool.mutmut]` in
+    `pyproject.toml`, `.github/workflows/ci.yml`, dev dependencies mypy, ruff, mutmut, pytest-cov.
+  - one test isolation fix (not a weakening): `tests/test_llm_guard.py::test_load_key_reads_env_file_without_exporting_it_and_fails_closed`
+    now starts from a fresh redaction list; the mutation harness runs each test twice in one process, where the test's
+    own registration made its first assertion fail. All assertions unchanged.
+- **Admitted counts: unchanged** (GT-R, split, labels and scoring code untouched).

@@ -1,0 +1,5 @@
+{
+    "about": "hillclimb v10 \u00a712.3: old qualified name -> new qualified name, and declared from_json/to_json adapters. Append-only (an entry may be added, never changed or removed; tools/gate.py checks this). Read by tools/check_test_diff.py, and by the mutation and coverage gates to pair new modules with their baselines.",
+    "renames": [],
+    "adapters": []
+}

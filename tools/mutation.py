@@ -1,0 +1,253 @@
+#!/usr/bin/env python3
+"""Mutation harness (hillclimb v10 §12.1 G): mutmut 3 over every load-bearing module, on a copy of the tree.
+
+The working tree is never modified (apart from the baseline file this script is asked to write). The copy holds the
+tracked and untracked-but-not-ignored files of the working tree, without ``tests/test_prereg.py`` (the hash-pin tests
+would kill every mutant in a sealed file without testing anything) and without anything git ignores, so no ``.env``,
+response cache, ledger or raw document is in it. ``UTC_ROOT`` points at the copy, so the code's data root is the copy's
+empty ``data/``; ``UTC_ALLOW_PAID`` and ``OPENROUTER_API_KEY`` are removed from the environment, and the suite's
+conftest refuses the network.
+
+A module's run is complete (every mutant mutmut generates for it), never sampled. Each mutant is recorded with the
+qualified name of the function or class method that contains it (mutmut's mangled key ``x_func`` /
+``xǁClassǁmethod``), its mutmut ordinal inside that function, the 12-character hash of the function's source, and its
+status. ``killed`` covers mutmut's killed and timeout outcomes; every other outcome (survived, no tests, suspicious)
+counts as not killed.
+
+Survivors that no test could kill are listed with a reason in ``tools/mutation_equivalent.json`` (C0) or, during the
+loops, ``contraction/equivalent-mutants.json`` (ruled entries only, §12.2); both are keyed by module path and
+``<qualname>#<ordinal>``.
+
+    uv run python tools/mutation.py run [--modules a.py,b.py] [--out docs/mutation-baseline.json] [--max-children N]
+    uv run python tools/mutation.py agree --module src/tariff_compiler/llm/cache.py   # run twice, compare
+    uv run python tools/mutation.py compare --baseline docs/mutation-baseline.json --current FILE [--modules ...]
+
+Output is counts and qualified names only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+from typing import Any
+
+REPO = Path(__file__).resolve().parents[1]
+EQUIVALENT_FILES = [REPO / "tools" / "mutation_equivalent.json", REPO / "contraction" / "equivalent-mutants.json"]
+EXCLUDED_TESTS = ["tests/test_prereg.py"]
+
+# §12.1 G: the ledger, client guard and cache; the scoring contract and canonicalization; the GT-R filter, lexicon and
+# split; the IR and its mutation library; the verifiers; selection and the orchestrator; the three runners and the plan
+# validators; compiler/baselines.py and compiler/prompt.py; viewer.py, holdout.py, the log scrubber (obs.py); gtp/.
+LOAD_BEARING = [
+    "src/tariff_compiler/llm/ledger.py",
+    "src/tariff_compiler/llm/client.py",
+    "src/tariff_compiler/llm/cache.py",
+    "src/tariff_compiler/llm/models.py",
+    "src/tariff_compiler/engine/contract.py",
+    "src/tariff_compiler/engine/canon.py",
+    "src/tariff_compiler/bench/gtr.py",
+    "src/tariff_compiler/bench/lexicon.py",
+    "src/tariff_compiler/bench/split.py",
+    "src/tariff_compiler/ir/model.py",
+    "src/tariff_compiler/ir/importer.py",
+    "src/tariff_compiler/ir/expand.py",
+    "src/tariff_compiler/ir/project.py",
+    "src/tariff_compiler/ir/mutate.py",
+    "src/tariff_compiler/verify/v1.py",
+    "src/tariff_compiler/verify/v2.py",
+    "src/tariff_compiler/verify/v5.py",
+    "src/tariff_compiler/orchestrator/select.py",
+    "src/tariff_compiler/orchestrator/machine.py",
+    "src/tariff_compiler/spike/run.py",
+    "src/tariff_compiler/devrun/run.py",
+    "src/tariff_compiler/devrun/m4run.py",
+    "src/tariff_compiler/bench/plan.py",
+    "src/tariff_compiler/devrun/plan.py",
+    "src/tariff_compiler/devrun/m4plan.py",
+    "src/tariff_compiler/devrun/b3.py",
+    "src/tariff_compiler/compiler/baselines.py",
+    "src/tariff_compiler/compiler/prompt.py",
+    "src/tariff_compiler/viewer.py",
+    "src/tariff_compiler/holdout.py",
+    "src/tariff_compiler/obs.py",
+    "src/tariff_compiler/gtp/ops.py",
+    "src/tariff_compiler/gtp/e5.py",
+]
+
+KILLED = {1, 3, 36, 24, -24, 152, 255}  # mutmut: killed, pytest internal error, timeouts
+_KEY = re.compile(r"^(?P<mod>.+)\.x(?:ǁ(?P<cls>[^ǁ]+)ǁ|_)(?P<fn>.+?)__mutmut_(?P<n>\d+)$")
+
+
+def _files(repo: Path) -> list[str]:
+    out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=repo,
+                         capture_output=True, check=True, timeout=60).stdout
+    return sorted({p for p in out.decode().split("\0") if p})
+
+
+def build_copy(repo: Path, dest: Path) -> None:
+    """The tree as git sees it (ignored files never copied), minus the excluded tests."""
+    for rel in _files(repo):
+        src = repo / rel
+        if rel in EXCLUDED_TESTS or not src.is_file() or rel.startswith(("data/", "backup/")):
+            continue
+        dst = dest / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
+
+
+def harness_env(copy: Path) -> dict[str, str]:
+    env = {k: v for k, v in os.environ.items() if k not in ("UTC_ALLOW_PAID", "OPENROUTER_API_KEY")}
+    return env | {"UTC_ROOT": str(copy), "PYTHONDONTWRITEBYTECODE": "1"}
+
+
+def parse_key(key: str) -> dict[str, Any]:
+    m = _KEY.match(key)
+    if m is None:
+        raise ValueError(f"unrecognized mutmut key {key!r}")
+    qual = f"{m['cls']}.{m['fn']}" if m["cls"] else m["fn"]
+    return {"module": m["mod"], "qualname": qual, "ordinal": int(m["n"])}
+
+
+def collect(copy: Path, modules: list[str]) -> dict[str, Any]:
+    """Per module: every mutant with its qualified name, ordinal, function hash and killed flag."""
+    out: dict[str, Any] = {}
+    for mod in modules:
+        meta_path = copy / "mutants" / (mod + ".meta")
+        meta = json.loads(meta_path.read_text()) if meta_path.exists() else {"exit_code_by_key": {}}
+        hashes = meta.get("hash_by_function_name", {})
+        rows = []
+        for key, code in sorted(meta["exit_code_by_key"].items()):
+            k = parse_key(key)
+            mangled = key.rsplit(".", 1)[1].rsplit("__mutmut_", 1)[0]
+            rows.append({"id": f"{k['qualname']}#{k['ordinal']}", "qualname": k["qualname"], "ordinal": k["ordinal"],
+                         "function_sha": hashes.get(mangled), "exit_code": code, "killed": code in KILLED})
+        rows.sort(key=lambda r: (r["qualname"], r["ordinal"]))
+        out[mod] = {"total": len(rows), "killed": sum(r["killed"] for r in rows), "mutants": rows}
+    return out
+
+
+def load_equivalent() -> dict[str, dict[str, str]]:
+    eq: dict[str, dict[str, str]] = {}
+    for f in EQUIVALENT_FILES:
+        if f.exists():
+            for mod, entries in json.loads(f.read_text()).get("modules", {}).items():
+                eq.setdefault(mod, {}).update(entries)
+    return eq
+
+
+def summarize(result: dict[str, Any], eq: dict[str, dict[str, str]]) -> dict[str, Any]:
+    mods = {}
+    for mod, r in result.items():
+        e = eq.get(mod, {})
+        survivors = [m["id"] for m in r["mutants"] if not m["killed"]]
+        unresolved = [s for s in survivors if s not in e]
+        counted = r["total"] - sum(1 for s in survivors if s in e)
+        mods[mod] = {"total": r["total"], "killed": r["killed"], "equivalent": len(survivors) - len(unresolved),
+                     "unresolved_survivors": len(unresolved),
+                     "killed_share": round(r["killed"] / counted, 4) if counted else 1.0}
+    return mods
+
+
+def run(modules: list[str], max_children: int | None, keep: Path | None = None) -> tuple[dict[str, Any], float]:
+    work = keep or Path(tempfile.mkdtemp(prefix="utc-mutation-"))
+    copy = work / "tree"
+    try:
+        build_copy(REPO, copy)
+        _configure(copy, modules)
+        cmd = [sys.executable, "-m", "mutmut", "run"] + ([f"--max-children={max_children}"] if max_children else [])
+        t0 = time.monotonic()
+        p = subprocess.run(cmd, cwd=copy, env=harness_env(copy), capture_output=True, text=True, timeout=6 * 3600)
+        took = time.monotonic() - t0
+        if p.returncode != 0:
+            tail = "\n".join((p.stdout + p.stderr).splitlines()[-30:])
+            raise RuntimeError(f"mutmut exited {p.returncode}:\n{tail}")
+        return collect(copy, modules), took
+    finally:
+        if keep is None:
+            shutil.rmtree(work, ignore_errors=True)
+
+
+def _configure(copy: Path, modules: list[str]) -> None:
+    """Point the copy's committed ``[tool.mutmut]`` settings at the modules of this run."""
+    py = copy / "pyproject.toml"
+    text = py.read_text()
+    only = "only_mutate = [" + ", ".join(json.dumps(m) for m in modules) + "]"
+    text, n = re.subn(r"(?m)^only_mutate = \[.*\]$", only, text)
+    if n != 1:
+        raise RuntimeError("pyproject.toml [tool.mutmut] must hold exactly one only_mutate line")
+    py.write_text(text)
+
+
+def compare(base: dict[str, Any], cur: dict[str, Any], modules: list[str] | None) -> dict[str, Any]:
+    """Per module: killed share must not fall; every mutant killed in the baseline (matched by qualname#ordinal and
+    function hash) must still be killed."""
+    eq = load_equivalent()
+    sb, sc = summarize(base, eq), summarize(cur, eq)
+    report: dict[str, Any] = {"modules": {}, "failed": []}
+    for mod in modules or sorted(base):
+        if mod not in cur:
+            report["failed"].append({"module": mod, "reason": "not_in_current"})
+            continue
+        now = {(m["id"], m["function_sha"]): m["killed"] for m in cur[mod]["mutants"]}
+        lost = [m["id"] for m in base[mod]["mutants"] if m["killed"] and now.get((m["id"], m["function_sha"])) is False]
+        row = {"share_base": sb[mod]["killed_share"], "share_now": sc[mod]["killed_share"], "lost_kills": len(lost)}
+        report["modules"][mod] = row
+        if sc[mod]["killed_share"] < sb[mod]["killed_share"]:
+            report["failed"].append({"module": mod, "reason": "killed_share_fell"})
+    report["passed"] = not report["failed"]
+    return report
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("run")
+    r.add_argument("--modules", default="")
+    r.add_argument("--out", type=Path, default=None)
+    r.add_argument("--max-children", type=int, default=None)
+    r.add_argument("--keep", type=Path, default=None, help="work directory to keep (must not exist or be empty)")
+    a1 = sub.add_parser("agree")
+    a1.add_argument("--module", required=True)
+    a1.add_argument("--max-children", type=int, default=None)
+    c = sub.add_parser("compare")
+    c.add_argument("--baseline", type=Path, required=True)
+    c.add_argument("--current", type=Path, required=True)
+    c.add_argument("--modules", default="")
+    a = ap.parse_args(argv)
+    if a.cmd == "run":
+        modules = [m for m in a.modules.split(",") if m] or LOAD_BEARING
+        result, took = run(modules, a.max_children, a.keep)
+        doc = {"tool": "mutmut", "excluded_tests": EXCLUDED_TESTS, "seconds": round(took, 1),
+               "summary": summarize(result, load_equivalent()), "modules": result}
+        if a.out:
+            a.out.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
+        print(json.dumps({"seconds": doc["seconds"], "summary": doc["summary"]}, indent=1, sort_keys=True))
+        return 0
+    if a.cmd == "agree":
+        first, t1 = run([a.module], a.max_children)
+        second, t2 = run([a.module], a.max_children)
+        k1 = {m["id"]: m["killed"] for m in first[a.module]["mutants"]}
+        k2 = {m["id"]: m["killed"] for m in second[a.module]["mutants"]}
+        out = {"module": a.module, "mutants": [len(k1), len(k2)], "killed": [sum(k1.values()), sum(k2.values())],
+               "disagree": sorted(i for i in set(k1) | set(k2) if k1.get(i) != k2.get(i)),
+               "seconds": [round(t1, 1), round(t2, 1)]}
+        out["agree"] = not out["disagree"] and len(k1) == len(k2)
+        print(json.dumps(out, indent=1))
+        return 0 if out["agree"] else 1
+    base = json.loads(a.baseline.read_text())["modules"]
+    cur = json.loads(a.current.read_text())["modules"]
+    rep = compare(base, cur, [m for m in a.modules.split(",") if m] or None)
+    print(json.dumps(rep, indent=1, sort_keys=True))
+    return 0 if rep["passed"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

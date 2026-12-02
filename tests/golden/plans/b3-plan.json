@@ -1,0 +1,52 @@
+{
+  "plan": "B3: frontier single-shot + schema retry (spec \u00a713.2); built, not run (hillclimb \u00a72.3)",
+  "experiment": "b3",
+  "split_sha256": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+  "instances": [
+    {
+      "label": "L2",
+      "eiaid": 2,
+      "doc_sha256": "d2",
+      "complexity": "flat",
+      "approx_tokens": 30,
+      "n_pages": 1,
+      "prompt_tokens_est": 2930
+    },
+    {
+      "label": "L1",
+      "eiaid": 1,
+      "doc_sha256": "d1",
+      "complexity": "flat",
+      "approx_tokens": 30,
+      "n_pages": 2,
+      "prompt_tokens_est": 2947
+    }
+  ],
+  "calls_per_instance": [
+    {
+      "model": "anthropic/claude-opus-5.5:batch",
+      "sample_index": 0,
+      "temperature": 0.0
+    }
+  ],
+  "baselines": [
+    "B3"
+  ],
+  "max_schema_retries": 1,
+  "samples": 1,
+  "models": {
+    "anthropic/claude-opus-5.5:batch": {
+      "reasoning": {
+        "enabled": false
+      },
+      "max_tokens": 4096
+    }
+  },
+  "prompt": {
+    "path": "prereg/m3-ir-prompt.md",
+    "sha256": "eb69d5dd03b8b0c5a941df9703130bc74885c39759a50212b878cff19ce36655",
+    "retry_overhead_tokens_est": 1101
+  },
+  "slice_usd": 1,
+  "run_once": true
+}

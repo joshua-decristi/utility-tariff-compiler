@@ -1,0 +1,388 @@
+=== b2n/calls/L1/glm-s1.json
+{
+  "label": "L1",
+  "eiaid": 1,
+  "doc_sha256": "d1",
+  "complexity": "flat",
+  "model": "z-ai/glm-5.3-flash",
+  "sample_index": 1,
+  "temperature": 0.7,
+  "attempts": [
+    {
+      "index": 0,
+      "status": "ok",
+      "content": "{\"seasons\": [{\"name\": \"year\", \"months\": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]}], \"periods\": [{\"period\": \"all\", \"season\": \"year\", \"daytypes\": [\"weekday\", \"weekend\"], \"hours\": [0, 24]}], \"energy\": [{\"period\": \"all\", \"tiers\": [{\"max\": null, \"prices\": [{\"value\": 10.0, \"unit\": \"\u00a2/kWh\", \"charge_class\": \"base\", \"provenance\": {\"spans\": [{\"page\": 2, \"quote\": \"Energy Charge: 10.0\u00a2 per kWh\"}], \"op\": \"identity\"}}]}]}], \"fixed_charges\": [{\"value\": 10.0, \"unit\": \"$/month\", \"charge_class\": \"base\", \"provenance\": {\"spans\": [{\"page\": 1, \"quote\": \"Customer Charge: $10.00 per month\"}], \"op\": \"identity\"}}]}",
+      "finish_reason": "stop",
+      "cache_key": "76dcf526dff010ba067dcd5f481be603716cd69943295a0a65cf90f986bf4d44",
+      "cached": false,
+      "charged_usd": 4.225e-05,
+      "reserved_usd": 0.0014401023999999999,
+      "prompt_tokens": 500,
+      "prompt_tokens_est": 2944,
+      "completion_tokens": 300,
+      "reasoning_tokens": null,
+      "served_by": "Relace",
+      "error": "",
+      "parse_reason": "ok",
+      "v1": {}
+    }
+  ]
+}
+=== b2n/calls/L1/glm-s2.json
+{
+  "label": "L1",
+  "eiaid": 1,
+  "doc_sha256": "d1",
+  "complexity": "flat",
+  "model": "z-ai/glm-5.3-flash",
+  "sample_index": 2,
+  "temperature": 0.7,
+  "attempts": [
+    {
+      "index": 0,
+      "status": "ok",
+      "content": "{\"seasons\": [{\"name\": \"year\", \"months\": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]}], \"periods\": [{\"period\": \"all\", \"season\": \"year\", \"daytypes\": [\"weekday\", \"weekend\"], \"hours\": [0, 24]}], \"energy\": [{\"period\": \"all\", \"tiers\": [{\"max\": null, \"prices\": [{\"value\": 10.0, \"unit\": \"\u00a2/kWh\", \"charge_class\": \"base\", \"provenance\": {\"spans\": [{\"page\": 2, \"quote\": \"Energy Charge: 10.0\u00a2 per kWh\"}], \"op\": \"identity\"}}]}]}], \"fixed_charges\": [{\"value\": 10.0, \"unit\": \"$/month\", \"charge_class\": \"base\", \"provenance\": {\"spans\": [{\"page\": 1, \"quote\": \"Customer Charge: $10.00 per month\"}], \"op\": \"identity\"}}]}",
+      "finish_reason": "stop",
+      "cache_key": "55d064ce745f18d0c2cccf88e91ad2845cb8924fa8805d24480ee10d5d2da941",
+      "cached": false,
+      "charged_usd": 4.225e-05,
+      "reserved_usd": 0.0014401023999999999,
+      "prompt_tokens": 500,
+      "prompt_tokens_est": 2944,
+      "completion_tokens": 300,
+      "reasoning_tokens": null,
+      "served_by": "Relace",
+      "error": "",
+      "parse_reason": "ok",
+      "v1": {}
+    }
+  ]
+}
+=== b2n/calls/L2/glm-s1.json
+{
+  "label": "L2",
+  "eiaid": 2,
+  "doc_sha256": "d2",
+  "complexity": "flat",
+  "model": "z-ai/glm-5.3-flash",
+  "sample_index": 1,
+  "temperature": 0.7,
+  "attempts": [
+    {
+      "index": 0,
+      "status": "ok",
+      "content": "{\"seasons\": [{\"name\": \"year\", \"months\": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]}], \"periods\": [{\"period\": \"all\", \"season\": \"year\", \"daytypes\": [\"weekday\", \"weekend\"], \"hours\": [0, 24]}], \"energy\": [{\"period\": \"all\", \"tiers\": [{\"max\": null, \"prices\": [{\"value\": 0.12, \"unit\": \"$/kWh\", \"charge_class\": \"base\", \"provenance\": {\"spans\": [{\"page\": 1, \"quote\": \"Energy 9.0\u00a2 per kWh\"}], \"op\": \"identity\"}}]}]}]}",
+      "finish_reason": "stop",
+      "cache_key": "ceb75f5454d1412220082343c842bec37f24b4ca4627cfcd040eac0f3cd78777",
+      "cached": false,
+      "charged_usd": 4.225e-05,
+      "reserved_usd": 0.0014388564000000002,
+      "prompt_tokens": 500,
+      "prompt_tokens_est": 2909,
+      "completion_tokens": 300,
+      "reasoning_tokens": null,
+      "served_by": "Relace",
+      "error": "",
+      "parse_reason": "ok",
+      "v1": {}
+    }
+  ]
+}
+=== b2n/calls/L2/glm-s2.json
+{
+  "label": "L2",
+  "eiaid": 2,
+  "doc_sha256": "d2",
+  "complexity": "flat",
+  "model": "z-ai/glm-5.3-flash",
+  "sample_index": 2,
+  "temperature": 0.7,
+  "attempts": [
+    {
+      "index": 0,
+      "status": "ok",
+      "content": "{\"seasons\": [{\"name\": \"year\", \"months\": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]}], \"periods\": [{\"period\": \"all\", \"season\": \"year\", \"daytypes\": [\"weekday\", \"weekend\"], \"hours\": [0, 24]}], \"energy\": [{\"period\": \"all\", \"tiers\": [{\"max\": null, \"prices\": [{\"value\": 0.12, \"unit\": \"$/kWh\", \"charge_class\": \"base\", \"provenance\": {\"spans\": [{\"page\": 1, \"quote\": \"Energy 9.0\u00a2 per kWh\"}], \"op\": \"identity\"}}]}]}]}",
+      "finish_reason": "stop",
+      "cache_key": "5ca606a6a9c7bc43789f884ee1684573dab9202ba29e891d020b21ec8fdce173",
+      "cached": false,
+      "charged_usd": 4.225e-05,
+      "reserved_usd": 0.0014388564000000002,
+      "prompt_tokens": 500,
+      "prompt_tokens_est": 2909,
+      "completion_tokens": 300,
+      "reasoning_tokens": null,
+      "served_by": "Relace",
+      "error": "",
+      "parse_reason": "ok",
+      "v1": {}
+    }
+  ]
+}
+=== b2n/run_marker.json
+{
+  "status": "completed",
+  "commit": "c0ffee",
+  "plan_sha256": "89da13e4384aa1365c269fc73e14b2ca8b41ffec7e91c008887dacdef3803916",
+  "started_at": "<volatile>",
+  "resumes": 0,
+  "preflight_worst_case_usd": 0.016339,
+  "run": "b2n",
+  "n": 3,
+  "completed_at": "<volatile>"
+}
+=== b2n/summary.json
+{
+  "jobs": 4,
+  "calls": 4,
+  "by_status": {
+    "ok": 4
+  },
+  "complete": true,
+  "attempt0_parse": {
+    "z-ai/glm-5.3-flash|ok": 4
+  },
+  "retries": {
+    "z-ai/glm-5.3-flash|retries=0": 4
+  },
+  "by_model": {
+    "z-ai/glm-5.3-flash": {
+      "calls": 4,
+      "cached": 0,
+      "prompt_tokens": 2000,
+      "completion_tokens": 1200,
+      "reasoning_tokens": 0,
+      "charged_usd": 0.000169,
+      "prompt_tokens_over_estimate": 0
+    }
+  },
+  "failed_calls": [],
+  "failed_calls_holdout_withheld": 0,
+  "instruction_hits": 0,
+  "slice_held_usd": 0.005758,
+  "n": 3,
+  "commit": "c0ffee",
+  "plan_sha256": "89da13e4384aa1365c269fc73e14b2ca8b41ffec7e91c008887dacdef3803916"
+}
+=== derivation.json
+{"n": 3}=== loop/calls/L1/loop.json
+{
+  "label": "L1",
+  "eiaid": 1,
+  "doc_sha256": "d1",
+  "complexity": "flat",
+  "model": "z-ai/glm-5.3-flash",
+  "r_max_run": 3,
+  "outcome": {
+    "decision": "accept",
+    "reason": "clean",
+    "tier_reached": "cheap",
+    "best_guess": {
+      "id": "system:cheap:1",
+      "model": "z-ai/glm-5.3-flash",
+      "family": "z-ai",
+      "runnable": true,
+      "v2_failures": 0
+    },
+    "v4": null,
+    "selection": null,
+    "calls": 2,
+    "usd": 8.45e-05,
+    "transitions": [
+      {
+        "step": 0,
+        "tier": "cheap",
+        "from": "Compile",
+        "to": "Verify1",
+        "reason": "reply"
+      },
+      {
+        "step": 1,
+        "tier": "cheap",
+        "from": "Verify1",
+        "to": "Repair",
+        "reason": "v2_failures"
+      },
+      {
+        "step": 2,
+        "tier": "cheap",
+        "from": "Repair",
+        "to": "Compile",
+        "reason": "feedback",
+        "repair": 1
+      },
+      {
+        "step": 3,
+        "tier": "cheap",
+        "from": "Compile",
+        "to": "Verify1",
+        "reason": "reply"
+      },
+      {
+        "step": 4,
+        "tier": "cheap",
+        "from": "Verify1",
+        "to": "Accept",
+        "reason": "clean"
+      }
+    ],
+    "attempts": [
+      {
+        "tier": "cheap",
+        "model": "z-ai/glm-5.3-flash",
+        "kind": "compile",
+        "index": 0,
+        "status": "ok",
+        "cached": true,
+        "cache_key": "530ca600118c79fd0a76b0fdc797275b7b404132c3503f5ce2f3e5690e1ac593",
+        "usd": 4.225e-05,
+        "charged_usd": 0.0,
+        "prompt_tokens": 500,
+        "completion_tokens": 300,
+        "error": "",
+        "verification": {
+          "parse_reason": "ok",
+          "runnable": true,
+          "runnable_reason": "",
+          "v1": {},
+          "v2_failures": 1,
+          "v2_codes": {
+            "ok": 1,
+            "value_not_in_quote": 1
+          },
+          "v5": "off",
+          "clean": false
+        }
+      },
+      {
+        "tier": "cheap",
+        "model": "z-ai/glm-5.3-flash",
+        "kind": "compile",
+        "index": 1,
+        "status": "ok",
+        "cached": false,
+        "cache_key": "a42a4ad4b2b2a0f10a752ae6ef8a444b2711b3517f1aeae632ab5c1715f5e759",
+        "usd": 4.225e-05,
+        "charged_usd": 4.225e-05,
+        "prompt_tokens": 500,
+        "completion_tokens": 300,
+        "error": "",
+        "verification": {
+          "parse_reason": "ok",
+          "runnable": true,
+          "runnable_reason": "",
+          "v1": {},
+          "v2_failures": 0,
+          "v2_codes": {
+            "ok": 2
+          },
+          "v5": "off",
+          "clean": true
+        }
+      }
+    ]
+  },
+  "complete": true
+}
+=== loop/calls/L2/loop.json
+{
+  "label": "L2",
+  "eiaid": 2,
+  "doc_sha256": "d2",
+  "complexity": "flat",
+  "model": "z-ai/glm-5.3-flash",
+  "r_max_run": 3,
+  "outcome": {
+    "decision": "accept",
+    "reason": "clean",
+    "tier_reached": "cheap",
+    "best_guess": {
+      "id": "system:cheap:0",
+      "model": "z-ai/glm-5.3-flash",
+      "family": "z-ai",
+      "runnable": true,
+      "v2_failures": 0
+    },
+    "v4": null,
+    "selection": null,
+    "calls": 1,
+    "usd": 4.225e-05,
+    "transitions": [
+      {
+        "step": 0,
+        "tier": "cheap",
+        "from": "Compile",
+        "to": "Verify1",
+        "reason": "reply"
+      },
+      {
+        "step": 1,
+        "tier": "cheap",
+        "from": "Verify1",
+        "to": "Accept",
+        "reason": "clean"
+      }
+    ],
+    "attempts": [
+      {
+        "tier": "cheap",
+        "model": "z-ai/glm-5.3-flash",
+        "kind": "compile",
+        "index": 0,
+        "status": "ok",
+        "cached": true,
+        "cache_key": "9788c822017804b62573c772c84e8e7fc6d2a17858874a9547554ea7c6a92ed6",
+        "usd": 4.225e-05,
+        "charged_usd": 0.0,
+        "prompt_tokens": 500,
+        "completion_tokens": 300,
+        "error": "",
+        "verification": {
+          "parse_reason": "ok",
+          "runnable": true,
+          "runnable_reason": "",
+          "v1": {},
+          "v2_failures": 0,
+          "v2_codes": {
+            "ok": 1
+          },
+          "v5": "off",
+          "clean": true
+        }
+      }
+    ]
+  },
+  "complete": true
+}
+=== loop/run_marker.json
+{
+  "status": "completed",
+  "commit": "c0ffee",
+  "plan_sha256": "89da13e4384aa1365c269fc73e14b2ca8b41ffec7e91c008887dacdef3803916",
+  "started_at": "<volatile>",
+  "resumes": 1,
+  "preflight_worst_case_usd": 0.01875,
+  "run": "loop",
+  "r_max_run": 3,
+  "completed_at": "<volatile>"
+}
+=== loop/summary.json
+{
+  "jobs": 2,
+  "calls": 3,
+  "by_status": {
+    "ok": 3
+  },
+  "complete": true,
+  "decisions": {
+    "accept:clean": 2
+  },
+  "repairs": {
+    "0": 1,
+    "1": 1
+  },
+  "cached_calls": 2,
+  "charged_usd": 4.2e-05,
+  "slice_held_usd": 0.001456,
+  "commit": "c0ffee",
+  "plan_sha256": "89da13e4384aa1365c269fc73e14b2ca8b41ffec7e91c008887dacdef3803916"
+}

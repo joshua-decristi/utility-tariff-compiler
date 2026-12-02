@@ -1,0 +1,98 @@
+{
+  "plan": "M4 dev runs: (a) repair loop on GLM (spec \u00a74 H1 config), (b) B2-n on GLM (hillclimb \u00a72.2)",
+  "experiment": "dev_runs",
+  "split_sha256": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+  "m3_plan": {
+    "path": "prereg/m3-dev-plan.json",
+    "sha256": "fad9f9a8194781e97348fcb133e9c0af8cd06ec50b7702722a4d6ed03e9be990"
+  },
+  "instances": [
+    {
+      "label": "L1",
+      "eiaid": 1,
+      "doc_sha256": "d1",
+      "complexity": "flat",
+      "approx_tokens": 30,
+      "n_pages": 2,
+      "prompt_tokens_est": 2947,
+      "loop_worst_usd": 0.009378046
+    },
+    {
+      "label": "L2",
+      "eiaid": 2,
+      "doc_sha256": "d2",
+      "complexity": "flat",
+      "approx_tokens": 30,
+      "n_pages": 1,
+      "prompt_tokens_est": 2930,
+      "loop_worst_usd": 0.009375625
+    }
+  ],
+  "model": "z-ai/glm-5.3-flash",
+  "settings": {
+    "reasoning": {
+      "effort": "low"
+    },
+    "max_tokens": 16384
+  },
+  "reference_models": {
+    "z-ai": "z-ai/glm-5.3-flash",
+    "deepseek": "deepseek/deepseek-v4.1-flash"
+  },
+  "prompt": {
+    "path": "prereg/m3-ir-prompt.md",
+    "sha256": "eb69d5dd03b8b0c5a941df9703130bc74885c39759a50212b878cff19ce36655",
+    "retry_overhead_tokens_est": 1101
+  },
+  "loop": {
+    "config": "H1: GLM only, V0-V2 feedback, V5 disabled, V4 disabled, no escalation",
+    "r_max_run": 3,
+    "r_max_grid": [
+      1,
+      2,
+      3
+    ],
+    "sample_index": 0,
+    "temperature": 0.0,
+    "limits": {
+      "max_calls": 4,
+      "max_usd_per_instance": "loop_worst_usd of the instance",
+      "wall_clock_s": 1800.0
+    },
+    "worst_case_usd": 0.018754,
+    "slice_usd": 0.75
+  },
+  "b2n": {
+    "n_max": 3,
+    "max_schema_retries": 1,
+    "sample0": "M3 dev run GLM B2 sample 0 (cache)",
+    "temperature_samples_1_plus": 0.7,
+    "worst_case_usd_by_n": {
+      "3": 0.016342
+    },
+    "worst_case_usd": 0.016342,
+    "slice_usd": 0.7
+  },
+  "combined_worst_case_usd": 0.035096,
+  "combined_limit_usd": 1.5,
+  "tau_grid": [
+    0,
+    1,
+    2,
+    3,
+    5,
+    10,
+    null
+  ],
+  "tau_target_coverage": 0.8,
+  "procedures": {
+    "r_max": "Run the loop once at R_max = 3. For each r in [1, 2, 3], the loop with R_max = r is the cache replay that stops after r repairs (a deterministic prefix, $0). Choose the r with the most dev instances correct at full coverage (spec \u00a713.0); a tie goes to the smaller r.",
+    "n": "n = the smallest odd n >= 3 with n x mean$(M3 GLM B2, sample 0, all attempts) >= mean$(loop at the chosen R_max); $ = list price from reported usage, cached calls counted (spec \u00a74 H1). Run B2-n only if n <= 3; otherwise refuse (n_over_plan_max) and leave it to the owner. The realized B2-n mean $ is reported beside the estimate.",
+    "tau_v4": "Replay the full system on dev from the cache once with no V4 bound. coverage(tau) = share of dev instances reaching Select with V4 <= tau, over the instances whose replay ended without replay_cache_miss (those are left out of numerator and denominator and reported as a count). tau_v4 = the smallest tau in [0, 1, 2, 3, 5, 10, None] (null = no bound) with coverage(tau) >= min(0.8, coverage(null)).",
+    "full_system": "The dev full system is a labelled proxy, not a paid run: a $0 replay of the repair-loop run's calls (H1, V5 off) with V5 on, plus the M3 DeepSeek B2 sample 0 as the reference (cache). A request the runs never made (e.g. a repair V5 asks for) is not sent: the instance ends Abstain(replay_cache_miss) and outputs its best guess so far. The results table labels the row a proxy and shows the replay misses per row; misses are left out of tau_v4's coverage and are never picked as a trace.",
+    "selection": "Behavioural clusters = connected components of \u00a713.0 equivalence (symmetric sizing) among runnable candidates; the largest cluster wins; ties: fewest V2 failures, then cheapest model, then sample order (B2-n: sample index).",
+    "v4": "Two-family V4 (hillclimb \u00a72.3): a GLM item against the DeepSeek reference (M3 B2 sample 0) and a DeepSeek item against the GLM reference, in integer tolerance units, worst when the comparator is missing or not runnable. A second GLM sample is reported beside it as a same-model proxy, never mixed in."
+  },
+  "worst_case_assumptions": "as prereg/m3-dev-plan.json: every call at max_tokens out; a repair/retry prompt adds the previous reply at 2 estimator tokens per max_token and the retry template; calls that will replay from the cache are counted in full",
+  "run_once": true
+}
