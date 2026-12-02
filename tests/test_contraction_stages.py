@@ -1,0 +1,436 @@
+"""contraction/stages.py (hillclimb v11 §12.2, §12.4-§12.6): the stage machine beside tools/scorecard.py.
+
+Every test drives the real ``tools/scorecard.py`` and ``contraction/stages.py`` through their CLIs on a temporary ledger
+and a temporary tree (never the real ledger), the way the orchestrator does: filter a review, ingest it with the
+scorecard, then record the cycle with the stage machine. Expected values are §12.6 applied by hand to the invented
+findings below. After every stages command the four values the scorecard owns (``stop``, ``no_progress_run``,
+``low_structural`` and each cycle's ``progress``) must be unchanged.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import subprocess
+import sys
+from pathlib import Path
+from types import ModuleType
+from typing import Any, TypedDict, Unpack
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _load(path: Path, name: str) -> ModuleType:
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+sc = _load(ROOT / "tools" / "scorecard.py", "stages_test_scorecard")
+stages = _load(ROOT / "contraction" / "stages.py", "contraction_stages")
+
+A = "src/tariff_compiler/alpha/one.py"
+B = "src/tariff_compiler/beta/two.py"
+C = "src/tariff_compiler/gamma/three.py"
+
+
+def _owned(state: dict[str, Any]) -> list[Any]:
+    """What only tools/scorecard.py may write."""
+    return [state.get("stop"), state.get("no_progress_run"), state.get("low_structural"),
+            [c.get("progress") for c in state.get("cycles", [])]]
+
+
+class Grading(TypedDict, total=False):
+    """``fixed``: both reviewers confirm the fix; ``fixed_by_one``: only the first does. New findings and notes come
+    from the first reviewer. ``changed`` goes to the scorecard; ``named`` and ``merge`` to ``stages.py record``."""
+
+    fixed: tuple[str, ...]
+    fixed_by_one: tuple[str, ...]
+    new: tuple[dict[str, Any], ...]
+    notes: tuple[dict[str, Any], ...]
+    gate: str
+    changed: dict[str, list[int]]
+    named: str
+    merge: str
+
+
+class Loop:
+    """A temporary ledger and tree, driven through both CLIs."""
+
+    def __init__(self, tmp: Path, capsys: pytest.CaptureFixture[str]) -> None:
+        self.tmp, self.capsys = tmp, capsys
+        self.state = tmp / "ledger.json"
+        self.repo = tmp / "repo"
+        for f in (A, B, C, "src/tariff_compiler/top.py"):
+            (self.repo / f).parent.mkdir(parents=True, exist_ok=True)
+            (self.repo / f).write_text("x = 1\n")
+        (self.repo / "contraction").mkdir()
+        (self.repo / "contraction" / "rename_map.json").write_text(json.dumps({
+            "renames": [{"old": "tariff_compiler.gamma.old.Thing", "new": "tariff_compiler.beta.two.Thing"}],
+            "adapters": [], "pairs": [{"new": B, "from": ["src/tariff_compiler/alpha/gone.py"]}]}))
+        self.state.write_text(json.dumps(sc.new_state()))
+        self.files = 0
+
+    def ledger(self) -> dict[str, Any]:
+        data: dict[str, Any] = json.loads(self.state.read_text())
+        return data
+
+    def scorecard(self, *args: str) -> Any:
+        assert sc.main(["--state", str(self.state), *args]) == 0
+        return json.loads(self.capsys.readouterr().out)
+
+    def stages(self, *args: str, ok: bool = True) -> Any:
+        before = _owned(self.ledger())
+        rc = stages.main(["--state", str(self.state), "--repo", str(self.repo), *args])
+        out = json.loads(self.capsys.readouterr().out)
+        assert rc == (0 if ok else 2), out
+        assert _owned(self.ledger()) == before
+        return out
+
+    def write(self, doc: Any) -> str:
+        self.files += 1
+        path = self.tmp / f"doc{self.files}.json"
+        path.write_text(json.dumps(doc))
+        return str(path)
+
+    def grade(self, cycle: int, grades: list[str], **g: Unpack[Grading]) -> dict[str, Any]:
+        """One grading: both reviews filtered, ingested by the scorecard, recorded by the stage machine."""
+        fixed, fixed_by_one = g.get("fixed", ()), g.get("fixed_by_one", ())
+        new, notes, gate, changed = g.get("new", ()), g.get("notes", ()), g.get("gate", "pass"), g.get("changed")
+        named, merge = g.get("named", ""), g.get("merge", "")
+        r1 = {"reviewer": f"c{cycle}a", "grades": dict.fromkeys(grades, 5), "new_findings": list(new),
+              "open_findings": dict.fromkeys(fixed + fixed_by_one, "fixed"), "notes": list(notes)}
+        r2 = {"reviewer": f"c{cycle}b", "grades": dict.fromkeys(grades, 5), "new_findings": [],
+              "open_findings": dict.fromkeys(fixed, "fixed") | dict.fromkeys(fixed_by_one, "open")}
+        paths = []
+        for r in (r1, r2):
+            filtered = self.tmp / f"filtered{cycle}{r['reviewer']}.json"
+            self.stages("filter", self.write(r), "--out", str(filtered))
+            paths.append(str(filtered))
+        extra = ["--changed", self.write(changed)] if changed else []
+        self.scorecard("ingest", "--cycle", str(cycle), "--gate", gate, *paths, *extra)
+        out: dict[str, Any] = self.stages("record", "--cycle", str(cycle), *(["--named", named] if named else []),
+                                          *(["--merge", merge] if merge else []))
+        return out
+
+
+def finding(cell: str, kind: str, file: str, line: int, **extra: Any) -> dict[str, Any]:
+    base = {"cell": cell, "kind": kind, "file": file, "line": line, "what": f"w{line}", "fix": f"f{line}"}
+    base |= {"changes": "modules"} if kind == "structural" else {"cost": "a constant written twice"}
+    return base | extra
+
+
+@pytest.fixture
+def loop(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Loop:
+    lp = Loop(tmp_path, capsys)
+    lp.stages("init")
+    return lp
+
+
+# --- stage 1: progress and plateau ------------------------------------------------------------------------------------
+
+
+def test_stage_one_plateau_counts_only_confirmed_structural_fixes_at_a_new_low_or_best(loop: Loop) -> None:
+    # cycle 1 (baseline): structural F1 a/1, F2 b/1, F3 c/1, small F4 a/2. Open structural 3.
+    loop.grade(1, ["alpha/1", "alpha/2", "beta/1", "gamma/1"],
+               new=(finding("alpha/1", "structural", A, 10), finding("beta/1", "structural", B, 20),
+                    finding("gamma/1", "structural", C, 30), finding("alpha/2", "small", A, 40)))
+    st = loop.stages("status")
+    assert (st["stage"], st["plateau"], st["workable_structural"], st["low"]) == ("structural", 0,
+                                                                                  ["F1", "F2", "F3"], 3)
+    # cycle 2: F1 confirmed fixed, open structural 3 -> 2, a new low: progress
+    out = loop.grade(2, ["alpha/1"], fixed=("F1",))
+    assert out["cycle"]["progress"] is True and out["plateau"] == 0
+    # cycle 3: a new structural F5 in a/1 (locked, so on a changed line); nothing fixed: no progress, plateau 1
+    out = loop.grade(3, ["alpha/1"], new=(finding("alpha/1", "structural", A, 11),), changed={A: [11]})
+    assert out["cycle"]["progress"] is False and out["plateau"] == 1
+    # cycle 4: the gate failed; cycle 5: passed, then reverted. Neither breaks nor extends the run.
+    assert loop.grade(4, ["alpha/1"], gate="fail")["plateau"] == 1
+    loop.scorecard("ingest", "--cycle", "5", "--gate", "pass",
+                   loop.write({"reviewer": "x", "grades": {"alpha/1": 5}}),
+                   loop.write({"reviewer": "y", "grades": {"alpha/1": 5}}))
+    assert loop.stages("record", "--cycle", "5", "--reverted")["plateau"] == 1
+    # cycle 6: F5 (structural) and F4 (small) confirmed. Open structural back to 2 = the low; a/1 back to 5 = its best;
+    # a/2 reaches a new best only by a small finding closing. A count that worsened and came back: no progress.
+    out = loop.grade(6, ["alpha/1", "alpha/2"], fixed=("F5", "F4"))
+    assert (out["cycle"]["fixes"], out["cycle"]["progress"], out["plateau"]) == (["F5"], False, 2)
+    # a ruling takes F3 out of reach: open structural 2 -> 1; the low moves with it, and that is not progress
+    loop.scorecard("rule", "--finding", "F3", "--outcome", "out_of_reach")
+    st = loop.stages("status")
+    assert (st["low"], st["plateau"], st["stage"]) == (1, 2, "structural")
+    # cycle 7: F2 confirmed, but new structural F6 in the same cell: open structural 1 (not below the low 1) and b/1
+    # back at 3 (its best). Third counted cycle without progress: stage 1 ends on a plateau.
+    out = loop.grade(7, ["beta/1"], fixed=("F2",), new=(finding("beta/1", "structural", B, 21),))
+    assert (out["cycle"]["fixes"], out["cycle"]["progress"], out["plateau"]) == (["F2"], False, 3)
+    assert out["stage1_over"] is True
+    assert out["stage1_ends"] == [{"run": 1, "reason": "plateau", "after_cycle": 7, "open_structural": ["F6"]}]
+    # no small finding is open, so the triage and the sweep are empty. The closing grading (cycle 8) records a new
+    # structural F7 on a changed line: stage 1 runs again, where only F7 is workable and counted (F6 is not)
+    assert out["stage"] == "closing"
+    closing = loop.stages("closing", "start", "--changed", loop.write({B: [22]}))
+    assert (closing["cycle"], closing["cells"]) == (8, ["beta/1"])
+    out = loop.grade(8, ["beta/1"], new=(finding("beta/1", "structural", B, 22),), changed={B: [22]})
+    assert (out["stage"], out["workable_structural"], out["open_structural"], out["plateau"]) == (
+        "structural-again", ["F7"], 1, 0)
+    out = loop.grade(9, ["beta/1"], fixed=("F7",))
+    assert out["stage1_ends"][1] == {"run": 2, "reason": "no_workable", "after_cycle": 9, "open_structural": []}
+    end = loop.stages("ending")
+    assert (end["ending"], end["final"], end["open_structural"]) == ("Plateau", True, ["F6"])
+    assert end["below_5"] == {"beta/1": {"grade": 3, "open": [
+        {"id": "F6", "kind": "structural", "status": "open",
+         "why": "raised before the closing grading, so not workable in the second structural run"}]}}
+
+
+def test_a_fix_taking_its_cell_to_a_new_best_is_progress_and_a_merged_cell_starts_from_the_lowest_best(
+        loop: Loop) -> None:
+    # cycle 1: structural F1 a/1, F2 b/1 (open structural 2; a/1 best 3)
+    loop.grade(1, ["alpha/1", "beta/1"], new=(finding("alpha/1", "structural", A, 1),
+                                              finding("beta/1", "structural", B, 2)))
+    # cycle 2: F1 fixed, new structural F3 in c/1: still 2 open (no new low), but a/1 goes 3 -> 5: progress
+    out = loop.grade(2, ["alpha/1", "gamma/1"], fixed=("F1",), new=(finding("gamma/1", "structural", C, 3),))
+    assert (out["cycle"]["progress"], out["plateau"]) == (True, 0)
+    # cycle 3: package delta replaces alpha (a/1 best 5); its first grading raises structural F4 (delta/1 at 3)
+    out = loop.grade(3, ["delta/1"], new=(finding("delta/1", "structural", A, 4),), merge="delta/1=alpha/1")
+    assert out["plateau"] == 1
+    # cycle 4: F4 fixed takes delta/1 to 5, which is not above the best it started from (5); new F5 keeps the count
+    # at 3: no progress
+    out = loop.grade(4, ["delta/1", "gamma/1"], fixed=("F4",), new=(finding("gamma/1", "structural", C, 5),))
+    assert (out["cycle"]["fixes"], out["cycle"]["progress"], out["plateau"]) == (["F4"], False, 2)
+
+
+def test_init_catches_up_cycles_already_ingested_and_reads_named_findings_from_git(
+        tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    lp = Loop(tmp_path, capsys)
+    # three cycles ingested by the scorecard alone, before the stage machine existed
+    r = {"reviewer": "a", "grades": {"alpha/1": 5, "beta/1": 5},
+         "new_findings": [finding("alpha/1", "structural", A, 10), finding("beta/1", "structural", B, 20)]}
+    lp.scorecard("ingest", "--cycle", "1", "--gate", "pass", lp.write(r), lp.write({"reviewer": "b", "grades": {}}))
+    for n, opened in ((2, {"F1": "fixed"}), (3, {})):
+        lp.scorecard("ingest", "--cycle", str(n), "--gate", "pass",
+                     *(lp.write({"reviewer": w, "grades": {"alpha/1": 5}, "open_findings": opened}) for w in "ab"))
+    git = ["git", "-C", str(lp.repo), "-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false"]
+    subprocess.run([*git, "init", "-q"], check=True)
+    for msg in ("[C1-c2] one change (alpha/1: F1)", 'Revert "[C1-c3] another (beta/1: F2)"', "[C3-c1] tests F2"):
+        subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", msg], check=True)
+    out = lp.stages("init", "--git-range", "HEAD", "--commit-prefix", "C1")
+    # cycle 1 baseline; cycle 2 F1 fixed at a new low (2 -> 1): progress; cycle 3 nothing: plateau 1
+    assert (out["plateau"], out["workable_structural"], out["next_cycle"]) == (1, ["F2"], 4)
+    assert lp.ledger()["stages"]["named"] == {"F1": [2], "F2": [3]}
+    assert lp.stages("init", ok=False)["error"] == "the ledger already has a 'stages' key"
+
+
+# --- stage 2: the triage ---------------------------------------------------------------------------------------------
+
+
+def _small_findings_then_triage(loop: Loop) -> None:
+    """Cycle 1 raises only small findings, so no structural finding is workable after it: the triage starts."""
+    loop.grade(1, ["alpha/2", "alpha/3", "alpha/4", "alpha/5", "beta/1", "beta/2", "beta/3", "gamma/1"], new=(
+        finding("alpha/2", "small", A, 1), finding("alpha/3", "small", A, 2),
+        finding("beta/1", "small", "src/tariff_compiler/alpha/gone.py", 3), finding("alpha/4", "small", A, 4),
+        finding("alpha/5", "small", A, 5), finding("beta/2", "small", B, 6), finding("beta/3", "small", B, 7),
+        finding("gamma/1", "small", "src/tariff_compiler/gamma/old.py", 8)))
+
+
+def test_triage_applies_every_row_of_the_table_and_the_third_reviewers_ruling(loop: Loop) -> None:
+    _small_findings_then_triage(loop)
+    st = loop.stages("status")
+    assert (st["stage"], st["stage1_ends"][0]["reason"]) == ("triage", "no_workable")
+    # the list follows the rename map: gone.py moved to beta/two.py (pairs), gamma.old's names moved to beta.two
+    listed = loop.stages("triage", "list")
+    assert {p: [f["id"] for f in fs] for p, fs in listed.items()} == {
+        "alpha": ["F1", "F2", "F4", "F5"], "beta": ["F3", "F6", "F7", "F8"]}
+    assert [f["file_now"] for f in listed["beta"]] == [B, B, B, B]
+    t1 = {"F1": "fixed", "F2": "counts", "F3": "counts", "F4": "note", "F5": "note", "F6": "counts", "F7": "note",
+          "F8": "counts"}
+    t2 = {"F1": "fixed", "F2": "counts", "F3": "fixed", "F4": "note", "F5": "fixed", "F6": "note", "F7": "counts"}
+    out = loop.stages("triage", "ingest", loop.write({"reviewer": "t1", "answers": t1}),
+                      loop.write({"reviewer": "t2", "answers": {k: {"answer": v, "why": "."} for k, v in t2.items()}}))
+    assert (out["unanswered"], out["for_third_reviewer"]) == (["F8"], ["F6", "F7"])
+    # a third answer to one finding is refused; the third reviewer cannot rule while a finding lacks two answers
+    out = loop.stages("triage", "ingest", loop.write({"reviewer": "t3", "answers": {"F1": "counts", "F99": "note"}}))
+    assert out["rejected"] == [["F1", "already has two answers"], ["F99", "not on the triage list"]]
+    assert "after every finding has two answers" in loop.stages("triage", "rule", loop.write({}), ok=False)["error"]
+    loop.stages("triage", "ingest", loop.write({"reviewer": "t2", "answers": {"F8": "counts"}}))
+    # the ruling covers all the split findings together, once
+    error = loop.stages("triage", "rule", loop.write({"F6": "counts"}), ok=False)["error"]
+    assert "exactly the split findings" in error
+    out = loop.stages("triage", "rule", loop.write({"F6": "counts", "F7": "note"}))
+    assert out["stage"] == "sweep"
+    led = loop.ledger()
+    assert {fid: f["status"] for fid, f in led["findings"].items()} == {
+        "F1": "closed", "F2": "open", "F3": "open", "F4": "note", "F5": "note", "F6": "open", "F7": "note",
+        "F8": "open"}
+    assert led["stages"]["triage"]["counts"] == {"closed": 1, "work": 4, "note": 3}
+    assert led["stages"]["closed_small"] == ["F1"]
+    assert sorted(led["stages"]["notes"]) == [f"{A}:4", f"{A}:5", f"{B}:7"]
+    # cells left with no open finding are locked; a note does not lower a grade
+    assert {c: v["locked_at"] for c, v in led["cells"].items() if v["locked_at"] is not None} == {
+        "alpha/2": 1, "alpha/4": 1, "alpha/5": 1, "beta/3": 1}
+    assert sc.current_grades(led)["alpha/4"] == 5
+    wl = loop.stages("worklist")["packages"]
+    assert {p: [i["findings"] for i in items] for p, items in wl.items()} == {
+        "alpha": [["F2"]], "beta": [["F3"], ["F6"], ["F8"]]}
+    # findings one change would fix become one item
+    wl = loop.stages("worklist", "--group", "F6,F8", "--assign", "W1=beta")["packages"]
+    assert [i["findings"] for i in wl["beta"]] == [["F2"], ["F3"], ["F6", "F8"]]
+
+
+# --- the filter ------------------------------------------------------------------------------------------------------
+
+
+def test_filter_keeps_everything_in_stage_one_and_keeps_notes_one_per_file_and_line(loop: Loop) -> None:
+    review = {"reviewer": "r", "grades": {"alpha/1": 4}, "new_findings": [
+        finding("alpha/1", "structural", A, 1, changes=None), finding("alpha/1", "small", A, 2, cost=None)],
+        "notes": [{"cell": "alpha/5", "file": A, "line": 9, "what": "order"},
+                  {"cell": "alpha/5", "file": A, "line": 9, "what": "same line again"}]}
+    out_path = loop.tmp / "out.json"
+    summary = loop.stages("filter", loop.write(review), "--out", str(out_path))
+    assert (summary["mode"], summary["kept"], summary["removed"], summary["notes"]) == ("structural", 2, 0, 1)
+    assert [s["why"] for s in summary["send_back"]] == [
+        "structural finding names none of modules / interface / responsibility", "small finding states no cost"]
+    filtered = json.loads(out_path.read_text())
+    assert "notes" not in filtered and filtered["new_findings"] == review["new_findings"]
+    assert loop.ledger()["stages"]["notes"][f"{A}:9"]["what"] == "order"
+
+
+# --- kind rulings ----------------------------------------------------------------------------------------------------
+
+
+def test_kind_rulings_only_before_a_naming_commit_and_ruled_down_goes_to_the_work_list(loop: Loop) -> None:
+    loop.grade(1, ["alpha/1", "beta/1", "gamma/1"], new=(
+        finding("alpha/1", "structural", A, 1), finding("beta/1", "structural", B, 2),
+        finding("gamma/1", "structural", C, 3)))
+    loop.grade(2, ["alpha/1"], named="F1")  # cycle 2's change named F1
+    # disputed in cycle 3: a change naming F1 was committed before -> refused; disputed in cycle 2 (before that
+    # cycle's commit) -> allowed
+    assert "committed in cycle 2" in loop.stages("rule-kind", "--finding", "F1", "--kind", "small", ok=False)["error"]
+    out = loop.stages("rule-kind", "--finding", "F1", "--kind", "small", "--disputed-in", "2")
+    assert out["kind"] == "small" and loop.ledger()["findings"]["F1"]["kind"] == "small"
+    # the ruling took the open structural count from 3 to 2: the low moves, and it is not progress
+    st = loop.stages("status")
+    assert (st["low"], st["plateau"], st["workable_structural"]) == (2, 1, ["F2", "F3"])
+    # F2 and F3 are ruled against; no structural finding is workable: triage. F1 is not triaged: it is on the work
+    # list already, and a triage answer for it is refused.
+    for fid in ("F2", "F3"):
+        loop.scorecard("rule", "--finding", fid, "--outcome", "against")
+    st = loop.stages("status")
+    assert st["stage"] == "sweep"
+    assert loop.stages("worklist")["packages"]["alpha"][0] == {
+        "id": "W1", "findings": ["F1"], "package": "alpha", "files": {"F1": A}, "crosses": False, "cost": "1",
+        "ruled_down": True, "status": "todo", "batches": [], "retry": False, "commit": None}
+    assert loop.ledger()["findings"]["F1"]["status"] == "open"
+    # a kind cannot be ruled twice in the same direction, and a structural ruling needs an open finding
+    assert "a kind ruling changes it" in loop.stages("rule-kind", "--finding", "F1", "--kind", "small",
+                                                     ok=False)["error"]
+    assert "not open" in loop.stages("rule-kind", "--finding", "F2", "--kind", "small", ok=False)["error"]
+
+
+# --- stage 3: the sweep ----------------------------------------------------------------------------------------------
+
+
+def test_sweep_batches_by_package_retries_a_reverted_batch_split_by_cost_and_blocks_twice_reverted(loop: Loop) -> None:
+    loop.grade(1, ["beta/2", "beta/3", "alpha/2"], new=(
+        finding("beta/2", "small", B, 1), finding("beta/3", "small", B, 2), finding("alpha/2", "small", A, 3)))
+    both = {"F1": "counts", "F2": "counts", "F3": "counts"}
+    loop.stages("triage", "ingest", loop.write({"reviewer": "t1", "answers": both}),
+                loop.write({"reviewer": "t2", "answers": both}))
+    # the package with the most items first; a batch takes the next unused cycle number (the ledger holds 1)
+    b = loop.stages("sweep", "next")["batch"]
+    assert (b["cycle"], b["package"], b["items"], b["findings"]) == (2, "beta", ["W1", "W2"], ["F1", "F2"])
+    assert loop.stages("sweep", "next")["batch"]["cycle"] == 2  # still pending: shown again, not a new batch
+    out = loop.stages("sweep", "reverted", "--cycle", "2")
+    assert out["blocked"] == []
+    assert [(r["split"], r["items"]) for r in out["retries"]] == [("2", ["W1"]), ("3", ["W2"])]
+    # the retry of cost 2 is reverted too: F1 has been in two reverted batches and is blocked
+    assert loop.stages("sweep", "next")["batch"].items() >= {"cycle": 3, "items": ["W1"], "retry_of": 2}.items()
+    assert loop.stages("sweep", "reverted", "--cycle", "3")["blocked"] == ["F1"]
+    led = loop.ledger()
+    assert led["findings"]["F1"]["status"] == "blocked" and led["stages"]["items"]["W1"]["status"] == "blocked"
+    assert sc.current_grades(led)["beta/2"] == 4  # a blocked finding is still open
+    assert loop.stages("sweep", "next")["batch"]["items"] == ["W2"]
+    # batch 4 is kept, but its commit named no item: W2 is not done and is taken again (alpha first on a tie)
+    loop.stages("sweep", "done", "--cycle", "4", "--items", "")
+    assert loop.stages("sweep", "next")["batch"].items() >= {"cycle": 5, "package": "alpha", "items": ["W3"]}.items()
+    loop.stages("sweep", "done", "--cycle", "5")
+    assert loop.stages("sweep", "next")["batch"].items() >= {"cycle": 6, "package": "beta", "items": ["W2"]}.items()
+    loop.stages("sweep", "done", "--cycle", "6")
+    assert loop.stages("sweep", "done", "--cycle", "6", ok=False)["error"] == "batch 6 is already kept"
+    st = loop.stages("status")
+    assert (st["stage"], st["work_items"], st["next_cycle"]) == (
+        "closing", {"todo": 0, "done": 2, "blocked": 1, "ruled": 0}, 7)
+    assert loop.ledger()["stages"]["named"] == {"F1": [2, 3], "F2": [2, 6], "F3": [5]}
+
+
+# --- stage 4 and the second structural run ---------------------------------------------------------------------------
+
+
+def test_closing_grading_filters_to_changed_structural_lines_then_reruns_stage_one(loop: Loop) -> None:
+    loop.grade(1, ["alpha/1", "alpha/2", "beta/2"],
+               new=(finding("alpha/1", "structural", A, 10), finding("alpha/2", "small", A, 20),
+                    finding("beta/2", "small", B, 30)),
+               notes=({"cell": "alpha/5", "file": A, "line": 50, "what": "naming"},))
+    out = loop.grade(2, ["alpha/1"], fixed=("F1",))
+    assert (out["stage"], out["stage1_ends"][0]["reason"]) == ("triage", "no_workable")
+    both = {"F2": "counts", "F3": "counts"}
+    loop.stages("triage", "ingest", loop.write({"reviewer": "t1", "answers": both}),
+                loop.write({"reviewer": "t2", "answers": {"F2": "counts", "F3": "fixed"}}))
+    for cycle in (3, 4):
+        assert loop.stages("sweep", "next")["batch"]["cycle"] == cycle
+        if cycle == 3:  # nothing is graded between batches
+            assert loop.stages("filter", loop.write({}), "--out", str(loop.tmp / "x"),
+                               ok=False)["error"] == "nothing is graded in stage sweep"
+        loop.stages("sweep", "done", "--cycle", str(cycle))
+    assert loop.stages("filter", loop.write({}), "--out", str(loop.tmp / "x"), ok=False)["error"] == (
+        "run `closing start` before filtering the closing grading's reviews")
+    # graded at the closing: the cells of a changed package (beta) and every cell with a work-list item (alpha/2)
+    changed = {B: [30, 31]}
+    closing = loop.stages("closing", "start", "--changed", loop.write(changed))
+    assert (closing["cycle"], closing["cells"], closing["findings"]) == (5, ["alpha/2", "beta/2"], ["F2", "F3"])
+    # the closing grading: a small finding and a structural one on an unchanged line become notes; the structural
+    # one on a changed line is recorded. F2's fix is confirmed by both, F3's by one only.
+    out = loop.grade(5, closing["cells"], fixed=("F2",), fixed_by_one=("F3",), changed=changed, new=(
+        finding("alpha/2", "small", A, 21), finding("alpha/2", "structural", A, 99),
+        finding("beta/2", "structural", B, 31)))
+    led = loop.ledger()
+    assert [led["findings"][f]["line"] for f in led["cycles"][-1]["new"]] == [31]
+    assert out["stage"] == "structural-again" and out["workable_structural"] == ["F4"]
+    assert led["stages"]["closing"].items() >= {"confirmed": ["F2"], "not_confirmed": ["F3"],
+                                                "new_structural": ["F4"]}.items()
+    # in the second run a small finding is filtered out; F4 fixed leaves nothing workable: C1 is done
+    assert loop.stages("status")["next_cycle"] == 6
+    out = loop.grade(6, ["beta/2"], fixed=("F4",), new=(finding("beta/2", "small", B, 32),))
+    assert out["stage"] == "done" and out["stage1_ends"][1]["reason"] == "no_workable"
+    end = loop.stages("ending")
+    assert (end["ending"], end["open_structural"], end["open_small"]) == ("Structural clean", [], ["F3"])
+    assert end["below_5"] == {"beta/2": {"grade": 4, "open": [
+        {"id": "F3", "kind": "small", "status": "open",
+         "why": "swept, but the closing reviewers did not both confirm the fix"}]}}
+    # notes: the reviewer's note, the two closing removals and the second run's small finding
+    assert (end["notes"], end["triage"]) == (4, {"closed": 0, "work": 2, "note": 0})
+
+
+def test_ending_clean_when_no_finding_is_open(loop: Loop) -> None:
+    loop.grade(1, ["alpha/1"], new=(finding("alpha/1", "structural", A, 10),))
+    assert loop.grade(2, ["alpha/1"], fixed=("F1",))["stage"] == "closing"
+    assert loop.stages("closing", "start", "--changed", loop.write({}))["cells"] == []
+    end = loop.stages("ending")
+    assert (end["ending"], end["final"], end["below_5"]) == ("Clean", True, {})
+
+
+def test_ending_blocked_when_every_open_structural_finding_was_reverted_twice(loop: Loop) -> None:
+    loop.grade(1, ["alpha/1", "beta/1"], new=(finding("alpha/1", "structural", A, 10),))
+    for cycle in (2, 3):
+        loop.grade(cycle, ["beta/1"], named="F1")
+        loop.scorecard("revert", "--cycle", str(cycle), "--findings", "F1")
+    st = loop.stages("status")
+    assert st["stage1_ends"] == [{"run": 1, "reason": "no_workable", "after_cycle": 3, "open_structural": ["F1"]}]
+    assert st["plateau"] == 0  # both cycles were reverted after they were recorded
+    loop.stages("closing", "start", "--changed", loop.write({}))
+    end = loop.stages("ending")
+    assert (end["ending"], end["blocked"], end["all_open_structural_blocked"]) == ("Blocked", ["F1"], True)
+    assert end["below_5"]["alpha/1"]["open"][0]["why"] == "blocked: two reverted changes named it"
