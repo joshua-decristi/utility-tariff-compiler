@@ -32,7 +32,7 @@ from tariff_compiler.llm.client import (
 )
 from tariff_compiler.llm.client import _content as reply_content
 from tariff_compiler.llm.ledger import BudgetRefused
-from tariff_compiler.llm.models import ModelNotAllowed, price_for
+from tariff_compiler.llm.models import ListPrice, ModelNotAllowed, price_for
 from tariff_compiler.verify.v1 import codes
 
 BASELINES = ("B1", "B2")
@@ -201,9 +201,9 @@ class CacheSender:
         return _ok_attempt(k, hit, reply_content(hit), key, True, messages)
 
 
-def list_usd(model_price: tuple[float, float], attempt: Attempt) -> float:
+def list_usd(price: ListPrice, attempt: Attempt) -> float:
     """What a call costs at list price from its reported usage, whether it was paid now or replayed from the cache
     (spec §4 H1: cached reference calls are counted in compute matching). Not the ledger's charge."""
     if attempt.status != "ok":
         return 0.0
-    return (attempt.prompt_tokens * model_price[0] + attempt.completion_tokens * model_price[1]) / 1e6
+    return price.usage_usd(attempt.prompt_tokens, attempt.completion_tokens)

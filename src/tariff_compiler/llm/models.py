@@ -13,10 +13,35 @@ from dataclasses import dataclass
 
 PRICES_READ_AT = "2026-12-01T19:35Z"
 PRICE_SOURCE = "https://openrouter.ai/api/v1/models (+ /api/v1/models/<id>/endpoints)"
+# A retry prompt repeats the previous reply: at most ``max_tokens`` tokens at 4 bytes each, which the client's estimator
+# (UTF-8 bytes / 2) counts as 2 estimator tokens per reply token.
+REPLY_EST_PER_TOKEN = 2
+
+
+class ListPrice:
+    """The $ rules on a list price in USD per 1M tokens, defined once: what reported usage costs, what one call can cost
+    at most (``max_tokens`` at the output price), and what a compile with schema retries can cost at most. The pinned
+    roster (``ModelPrice``) and the orchestrator's tiers and reference members all carry one."""
+
+    usd_per_m_in: float
+    usd_per_m_out: float
+
+    def usage_usd(self, prompt_tokens: float, completion_tokens: float) -> float:
+        """List-price cost of reported usage (not the ledger's charge, which may be the provider's cost)."""
+        return (prompt_tokens * self.usd_per_m_in + completion_tokens * self.usd_per_m_out) / 1e6
+
+    def worst_case_usd(self, prompt_tokens: int, max_tokens: int) -> float:
+        return self.usage_usd(prompt_tokens, max_tokens)
+
+    def compile_worst_usd(self, first_est: int, max_tokens: int, retry_overhead: int, retries: int) -> float:
+        """A first call plus ``retries`` retries, each retry prompt being the first prompt, the previous reply at
+        ``REPLY_EST_PER_TOKEN`` estimator tokens per ``max_tokens`` and the retry template (``retry_overhead``)."""
+        retry_est = first_est + REPLY_EST_PER_TOKEN * max_tokens + retry_overhead
+        return self.worst_case_usd(first_est, max_tokens) + retries * self.worst_case_usd(retry_est, max_tokens)
 
 
 @dataclass(frozen=True)
-class ModelPrice:
+class ModelPrice(ListPrice):
     model: str
     vendor: str
     role: str
@@ -29,7 +54,8 @@ class ModelPrice:
     reasoning_mandatory: bool = False
 
     def worst_case_usd(self, prompt_tokens: int, max_tokens: int) -> float:
-        return (prompt_tokens * self.usd_per_m_in + max_tokens * self.usd_per_m_out) / 1e6
+        """What the ledger reserves for one call on this model's pinned endpoint (spec §14.3)."""
+        return super().worst_case_usd(prompt_tokens, max_tokens)
 
     def route(self) -> dict[str, object]:
         """The ``provider`` object sent with every request: one endpoint, no fallback."""

@@ -32,7 +32,7 @@ from tariff_compiler.engine.engine import ENGINE_VERSION
 from tariff_compiler.ir.importer import IMPORTER_VERSION
 from tariff_compiler.ir.model import IR_VERSION
 from tariff_compiler.llm.client import disables_reasoning
-from tariff_compiler.llm.models import ModelNotAllowed, price_for
+from tariff_compiler.llm.models import REPLY_EST_PER_TOKEN, ModelNotAllowed, price_for
 from tariff_compiler.spike.run import check_dev
 
 EXPERIMENT = "dev_runs"
@@ -40,7 +40,6 @@ SUB_BUDGET_USD = 3.25  # hillclimb §2.1(3)
 SLICE_USD = 1.00  # this run's share of dev_runs (hillclimb M3 scope: worst case <= $1.00)
 DOC_TOKEN_LIMIT = 20_000
 MAX_SCHEMA_RETRIES = 1
-REPLY_EST_PER_TOKEN = 2
 PROMPT_PATH = "prereg/m3-ir-prompt.md"
 PLAN_PATH = paths.ROOT / "prereg" / "m3-dev-plan.json"
 CALLS = (
@@ -65,9 +64,8 @@ def first_prompt_est(template: dict[str, str], row: dict[str, Any], descriptor: 
 
 
 def call_worst_usd(model: str, first_est: int, retry_overhead: int, retries: int, max_tokens: int | None = None) -> float:
-    price, mt = price_for(model), max_tokens if max_tokens is not None else MODEL_SETTINGS[model]["max_tokens"]
-    retry_est = first_est + REPLY_EST_PER_TOKEN * mt + retry_overhead
-    return price.worst_case_usd(first_est, mt) + retries * price.worst_case_usd(retry_est, mt)
+    mt = max_tokens if max_tokens is not None else MODEL_SETTINGS[model]["max_tokens"]
+    return price_for(model).compile_worst_usd(first_est, mt, retry_overhead, retries)
 
 
 def worst_case_usd(instances: list[dict[str, Any]], retry_overhead: int, retries: int = MAX_SCHEMA_RETRIES) -> dict[str, float]:

@@ -59,6 +59,7 @@ from tariff_compiler.engine.canon import NotScorable
 from tariff_compiler.ir.model import Meta, constants
 from tariff_compiler.ir.project import ProjectionError, canonical
 from tariff_compiler.llm.client import estimate_prompt_tokens
+from tariff_compiler.llm.models import ListPrice
 from tariff_compiler.orchestrator.select import Candidate, Comparator, select, v4
 from tariff_compiler.orchestrator.trace import jsonable
 from tariff_compiler.verify.v1 import codes
@@ -69,7 +70,6 @@ if TYPE_CHECKING:
     from tariff_compiler.verify.v5 import V5Status
 
 REPLAY_CACHE_MISS = "replay_cache_miss"  # reason code: a cache replay needed a request the run never made
-REPLY_EST_PER_TOKEN = 2  # a previous reply in a retry prompt: max_tokens at 4 bytes per token (devrun/plan.py)
 # Escalation context (spec §8.1 "fresh context + verifier report"). Not part of a pinned prompt: no paid call may use
 # it before a prompt section for it is pinned (mid is never called in this run, hillclimb §2.1).
 ESCALATION_NOTE = ("A first attempt at this conversion did not pass these checks:\n{problems}\n\n"
@@ -185,20 +185,20 @@ class InstanceVerifier:
 # --- configuration --------------------------------------------------------------------------------------------------
 
 @dataclass
-class Tier:
+class Tier(ListPrice):
     name: TierName
     model: str
     family: str
     send: Send
-    usd_in: float  # $ per 1M tokens (list price; worst cases and spent $)
-    usd_out: float
+    usd_per_m_in: float  # list price: worst cases and spent $
+    usd_per_m_out: float
     max_tokens: int
 
     def worst_usd(self, messages: list[dict[str, str]]) -> float:
-        return (estimate_prompt_tokens(messages) * self.usd_in + self.max_tokens * self.usd_out) / 1e6
+        return self.worst_case_usd(estimate_prompt_tokens(messages), self.max_tokens)
 
     def spent_usd(self, a: Attempt) -> float:
-        return list_usd((self.usd_in, self.usd_out), a)
+        return list_usd(self, a)
 
 
 @dataclass
@@ -220,13 +220,13 @@ class Config:
 
 
 @dataclass
-class Member:
+class Member(ListPrice):
     """One reference family's fixed member: B2 config, sample 0."""
     family: str
     model: str
     send: Send
-    usd_in: float
-    usd_out: float
+    usd_per_m_in: float
+    usd_per_m_out: float
     max_tokens: int
 
 
@@ -264,10 +264,8 @@ class ReferenceSet:
         est = estimate_prompt_tokens(self.first)
         for f in self.todo(families):
             m = self.members[f]
-            retry_est = est + REPLY_EST_PER_TOKEN * m.max_tokens + self.retry_overhead
             calls += 1 + self.max_retries
-            usd += (est * m.usd_in + m.max_tokens * m.usd_out) / 1e6
-            usd += self.max_retries * (retry_est * m.usd_in + m.max_tokens * m.usd_out) / 1e6
+            usd += m.compile_worst_usd(est, m.max_tokens, self.retry_overhead, self.max_retries)
         return calls, usd
 
     def compile(self, families: Sequence[str]) -> list[tuple[str, Attempt]]:
@@ -555,7 +553,7 @@ class Orchestrator:
         fams = self._ref_families(st)
         for fam, ra in self.refs.compile(fams):
             m = self.refs.members[fam]
-            self._record(st, m.model, f"reference:{fam}", ra, list_usd((m.usd_in, m.usd_out), ra))
+            self._record(st, m.model, f"reference:{fam}", ra, list_usd(m, ra))
         if st.halted == CACHE_MISS_HALT:
             return self._go(st, "FanOut", "Abstain", REPLAY_CACHE_MISS)
         return self._go(st, "FanOut", "Select", "references", members=[c.id for c in self.refs.candidates(fams)])

@@ -312,7 +312,7 @@ class OpenRouterClient:
     def _settle(self, rid: str, usage: dict[str, Any], price: ModelPrice, served_by: Any) -> float:
         pt = int(usage.get("prompt_tokens") or 0)
         ct = int(usage.get("completion_tokens") or 0)
-        computed = (pt * price.usd_per_m_in + ct * price.usd_per_m_out) / 1e6
+        computed = price.usage_usd(pt, ct)
         provider = usage.get("cost")
         provider_cost = float(provider) if isinstance(provider, (int, float)) else None
         return self.ledger.commit(rid, prompt_tokens=pt, completion_tokens=ct, computed_cost_usd=computed,

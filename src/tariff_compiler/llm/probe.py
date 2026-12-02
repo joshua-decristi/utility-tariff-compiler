@@ -72,7 +72,7 @@ def probe(client: OpenRouterClient, model: str, *, reasoning: dict[str, Any] | N
         problems.append(f"completion_tokens_over_max_tokens:{usage['completion_tokens']}>{max_tokens}")
     computed = None
     if _num(usage.get("prompt_tokens")) and _num(usage.get("completion_tokens")):
-        computed = (usage["prompt_tokens"] * price.usd_per_m_in + usage["completion_tokens"] * price.usd_per_m_out) / 1e6
+        computed = price.usage_usd(usage["prompt_tokens"], usage["completion_tokens"])
     out |= {
         "served_by": served, "prompt_tokens": usage.get("prompt_tokens"), "prompt_tokens_est": r.prompt_tokens_est,
         "completion_tokens": usage.get("completion_tokens"), "provider_cost_usd": cost, "list_price_cost_usd": computed,

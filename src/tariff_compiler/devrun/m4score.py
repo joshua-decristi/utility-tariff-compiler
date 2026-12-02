@@ -155,7 +155,8 @@ def _attempts(rec: dict[str, Any] | None) -> list[Attempt]:
 
 
 def _cost(model: str, atts: list[Attempt]) -> float:
-    return sum(list_usd(_price(model), a) for a in atts)
+    price = price_for(model)
+    return sum(list_usd(price, a) for a in atts)
 
 
 def _canon(a: Attempt | None, meta: Any) -> dict[str, Any] | None:
