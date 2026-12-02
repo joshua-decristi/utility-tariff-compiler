@@ -59,7 +59,7 @@ from tariff_compiler.orchestrator.machine import (
 from tariff_compiler.orchestrator.select import Candidate, Comparator, contract_verdict, select, v4
 from tariff_compiler.orchestrator.trace import jsonable
 from tariff_compiler.spike import stats
-from tariff_compiler.verify.v5 import v5
+from tariff_compiler.verify.v5 import V5Status, v5
 
 FAMILY = {GLM: "z-ai", DEEPSEEK: "deepseek"}
 REF_FAMILIES = ["z-ai", "deepseek"]
@@ -131,7 +131,7 @@ def replay_loop(inst: Inst, src: Sources, plan: dict[str, Any], template: dict[s
 
 def replay_full(inst: Inst, src: Sources, plan: dict[str, Any], m3plan: dict[str, Any], template: dict[str, str],
                 r_max: int, tau: float | None, engine: BillEngine) -> Outcome:
-    def v5_status(canon: dict[str, Any]) -> str:
+    def v5_status(canon: dict[str, Any]) -> V5Status:
         return v5(engine, canon, inst.ctx, inst.eia).status
 
     verify = InstanceVerifier(inst.pages, inst.meta, v5_status)
@@ -180,10 +180,6 @@ def _correct(inst: Inst, a: Attempt | None, engine: BillEngine) -> bool:
                      eia_price=inst.eia)["status"] == "correct"
 
 
-def _bg_attempt(o: Outcome) -> Attempt | None:
-    return o.best_guess.payload["attempt"] if o.best_guess is not None else None
-
-
 def derive(plan: dict[str, Any], insts: list[Inst], src: Sources, template: dict[str, str], engine: BillEngine) -> dict[str, Any]:
     grid = plan["loop"]["r_max_grid"]
     correct: dict[int, int] = {}
@@ -191,7 +187,7 @@ def derive(plan: dict[str, Any], insts: list[Inst], src: Sources, template: dict
     replay_differs = []
     for r in grid:
         outs = [replay_loop(i, src, plan, template, r) for i in insts]
-        correct[r] = sum(_correct(i, _bg_attempt(o), engine) for i, o in zip(insts, outs, strict=True))
+        correct[r] = sum(_correct(i, o.best_attempt, engine) for i, o in zip(insts, outs, strict=True))
         usd[r] = sum(o.usd for o in outs) / len(outs)
         if r == plan["loop"]["r_max_run"]:  # the replay of the full run must retrace the paid run
             for i, o in zip(insts, outs, strict=True):
@@ -241,7 +237,7 @@ def score_instance(inst: Inst, src: Sources, plan: dict[str, Any], m3plan: dict[
                                               for c in CONFIGS]}
     cmp = Comparator(contract_verdict(engine, inst.ctx))
     m3 = {m: _attempts(src.m3.get((inst.label, m))) for m in (GLM, DEEPSEEK)}
-    refs = []
+    refs: list[Candidate] = []
     for m in (GLM, DEEPSEEK):
         canon = _canon(final_attempt(m3[m], "B2"), inst.meta)
         refs.append(Candidate(f"ref:{FAMILY[m]}", m, FAMILY[m], canon, 0, order=len(refs), reference=True))
@@ -250,14 +246,14 @@ def score_instance(inst: Inst, src: Sources, plan: dict[str, Any], m3plan: dict[
         outputs[f"B1|{m}"] = (m, final_attempt(m3[m], "B1"), _cost(m, m3[m][:1]), {})
         outputs[f"B2|{m}"] = (m, final_attempt(m3[m], "B2"), _cost(m, m3[m]), {})
     loop = replay_loop(inst, src, plan, template, r_max)
-    outputs["loop"] = (GLM, _bg_attempt(loop), loop.usd, {"decision": loop.decision, "decision_reason": loop.reason,
+    outputs["loop"] = (GLM, loop.best_attempt, loop.usd, {"decision": loop.decision, "decision_reason": loop.reason,
                                                           REPLAY_CACHE_MISS: loop.reason == REPLAY_CACHE_MISS})
     if n is not None and all((inst.label, s) in src.b2n for s in range(1, n)):
         a, cost, info = b2n_output(inst, src, n, cmp)
         outputs["B2-n"] = (GLM, a, cost, info)
     full = replay_full(inst, src, plan, m3plan, template, r_max, tau, engine)
     bg = full.best_guess
-    outputs["full_system"] = (bg.model if bg else GLM, _bg_attempt(full), full.usd,
+    outputs["full_system"] = (bg.model if bg else GLM, full.best_attempt, full.usd,
                               {"decision": full.decision, "decision_reason": full.reason, "reached_select": full.selection is not None,
                                "v4_at_select": full.v4, REPLAY_CACHE_MISS: full.reason == REPLAY_CACHE_MISS})
     rows = []

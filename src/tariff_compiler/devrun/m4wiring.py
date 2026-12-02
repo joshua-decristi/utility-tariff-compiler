@@ -233,7 +233,7 @@ def fake_escalation() -> dict[str, Any]:
     """An escalation path on fake senders and a fake comparator (no client, no transport, no money): the mid model is
     never called in this run (hillclimb §2.1); this shows the machine's path only."""
     def verify(a: Attempt, v5_on: bool) -> Verification:
-        v = Verification("ok", program=a.content, canon={"id": a.content})
+        v = Verification("ok", canon={"id": a.content})
         if a.content.startswith("v2"):
             v.v2_failures, v.problems = 1, ["provenance (V2): value_not_in_quote at /energy/0/tiers/0/prices/0"]
         return v

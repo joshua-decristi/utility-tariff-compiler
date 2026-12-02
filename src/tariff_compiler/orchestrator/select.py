@@ -23,9 +23,13 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from tariff_compiler.llm.models import ModelNotAllowed, price_for
+
+if TYPE_CHECKING:
+    from tariff_compiler.engine.contract import ProbeContext
+    from tariff_compiler.engine.engine import BillEngine
 
 WORST = math.inf
 
@@ -43,8 +47,10 @@ def price_rank(model: str) -> float:
         return SPEC_LIST_PRICE.get(model, math.inf)
 
 
-@dataclass
-class Candidate:
+@dataclass(frozen=True)
+class Candidate[P = None]:
+    """One program competing in selection. ``P`` is what the caller keeps with it (the orchestrator: the attempt and
+    its verification); selection never reads it."""
     id: str  # e.g. "system:cheap", "ref:deepseek", "s1"
     model: str
     family: str
@@ -52,11 +58,14 @@ class Candidate:
     v2_failures: int
     order: int  # last-resort tie-break: lower first
     reference: bool = False
-    payload: Any = None  # the attempt / verification it came from (opaque here)
+    payload: P | None = None
 
     @property
     def runnable(self) -> bool:
         return self.canon is not None
+
+
+Verdict = Callable[[dict[str, Any], dict[str, Any]], tuple[bool, float]]  # (a_canon, b_canon) -> (equivalent, ratio)
 
 
 class Comparator:
@@ -64,11 +73,11 @@ class Comparator:
 
     ``verdict(a_canon, b_canon) -> (equivalent, ratio)``; the real one is ``contract_verdict``; tests pass a table."""
 
-    def __init__(self, verdict: Callable[[dict[str, Any], dict[str, Any]], tuple[bool, float]]) -> None:
+    def __init__(self, verdict: Verdict) -> None:
         self._verdict = verdict
         self._memo: dict[frozenset[str], tuple[bool, float]] = {}
 
-    def _pair(self, a: Candidate, b: Candidate) -> tuple[bool, float]:
+    def _pair(self, a: Candidate[object], b: Candidate[object]) -> tuple[bool, float]:
         if not a.runnable or not b.runnable:
             return False, WORST
         k = frozenset((a.id, b.id))
@@ -76,10 +85,10 @@ class Comparator:
             self._memo[k] = self._verdict(a.canon, b.canon)  # type: ignore[arg-type]
         return self._memo[k]
 
-    def equivalent(self, a: Candidate, b: Candidate) -> bool:
+    def equivalent(self, a: Candidate[object], b: Candidate[object]) -> bool:
         return self._pair(a, b)[0]
 
-    def d(self, a: Candidate, b: Candidate) -> float:
+    def d(self, a: Candidate[object], b: Candidate[object]) -> float:
         eq, ratio = self._pair(a, b)
         if eq:
             return 0.0
@@ -88,7 +97,7 @@ class Comparator:
         return float(max(1, math.floor(ratio)))
 
 
-def contract_verdict(engine: Any, ctx: Any) -> Callable[[dict[str, Any], dict[str, Any]], tuple[bool, float]]:
+def contract_verdict(engine: BillEngine, ctx: ProbeContext) -> Verdict:
     from tariff_compiler.engine.contract import score
     from tariff_compiler.engine.engine import EngineError
 
@@ -101,7 +110,7 @@ def contract_verdict(engine: Any, ctx: Any) -> Callable[[dict[str, Any], dict[st
     return verdict
 
 
-def clusters(cands: Sequence[Candidate], cmp: Comparator) -> list[list[Candidate]]:
+def clusters[P](cands: Sequence[Candidate[P]], cmp: Comparator) -> list[list[Candidate[P]]]:
     """Connected components of the equivalence among runnable candidates, each in candidate order."""
     run = sorted((c for c in cands if c.runnable), key=lambda c: c.order)
     parent = list(range(len(run)))
@@ -115,24 +124,24 @@ def clusters(cands: Sequence[Candidate], cmp: Comparator) -> list[list[Candidate
         for j in range(i + 1, len(run)):
             if cmp.equivalent(run[i], run[j]):
                 parent[find(j)] = find(i)
-    groups: dict[int, list[Candidate]] = {}
+    groups: dict[int, list[Candidate[P]]] = {}
     for i, c in enumerate(run):
         groups.setdefault(find(i), []).append(c)
     return list(groups.values())
 
 
-def _member_key(c: Candidate) -> tuple[int, float, int]:
+def _member_key(c: Candidate[object]) -> tuple[int, float, int]:
     return c.v2_failures, price_rank(c.model), c.order
 
 
-def _cluster_key(g: list[Candidate]) -> tuple[int, int, float, int]:
+def _cluster_key(g: Sequence[Candidate[object]]) -> tuple[int, int, float, int]:
     best = min(g, key=_member_key)
     return -len(g), *_member_key(best)
 
 
 @dataclass
-class Selection:
-    selected: Candidate | None
+class Selection[P]:
+    selected: Candidate[P] | None
     reason: str
     clusters: list[list[str]] = field(default_factory=list)  # candidate ids per cluster, winner first
 
@@ -143,7 +152,7 @@ class Selection:
 TIE_REASONS = ("tie:v2_failures", "tie:cheapest_model", "tie:order")
 
 
-def select(cands: Sequence[Candidate], cmp: Comparator) -> Selection:
+def select[P](cands: Sequence[Candidate[P]], cmp: Comparator) -> Selection[P]:
     groups = sorted(clusters(cands, cmp), key=_cluster_key)
     if not groups:
         return Selection(None, "no_runnable_candidate")
@@ -159,7 +168,8 @@ def select(cands: Sequence[Candidate], cmp: Comparator) -> Selection:
     return Selection(winner, reason, ids)
 
 
-def v4(item: Candidate, pool: Sequence[Candidate], cmp: Comparator, reference_families: Sequence[str]) -> float:
+def v4(item: Candidate[object], pool: Sequence[Candidate[object]], cmp: Comparator,
+       reference_families: Sequence[str]) -> float:
     """Two-family V4 of ``item`` against the other candidates in ``pool`` (see the module docstring). An item of a
     reference family is compared with the members of the other reference families; any other item with the mean of
     the leave-one-family-out groups."""

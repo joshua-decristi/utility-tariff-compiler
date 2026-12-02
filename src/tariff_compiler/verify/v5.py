@@ -11,7 +11,7 @@ and sector have no EIA price or the candidate has no runnable program.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from tariff_compiler.engine.contract import ProbeContext
 from tariff_compiler.engine.engine import BillEngine, EngineError, Job
@@ -19,9 +19,12 @@ from tariff_compiler.engine.engine import BillEngine, EngineError, Job
 LOW, HIGH = 0.1, 3.0
 
 
+V5Status = Literal["ok", "flag", "abstain"]
+
+
 @dataclass(frozen=True)
 class V5Result:
-    status: str  # ok | flag | abstain
+    status: V5Status
     reason: str = ""
     ratio: float | None = None
     bill_per_kwh: float | None = None
