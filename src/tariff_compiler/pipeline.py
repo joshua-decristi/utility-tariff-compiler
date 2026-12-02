@@ -191,8 +191,11 @@ def plan_spike(out: Path = SPIKE_PLAN, amend: bool = False) -> dict[str, Any]:
 
 
 def _viewer_index() -> viewer.Index:
+    """The viewer's index with the dev-holdout lock in force (hillclimb v7.1 §11.3)."""
+    from tariff_compiler import holdout
+
     return viewer.Index.build(json.loads(split.SPLIT_PATH.read_text()),
-                              map(json.loads, build.INSTANCES.read_text().splitlines()))
+                              map(json.loads, build.INSTANCES.read_text().splitlines()), lock=holdout.load())
 
 
 def inspect_audit() -> dict[str, Any]:

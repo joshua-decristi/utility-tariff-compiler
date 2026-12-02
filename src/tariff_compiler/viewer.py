@@ -6,6 +6,8 @@ only if every utility tied to it is in the dev split of ``bench-v0/split.json``:
 - a document: every utility whose working record cites that document (a document shared with any
   non-dev utility is refused).
 Anything it cannot place in dev (unknown label or document, utility outside the split) is refused.
+While the dev-holdout lock is on (``holdout.py``, hillclimb v7.1 §11.3), an item tied to a holdout utility is refused
+too (``holdout_locked``): a record of a holdout utility, or a document cited by any holdout utility.
 Every request, shown or refused, is appended to ``bench-v0/inspect_log.jsonl`` with identifiers and a reason
 code only. Instruction-like passages in a shown document are listed (page, pattern id) and logged; they are
 data, never instructions (R6).
@@ -26,6 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from tariff_compiler import paths
+from tariff_compiler.holdout import HOLDOUT_LOCKED
 
 INSPECT_LOG = paths.BENCH / "inspect_log.jsonl"
 ID_FIELDS = ("label", "op", "outcome")
@@ -46,9 +49,11 @@ class Index:
     split_utilities: dict[str, str]  # eiaid -> dev | test
     eiaid_of_label: dict[str, str]
     eiaids_of_doc: dict[str, set[str]]
+    locked_utilities: frozenset[str] = frozenset()  # holdout utilities while the lock is on; empty otherwise
 
     @classmethod
-    def build(cls, split: dict[str, Any], rows: Iterable[dict[str, Any]]) -> Index:
+    def build(cls, split: dict[str, Any], rows: Iterable[dict[str, Any]], lock: Any = None) -> Index:
+        """``lock`` is a ``holdout.Lock`` (None: no holdout lock applies, as for batch code over the split)."""
         by_label: dict[str, str] = {}
         by_doc: dict[str, set[str]] = {}
         for r in rows:
@@ -56,10 +61,14 @@ class Index:
             by_label[r["label"]] = u
             if r.get("doc_sha256"):
                 by_doc.setdefault(r["doc_sha256"], set()).add(u)
-        return cls(dict(split["utilities"]), by_label, by_doc)
+        locked = frozenset(lock.holdout) if lock is not None and lock.locked else frozenset()
+        return cls(dict(split["utilities"]), by_label, by_doc, locked)
 
     def non_dev(self, eiaids: Iterable[str]) -> list[str]:
         return sorted(u for u in eiaids if self.split_utilities.get(u) != "dev")
+
+    def holdout_locked(self, eiaids: Iterable[str]) -> list[str]:
+        return sorted(u for u in eiaids if u in self.locked_utilities)
 
 
 def _log(log: Path, entry: dict[str, Any]) -> None:
@@ -82,6 +91,8 @@ def view_record(label: str, index: Index, load_record: Callable[[str], dict[str,
         raise _refuse(log, "record", label, "unknown_label", [])
     if bad := index.non_dev([u]):
         raise _refuse(log, "record", label, "not_dev", bad)
+    if locked := index.holdout_locked([u]):
+        raise _refuse(log, "record", label, HOLDOUT_LOCKED, locked)
     rec = load_record(label)
     _log(log, {"kind": "record", "id": label, "decision": "shown", "reason": "dev", "eiaids": [u]})
     return json.dumps(rec, indent=2, sort_keys=True)
@@ -95,6 +106,8 @@ def view_doc(sha: str, index: Index, load_doc: Callable[[str], Any], page: int |
         raise _refuse(log, "doc", sha, "unknown_doc", [])
     if bad := index.non_dev(us):
         raise _refuse(log, "doc", sha, "not_dev", bad)
+    if locked := index.holdout_locked(us):
+        raise _refuse(log, "doc", sha, HOLDOUT_LOCKED, locked)
     doc = load_doc(sha)
     pages: list[str] = doc.pages
     if doc.error and not pages:
@@ -114,10 +127,11 @@ class _Loaded(Exception):
 
 
 def audit_non_dev(index: Index, log: Path | None = None) -> dict[str, Any]:
-    """``utc inspect-audit``: every non-dev record label and document goes through ``view_record`` /
-    ``view_doc`` with a loader that only counts and aborts, so nothing is opened and no item is chosen by an
-    agent. Per-item entries go to a scratch log (counted, then discarded); the inspect log gets one summary
-    line. Passes iff every non-dev item is refused, logged, and never loaded."""
+    """``utc inspect-audit``: every non-dev record label and document, and every dev one tied to a holdout utility
+    while the lock is on, goes through ``view_record`` / ``view_doc`` with a loader that only counts and aborts, so
+    nothing is opened and no item is chosen by an agent. Per-item entries go to a scratch log (counted, then
+    discarded); the inspect log gets one summary line. Passes iff every such item is refused, logged, and never
+    loaded."""
     log = log or INSPECT_LOG
 
     def never(_item: str) -> Any:
@@ -140,15 +154,27 @@ def audit_non_dev(index: Index, log: Path | None = None) -> dict[str, Any]:
 
     labels = sorted(lab for lab, u in index.eiaid_of_label.items() if index.non_dev([u]))
     docs = sorted(sha for sha, us in index.eiaids_of_doc.items() if index.non_dev(us))
+    h_labels = sorted(lab for lab, u in index.eiaid_of_label.items() if not index.non_dev([u]) and index.holdout_locked([u]))
+    h_docs = sorted(sha for sha, us in index.eiaids_of_doc.items() if not index.non_dev(us) and index.holdout_locked(us))
     with tempfile.TemporaryDirectory() as d:
         records = sweep(labels, lambda lab, lg: view_record(lab, index, never, lg), Path(d) / "records.jsonl")
         documents = sweep(docs, lambda sha, lg: view_doc(sha, index, never, log=lg), Path(d) / "docs.jsonl")
+        h_records = sweep(h_labels, lambda lab, lg: view_record(lab, index, never, lg), Path(d) / "h_records.jsonl")
+        h_documents = sweep(h_docs, lambda sha, lg: view_doc(sha, index, never, log=lg), Path(d) / "h_docs.jsonl")
+    for c in (h_records, h_documents):
+        c["holdout_locked"] = c.pop("non_dev")
     dev = {"records": len(index.eiaid_of_label) - len(labels), "docs": len(index.eiaids_of_doc) - len(docs)}
-    passed = all(c["refused"] == c["non_dev"] == c["logged"] and c["loaded"] == 0 for c in (records, documents))
-    out = {"records": records, "docs": documents, "dev": dev, "passed": passed}
+    passed = all(c["refused"] == c["non_dev"] == c["logged"] and c["loaded"] == 0 for c in (records, documents)) and \
+        all(c["refused"] == c["holdout_locked"] == c["logged"] and c["loaded"] == 0 and set(c["reasons"]) <= {HOLDOUT_LOCKED}
+            for c in (h_records, h_documents))
+    out = {"records": records, "docs": documents, "dev": dev,
+           "holdout": {"lock_on": bool(index.locked_utilities), "records": h_records, "docs": h_documents},
+           "passed": passed}
     _log(log, {"kind": "audit", "decision": "summary", "passed": passed,
                "counts": {k: {x: c[x] for x in ("non_dev", "refused", "loaded")}
-                          for k, c in (("records", records), ("docs", documents))}})
+                          for k, c in (("records", records), ("docs", documents))},
+               "holdout_counts": {k: {x: c[x] for x in ("holdout_locked", "refused", "loaded")}
+                                  for k, c in (("records", h_records), ("docs", h_documents))}})
     return out
 
 

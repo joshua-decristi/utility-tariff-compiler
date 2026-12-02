@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from tariff_compiler import cli, viewer
+from tariff_compiler import cli, holdout, viewer
 from tariff_compiler.bench import build, split
 from tariff_compiler.data import corpus, extract, urdb
 
@@ -156,3 +156,62 @@ def test_audit_sweeps_every_non_dev_item_through_the_refusal_path_without_loadin
     monkeypatch.setattr(viewer, "_refuse", lambda log, kind, item, reason, eiaids: viewer.NotDev("x", reason))
     out = viewer.audit_non_dev(_index(), log)
     assert (out["records"]["logged"], out["records"]["refused"], out["passed"]) == (0, 3, False)
+
+
+# --- dev-holdout lock (hillclimb v7.1 §11.3) -------------------------------------------------------------------------
+
+HOLDOUT = holdout.Lock(frozenset({"3"}), True)  # synthetic: dev utility 3 is holdout, the lock is on
+
+
+def test_holdout_items_are_refused_with_a_logged_reason_while_the_lock_is_on_and_shown_after_it_ends(tmp_path, monkeypatch):
+    log = tmp_path / "inspect_log.jsonl"
+    loaded: list[str] = []
+
+    def load(item: str):
+        loaded.append(item)
+        return _doc(item) if item.startswith("doc") else {"label": item}
+
+    locked = viewer.Index.build(SPLIT, ROWS, lock=HOLDOUT)
+    with pytest.raises(viewer.NotDev, match=r"record Ldev3: refused \(holdout_locked\)"):
+        viewer.view_record("Ldev3", locked, load, log)
+    # doc_dev is cited by dev utility 1 (tune) and dev utility 3 (holdout): refused as a whole
+    with pytest.raises(viewer.NotDev, match=r"doc doc_dev: refused \(holdout_locked\)"):
+        viewer.view_doc("doc_dev", locked, load, log=log)
+    assert json.loads(viewer.view_record("Ldev", locked, load, log))["label"] == "Ldev"  # tune utility 1: shown
+    with pytest.raises(viewer.NotDev, match=r"record Ltest: refused \(not_dev\)"):  # non-dev keeps its own code
+        viewer.view_record("Ltest", locked, load, log)
+    assert loaded == ["Ldev"]
+    assert [(e["id"], e["decision"], e["reason"], e["eiaids"]) for e in _log(log)] == [
+        ("Ldev3", "refused", "holdout_locked", ["3"]), ("doc_dev", "refused", "holdout_locked", ["3"]),
+        ("Ldev", "shown", "dev", ["1"]), ("Ltest", "refused", "not_dev", ["2"])]
+    unlocked = viewer.Index.build(SPLIT, ROWS, lock=holdout.Lock(frozenset({"3"}), False))  # after E3's end marker
+    assert json.loads(viewer.view_record("Ldev3", unlocked, load, log))["label"] == "Ldev3"
+    # the audit sweeps every holdout item through the refusal path without loading it
+    out = viewer.audit_non_dev(locked, tmp_path / "audit.jsonl")
+    assert out["holdout"] == {"lock_on": True,
+                              "records": {"holdout_locked": 1, "refused": 1, "loaded": 0, "logged": 1,
+                                          "reasons": {"holdout_locked": 1}},
+                              "docs": {"holdout_locked": 1, "refused": 1, "loaded": 0, "logged": 1,
+                                       "reasons": {"holdout_locked": 1}}}
+    assert out["passed"] is True and out["records"]["non_dev"] == 3
+    # a viewer that shows a holdout item fails the audit (the holdout sweep loads it)
+    real_view = viewer.view_record
+    monkeypatch.setattr(viewer, "view_record", lambda label, index, load, log: (
+        load(label) if label == "Ldev3" else real_view(label, index, load, log)))
+    out = viewer.audit_non_dev(locked, tmp_path / "audit2.jsonl")
+    assert (out["holdout"]["records"]["loaded"], out["records"]["loaded"], out["passed"]) == (1, 0, False)
+
+
+def test_cli_inspect_refuses_a_holdout_utility_with_exit_2_under_the_committed_lock_rule(tmp_path, monkeypatch, capsys):
+    (tmp_path / "split.json").write_text(json.dumps(SPLIT))
+    (tmp_path / "instances.jsonl").write_text("".join(json.dumps(r) + "\n" for r in ROWS))
+    monkeypatch.setattr(split, "SPLIT_PATH", tmp_path / "split.json")
+    monkeypatch.setattr(build, "INSTANCES", tmp_path / "instances.jsonl")
+    monkeypatch.setattr(viewer, "INSPECT_LOG", tmp_path / "log.jsonl")
+    monkeypatch.setattr(holdout, "load", lambda root=None: HOLDOUT)
+    monkeypatch.setattr(urdb, "iter_snapshot_rows", lambda: iter([{"label": "Ldev3", "fixedchargefirstmeter": "9.37"}]))
+    with pytest.raises(SystemExit) as ei:
+        cli.main(["inspect", "record", "Ldev3"])
+    cap = capsys.readouterr()
+    assert (ei.value.code, cap.out, cap.err.strip()) == (2, "", "record Ldev3: refused (holdout_locked)")
+    assert [(e["id"], e["reason"]) for e in _log(tmp_path / "log.jsonl")] == [("Ldev3", "holdout_locked")]

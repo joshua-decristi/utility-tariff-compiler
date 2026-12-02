@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from tariff_compiler import paths, viewer
+from tariff_compiler import holdout, paths, viewer
 from tariff_compiler.compiler import prompt as prompt_mod
 from tariff_compiler.compiler.baselines import ClientSender, SliceGuard, compile_b2
 from tariff_compiler.data.extract import instruction_hits
@@ -67,11 +67,13 @@ def call_name(call: dict[str, Any]) -> str:
     return f"{call['model'].split('/')[0]}-s{call['sample_index']}"
 
 
-def run_dev(deps: DevDeps, *, resume: bool = False, workers: int = 4) -> dict[str, Any]:
+def run_dev(deps: DevDeps, *, resume: bool = False, workers: int = 4,
+            validate: Callable[[dict[str, Any], Path, str], list[str]] = plan_mod.validate_plan) -> dict[str, Any]:
+    """``validate`` is the plan's own validator (M3's by default; B3 passes its own, ``devrun/b3.py``)."""
     plan, out = deps.plan, Path(deps.out_dir)
     if stale := bench_unpinned(deps.root, deps.bench_sha256):
         raise RunRefused("bench_unpinned", stale)
-    if problems := plan_mod.validate_plan(plan, deps.root, deps.split["sha256"]):
+    if problems := validate(plan, deps.root, deps.split["sha256"]):
         raise RunRefused("plan_invalid", problems)
     if bad := check_dev(plan, deps.split, deps.index):
         raise RunRefused("non_dev_instance", bad)
@@ -111,7 +113,8 @@ def run_dev(deps: DevDeps, *, resume: bool = False, workers: int = 4) -> dict[st
         first = prompt_mod.build_messages(template, deps.descriptor_of(inst["label"]), pages)
         est = estimate_prompt_tokens(first)
         for call in plan["calls_per_instance"]:
-            worst += plan_mod.call_worst_usd(call["model"], est, retry_overhead, retries)
+            worst += plan_mod.call_worst_usd(call["model"], est, retry_overhead, retries,
+                                             plan["models"][call["model"]]["max_tokens"])
             jobs.append((inst, call, first, len(hits)))
     budget = deps.client.ledger.budgets().get(plan["experiment"], 0.0)
     t = deps.client.ledger.totals(plan["experiment"])
@@ -157,7 +160,11 @@ def run_dev(deps: DevDeps, *, resume: bool = False, workers: int = 4) -> dict[st
     return summary | {"marker": marker}
 
 
-def summarize_run(records: list[dict[str, Any]], slice_held_usd: float = 0.0) -> dict[str, Any]:
+def summarize_run(records: list[dict[str, Any]], slice_held_usd: float = 0.0, lock: holdout.Lock | None = None
+                  ) -> dict[str, Any]:
+    """Aggregates; ``failed_calls`` lists a failed or refused call by ID only for tune utilities while the dev-holdout
+    lock is on (holdout ones are counted in ``failed_calls_holdout_withheld``)."""
+    lock = lock or holdout.load()
     status: Counter = Counter()
     first_parse: Counter = Counter()
     retried: Counter = Counter()
@@ -179,15 +186,18 @@ def summarize_run(records: list[dict[str, Any]], slice_held_usd: float = 0.0) ->
                 t["charged_usd"] = round(t["charged_usd"] + a["charged_usd"], 9)
                 t["prompt_tokens_over_estimate"] += int(not a["cached"] and a["prompt_tokens"] > a["prompt_tokens_est"])
             elif a["status"] in ("failed", "refused"):
-                failed.append({"label": r["label"], "model": r["model"], "attempt": a["index"], "error": a["error"][:120]})
+                failed.append({"label": r["label"], "eiaid": r.get("eiaid"), "model": r["model"], "attempt": a["index"],
+                               "error": a["error"][:120]})
         if atts and atts[0]["status"] == "ok":
             first_parse[f"{r['model']}|{atts[0]['parse_reason']}"] += 1
         retried[f"{r['model']}|retries={len(atts) - 1}"] += 1
     complete = all(a["status"] == "ok" for r in records for a in r["attempts"]) and all(r["attempts"] for r in records)
+    failed, withheld = lock.tune_only(failed, lambda f: f["eiaid"])
     return {
         "jobs": len(records), "calls": sum(status.values()), "by_status": dict(sorted(status.items())),
         "complete": complete, "attempt0_parse": dict(sorted(first_parse.items())), "retries": dict(sorted(retried.items())),
         "by_model": dict(sorted(by_model.items())), "failed_calls": failed,
+        "failed_calls_holdout_withheld": withheld,
         "instruction_hits": sum(r.get("instruction_hits", 0) for r in records),
         "slice_held_usd": round(slice_held_usd, 6),
     }

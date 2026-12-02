@@ -64,8 +64,8 @@ def first_prompt_est(template: dict[str, str], row: dict[str, Any], descriptor: 
     return 2 * int(row["approx_tokens"]) + prompt_mod.overhead_tokens(template, int(row["n_pages"]), descriptor)
 
 
-def call_worst_usd(model: str, first_est: int, retry_overhead: int, retries: int) -> float:
-    price, mt = price_for(model), MODEL_SETTINGS[model]["max_tokens"]
+def call_worst_usd(model: str, first_est: int, retry_overhead: int, retries: int, max_tokens: int | None = None) -> float:
+    price, mt = price_for(model), max_tokens if max_tokens is not None else MODEL_SETTINGS[model]["max_tokens"]
     retry_est = first_est + REPLY_EST_PER_TOKEN * mt + retry_overhead
     return price.worst_case_usd(first_est, mt) + retries * price.worst_case_usd(retry_est, mt)
 

@@ -22,6 +22,10 @@ transport only (hillclimb §2.3).
 - V4 disagreement: one cross-family comparator ("two-family V4"); a second GLM sample is a same-model proxy only.
 - Majority among two reference outputs is always a tie: fewest V2 failures, then the cheaper model.
 - Escalation to mid, B3 frontier, H3, Opus in Phase 0 and route tests for other models: built, not run.
+  B3 (M5, `src/tariff_compiler/devrun/b3.py`): `anthropic/claude-opus-5.5:batch` (fallback without `:batch`), the
+  pinned IR prompt, B2 semantics (one schema retry), at most 5 dev instances in sha256(label) order, its own
+  sub-budget `b3` (not in the ledger). `run_b3` refuses `model_not_allowed` before anything is loaded; no B3 plan is
+  committed. Unratified settings if the owner ever allows it: reasoning disabled, `max_tokens` 4096, temperature 0.
 
 ## Budget (P0.5)
 

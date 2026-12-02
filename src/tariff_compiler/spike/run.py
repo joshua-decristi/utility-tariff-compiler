@@ -341,7 +341,12 @@ def run_spike(deps: SpikeDeps, *, resume: bool = False, workers: int = 4) -> dic
     return summary | {"marker": marker}
 
 
-def summarize_run(records: list[dict[str, Any]], instruction_hits_total: int = 0) -> dict[str, Any]:
+def summarize_run(records: list[dict[str, Any]], instruction_hits_total: int = 0, lock: Any = None) -> dict[str, Any]:
+    """Aggregates; failed calls are listed by ID for tune utilities only while the dev-holdout lock is on."""
+    from tariff_compiler import holdout
+
+    lock = lock or holdout.load()
+    failed, withheld = lock.tune_only([r for r in records if r["status"] in ("failed", "refused")], lambda r: r.get("eiaid"))
     by: dict[str, Counter] = {}
     for r in records:
         c = by.setdefault(call_name(r), Counter())
@@ -371,7 +376,7 @@ def summarize_run(records: list[dict[str, Any]], instruction_hits_total: int = 0
         "complete": all(r["status"] == "ok" for r in records),
         "by_call": {k: dict(sorted(v.items())) for k, v in sorted(by.items())},
         "by_model": dict(sorted(tokens.items())),
-        "failed_calls": [{k: r[k] for k in ("label", "model", "arm", "sample_index", "error")} for r in records
-                         if r["status"] in ("failed", "refused")],
+        "failed_calls": [{k: r[k] for k in ("label", "model", "arm", "sample_index", "error")} for r in failed],
+        "failed_calls_holdout_withheld": withheld,
         "instruction_hits": instruction_hits_total,
     }

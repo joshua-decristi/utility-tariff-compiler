@@ -19,7 +19,7 @@ import numpy as np
 import pytest
 from test_devrun import GOOD_L1, GT, PAGES, ROWS, SPLIT, WRONG_L2, Spy, _client, _root, _write_bench, desc, reply
 
-from tariff_compiler import paths, viewer
+from tariff_compiler import holdout, paths, viewer
 from tariff_compiler.compiler import prompt as prompt_mod
 from tariff_compiler.devrun import m4plan, m4score
 from tariff_compiler.devrun import plan as m3plan_mod
@@ -380,15 +380,19 @@ def test_m4_loop_wiring_on_the_committed_plan_with_a_fake_transport(tmp_path):
     assert out["slice_held_usd"] <= plan["loop"]["slice_usd"]
 
 
-def _item(label, b1, loop, full, repaired, decision, reason="x"):
+def _item(label, b1, loop, full, repaired, decision, reason="x", eiaid=1):
     tr = [{"step": 0, "tier": "cheap", "from": "Compile", "to": "Verify1", "reason": "reply"}]
     if repaired:
         tr.append({"step": 1, "tier": "cheap", "from": "Verify1", "to": "Repair", "reason": "v2_failures"})
     outcome = {"decision": decision, "reason": reason, "tier_reached": "cheap", "best_guess": {"id": "system:cheap:0"},
                "calls": 1, "usd": 0.0, "transitions": tr, "attempts": [], "selection": None, "v4": 0}
-    return {"label": label, "rows": [{"config": f"B1|{GLM}", "status": b1}, {"config": "loop", "status": loop},
-                                     {"config": "full_system", "status": full}],
+    return {"label": label, "rows": [{"config": f"B1|{GLM}", "status": b1, "eiaid": eiaid},
+                                     {"config": "loop", "status": loop, "eiaid": eiaid},
+                                     {"config": "full_system", "status": full, "eiaid": eiaid}],
             "loop_outcome": outcome, "full_outcome": outcome}
+
+
+LOCKED = holdout.Lock(frozenset({"9"}), True)  # synthetic holdout: utility 9; the items above are utility 1
 
 
 def test_traces_follow_the_pick_rules_and_the_escalation_trace_is_labelled_fake(tmp_path, monkeypatch):
@@ -398,19 +402,30 @@ def test_traces_follow_the_pick_rules_and_the_escalation_trace_is_labelled_fake(
              _item("A1", "compile_failed", "correct", "correct", True, "accept"),  # the repair that fixed an error
              _item("A2", "correct", "correct", "correct", True, "abstain"),  # abstained on a right answer
              _item("A3", "incorrect", "incorrect", "incorrect", True, "abstain")]  # the correct abstain
-    picked = m4wiring.pick_traces(items)
+    picked = m4wiring.pick_traces(items, LOCKED)
     assert (picked["repair_fixed"]["label"], picked["correct_abstain"]["label"]) == ("A1", "A3")
-    assert m4wiring.pick_traces(items[:1]) == {"repair_fixed": None, "correct_abstain": None}
+    assert m4wiring.pick_traces(items[:1], LOCKED) == {"repair_fixed": None, "correct_abstain": None}
     # a replay that needed a call the run never made shows no decision of the system: never picked, even first
     misses = [_item("A00", "incorrect", "correct", "incorrect", True, "abstain", "replay_cache_miss")]
-    assert m4wiring.pick_traces(misses + items) == picked
-    assert m4wiring.pick_traces(misses) == {"repair_fixed": None, "correct_abstain": None}
+    assert m4wiring.pick_traces(misses + items, LOCKED) == picked
+    assert m4wiring.pick_traces(misses, LOCKED) == {"repair_fixed": None, "correct_abstain": None}
+    # Dev-holdout lock (hillclimb v7.1 §11.3): holdout items (utility 9) qualify first by label but are never picked
+    # while the lock is on, nor is an item whose utility cannot be told; with the lock off they are.
+    held = [_item("A01", "compile_failed", "correct", "correct", True, "accept", eiaid=9),
+            _item("A02", "incorrect", "incorrect", "incorrect", True, "abstain", eiaid=9),
+            _item("A03", "incorrect", "incorrect", "incorrect", True, "abstain", eiaid=None)]
+    assert m4wiring.pick_traces(held + items, LOCKED) == picked
+    off = m4wiring.pick_traces(held + items, holdout.Lock(frozenset({"9"}), False))
+    assert (off["repair_fixed"]["label"], off["correct_abstain"]["label"]) == ("A01", "A02")
     monkeypatch.setattr(m4wiring, "ITEMS", tmp_path / "items.jsonl")
     monkeypatch.setattr(m4wiring, "TRACES", tmp_path / "traces")
     with pytest.raises(RunRefused):
-        m4wiring.m4_traces()
-    (tmp_path / "items.jsonl").write_text("".join(json.dumps(i) + "\n" for i in items))
-    assert m4wiring.m4_traces() == {"repair_fixed": "A1", "correct_abstain": "A3", "escalation_fake": "synthetic"}
+        m4wiring.m4_traces(LOCKED)
+    (tmp_path / "items.jsonl").write_text("".join(json.dumps(i) + "\n" for i in held + items))
+    assert m4wiring.m4_traces(LOCKED) == {"repair_fixed": "A1", "correct_abstain": "A3", "escalation_fake": "synthetic",
+                                          "holdout_withheld": 3, "lock_on": True}
+    assert not any(lab in (tmp_path / "traces" / f).read_text() for lab in ("A01", "A02", "A03")
+                   for f in ("repair_fixed.html", "correct_abstain.html"))
     esc = m4wiring.fake_escalation()
     assert [t["reason"] for t in esc["transitions"]] == [
         "reply", "v2_failures", "feedback", "reply", "clean", "references", "v4_over_tau", "next_tier", "reply", "clean",
@@ -604,6 +619,9 @@ def test_m4_score_wiring_on_the_committed_plan_with_fake_replies(tmp_path, monke
     assert out["table"]["full_system"]["accepted"]["decisions"] == {"abstain:compile_failed": 74}
     assert out["meta"]["spans_by_kind"]["transition"] > 0 and "| B2-n (GLM) | not run |" in (tmp_path / "results.md").read_text()
     traces = m4wiring.m4_traces()
-    # nothing is repaired into a right answer; every instance abstains on a wrong best guess: the first label qualifies
-    first = min(i["label"] for i in deps.plan["instances"])
-    assert traces == {"repair_fixed": None, "correct_abstain": first, "escalation_fake": "synthetic"}
+    # nothing is repaired into a right answer; every instance abstains on a wrong best guess: the first tune label
+    # qualifies (the committed dev holdout's 15 plan instances are withheld while the lock is on)
+    lock = holdout.load()
+    first = min(i["label"] for i in deps.plan["instances"] if str(i["eiaid"]) not in lock.holdout)
+    assert traces == {"repair_fixed": None, "correct_abstain": first, "escalation_fake": "synthetic",
+                      "holdout_withheld": 15, "lock_on": True}

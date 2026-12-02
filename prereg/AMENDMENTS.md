@@ -180,3 +180,26 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
 - **Added.** ADR-006 derivation rule for the analysis-plan R_max, n and tau_v4 (§11.3 step 2), committed before
   `utc m4-derive-n` ran.
 - **Admitted counts: unchanged** (no code changed).
+
+
+## Amendment 9 (2026-12-01, M5 implementer): runbook re-pin; M5 additions pinned before any E5 paid call
+
+- **What.** `prereg/hashes.json` `untracked[".agent/project/hillclimb.md"]` `05b5d66b…` -> `ac182bd6…6eb8df8`. No
+  other entry changed. The git-ignored runbook changed after amendment 8's pin (file mtime 2026-12-01 20:11 EST); its
+  status line now reads "v8 (2026-12-01)": §12 adds a contraction step after M5 and before §8, E10 is dropped, and
+  "nothing else changed". M5's scope is unaffected. `tests/test_prereg.py::test_pinned_spec_and_runbook_hash` failed
+  in the M5 suite run (488 passed, 1 failed). The implementer did not edit the runbook. **For the orchestrator to
+  confirm** that v8 is the owner's text.
+- **Added, not changed (no pinned source, artifact, parameter or benchmark definition touched;
+  `engine/mutate.py` and `bench/lexicon.py` are unchanged):**
+  - the dev-holdout lock in code (`src/tariff_compiler/holdout.py`): on while `prereg/dev-holdout.json` exists and
+    no valid end marker `prereg/dev-holdout-unlocked.json` (written only at E3's end, naming the holdout file's
+    sha256 and the E3 end commit) exists; `utc inspect` refuses holdout items (`holdout_locked`, logged); per-item
+    reporters list tune items only and count holdout ones;
+  - the IR mutation library (`src/tariff_compiler/ir/mutate.py`, spec §10.3) beside the pinned P0.4 URDB-JSON
+    operators;
+  - the GT-P builder (`src/tariff_compiler/gtp/`, spec §12) with its pinned seed `gtp-v1` and the E5 set rule
+    (M3 plan documents, `value_price` + format ops 1-4 in rotation by sha256(label), at most 150 items), fixed here
+    before any E5 paid call;
+  - B3 runner code (`src/tariff_compiler/devrun/b3.py`), refused by the guard; no B3 plan is committed or run.
+- **Admitted counts: unchanged** (GT-R, split, labels and scoring code untouched).

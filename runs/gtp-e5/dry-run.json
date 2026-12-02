@@ -1,0 +1,89 @@
+{
+  "by_op": {
+    "format_cents_dollars": {
+      "occurrence_not_recognized": 4,
+      "ok": 15
+    },
+    "format_held_out": {
+      "ok": 18
+    },
+    "format_per_day_month": {
+      "no_fixed_or_minimum_charge": 1,
+      "occurrence_not_recognized": 5,
+      "ok": 13
+    },
+    "format_split": {
+      "line_has_other_numbers": 5,
+      "no_applicable_constant": 4,
+      "ok": 9
+    },
+    "value_price": {
+      "ok": 74
+    }
+  },
+  "by_side": {
+    "holdout": {
+      "items": 30,
+      "ok": 23
+    },
+    "tune": {
+      "items": 118,
+      "ok": 106
+    }
+  },
+  "candidate_skip_reasons": {
+    "format_cents_dollars": {
+      "occurrence_not_recognized": 10
+    },
+    "format_per_day_month": {
+      "occurrence_not_recognized": 5
+    },
+    "format_split": {
+      "label_matches_rider_lexicon": 1,
+      "line_has_other_numbers": 28,
+      "occurrence_not_recognized": 3
+    }
+  },
+  "gtp_version": "gtp-v1",
+  "instances": 74,
+  "items": 148,
+  "max_items": 150,
+  "ok": 129,
+  "over_cap": 0,
+  "plan": "prereg/m3-dev-plan.json",
+  "plan_sha256": "1df49a1a5e86940ba3577469e15d0dfd02a75384774d5107cee38473d4a2c434",
+  "seed": "gtp-v1",
+  "skipped": 19,
+  "validator_checks": {
+    "format_cents_dollars": {
+      "new_present:pass": 15,
+      "old_absent:pass": 15,
+      "v2_same_as_original:pass": 15,
+      "value_preserved:pass": 15
+    },
+    "format_held_out": {
+      "new_present:pass": 18,
+      "old_absent:pass": 18,
+      "v2_does_not_recognize:pass": 18,
+      "value_preserved:pass": 18
+    },
+    "format_per_day_month": {
+      "new_present:pass": 13,
+      "old_absent:pass": 13,
+      "v2_same_as_original:pass": 13,
+      "value_preserved:pass": 13
+    },
+    "format_split": {
+      "new_present:pass": 9,
+      "old_absent:pass": 9,
+      "parts_sum:pass": 9,
+      "template_neutral:pass": 9,
+      "v2_same_as_original:pass": 9
+    },
+    "value_price": {
+      "gt_updated:pass": 74,
+      "new_present:pass": 74,
+      "old_absent:pass": 74
+    }
+  }
+}

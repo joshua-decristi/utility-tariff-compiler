@@ -270,8 +270,9 @@ def cmd_m4_derive_n(args: argparse.Namespace) -> None:
     der = derive_n()
     print(json.dumps({k: der[k] for k in ("r_max", "correct_by_r", "loop_mean_usd_by_r", "loop_mean_usd",
                                           "b2_glm_mean_usd", "n", "n_max", "b2n_runnable", "cache_misses",
-                                          "replay_differs_from_run")}, indent=2, default=str))
-    if not der["b2n_runnable"] or der["replay_differs_from_run"]:
+                                          "replay_differs_from_run", "replay_differs_from_run_holdout_withheld")},
+                     indent=2, default=str))
+    if not der["b2n_runnable"] or der["replay_differs_from_run"] or der["replay_differs_from_run_holdout_withheld"]:
         sys.exit(1)
 
 
@@ -288,6 +289,13 @@ def cmd_m4_traces(args: argparse.Namespace) -> None:
     from tariff_compiler.devrun.m4wiring import TRACES, m4_traces
 
     print(json.dumps(m4_traces() | {"dir": str(TRACES)}, indent=2))
+
+
+@_refusable
+def cmd_gtp_e5_dry_run(args: argparse.Namespace) -> None:
+    from tariff_compiler.gtp.e5 import dry_run
+
+    print(json.dumps(dry_run(), indent=2, sort_keys=True))
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -374,7 +382,11 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("m4-dev-score", help="M4 ($0): score loop, B2-n and the full system from the cache; writes "
                    "runs/m4-dev/score.json and docs/m4-dev-results.md").set_defaults(fn=cmd_m4_dev_score)
     sub.add_parser("m4-traces", help="M4 ($0): static HTML traces (repair that fixed an error, correct abstain, fake "
-                   "escalation) in runs/m4-dev/traces/").set_defaults(fn=cmd_m4_traces)
+                   "escalation) in runs/m4-dev/traces/; tune utilities only while the dev-holdout lock is on"
+                   ).set_defaults(fn=cmd_m4_traces)
+    sub.add_parser("gtp-e5-dry-run", help="M5 ($0): build the E5 GT-P set (M3 plan documents, value op + rotated format "
+                   "op per instance) and print totals by op and validator outcome; blobs and the item manifest stay "
+                   "git-ignored").set_defaults(fn=cmd_gtp_e5_dry_run)
     args = p.parse_args(argv)
     args.fn(args)
 
