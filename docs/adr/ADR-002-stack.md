@@ -1,17 +1,16 @@
 # ADR-002: Implementation stack
 
-- Status: accepted (P0.0, 2026-12-01)
-- Spec: §17, §21
+- Status: accepted (at project start, 2026-12-01)
 
 ## Decision
 
 | Concern | Choice | Notes |
 | --- | --- | --- |
 | Language | Python 3.13 | PySAM wheels stop at cp313 |
-| Env / lockfile | uv (`uv.lock`, pinned + hashed) | `uv sync`, `uv run`; no runtime installs (§15 supply chain) |
+| Env / lockfile | uv (`uv.lock`, pinned + hashed) | `uv sync`, `uv run`; no runtime installs (supply-chain safety) |
 | Bill engine | `nrel-pysam` 7.1 (`Utilityrate5`) | The only bill engine. Runs in a subprocess with a wall-clock timeout and an RSS watchdog |
-| Typed IR | Pydantic v2 | Enters with IR v0 at the MVP (ADR-001). Phase 0 scores in URDB-JSON space and has no IR |
-| Results / rollups | DuckDB over JSONL spans and Parquet | JSONL spans are written from P0.0. DuckDB queries start with P0.6 scoring |
+| Typed IR | Pydantic v2 | Enters with IR v0 (ADR-001). The spike scores in URDB-JSON space and has no IR |
+| Results / rollups | DuckDB over JSONL spans and Parquet | JSONL spans are written from the start. DuckDB queries start with spike scoring |
 | Ledger, response cache, bill cache | SQLite | Ledger: transactional reservations under `BEGIN IMMEDIATE` (global across processes) |
 | HTTP | httpx | Hardened fetcher pins the validated IP; TLS SNI and Host carry the name |
 | PDF/HTML text | pypdf (PDF) and a stdlib HTML parser, both in a subprocess (`python -I -B`) with time, page and output-size caps | pdfplumber is installed for later layout work; extraction version `pypdf-1` |

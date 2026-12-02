@@ -1,12 +1,12 @@
-# P0.7 research notes: ComStock licence and the EIA-861 fields for V5
+# Research notes: ComStock licence and the EIA-861 fields for V5
 
-Spec §19.2 P0.7. Read 2026-12-01. Every claim below has a source URL and a quote. Quotes from web pages were
+Read 2026-12-01, for the plausibility check (V5) and the panel licences. Every claim below has a source URL and a quote. Quotes from web pages were
 extracted with a page-fetch tool and should be spot-checked by hand before they are cited elsewhere; quotes from
 the EIA-861 file are its header cells, read from the file itself.
 
 ## 1. ComStock licence: **not confirmed** (two official sources name different licences)
 
-The commercial sector panel (spec §10.4) is built from ComStock 2024 AMY2018 release 2 climate-zone aggregates on
+The commercial sector panel is built from ComStock 2024 AMY2018 release 2 climate-zone aggregates on
 the OEDI data lake (`src/tariff_compiler/engine/panels.py`, `COM`). The derived profiles stay in the git-ignored
 `data/work/panels/`; only their hashes are committed (`bench-v0/panels_manifest.json`).
 
@@ -32,7 +32,7 @@ same OEDI source, with the same caveat.
 
 ## 2. EIA-861 fields for V5: **confirmed** from the 2025 file
 
-V5 (spec §10.1): bill/kWh on one sector-typical panel load vs the utility's EIA-861 **total** average price for the
+V5: bill/kWh on one sector-typical panel load vs the utility's EIA-861 **total** average price for the
 sector; flag outside [0.1, 3.0].
 
 | # | Claim | Source | Quote |
@@ -52,7 +52,7 @@ Part A 1,864 / B 840 / D 91 / C 74; Data Type observed 2,687 / imputed 182.
 record's sector (URDB `Residential` / `Commercial`) the `Revenues` (thousand dollars) and `Sales` (megawatthours)
 columns. Average price in $/kWh = Revenues / Sales, because thousand dollars per MWh is dollars per kWh.
 
-Open for M3 (an interpretation, to be listed for the owner, not decided here): a utility can have Bundled,
+Open for the IR and verifier work (an interpretation, to be listed for the owner, not decided here): a utility can have Bundled,
 Energy-only and Delivery-only rows (Parts A-D), possibly in several states. "Total average price" most directly
 means the Bundled (Part A) rows; utilities with no Bundled row in the record's state would make V5 abstain. Imputed
 rows (Data Type I) are usable but should be counted.

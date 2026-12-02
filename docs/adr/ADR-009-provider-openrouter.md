@@ -1,7 +1,7 @@
 # ADR-009: Inference provider is OpenRouter (supersedes ADR-008)
 
-- Status: accepted (owner change, 2026-12-01, hillclimb v6 §2). Supersedes ADR-008 (OpenCode Zen). Returns to spec §14.1.
-- Related: ADR-007 (roster), spec §14.3 (guard), `prereg/openrouter_prices.json`
+- Status: accepted (owner change, 2026-12-01). Supersedes ADR-008 (OpenCode Zen). Returns to the planned provider.
+- Related: ADR-007 (roster), the budget guard (`llm/ledger.py`), `prereg/openrouter_prices.json`
 
 ## Decision
 
@@ -21,10 +21,10 @@
 | `z-ai/glm-5.3-flash` | `relace/fp4` | Relace | 0.0356 | 0.0815 |
 | `deepseek/deepseek-v4.1-flash` | `wafer/us` | Wafer | 0.051 | 0.567 |
 
-  Rule: pin the endpoint whose price equals the listing's model-level price. **The listing differs from spec §14.2
-  for GLM** (spec 0.036 / 0.081, listing 0.0356 / 0.0815: output is 0.6% higher); the listing is used. DeepSeek
-  matches the spec. A cheaper DeepSeek endpoint exists (`baidu/fp8`, 0.0507 / 0.2028); it is not pinned (owner queue).
-- **Guard** (`llm/ledger.py`; spec §14.3 plus hillclimb §2.1): run ceiling $5.00, in-code soft cap **$4.75** (a
+  Rule: pin the endpoint whose price equals the listing's model-level price. **The listing differs from the planned price
+  for GLM** (planned 0.036 / 0.081, listing 0.0356 / 0.0815: output is 0.6% higher); the listing is used. DeepSeek
+  matches the plan. A cheaper DeepSeek endpoint exists (`baidu/fp8`, 0.0507 / 0.2028); it is not pinned (left to the owner).
+- **Guard** (`llm/ledger.py`; the owner's limits of 2026-12-01): run ceiling $5.00, in-code soft cap **$4.75** (a
   ledger can be built with a lower cap, never a higher one), sub-budgets **spike $1.00 / dev_runs $3.25 /
   unallocated $0.50** seeded into every new ledger and never summing above the cap, model allow-list of exactly the
   two models (checked by the client before the cache and by the ledger inside the reservation transaction).
@@ -43,24 +43,24 @@
   `{"mandatory": true, "supported_efforts": ["max", "high", "low"]}`; OpenRouter's reasoning docs say a mandatory model
   rejects a disable. The roster marks it (`reasoning_mandatory`), and the client refuses `{"enabled": false}` or
   `{"effort": "none"}` for it before reserving (`ReasoningRequired`, $0); the probe reports `reasoning_required` and
-  stops paid work. The P0.5 setting `reasoning: {"enabled": false}` therefore cannot be sent to GLM: an owner decision.
-- **Ledger file.** This run's ledger is `data/cache/ledger-openrouter.sqlite`, started at $0. M1's OpenCode ledger
+  stops paid work. The spike's setting `reasoning: {"enabled": false}` therefore cannot be sent to GLM: an owner decision.
+- **Ledger file.** This run's ledger is `data/cache/ledger-openrouter.sqlite`, started at $0. The earlier OpenCode ledger
   (`data/cache/ledger.sqlite`: 0 calls, $0 charged, one test sub-budget) is kept unchanged and `utc ledger` reports it
   separately as `legacy_opencode`.
-- **Probe** (`utc probe --model <id>`, spec §14.3, hillclimb §2.1 rule 5). One small live call (bypasses the cache
+- **Probe** (`utc probe --model <id>`, the first call to each model). One small live call (bypasses the cache
   read) checks: served by the pinned provider; `usage.prompt_tokens`, `completion_tokens` and `cost` present; cost ≤
   the reserved worst case; real prompt tokens ≤ the client's estimate; completion tokens ≤ the probe's `max_tokens`
-  (256; spec §14.3: `max_tokens` covers reasoning, and every worst case assumes it). Any failure, including a failed call, writes a
+  (256; `max_tokens` must cover reasoning, and every worst case assumes it). Any failure, including a failed call, writes a
   stop into the ledger and every later reservation is refused (`PaidWorkStopped`) until `utc ledger clear-stop`.
 
-## What this restores from the spec, and what it does not
+## What this restores from the planned provider, and what it does not
 
-| Spec item | Status |
+| Planned item | Status |
 | --- | --- |
 | `provider.order`, `allow_fallbacks=false` | Restored, recorded per call |
 | Per-key credit limit | The owner sets $5.00 on the key (primary control); the in-code guard holds on its own |
 | `/api/v1/models` prices | Read 2026-12-01T19:35Z (`prereg/openrouter_prices.json`) |
-| `:batch` variants, other roster models | Not used: only the two allowed models may be called (hillclimb §2.3) |
+| `:batch` variants, other roster models | Not used: only the two allowed models may be called |
 
 ## Consequences
 

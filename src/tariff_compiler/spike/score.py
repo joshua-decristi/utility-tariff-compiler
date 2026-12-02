@@ -383,7 +383,8 @@ def summarize(rows: list[ScoreRow], *, test_instances: int, test_utilities: int)
 
 
 def power(rows: list[ScoreRow], *, test_instances: int, test_utilities: int) -> dict[str, Any]:
-    """Re-derived MDE (H1, McNemar) and H4 error-corpus floor feasibility, projected from dev to GT-R test."""
+    """Re-derived MDE (the H1 comparison, McNemar; prereg/owner-ratification.md) and the H4 error-corpus floor
+    feasibility, projected from dev to GT-R test."""
     by = {(r["label"], r["model"], r["sample_index"]): r for r in rows if r["arm"] == "open_book"}
     labels = sorted({r["label"] for r in rows})
     util = {r["label"]: r["eiaid"] for r in rows}

@@ -1,8 +1,8 @@
 # ADR-008: Inference provider is OpenCode Zen, not OpenRouter
 
-- Status: **superseded by ADR-009** (owner change of 2026-12-01, hillclimb v6: back to OpenRouter). Kept for history; no OpenCode call was ever made (ledger: 0 calls).
-- Original status: accepted (owner change, 2026-12-01). Overrode spec §14.1 and §14.3(1).
-- Related: ADR-007 (roster), spec §14.3 (guard)
+- Status: **superseded by ADR-009** (owner change of 2026-12-01: back to OpenRouter). Kept for history; no OpenCode call was ever made (ledger: 0 calls).
+- Original status: accepted (owner change, 2026-12-01). Overrode the planned provider (OpenRouter) and its key-level spend control.
+- Related: ADR-007 (roster), the budget guard (`llm/ledger.py`)
 
 ## Context
 
@@ -16,7 +16,7 @@ The owner replaced OpenRouter with the **OpenCode Zen API** and set a run-wide p
 - Endpoint: `https://opencode.ai/inference/openai/v1/chat/completions` (OpenAI-compatible Chat Completions,
   pay-as-you-go base URL `https://opencode.ai/inference`; source: https://opencode.ai/docs/zen/ and
   https://opencode.ai/docs/console/harnesses, read 2026-12-01). Auth: `Authorization: Bearer $OPENCODE_API_KEY`
-  (UNVERIFIED header format; the docs show a key but no header; confirmed by the first paid call in P0.5).
+  (UNVERIFIED header format; the docs show a key but no header; to be confirmed by the first paid call of the spike).
 - The key is read only from the environment, loaded from `.env` by python-dotenv inside `HttpxTransport`. It never
   enters the cache key, ledger, spans or error messages. Spans are scrubbed for the key value as defence in depth,
   and a unit test asserts that a sentinel key does not appear in any of those files.
@@ -30,19 +30,19 @@ The owner replaced OpenRouter with the **OpenCode Zen API** and set a run-wide p
 - Prompt tokens are estimated before the call as UTF-8 bytes / 2 + 16 per message, deliberately higher than
   typical tokenizers (about 3–4 bytes per token).
 
-## What is lost vs. the spec
+## What is lost vs. the planned provider
 
 | OpenRouter feature | Status on OpenCode Zen | Consequence |
 | --- | --- | --- |
 | `provider.order` + `allow_fallbacks=false` | Not documented | Routes cannot be pinned. The model id is recorded per call; provider identity is not |
-| `:batch` half-price variants | Not available | The mid offline row and B3 cost 2× their spec estimates. Per §14.2 the B3 subsample halves (100 → 50) unless the budget is re-planned |
+| `:batch` half-price variants | Not available | The mid offline row and B3 cost 2× their planned estimates. Under the plan's budget rule the B3 subsample halves (100 → 50) unless the budget is re-planned |
 | `/api/v1/models` cost fields | `/v1/models` exists. Prices come from the docs table | Prices are pinned by hand in `llm/models.py` and ADR-007 |
 | Per-key credit limit | Not documented | The in-code guard is the only hard control. The owner should also watch the Console usage page |
-| `usage.cost` | Documented ("reports usage.cost like any inference request") | Its units are UNVERIFIED until the first cheap call (spec §14.3: verified under the guard) |
+| `usage.cost` | Documented ("reports usage.cost like any inference request") | Its units are UNVERIFIED until the first cheap call (it must be verified under the guard) |
 
 ## Consequences
 
 - The run-wide spend is $3.00 across all agents. Only implementers may make paid calls, only through
-  `OpenCodeClient`, and only when their milestone allows it. M1 made **no** paid calls (ledger committed = $0).
+  `OpenCodeClient`, and only when their step allows it. No paid call was made under this provider (ledger committed = $0).
 - Some models are natively served on other APIs (Qwen and Claude on Anthropic Messages). The docs say every text
-  model also works through Chat Completions. This is UNVERIFIED and is checked by the P0.5 route test calls.
+  model also works through Chat Completions. This is UNVERIFIED and is checked by the spike's route test calls.

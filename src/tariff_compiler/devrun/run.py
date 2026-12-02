@@ -12,9 +12,9 @@ included) go to the git-ignored ``<run dir>/calls/``; the marker and the summary
 - ``run_loop`` and ``run_b2n``, the loop plan's two runs (``prereg/m4-dev-plan.json``, each in its own directory
   under ``runs/m4-dev/``; their plan check ``plan.validate_loop_plan``; worst case held against min(run slice,
   ``dev_runs`` headroom)):
-  (a) the repair loop, per instance: the orchestrator (``orchestrator.machine``) with the H1 config, one GLM tier,
-      R_MAX_RUN repairs, and a per-instance $ limit equal to the instance's planned worst case; transitions and
-      verifications go to the spans file.
+  (a) the repair loop, per instance: the orchestrator (``orchestrator.machine``) with the repair-loop config, one GLM
+      tier, R_MAX_RUN repairs, and a per-instance $ limit equal to the instance's planned worst case; transitions
+      and verifications go to the spans file.
   (b) B2-n, per instance and sample s = 1..n-1: B2 (``compile_b2``, one V0/V1 retry) at the plan's temperature.
       B2-n alone refuses, after the run marker and before any document is loaded: ``loop_not_completed``,
       ``no_derivation``, ``n_over_plan_max``.
@@ -260,7 +260,7 @@ def run_loop(deps: RunDeps, *, resume: bool = False, workers: int = 4) -> dict[s
         def one(job: LoopJob) -> dict[str, Any]:
             inst, first = job
             send = ClientSender(deps.client, plan_mod.EXPERIMENT, GLM, plan.settings, 0.0, 0, guard, stop)
-            verify = InstanceVerifier(docs[inst.doc_sha256], deps.meta_of(inst.label))  # V5 disabled (H1)
+            verify = InstanceVerifier(docs[inst.doc_sha256], deps.meta_of(inst.label))  # V5 disabled in the repair loop
             o = Orchestrator(loop_config(r_max, inst.loop_worst_usd), [glm_tier(send, plan.settings)], template,
                              first, verify, emit=deps.client.spans.write, label=inst.label).run()
             return LoopRecord(inst, r_max, o).to_json()

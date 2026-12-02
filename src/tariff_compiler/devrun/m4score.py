@@ -246,7 +246,7 @@ def build_insts(plan: dict[str, Any], template: dict[str, str], *, gt_for: Calla
 # ``derive``, ``choose_tau`` and ``score_instance`` take the plans as parsed once by their caller.
 
 def replay_h1(inst: Inst, src: Sources, settings: Settings, template: dict[str, str], r_max: int) -> Outcome:
-    """The H1 loop at ``r_max`` repairs, replayed from the cache with GLM's request ``settings``."""
+    """The repair loop at ``r_max`` repairs, replayed from the cache with GLM's request ``settings``."""
     send = CacheSender(src.cache, GLM, settings, 0.0, 0)
     out = Orchestrator(loop_config(r_max, inst.instance.loop_worst_usd), [glm_tier(send, settings)], template,
                        inst.first, InstanceVerifier(inst.pages, inst.meta), label=inst.label).run()
