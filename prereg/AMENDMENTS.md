@@ -302,3 +302,13 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
   tests (exit 35, a harness error, not a verdict) before recording it; `tools/mutation_equivalent.json` (C0's list of
   survivors no test should kill, each with its class and reason).
 - **Admitted counts: unchanged** (GT-R, split, labels and scoring code untouched).
+
+
+## Amendment 14 (2026-12-02 06:20 EST, orchestrator): runbook re-pin for v11
+
+- **What.** `prereg/hashes.json` `untracked[".agent/project/hillclimb.md"]` `f974253c…` -> `b64dec3f…`. Hillclimb v11
+  (06:16 EST) changes how the graded loops end (§12.2, §12.4–§12.6, §12.8, §13.4). It is the owner's edit.
+- **Timing.** The C1 loop workflow was stopped at a cycle boundary: cycle 9's gate had passed at e937485, and cycle 10's
+  grading had finished. Cycle 10's refactor had just started and was stopped before it touched any file. No gate had
+  failed on the pin.
+- **Admitted counts: unchanged** (no code changed).
