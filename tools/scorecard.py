@@ -24,9 +24,10 @@ Rules implemented:
   ``fixed`` (``confirmations``), or by a ruling (``rule``). A cell not graded this cycle carries its findings over.
 * **No finding, no deduction**: a reviewer's grade below 5 in a cell where it raised or kept no finding is listed in
   ``sent_back`` (send it back once; without a finding it counts as 5, which the computed grade already is).
-* **Locks**: a cell with no open finding after a grading is locked; from a package's third grading on, every cell of
-  that package is locked. In a locked cell, a new finding counts only on a line changed since the lock
-  (``--changed`` maps file -> changed line numbers); others are ``rejected_locked``.
+* **Locks**: a cell with no open finding after a grading is locked; from a package's third grading on (the third cycle
+  in which any of its cells is graded, counting the cycle being ingested), every cell of that package is locked, so a
+  new finding raised in that third grading is already held to the lock. In a locked cell, a new finding counts only on
+  a line changed since the lock (``--changed`` maps file -> changed line numbers); others are ``rejected_locked``.
 * **Settled list**: a new finding whose (cell, file, line) matches a settled entry is ``rejected_settled``. Rulings
   against a finding and confirmed fixes add entries ("do not ask to reverse this").
 * **Best grade**: the highest computed grade a cell has had; a merged package (``--merge new=old1,old2``) starts from
@@ -38,12 +39,19 @@ Rules implemented:
 * **Nothing left to try** stop: every open finding is blocked or out of reach. A finding is blocked once two changes
   that named it have been reverted (``revert``).
 * **Done**: every cell is 5.
+* **Mutant rulings** (§12.2): the third reviewer's ruling on a mutant the implementer proposed as equivalent
+  (``rule-mutant``) is kept as ``mutant_rulings["M<k>"] = {module, mutant, outcome}``. An entry of
+  ``contraction/equivalent-mutants.json`` stops counting only if it is ``{"ruling": "M<k>", ...}`` with that ruling's
+  module and mutant and the outcome ``equivalent`` (``tools/mutation.py`` checks; the gate fails on any other entry).
+
+The state file also holds ``packages`` (package -> number of cycles in which it was graded).
 
 Commands::
 
     scorecard.py ingest --cycle N --gate pass|fail REVIEW.json REVIEW.json [--changed changed.json] [--merge new=a,b]
     scorecard.py revert --cycle N --findings F1,F2       # the cycle's change was reverted; it named these findings
     scorecard.py rule --finding F --outcome against|out_of_reach|upheld
+    scorecard.py rule-mutant --module src/.../m.py --mutant qualname#n --outcome equivalent|not_equivalent
     scorecard.py status
     (all take --state PATH)
 """
@@ -63,7 +71,7 @@ COUNTED = ("open", "blocked")  # statuses that count against a grade (blocked = 
 
 def new_state() -> dict[str, Any]:
     return {"cycles": [], "findings": {}, "cells": {}, "settled": [], "next_id": 1, "low_structural": None,
-            "no_progress_run": 0, "stop": None}
+            "no_progress_run": 0, "stop": None, "packages": {}, "mutant_rulings": {}}
 
 
 def package_of(cell: str) -> str:
@@ -116,6 +124,11 @@ def ingest(state: dict[str, Any], cycle: int, reviews: list[dict[str, Any]], *, 
             f["closed_cycle"] = cycle
             state["settled"].append({"cell": f["cell"], "file": f.get("file"), "line": f.get("line"), "why": "fixed"})
             record["closed"].append(fid)
+    # this cycle is a grading of every package it grades: count it before new findings are judged (§12.5: the lock
+    # holds from the package's third grading on, that grading included)
+    packages = state.setdefault("packages", {})
+    for pkg in sorted({package_of(c) for c in graded}):
+        packages[pkg] = packages.get(pkg, 0) + 1
     # 2. new findings, subject to locks and the settled list
     for r in reviews:
         for nf in r.get("new_findings", []):
@@ -123,7 +136,8 @@ def ingest(state: dict[str, Any], cycle: int, reviews: list[dict[str, Any]], *, 
             if _settled(state, nf):
                 record["rejected_settled"].append(nf["cell"])
                 continue
-            if cell.get("locked_at") is not None and nf.get("line") not in changed.get(nf.get("file", ""), []):
+            locked = cell.get("locked_at") is not None or packages.get(package_of(nf["cell"]), 0) >= 3
+            if locked and nf.get("line") not in changed.get(nf.get("file", ""), []):
                 record["rejected_locked"].append(nf["cell"])
                 continue
             fid = f"F{state['next_id']}"
@@ -151,11 +165,8 @@ def ingest(state: dict[str, Any], cycle: int, reviews: list[dict[str, Any]], *, 
             cell["best"] = g
         if not any(f["status"] == "open" for f in cell_findings(state, c)) and cell["locked_at"] is None:
             cell["locked_at"] = cycle
-    pkg_gradings: dict[str, int] = {}
     for c, cell in state["cells"].items():
-        pkg_gradings[package_of(c)] = max(pkg_gradings.get(package_of(c), 0), cell["gradings"])
-    for c, cell in state["cells"].items():
-        if pkg_gradings[package_of(c)] >= 3 and cell["locked_at"] is None:
+        if packages.get(package_of(c), 0) >= 3 and cell["locked_at"] is None:
             cell["locked_at"] = cycle
     # 4. progress and stops (gate-passing cycles only)
     count = open_structural(state)
@@ -206,6 +217,17 @@ def rule(state: dict[str, Any], fid: str, outcome: str) -> None:
         raise ValueError(f"unknown outcome {outcome!r}")
     f["ruling"] = outcome
     state["stop"] = stop_reason(state)
+
+
+def rule_mutant(state: dict[str, Any], module: str, mutant: str, outcome: str) -> str:
+    """The third reviewer's ruling on a mutant proposed as equivalent (§12.2); returns its id ``M<k>``, which the
+    entry in ``contraction/equivalent-mutants.json`` must cite."""
+    if outcome not in ("equivalent", "not_equivalent"):
+        raise ValueError(f"unknown outcome {outcome!r}")
+    rulings = state.setdefault("mutant_rulings", {})
+    rid = f"M{len(rulings) + 1}"
+    rulings[rid] = {"module": module, "mutant": mutant, "outcome": outcome}
+    return rid
 
 
 def no_progress_run(state: dict[str, Any]) -> int:
@@ -261,6 +283,10 @@ def main(argv: list[str] | None = None) -> int:
     u = sub.add_parser("rule")
     u.add_argument("--finding", required=True)
     u.add_argument("--outcome", required=True, choices=("against", "out_of_reach", "upheld"))
+    m = sub.add_parser("rule-mutant")
+    m.add_argument("--module", required=True)
+    m.add_argument("--mutant", required=True)
+    m.add_argument("--outcome", required=True, choices=("equivalent", "not_equivalent"))
     sub.add_parser("status")
     a = ap.parse_args(argv)
     state = json.loads(a.state.read_text()) if a.state.exists() else new_state()
@@ -273,6 +299,8 @@ def main(argv: list[str] | None = None) -> int:
     elif a.cmd == "rule":
         rule(state, a.finding, a.outcome)
         out = status(state)
+    elif a.cmd == "rule-mutant":
+        out = {"ruling": rule_mutant(state, a.module, a.mutant, a.outcome)}
     else:
         out = status(state)
     if a.cmd != "status":

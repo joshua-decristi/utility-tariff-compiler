@@ -19,12 +19,12 @@
    "missing_branches": 22
   },
   "src/tariff_compiler/bench/gtr.py": {
-   "missing_lines": 8,
-   "missing_branches": 9
+   "missing_lines": 0,
+   "missing_branches": 1
   },
   "src/tariff_compiler/bench/lexicon.py": {
-   "missing_lines": 4,
-   "missing_branches": 2
+   "missing_lines": 2,
+   "missing_branches": 0
   },
   "src/tariff_compiler/bench/plan.py": {
    "missing_lines": 0,
@@ -127,12 +127,12 @@
    "missing_branches": 0
   },
   "src/tariff_compiler/engine/canon.py": {
-   "missing_lines": 4,
-   "missing_branches": 4
+   "missing_lines": 0,
+   "missing_branches": 0
   },
   "src/tariff_compiler/engine/contract.py": {
-   "missing_lines": 10,
-   "missing_branches": 10
+   "missing_lines": 0,
+   "missing_branches": 1
   },
   "src/tariff_compiler/engine/engine.py": {
    "missing_lines": 6,
@@ -159,12 +159,12 @@
    "missing_branches": 0
   },
   "src/tariff_compiler/gtp/e5.py": {
-   "missing_lines": 26,
-   "missing_branches": 7
+   "missing_lines": 0,
+   "missing_branches": 0
   },
   "src/tariff_compiler/gtp/ops.py": {
-   "missing_lines": 27,
-   "missing_branches": 20
+   "missing_lines": 26,
+   "missing_branches": 19
   },
   "src/tariff_compiler/holdout.py": {
    "missing_lines": 0,

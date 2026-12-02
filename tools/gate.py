@@ -13,14 +13,20 @@ recorded in the report; the total is the gate's runtime.
                         apart from the rename map (``check_test_diff``)
   prereg                ``tests/test_prereg.py`` passes
   mypy                  ``mypy --strict`` errors in src/ do not rise (``docs/static-baseline.json``); with
-                        ``--sealed-zero`` (C2) none in the 15 sealed files
+                        ``--sealed-zero`` (C2) none in the 15 sealed files. Fails if mypy exits other than 0/1 or
+                        prints "prevented further checking" (a blocking error hides the others). The count of
+                        suppressions (``# type: ignore``, ``# mypy: ignore-errors`` / ``disable-error-code``,
+                        ``@no_type_check``) in src/ outside the sealed files does not rise; in the sealed files every
+                        ``type: ignore`` must be coded (``[code]``, §12.7)
   clean_tree            ``git status`` after the suite equals ``git status`` before it, apart from the inspect log;
                         and the git-ignored data the suite must never write (the response cache, ledgers, spans,
                         ``data/work``, ``runs/`` incl. calls and items, ``backup/``: sha256 + size; ``data/raw``: size +
                         mtime) is unchanged: a seam whose default was bound to the real cache shows up here
-  ruff                  the count of findings on src/ and tests/ does not rise
+  ruff                  the count of findings on src/ and tests/ does not rise, nor the count of ``# noqa`` comments;
+                        fails if ruff exits other than 0/1 or its JSON does not parse
   test_diff             ``tools/check_test_diff.py`` (tests changed only by the rename map and declared adapters; an
-                        adapter's round-trip property test must be among the suite's passed ids)
+                        adapter's round-trip property test must be among the suite's passed ids; every rename moves a
+                        ``tariff_compiler`` name that existed at the base and is gone now to one that exists now)
   protected_paths       tools/, the gate settings in pyproject.toml, the baselines, the golden files, the volatile-field
                         list and tests/test_prereg.py are identical to contraction-base; contraction/*.json append-only;
                         no conftest.py outside tests/ other than those at the base, unchanged. In ``tests`` (C3) also:
@@ -29,8 +35,17 @@ recorded in the report; the total is the gate's runtime.
   frozen_names          every frozen name imports from the same module; the package __init__ files and paths.py are
                         unchanged; every CLI command name still exists
   mutation              on the modules changed since ``--since`` (default: the base): the share of mutants killed,
-                        not counting ruled equivalents, does not fall (``docs/mutation-baseline.json``)
-  coverage              uncovered lines and branches per module do not rise (``docs/coverage-baseline.json``)
+                        not counting ruled equivalents, does not fall (``docs/mutation-baseline.json``;
+                        ``mutation.compare``). Also fails on: an entry of contraction/equivalent-mutants.json with no
+                        equivalent ruling in the ledger; a baseline module gone from the tree that no rename or pair
+                        entry maps; a new src module with code that the map does not pair; a bad pair entry
+  coverage              uncovered lines and branches per module do not rise (``docs/coverage-baseline.json``); fails
+                        on a baseline module gone and unmapped, and on a new src module with code that is not paired
+
+Pairing (``contraction/rename_map.json``): a module rename pairs the two modules; an attribute rename pairs the
+attribute's new module with its old one; a ``pairs`` entry ``{"new": "src/.../budget.py", "from":
+["src/.../ledger.py"]}`` pairs a module that received code with the modules the code came from (each ``from`` must
+exist at the base, ``new`` must exist now). A paired module is compared with the pooled baseline of its sources.
 ``tests`` (C3): the same, except: the test-id gate and the replay check are replaced by ``src_frozen`` (src/ identical
   to ``contraction-code-done``) and ``mutants_still_killed`` (every mutant killed at contraction-code-done is still killed
   on every module a changed test covers); ``test_diff`` does not apply.
@@ -39,6 +54,7 @@ recorded in the report; the total is the gate's runtime.
     uv run python tools/gate.py tests [--base contraction-base] [--code-done contraction-code-done]
     uv run python tools/gate.py record   # C0 only: write docs/test-baseline.json, docs/coverage-baseline.json,
                                          # docs/static-baseline.json from the untouched tree
+    uv run python tools/gate.py static   # the mypy and ruff gates alone (what .github/workflows/ci.yml runs)
 
 Before ``contraction-base`` exists (C0), ``--base`` falls back to HEAD and says so. ``--skip`` is a diagnostic: a skipped
 gate is reported as not passed, so the exit code is 1 whenever a gate was skipped (§12.2: a cycle is complete only when
@@ -48,6 +64,7 @@ every gate passes).
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import json
 import os
@@ -63,21 +80,35 @@ from typing import Any
 
 TOOLS = Path(__file__).resolve().parent  # this gate's own scripts (the protected copy), whatever REPO is
 REPO = TOOLS.parent  # the tree the gates judge; every path below is resolved against it when a gate runs
+if str(TOOLS) not in sys.path:
+    sys.path.insert(0, str(TOOLS))
+import mutation  # noqa: E402  (this gate's own copy: one comparison for both mutation gates)
+
 TEST_BASELINE = "docs/test-baseline.json"
 COVERAGE_BASELINE = "docs/coverage-baseline.json"
 STATIC_BASELINE = "docs/static-baseline.json"
 MUTATION_BASELINE = "docs/mutation-baseline.json"
 MUTATION_CODE_DONE = "docs/mutation-code-done.json"
 RENAME_MAP = "contraction/rename_map.json"
+C0_EQUIVALENT = "tools/mutation_equivalent.json"
+LOOP_EQUIVALENT = "contraction/equivalent-mutants.json"
+LEDGER = ".agent/project/contraction-ledger.json"  # tools/scorecard.py state: the mutant rulings
 FROZEN_NAMES = "tools/frozen_names.json"
 CLI_MODULE = "tariff_compiler.cli"
 APPEND_ONLY = ["contraction/rename_map.json", "contraction/equivalent-mutants.json"]
 INSPECT_LOG = "bench-v0/inspect_log.jsonl"
 PROTECTED = ["tools", "docs/test-baseline.json", "docs/coverage-baseline.json", "docs/static-baseline.json",
-             "docs/mutation-baseline.json", "tests/golden", "tests/test_prereg.py"]
+             "docs/mutation-baseline.json", "tests/golden", "tests/test_prereg.py",
+             "uv.lock",  # the gate tools' versions (mypy, ruff, mutmut, coverage) change the counts they compare
+             ".github/workflows/ci.yml"]
 # §12.8: in C3 the tests added in C0 are not edited (in C1/C2 check_test_diff holds them to the rename map)
 PROTECTED_TESTS = ["tests/test_c0_*.py", "tests/c0_world.py", "tests/conftest.py", "tests/golden", "tests/test_prereg.py"]
 GATE_SETTINGS = ("mypy", "ruff", "mutmut", "pytest", "coverage")  # [tool.*] sections of pyproject.toml
+# suppressions that would lower a count instead of fixing it (§12.10: coded ignores are counted)
+TYPE_SUPPRESSION = re.compile(
+    r"#\s*type:\s*ignore|#\s*mypy:\s*(ignore-errors|disable-error-code)|@(typing\.)?no_type_check")
+UNCODED_IGNORE = re.compile(r"#\s*type:\s*ignore(?!\[)")
+NOQA = re.compile(r"#\s*noqa", re.IGNORECASE)
 C0_TEST_PREFIX = "tests.test_c0_"  # junit classname of every tests/test_c0_*.py test
 # git-ignored data no test may write (§12.6: a seam default bound to the real cache would read and write it). Hashed
 # (sha256 + size), except data/raw (size + mtime: it is large and content-addressed)
@@ -90,8 +121,11 @@ def at(rel: str) -> Path:
 
 
 def sh(*cmd: str, timeout: float = 3600, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(list(cmd), cwd=REPO, capture_output=True, text=True, timeout=timeout,
-                          env=(os.environ | (env or {})))
+    try:
+        return subprocess.run(list(cmd), cwd=REPO, capture_output=True, text=True, timeout=timeout,
+                              env=(os.environ | (env or {})))
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(list(cmd), 124, "", f"timed out after {timeout} s")
 
 
 def src_env() -> dict[str, str]:
@@ -103,8 +137,24 @@ def ref_exists(ref: str) -> bool:
     return sh("git", "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}").returncode == 0
 
 
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 def git_status() -> list[str]:
-    return [ln for ln in sh("git", "status", "--porcelain").stdout.splitlines() if not ln.endswith(INSPECT_LOG)]
+    """``git status`` lines (minus the inspect log), each with the content hash of the file it names: a file that was
+    already dirty before the suite and is rewritten by it keeps the same status line but not the same hash."""
+    out = []
+    for ln in sh("git", "status", "--porcelain", "--untracked-files=all").stdout.splitlines():
+        if ln.endswith(INSPECT_LOG):
+            continue
+        f = at(ln[3:].split(" -> ")[-1].strip('"'))
+        out.append(f"{ln} {_sha256(f) if f.is_file() else '-'}")
+    return out
 
 
 def ignored_fingerprint() -> dict[str, list[Any]]:
@@ -121,7 +171,7 @@ def ignored_fingerprint() -> dict[str, list[Any]]:
                     continue
                 st = p.stat()
                 out[p.relative_to(REPO).as_posix()] = (
-                    [st.st_size, hashlib.sha256(p.read_bytes()).hexdigest()] if hashed else [st.st_size, st.st_mtime_ns])
+                    [st.st_size, _sha256(p)] if hashed else [st.st_size, st.st_mtime_ns])
     return out
 
 
@@ -160,19 +210,63 @@ def run_suite(work: Path) -> dict[str, Any]:
             "coverage": coverage}
 
 
+class ToolFailed(Exception):
+    """A checker did not finish its check (crash, blocking error, unparseable output): its count means nothing."""
+
+
 def mypy_counts() -> dict[str, int]:
-    out = sh(sys.executable, "-m", "mypy").stdout
+    """Errors per src/ file. mypy exits 1 when it found errors and 2 when it could not check (a syntax error, a
+    duplicate module): then it reports only the blocking error, so the count would fall. That raises ``ToolFailed``."""
+    p = sh(sys.executable, "-m", "mypy")
+    text = p.stdout + p.stderr
+    if p.returncode not in (0, 1) or "prevented further checking" in text:
+        raise ToolFailed(f"mypy exit {p.returncode}: {(text.strip().splitlines() or [''])[-1][:200]}")
     per: dict[str, int] = {}
-    for ln in out.splitlines():
+    for ln in p.stdout.splitlines():
         m = re.match(r"^(src/[^:]+):\d+: error:", ln)
         if m:
             per[m[1]] = per.get(m[1], 0) + 1
+    if p.returncode == 1 and not per:
+        raise ToolFailed("mypy exit 1 with no error line in src/")
     return per
 
 
 def ruff_count() -> int:
-    out = sh(sys.executable, "-m", "ruff", "check", "src", "tests", "--output-format=json").stdout
-    return len(json.loads(out or "[]"))
+    """Findings on src/ and tests/. ruff exits 0 (none) or 1 (some); anything else, or output that is not a JSON
+    list, raises ``ToolFailed``."""
+    p = sh(sys.executable, "-m", "ruff", "check", "src", "tests", "--output-format=json")
+    if p.returncode not in (0, 1):
+        raise ToolFailed(f"ruff exit {p.returncode}")
+    try:
+        found = json.loads(p.stdout)
+    except ValueError as e:
+        raise ToolFailed("ruff output is not JSON") from e
+    if not isinstance(found, list):
+        raise ToolFailed("ruff output is not a list")
+    return len(found)
+
+
+def _py_lines(roots: tuple[str, ...]) -> list[tuple[str, str]]:
+    out = []
+    for root in roots:
+        for f in sorted(at(root).rglob("*.py")) if at(root).is_dir() else []:
+            rel = f.relative_to(REPO).as_posix()
+            out += [(rel, ln) for ln in f.read_text(errors="replace").splitlines()]
+    return out
+
+
+def suppression_counts() -> dict[str, int]:
+    """Type-check suppressions in src/ outside / inside the sealed files, uncoded ``type: ignore`` in the sealed
+    files, and ``# noqa`` in src/ and tests/."""
+    sealed_files = set(sealed())
+    counts = {"type_ignores": 0, "type_ignores_sealed": 0, "uncoded_ignores_sealed": 0, "noqa": 0}
+    for rel, ln in _py_lines(("src",)):
+        if TYPE_SUPPRESSION.search(ln):
+            counts["type_ignores_sealed" if rel in sealed_files else "type_ignores"] += 1
+        if rel in sealed_files and UNCODED_IGNORE.search(ln):
+            counts["uncoded_ignores_sealed"] += 1
+    counts["noqa"] = sum(1 for _, ln in _py_lines(("src", "tests")) if NOQA.search(ln))
+    return counts
 
 
 def sealed() -> list[str]:
@@ -217,18 +311,33 @@ def g_replay() -> tuple[bool, dict[str, Any]]:
 
 
 def g_mypy(sealed_zero: bool) -> tuple[bool, dict[str, Any]]:
-    base = json.loads(at(STATIC_BASELINE).read_text())["mypy_errors"]
-    now = mypy_counts()
+    static = json.loads(at(STATIC_BASELINE).read_text())
+    base = static["mypy_errors"]
+    try:
+        now = mypy_counts()
+    except ToolFailed as e:
+        return False, {"tool_failed": str(e), "baseline": base}
     total = sum(now.values())
     in_sealed = sum(v for f, v in now.items() if f in sealed())
-    ok = total <= base and (not sealed_zero or in_sealed == 0)
-    return ok, {"errors": total, "baseline": base, "in_sealed": in_sealed}
+    sup = suppression_counts()
+    ignores_base = static.get("type_ignores")
+    ignores_ok = ignores_base is not None and sup["type_ignores"] <= ignores_base
+    ok = total <= base and (not sealed_zero or in_sealed == 0) and ignores_ok and sup["uncoded_ignores_sealed"] == 0
+    return ok, {"errors": total, "baseline": base, "in_sealed": in_sealed, "type_ignores": sup["type_ignores"],
+                "type_ignores_baseline": ignores_base, "type_ignores_sealed": sup["type_ignores_sealed"],
+                "uncoded_ignores_sealed": sup["uncoded_ignores_sealed"]}
 
 
 def g_ruff() -> tuple[bool, dict[str, Any]]:
-    base = json.loads(at(STATIC_BASELINE).read_text())["ruff_findings"]
-    now = ruff_count()
-    return now <= base, {"findings": now, "baseline": base}
+    static = json.loads(at(STATIC_BASELINE).read_text())
+    base = static["ruff_findings"]
+    try:
+        now = ruff_count()
+    except ToolFailed as e:
+        return False, {"tool_failed": str(e), "baseline": base}
+    noqa, noqa_base = suppression_counts()["noqa"], static.get("noqa")
+    ok = now <= base and noqa_base is not None and noqa <= noqa_base
+    return ok, {"findings": now, "baseline": base, "noqa": noqa, "noqa_baseline": noqa_base}
 
 
 def g_test_diff(base: str, suite: dict[str, Any]) -> tuple[bool, dict[str, Any]]:
@@ -237,14 +346,19 @@ def g_test_diff(base: str, suite: dict[str, Any]) -> tuple[bool, dict[str, Any]]
         ids = Path(d) / "passed.json"
         ids.write_text(json.dumps(suite["passed"]))
         p = sh(sys.executable, str(TOOLS / "check_test_diff.py"), "--base", base, "--repo", str(REPO),
-               "--map", str(at(RENAME_MAP)), "--passed", str(ids))
-    rep = json.loads(p.stdout) if p.stdout.strip() else {}
-    return p.returncode == 0, {k: rep.get(k) for k in ("files", "matched", "differ", "missing", "adapter_problems")}
+               "--map", str(at(RENAME_MAP)), "--passed", str(ids), "--package", package())
+    try:
+        rep = json.loads(p.stdout) if p.stdout.strip() else {}
+    except ValueError:
+        rep = {}
+    keep = ("files", "matched", "differ", "missing", "adapter_problems", "rename_problems")
+    return p.returncode == 0, {k: rep.get(k) for k in keep}
 
 
 def _settings(text: str) -> dict[str, Any]:
-    tool = tomllib.loads(text).get("tool", {})
-    return {k: tool.get(k) for k in GATE_SETTINGS}
+    doc = tomllib.loads(text)
+    tool = doc.get("tool", {})
+    return {k: tool.get(k) for k in GATE_SETTINGS} | {"dependency-groups": doc.get("dependency-groups")}
 
 
 def _changed_since(ref: str, specs: list[str]) -> tuple[list[str], list[str]]:
@@ -319,21 +433,75 @@ def g_frozen(base: str) -> tuple[bool, dict[str, Any]]:
         "changed_files": changed, "missing_cli_commands": missing}
 
 
-def _path(qual: str) -> str:
-    return "src/" + qual.replace(".", "/") + ".py"
+def package() -> str:
+    """The package under refactor: the top level of the frozen CLI module."""
+    spec = json.loads(at(FROZEN_NAMES).read_text()) if at(FROZEN_NAMES).exists() else {}
+    return str(spec.get("cli_module", CLI_MODULE)).split(".")[0]
 
 
-def rename_groups(baseline_modules: set[str]) -> dict[str, list[str]]:
-    """New module path -> the baseline module paths it is compared with, from the rename map: a module rename pairs the
-    two modules; an attribute rename pairs the attribute's new module with its old one."""
-    rm = json.loads(at(RENAME_MAP).read_text()) if at(RENAME_MAP).exists() else {"renames": []}
+def _mod_paths(qual: str) -> list[str]:
+    stem = "src/" + qual.replace(".", "/")
+    return [stem + ".py", stem + "/__init__.py"]
+
+
+def _at_base(base: str, path: str) -> bool:
+    return sh("git", "cat-file", "-e", f"{base}:{path}").returncode == 0
+
+
+def pairing(base: str) -> tuple[dict[str, list[str]], list[list[str]]]:
+    """Current module path -> the module paths at the base it is compared with, from the rename map: a module rename
+    pairs the two modules; an attribute rename pairs the attribute's new module with its old one; a ``pairs`` entry
+    pairs ``new`` with each of ``from``. Also the problems of the ``pairs`` entries ([new, reason])."""
+    rm = json.loads(at(RENAME_MAP).read_text()) if at(RENAME_MAP).exists() else {}
     out: dict[str, list[str]] = {}
-    for r in rm.get("renames", []):
-        old = _path(r["old"]) if _path(r["old"]) in baseline_modules else _path(r["old"].rpartition(".")[0])
-        new = _path(r["new"]) if at(_path(r["new"])).exists() else _path(r["new"].rpartition(".")[0])
-        if old in baseline_modules and old not in out.setdefault(new, []):
+    problems: list[list[str]] = []
+
+    def add(new: str, old: str) -> None:
+        if old not in out.setdefault(new, []):
             out[new].append(old)
-    return out
+
+    for r in rm.get("renames", []):
+        old = next((p for p in _mod_paths(r["old"]) if _at_base(base, p)), None) or next(
+            (p for p in _mod_paths(r["old"].rpartition(".")[0]) if _at_base(base, p)), None)
+        new = next((p for p in _mod_paths(r["new"]) if at(p).is_file()), None) or next(
+            (p for p in _mod_paths(r["new"].rpartition(".")[0]) if at(p).is_file()), None)
+        if old and new:
+            add(new, old)
+    for e in rm.get("pairs", []):
+        new, olds = e.get("new"), e.get("from")
+        if not isinstance(new, str) or not isinstance(olds, list) or not olds:
+            problems.append([str(new), "malformed"])
+            continue
+        if not at(new).is_file():
+            problems.append([new, "new_not_found"])
+        bad = [o for o in olds if not (isinstance(o, str) and _at_base(base, o))]
+        if bad:
+            problems.append([new, "from_not_at_base"])
+        for o in olds:
+            if isinstance(o, str):
+                add(new, o)
+    return out, problems
+
+
+def _has_code(path: Path) -> bool:
+    """A module with anything beyond a docstring receives code."""
+    try:
+        body = ast.parse(path.read_text()).body
+    except SyntaxError:
+        return True
+    return any(not (isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant)) for n in body)
+
+
+def module_drift(base: str, baseline_modules: set[str], groups: dict[str, list[str]]) -> dict[str, list[str]]:
+    """``missing``: baseline modules gone from the tree that no rename or pair maps (their mutants and lines would
+    leave the gates); ``unpaired``: src modules that are new since the base, receive code, and are paired with
+    nothing (code moved there would have no floor)."""
+    mapped = {o for olds in groups.values() for o in olds}
+    missing = sorted(m for m in baseline_modules if not at(m).is_file() and m not in mapped)
+    at_base = set(sh("git", "ls-tree", "-r", "--name-only", base, "--", "src").stdout.splitlines())
+    now = sorted(p.relative_to(REPO).as_posix() for p in at("src").rglob("*.py")) if at("src").is_dir() else []
+    unpaired = [p for p in now if p not in at_base and p not in groups and _has_code(at(p))]
+    return {"missing": missing, "unpaired": unpaired}
 
 
 def mutation_run(modules: list[str]) -> dict[str, Any] | None:
@@ -347,49 +515,47 @@ def mutation_run(modules: list[str]) -> dict[str, Any] | None:
         return doc
 
 
-def g_mutation(since: str) -> tuple[bool, dict[str, Any]]:
-    touched = [p for p in sh("git", "diff", "--name-only", since, "--", "src").stdout.splitlines()
-               if p.endswith(".py") and at(p).exists()]
-    base = json.loads(at(MUTATION_BASELINE).read_text())["modules"]
-    renamed = rename_groups(set(base))
-    pairs = {m: renamed.get(m, [m]) for m in touched}
-    pairs = {m: [b for b in olds if b in base] for m, olds in pairs.items()}
+def _equivalents() -> dict[str, dict[str, Any]]:
+    return mutation.load_equivalent(at(C0_EQUIVALENT), at(LOOP_EQUIVALENT), at(LEDGER))
+
+
+def g_mutation(since: str, base: str) -> tuple[bool, dict[str, Any]]:
+    baseline = json.loads(at(MUTATION_BASELINE).read_text())["modules"]
+    groups, pair_problems = pairing(base)
+    drift = module_drift(base, set(baseline), groups)
+    unruled = mutation.unruled(at(LOOP_EQUIVALENT), at(LEDGER))
+    changed, untracked = _changed_since(since, ["src"])
+    touched = sorted({p for p in changed + untracked if p.endswith(".py") and at(p).is_file()})
+    pairs = {m: [o for o in groups.get(m, [m]) if o in baseline] for m in touched}
     pairs = {m: olds for m, olds in pairs.items() if olds}
+    detail: dict[str, Any] = {"modules": len(pairs), "unruled_equivalents": unruled, "pair_problems": pair_problems,
+                              "missing_modules": drift["missing"], "unpaired_new_modules": drift["unpaired"]}
+    ok = not (unruled or pair_problems or drift["missing"] or drift["unpaired"])
     if not pairs:
-        return True, {"modules": 0}
-    doc = mutation_run(list(pairs))
+        return ok, detail
+    doc = mutation_run(sorted(pairs))
     if doc is None:
-        return False, {"error": "mutation run failed"}
-    now = doc["summary"]
-    if str(TOOLS) not in sys.path:
-        sys.path.insert(0, str(TOOLS))
-    import mutation  # noqa: PLC0415
-
-    eq = mutation.load_equivalent()
-    base_summary = mutation.summarize(base, eq)
-    fell = []
-    for m, olds in pairs.items():
-        killed = sum(base[o]["killed"] for o in olds)
-        counted = sum(base[o]["total"] - base_summary[o]["equivalent"] for o in olds)
-        share = killed / counted if counted else 1.0
-        if m not in now or now[m]["killed_share"] < round(share, 4):
-            fell.append(m)
-    return not fell, {"modules": len(pairs), "fell": fell}
+        return False, detail | {"error": "mutation run failed"}
+    cmp = mutation.compare(baseline, doc.get("modules", {}), pairs, _equivalents())
+    return ok and not cmp["share_fell"], detail | {"fell": cmp["share_fell"]}
 
 
-def g_coverage(suite: dict[str, Any]) -> tuple[bool, dict[str, Any]]:
-    base = json.loads(at(COVERAGE_BASELINE).read_text())["modules"]
+def g_coverage(suite: dict[str, Any], base: str) -> tuple[bool, dict[str, Any]]:
+    baseline = json.loads(at(COVERAGE_BASELINE).read_text())["modules"]
     now = suite["coverage"]
-    groups = rename_groups(set(base))
+    groups, pair_problems = pairing(base)
+    drift = module_drift(base, set(baseline), groups)
     rose = []
     for mod in sorted(now):
-        olds = groups.get(mod, [mod] if mod in base else [])
-        if not olds:  # a new module with no baseline
+        olds = [o for o in groups.get(mod, [mod]) if o in baseline]
+        if not olds:  # new and empty (unpaired new modules with code are in ``drift``), or not measured at the base
             continue
         for k in ("missing_lines", "missing_branches"):
-            if now[mod][k] > sum(base[o][k] for o in olds if o in base):
+            if now[mod][k] > sum(baseline[o][k] for o in olds):
                 rose.append(f"{mod}:{k}")
-    return not rose, {"modules": len(now), "rose": rose}
+    ok = not (rose or pair_problems or drift["missing"] or drift["unpaired"])
+    return ok, {"modules": len(now), "rose": rose, "pair_problems": pair_problems,
+                "missing_modules": drift["missing"], "unpaired_new_modules": drift["unpaired"]}
 
 
 def g_src_frozen(code_done: str) -> tuple[bool, dict[str, Any]]:
@@ -410,11 +576,8 @@ def g_mutants_still_killed(code_done: str) -> tuple[bool, dict[str, Any]]:
     doc = mutation_run(sorted(base))
     if doc is None:
         return False, {"error": "mutation run failed"}
-    now = doc["modules"]
-    lost = []
-    for m, r in base.items():
-        cur = {(x["id"], x["function_sha"]): x["killed"] for x in now.get(m, {}).get("mutants", [])}
-        lost += [f"{m}:{x['id']}" for x in r["mutants"] if x["killed"] and not cur.get((x["id"], x["function_sha"]))]
+    cmp = mutation.compare(base, doc.get("modules", {}), {m: [m] for m in base}, {})
+    lost = cmp["lost_kills"]
     return not lost, {"modules": len(base), "lost": lost[:50], "lost_count": len(lost)}
 
 
@@ -452,7 +615,7 @@ def run_gates(loop: str, base: str, since: str, code_done: str, sealed_zero: boo
         gate("tests_pass_and_skip", g_tests, suite)
         gate("replay", g_replay)
         gate("test_diff", g_test_diff, base, suite)
-        gate("mutation", g_mutation, since)
+        gate("mutation", g_mutation, since, base)
     else:
         gate("src_frozen", g_src_frozen, code_done)
         gate("mutants_still_killed", g_mutants_still_killed, code_done)
@@ -462,7 +625,7 @@ def run_gates(loop: str, base: str, since: str, code_done: str, sealed_zero: boo
     gate("ruff", g_ruff)
     gate("protected_paths", g_protected, base, loop, code_done)
     gate("frozen_names", g_frozen, base)
-    gate("coverage", g_coverage, suite)
+    gate("coverage", g_coverage, suite, base)
     report["seconds"]["total"] = round(time.monotonic() - t_all, 1)
     report["failed"] = sorted(n for n, g in report["gates"].items() if g.get("passed") is not True)
     report["skipped"] = sorted(n for n, g in report["gates"].items() if g.get("skipped"))
@@ -481,16 +644,32 @@ def record() -> dict[str, Any]:
                                         indent=1) + "\n")
     at(COVERAGE_BASELINE).write_text(json.dumps({"recorded": rec, "measure": "coverage.py line+branch, default suite",
                                              "modules": suite["coverage"]}, indent=1) + "\n")
-    my = mypy_counts()
+    try:
+        my, ruff = mypy_counts(), ruff_count()
+    except ToolFailed as e:
+        return {"refused": "static_check_failed", "error": str(e)}
+    sup = suppression_counts()
     at(STATIC_BASELINE).write_text(json.dumps({"recorded": rec, "mypy_errors": sum(my.values()), "mypy_by_file": my,
-                                           "ruff_findings": ruff_count()}, indent=1) + "\n")
+                                           "ruff_findings": ruff, "type_ignores": sup["type_ignores"],
+                                           "noqa": sup["noqa"]}, indent=1) + "\n")
     return {"passed": len(suite["passed"]), "skipped": len(suite["skipped"]), "mypy_errors": sum(my.values()),
-            "ruff_findings": ruff_count(), "modules": len(suite["coverage"])}
+            "ruff_findings": ruff, "type_ignores": sup["type_ignores"], "noqa": sup["noqa"],
+            "modules": len(suite["coverage"])}
+
+
+def static() -> dict[str, Any]:
+    """The mypy and ruff gates alone (CI: no data tree, no git history needed)."""
+    rep: dict[str, Any] = {"gates": {}}
+    for name, fn in (("mypy", lambda: g_mypy(False)), ("ruff", g_ruff)):
+        ok, detail = fn()
+        rep["gates"][name] = entry(ok, detail)
+    rep["passed"] = all(g["passed"] for g in rep["gates"].values())
+    return rep
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("loop", choices=("code", "tests", "record"))
+    ap.add_argument("loop", choices=("code", "tests", "record", "static"))
     ap.add_argument("--base", default="contraction-base")
     ap.add_argument("--since", default=None)
     ap.add_argument("--code-done", default="contraction-code-done")
@@ -498,8 +677,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--skip", default="")
     a = ap.parse_args(argv)
     if a.loop == "record":
-        print(json.dumps(record(), indent=1))
-        return 0
+        out = record()
+        print(json.dumps(out, indent=1))
+        return 1 if "refused" in out else 0
+    if a.loop == "static":
+        st = static()
+        print(json.dumps(st, indent=1))
+        return 0 if st["passed"] else 1
     base = a.base
     note = None
     if not ref_exists(base):

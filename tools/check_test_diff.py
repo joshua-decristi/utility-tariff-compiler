@@ -18,7 +18,14 @@ non-Python file that changed, fails. New files (not at the base) are allowed: ne
                    "roundtrip_test": "tests/test_c1_adapters.py::test_plan_round_trip"}]}
 
 A rename's ``old``/``new`` is a qualified name: a module (``pkg.mod``) or a module attribute (``pkg.mod.name``). Several
-old names may map to one new one. The rewrite is syntactic and deterministic, on the test's own bindings:
+old names may map to one new one. A rename is accepted only if it moves code of the package under refactor
+(``tariff_compiler``; ``--package``): ``old`` is under the package, existed at the base (a module file, or a name bound
+at the top level of one) and no longer resolves in the tree (no shim left behind), and ``new`` is under the package and
+resolves in the tree. So a rename can never point a test helper (``c0_world.check_golden``) or a test constant at
+source code. Every other entry is listed in ``rename_problems`` as ``[old, new, reason]`` (``old_outside_package``,
+``new_outside_package``, ``old_not_at_base``, ``old_still_resolves``, ``new_not_found``) and the check fails. The map's
+``pairs`` entries (``{"new": "src/...py", "from": ["src/...py"]}``) are for the mutation and coverage gates only; this
+script does not read them. The rewrite is syntactic and deterministic, on the test's own bindings:
 
 * ``from M import a [as b]``: ``M.a`` renamed -> ``from N import x [as b]`` (``as a`` kept when the new name differs, so
   call sites are untouched); ``M`` renamed as a module -> ``from N import a``. One statement per target module, in the
@@ -40,7 +47,7 @@ old names may map to one new one. The rewrite is syntactic and deterministic, on
   adapter that breaks any of these is listed in ``adapter_problems`` with a reason code, and the check fails.
 
     uv run python tools/check_test_diff.py [--base contraction-base] [--map contraction/rename_map.json] [--write]
-                                           [--repo DIR] [--passed passed_ids.json]
+                                           [--repo DIR] [--passed passed_ids.json] [--package tariff_compiler]
 
 ``--write`` writes the generated tests into the tree (that is how a refactor updates them). Output: counts and file
 names only. Exit 0 iff every file matches.
@@ -59,6 +66,7 @@ from typing import Any
 
 REPO = Path(__file__).resolve().parents[1]
 DEFAULT_MAP = REPO / "contraction" / "rename_map.json"
+PACKAGE = "tariff_compiler"
 PROTECTED_NO_ADAPTERS = ("tests/test_c0_", "tests/c0_world.py", "tests/golden/", "tests/test_prereg.py")
 
 
@@ -397,13 +405,13 @@ def adapter_problem(ad: dict[str, Any], repo: Path, passed: set[str] | None) -> 
 
 
 def check(base: str, map_path: Path, write: bool = False, repo: Path = REPO,
-          passed: set[str] | None = None) -> dict[str, Any]:
+          passed: set[str] | None = None, package: str = PACKAGE) -> dict[str, Any]:
     """``passed``: the junit ids (``tests.<file>::<test>``) that passed in the suite run; None = not known, so no
     adapter's round-trip test counts as passed."""
     rmap = RenameMap.load(map_path)
     modules = known_modules(rmap, _base_modules(base, repo), repo)
     report: dict[str, Any] = {"base": base, "files": 0, "matched": 0, "differ": [], "missing": [],
-                              "adapter_problems": []}
+                              "adapter_problems": [], "rename_problems": rename_problems(rmap, base, repo, package)}
     for ad in rmap.adapters:
         why = adapter_problem(ad, repo, passed)
         if why is not None:
@@ -424,8 +432,69 @@ def check(base: str, map_path: Path, write: bool = False, repo: Path = REPO,
             report["differ"].append(rel)
         else:
             report["matched"] += 1
-    report["passed"] = not (report["differ"] or report["missing"] or report["adapter_problems"])
+    report["passed"] = not (report["differ"] or report["missing"] or report["adapter_problems"]
+                            or report["rename_problems"])
     return report
+
+
+def _top_level_names(text: str) -> set[str]:
+    """Names bound at the top level of a module: defs, classes, assignments and imports."""
+    names: set[str] = set()
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return names
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            names.add(node.name)
+        elif isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            for t in targets:
+                names |= {n.id for n in ast.walk(t) if isinstance(n, ast.Name)}
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            names |= {(a.asname or a.name).split(".")[0] for a in node.names}
+    return names
+
+
+def _resolves(qual: str, read: Any) -> bool:
+    """``qual`` is a module (``src/<path>.py`` or a package's ``__init__.py``) or a name bound at the top level of one;
+    ``read(path)`` gives a file's text or None."""
+    path = "src/" + qual.replace(".", "/")
+    if read(path + ".py") is not None or read(path + "/__init__.py") is not None:
+        return True
+    mod, _, name = qual.rpartition(".")
+    if not mod:
+        return False
+    mpath = "src/" + mod.replace(".", "/")
+    text = read(mpath + ".py")
+    text = read(mpath + "/__init__.py") if text is None else text
+    return text is not None and name in _top_level_names(text)
+
+
+def rename_problems(rmap: RenameMap, base: str, repo: Path, package: str = PACKAGE) -> list[list[str]]:
+    """``[old, new, reason]`` for every rename that does not move package code from a name that existed at the base
+    and is gone now to a name that exists now."""
+    def at_base(path: str) -> str | None:
+        p = subprocess.run(["git", "show", f"{base}:{path}"], cwd=repo, capture_output=True, timeout=60)
+        return p.stdout.decode(errors="replace") if p.returncode == 0 else None
+
+    def now(path: str) -> str | None:
+        f = repo / path
+        return f.read_text(errors="replace") if f.is_file() else None
+
+    out = []
+    for old, new in rmap.renames.items():
+        if not old.startswith(package + "."):
+            out.append([old, new, "old_outside_package"])
+        elif not new.startswith(package + "."):
+            out.append([old, new, "new_outside_package"])
+        elif not _resolves(old, at_base):
+            out.append([old, new, "old_not_at_base"])
+        elif _resolves(old, now):
+            out.append([old, new, "old_still_resolves"])
+        elif not _resolves(new, now):
+            out.append([old, new, "new_not_found"])
+    return out
 
 
 def _base_modules(base: str, repo: Path) -> set[str]:
@@ -446,9 +515,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--write", action="store_true")
     ap.add_argument("--repo", type=Path, default=REPO)
     ap.add_argument("--passed", type=Path, default=None, help="JSON list of the suite's passed junit ids")
+    ap.add_argument("--package", default=PACKAGE, help="the package under refactor (renames must stay inside it)")
     a = ap.parse_args(argv)
     passed = set(json.loads(a.passed.read_text())) if a.passed else None
-    rep = check(a.base, a.map, a.write, repo=a.repo, passed=passed)
+    rep = check(a.base, a.map, a.write, repo=a.repo, passed=passed, package=a.package)
     print(json.dumps(rep, indent=1))
     return 0 if rep["passed"] else 1
 

@@ -4,7 +4,7 @@
  ],
  "modules": {
   "src/tariff_compiler/bench/gtr.py": {
-   "killed": 226,
+   "killed": 323,
    "mutants": [
     {
      "exit_code": 1,
@@ -71,18 +71,18 @@
      "qualname": "_places"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "3bdc656bb476",
      "id": "_places#5",
-     "killed": false,
+     "killed": true,
      "ordinal": 5,
      "qualname": "_places"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "3bdc656bb476",
      "id": "_places#6",
-     "killed": false,
+     "killed": true,
      "ordinal": 6,
      "qualname": "_places"
     },
@@ -239,18 +239,18 @@
      "qualname": "_sum_reproducible"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "4e8f94addd58",
      "id": "_sum_reproducible#6",
-     "killed": false,
+     "killed": true,
      "ordinal": 6,
      "qualname": "_sum_reproducible"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "4e8f94addd58",
      "id": "_sum_reproducible#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "_sum_reproducible"
     },
@@ -279,10 +279,10 @@
      "qualname": "_sum_reproducible"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "4e8f94addd58",
      "id": "_sum_reproducible#11",
-     "killed": false,
+     "killed": true,
      "ordinal": 11,
      "qualname": "_sum_reproducible"
     },
@@ -375,58 +375,58 @@
      "qualname": "_sum_reproducible"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "4e8f94addd58",
      "id": "_sum_reproducible#23",
-     "killed": false,
+     "killed": true,
      "ordinal": 23,
      "qualname": "_sum_reproducible"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "4e8f94addd58",
      "id": "_sum_reproducible#24",
-     "killed": false,
+     "killed": true,
      "ordinal": 24,
      "qualname": "_sum_reproducible"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "4e8f94addd58",
      "id": "_sum_reproducible#25",
-     "killed": false,
+     "killed": true,
      "ordinal": 25,
      "qualname": "_sum_reproducible"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "4e8f94addd58",
      "id": "_sum_reproducible#26",
-     "killed": false,
+     "killed": true,
      "ordinal": 26,
      "qualname": "_sum_reproducible"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "4e8f94addd58",
      "id": "_sum_reproducible#27",
-     "killed": false,
+     "killed": true,
      "ordinal": 27,
      "qualname": "_sum_reproducible"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "4e8f94addd58",
      "id": "_sum_reproducible#28",
-     "killed": false,
+     "killed": true,
      "ordinal": 28,
      "qualname": "_sum_reproducible"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "4e8f94addd58",
      "id": "_sum_reproducible#29",
-     "killed": false,
+     "killed": true,
      "ordinal": 29,
      "qualname": "_sum_reproducible"
     },
@@ -447,26 +447,26 @@
      "qualname": "_sum_reproducible"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "4e8f94addd58",
      "id": "_sum_reproducible#32",
-     "killed": false,
+     "killed": true,
      "ordinal": 32,
      "qualname": "_sum_reproducible"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "4e8f94addd58",
      "id": "_sum_reproducible#33",
-     "killed": false,
+     "killed": true,
      "ordinal": 33,
      "qualname": "_sum_reproducible"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "4e8f94addd58",
      "id": "_sum_reproducible#34",
-     "killed": false,
+     "killed": true,
      "ordinal": 34,
      "qualname": "_sum_reproducible"
     },
@@ -559,34 +559,34 @@
      "qualname": "distinctive_values"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a891b285a13b",
      "id": "distinctive_values#12",
-     "killed": false,
+     "killed": true,
      "ordinal": 12,
      "qualname": "distinctive_values"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a891b285a13b",
      "id": "distinctive_values#13",
-     "killed": false,
+     "killed": true,
      "ordinal": 13,
      "qualname": "distinctive_values"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a891b285a13b",
      "id": "distinctive_values#14",
-     "killed": false,
+     "killed": true,
      "ordinal": 14,
      "qualname": "distinctive_values"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a891b285a13b",
      "id": "distinctive_values#15",
-     "killed": false,
+     "killed": true,
      "ordinal": 15,
      "qualname": "distinctive_values"
     },
@@ -615,18 +615,18 @@
      "qualname": "distinctive_values"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a891b285a13b",
      "id": "distinctive_values#19",
-     "killed": false,
+     "killed": true,
      "ordinal": 19,
      "qualname": "distinctive_values"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a891b285a13b",
      "id": "distinctive_values#20",
-     "killed": false,
+     "killed": true,
      "ordinal": 20,
      "qualname": "distinctive_values"
     },
@@ -735,34 +735,34 @@
      "qualname": "distinctive_values"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a891b285a13b",
      "id": "distinctive_values#34",
-     "killed": false,
+     "killed": true,
      "ordinal": 34,
      "qualname": "distinctive_values"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a891b285a13b",
      "id": "distinctive_values#35",
-     "killed": false,
+     "killed": true,
      "ordinal": 35,
      "qualname": "distinctive_values"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a891b285a13b",
      "id": "distinctive_values#36",
-     "killed": false,
+     "killed": true,
      "ordinal": 36,
      "qualname": "distinctive_values"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a891b285a13b",
      "id": "distinctive_values#37",
-     "killed": false,
+     "killed": true,
      "ordinal": 37,
      "qualname": "distinctive_values"
     },
@@ -775,34 +775,34 @@
      "qualname": "distinctive_values"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a891b285a13b",
      "id": "distinctive_values#39",
-     "killed": false,
+     "killed": true,
      "ordinal": 39,
      "qualname": "distinctive_values"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a891b285a13b",
      "id": "distinctive_values#40",
-     "killed": false,
+     "killed": true,
      "ordinal": 40,
      "qualname": "distinctive_values"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a891b285a13b",
      "id": "distinctive_values#41",
-     "killed": false,
+     "killed": true,
      "ordinal": 41,
      "qualname": "distinctive_values"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a891b285a13b",
      "id": "distinctive_values#42",
-     "killed": false,
+     "killed": true,
      "ordinal": 42,
      "qualname": "distinctive_values"
     },
@@ -871,10 +871,10 @@
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#2",
-     "killed": false,
+     "killed": true,
      "ordinal": 2,
      "qualname": "match"
     },
@@ -1007,10 +1007,10 @@
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#19",
-     "killed": false,
+     "killed": true,
      "ordinal": 19,
      "qualname": "match"
     },
@@ -1031,18 +1031,18 @@
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#22",
-     "killed": false,
+     "killed": true,
      "ordinal": 22,
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#23",
-     "killed": false,
+     "killed": true,
      "ordinal": 23,
      "qualname": "match"
     },
@@ -1063,26 +1063,26 @@
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#26",
-     "killed": false,
+     "killed": true,
      "ordinal": 26,
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#27",
-     "killed": false,
+     "killed": true,
      "ordinal": 27,
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#28",
-     "killed": false,
+     "killed": true,
      "ordinal": 28,
      "qualname": "match"
     },
@@ -1095,34 +1095,34 @@
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#30",
-     "killed": false,
+     "killed": true,
      "ordinal": 30,
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#31",
-     "killed": false,
+     "killed": true,
      "ordinal": 31,
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#32",
-     "killed": false,
+     "killed": true,
      "ordinal": 32,
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#33",
-     "killed": false,
+     "killed": true,
      "ordinal": 33,
      "qualname": "match"
     },
@@ -1223,10 +1223,10 @@
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#46",
-     "killed": false,
+     "killed": true,
      "ordinal": 46,
      "qualname": "match"
     },
@@ -1247,10 +1247,10 @@
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#49",
-     "killed": false,
+     "killed": true,
      "ordinal": 49,
      "qualname": "match"
     },
@@ -1311,10 +1311,10 @@
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#57",
-     "killed": false,
+     "killed": true,
      "ordinal": 57,
      "qualname": "match"
     },
@@ -1335,18 +1335,18 @@
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#60",
-     "killed": false,
+     "killed": true,
      "ordinal": 60,
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#61",
-     "killed": false,
+     "killed": true,
      "ordinal": 61,
      "qualname": "match"
     },
@@ -1495,18 +1495,18 @@
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#80",
-     "killed": false,
+     "killed": true,
      "ordinal": 80,
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#81",
-     "killed": false,
+     "killed": true,
      "ordinal": 81,
      "qualname": "match"
     },
@@ -1559,18 +1559,18 @@
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#88",
-     "killed": false,
+     "killed": true,
      "ordinal": 88,
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#89",
-     "killed": false,
+     "killed": true,
      "ordinal": 89,
      "qualname": "match"
     },
@@ -1583,18 +1583,18 @@
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#91",
-     "killed": false,
+     "killed": true,
      "ordinal": 91,
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#92",
-     "killed": false,
+     "killed": true,
      "ordinal": 92,
      "qualname": "match"
     },
@@ -1607,42 +1607,42 @@
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#94",
-     "killed": false,
+     "killed": true,
      "ordinal": 94,
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#95",
-     "killed": false,
+     "killed": true,
      "ordinal": 95,
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#96",
-     "killed": false,
+     "killed": true,
      "ordinal": 96,
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#97",
-     "killed": false,
+     "killed": true,
      "ordinal": 97,
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#98",
-     "killed": false,
+     "killed": true,
      "ordinal": 98,
      "qualname": "match"
     },
@@ -1663,26 +1663,26 @@
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#101",
-     "killed": false,
+     "killed": true,
      "ordinal": 101,
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#102",
-     "killed": false,
+     "killed": true,
      "ordinal": 102,
      "qualname": "match"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "63b40c4c5f95",
      "id": "match#103",
-     "killed": false,
+     "killed": true,
      "ordinal": 103,
      "qualname": "match"
     },
@@ -1743,10 +1743,10 @@
      "qualname": "presence"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a519bcd75e32",
      "id": "presence#3",
-     "killed": false,
+     "killed": true,
      "ordinal": 3,
      "qualname": "presence"
     },
@@ -1799,50 +1799,50 @@
      "qualname": "presence"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a519bcd75e32",
      "id": "presence#10",
-     "killed": false,
+     "killed": true,
      "ordinal": 10,
      "qualname": "presence"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a519bcd75e32",
      "id": "presence#11",
-     "killed": false,
+     "killed": true,
      "ordinal": 11,
      "qualname": "presence"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a519bcd75e32",
      "id": "presence#12",
-     "killed": false,
+     "killed": true,
      "ordinal": 12,
      "qualname": "presence"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a519bcd75e32",
      "id": "presence#13",
-     "killed": false,
+     "killed": true,
      "ordinal": 13,
      "qualname": "presence"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a519bcd75e32",
      "id": "presence#14",
-     "killed": false,
+     "killed": true,
      "ordinal": 14,
      "qualname": "presence"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a519bcd75e32",
      "id": "presence#15",
-     "killed": false,
+     "killed": true,
      "ordinal": 15,
      "qualname": "presence"
     },
@@ -2023,10 +2023,10 @@
      "qualname": "presence"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a519bcd75e32",
      "id": "presence#38",
-     "killed": false,
+     "killed": true,
      "ordinal": 38,
      "qualname": "presence"
     },
@@ -2095,26 +2095,26 @@
      "qualname": "presence"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a519bcd75e32",
      "id": "presence#47",
-     "killed": false,
+     "killed": true,
      "ordinal": 47,
      "qualname": "presence"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a519bcd75e32",
      "id": "presence#48",
-     "killed": false,
+     "killed": true,
      "ordinal": 48,
      "qualname": "presence"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a519bcd75e32",
      "id": "presence#49",
-     "killed": false,
+     "killed": true,
      "ordinal": 49,
      "qualname": "presence"
     },
@@ -2223,10 +2223,10 @@
      "qualname": "presence"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a519bcd75e32",
      "id": "presence#63",
-     "killed": false,
+     "killed": true,
      "ordinal": 63,
      "qualname": "presence"
     },
@@ -2335,42 +2335,42 @@
      "qualname": "presence"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a519bcd75e32",
      "id": "presence#77",
-     "killed": false,
+     "killed": true,
      "ordinal": 77,
      "qualname": "presence"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a519bcd75e32",
      "id": "presence#78",
-     "killed": false,
+     "killed": true,
      "ordinal": 78,
      "qualname": "presence"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a519bcd75e32",
      "id": "presence#79",
-     "killed": false,
+     "killed": true,
      "ordinal": 79,
      "qualname": "presence"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a519bcd75e32",
      "id": "presence#80",
-     "killed": false,
+     "killed": true,
      "ordinal": 80,
      "qualname": "presence"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a519bcd75e32",
      "id": "presence#81",
-     "killed": false,
+     "killed": true,
      "ordinal": 81,
      "qualname": "presence"
     },
@@ -2399,34 +2399,34 @@
      "qualname": "small_quantities"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "36ef525432e0",
      "id": "small_quantities#4",
-     "killed": false,
+     "killed": true,
      "ordinal": 4,
      "qualname": "small_quantities"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "36ef525432e0",
      "id": "small_quantities#5",
-     "killed": false,
+     "killed": true,
      "ordinal": 5,
      "qualname": "small_quantities"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "36ef525432e0",
      "id": "small_quantities#6",
-     "killed": false,
+     "killed": true,
      "ordinal": 6,
      "qualname": "small_quantities"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "36ef525432e0",
      "id": "small_quantities#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "small_quantities"
     },
@@ -2471,10 +2471,10 @@
      "qualname": "small_quantities"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "36ef525432e0",
      "id": "small_quantities#13",
-     "killed": false,
+     "killed": true,
      "ordinal": 13,
      "qualname": "small_quantities"
     },
@@ -2527,34 +2527,34 @@
      "qualname": "small_quantities"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "36ef525432e0",
      "id": "small_quantities#20",
-     "killed": false,
+     "killed": true,
      "ordinal": 20,
      "qualname": "small_quantities"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "36ef525432e0",
      "id": "small_quantities#21",
-     "killed": false,
+     "killed": true,
      "ordinal": 21,
      "qualname": "small_quantities"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "36ef525432e0",
      "id": "small_quantities#22",
-     "killed": false,
+     "killed": true,
      "ordinal": 22,
      "qualname": "small_quantities"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "36ef525432e0",
      "id": "small_quantities#23",
-     "killed": false,
+     "killed": true,
      "ordinal": 23,
      "qualname": "small_quantities"
     },
@@ -2607,10 +2607,10 @@
      "qualname": "small_quantities"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "36ef525432e0",
      "id": "small_quantities#30",
-     "killed": false,
+     "killed": true,
      "ordinal": 30,
      "qualname": "small_quantities"
     },
@@ -2623,90 +2623,90 @@
      "qualname": "small_quantities"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "36ef525432e0",
      "id": "small_quantities#32",
-     "killed": false,
+     "killed": true,
      "ordinal": 32,
      "qualname": "small_quantities"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "36ef525432e0",
      "id": "small_quantities#33",
-     "killed": false,
+     "killed": true,
      "ordinal": 33,
      "qualname": "small_quantities"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "36ef525432e0",
      "id": "small_quantities#34",
-     "killed": false,
+     "killed": true,
      "ordinal": 34,
      "qualname": "small_quantities"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "36ef525432e0",
      "id": "small_quantities#35",
-     "killed": false,
+     "killed": true,
      "ordinal": 35,
      "qualname": "small_quantities"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "36ef525432e0",
      "id": "small_quantities#36",
-     "killed": false,
+     "killed": true,
      "ordinal": 36,
      "qualname": "small_quantities"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "36ef525432e0",
      "id": "small_quantities#37",
-     "killed": false,
+     "killed": true,
      "ordinal": 37,
      "qualname": "small_quantities"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "36ef525432e0",
      "id": "small_quantities#38",
-     "killed": false,
+     "killed": true,
      "ordinal": 38,
      "qualname": "small_quantities"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "36ef525432e0",
      "id": "small_quantities#39",
-     "killed": false,
+     "killed": true,
      "ordinal": 39,
      "qualname": "small_quantities"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "36ef525432e0",
      "id": "small_quantities#40",
-     "killed": false,
+     "killed": true,
      "ordinal": 40,
      "qualname": "small_quantities"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "36ef525432e0",
      "id": "small_quantities#41",
-     "killed": false,
+     "killed": true,
      "ordinal": 41,
      "qualname": "small_quantities"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "36ef525432e0",
      "id": "small_quantities#42",
-     "killed": false,
+     "killed": true,
      "ordinal": 42,
      "qualname": "small_quantities"
     }
@@ -2715,7 +2715,7 @@
    "worker_errors_left": 0
   },
   "src/tariff_compiler/bench/lexicon.py": {
-   "killed": 153,
+   "killed": 194,
    "mutants": [
     {
      "exit_code": 1,
@@ -2886,18 +2886,18 @@
      "qualname": "_line_bounds"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0f89e17911bb",
      "id": "_line_bounds#18",
-     "killed": false,
+     "killed": true,
      "ordinal": 18,
      "qualname": "_line_bounds"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0f89e17911bb",
      "id": "_line_bounds#19",
-     "killed": false,
+     "killed": true,
      "ordinal": 19,
      "qualname": "_line_bounds"
     },
@@ -2910,10 +2910,10 @@
      "qualname": "_line_bounds"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0f89e17911bb",
      "id": "_line_bounds#21",
-     "killed": false,
+     "killed": true,
      "ordinal": 21,
      "qualname": "_line_bounds"
     },
@@ -3070,10 +3070,10 @@
      "qualname": "classify"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "ad304696282e",
      "id": "classify#13",
-     "killed": false,
+     "killed": true,
      "ordinal": 13,
      "qualname": "classify"
     },
@@ -3254,26 +3254,26 @@
      "qualname": "classify"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "ad304696282e",
      "id": "classify#36",
-     "killed": false,
+     "killed": true,
      "ordinal": 36,
      "qualname": "classify"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "ad304696282e",
      "id": "classify#37",
-     "killed": false,
+     "killed": true,
      "ordinal": 37,
      "qualname": "classify"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "ad304696282e",
      "id": "classify#38",
-     "killed": false,
+     "killed": true,
      "ordinal": 38,
      "qualname": "classify"
     },
@@ -3326,18 +3326,18 @@
      "qualname": "hour_patterns"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9f5e0e102e2a",
      "id": "hour_patterns#6",
-     "killed": false,
+     "killed": true,
      "ordinal": 6,
      "qualname": "hour_patterns"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9f5e0e102e2a",
      "id": "hour_patterns#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "hour_patterns"
     },
@@ -3422,18 +3422,18 @@
      "qualname": "hour_patterns"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9f5e0e102e2a",
      "id": "hour_patterns#18",
-     "killed": false,
+     "killed": true,
      "ordinal": 18,
      "qualname": "hour_patterns"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9f5e0e102e2a",
      "id": "hour_patterns#19",
-     "killed": false,
+     "killed": true,
      "ordinal": 19,
      "qualname": "hour_patterns"
     },
@@ -3542,10 +3542,10 @@
      "qualname": "hour_patterns"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9f5e0e102e2a",
      "id": "hour_patterns#33",
-     "killed": false,
+     "killed": true,
      "ordinal": 33,
      "qualname": "hour_patterns"
     },
@@ -3566,122 +3566,122 @@
      "qualname": "hour_patterns"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9f5e0e102e2a",
      "id": "hour_patterns#36",
-     "killed": false,
+     "killed": true,
      "ordinal": 36,
      "qualname": "hour_patterns"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9f5e0e102e2a",
      "id": "hour_patterns#37",
-     "killed": false,
+     "killed": true,
      "ordinal": 37,
      "qualname": "hour_patterns"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9f5e0e102e2a",
      "id": "hour_patterns#38",
-     "killed": false,
+     "killed": true,
      "ordinal": 38,
      "qualname": "hour_patterns"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9f5e0e102e2a",
      "id": "hour_patterns#39",
-     "killed": false,
+     "killed": true,
      "ordinal": 39,
      "qualname": "hour_patterns"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9f5e0e102e2a",
      "id": "hour_patterns#40",
-     "killed": false,
+     "killed": true,
      "ordinal": 40,
      "qualname": "hour_patterns"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9f5e0e102e2a",
      "id": "hour_patterns#41",
-     "killed": false,
+     "killed": true,
      "ordinal": 41,
      "qualname": "hour_patterns"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9f5e0e102e2a",
      "id": "hour_patterns#42",
-     "killed": false,
+     "killed": true,
      "ordinal": 42,
      "qualname": "hour_patterns"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9f5e0e102e2a",
      "id": "hour_patterns#43",
-     "killed": false,
+     "killed": true,
      "ordinal": 43,
      "qualname": "hour_patterns"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9f5e0e102e2a",
      "id": "hour_patterns#44",
-     "killed": false,
+     "killed": true,
      "ordinal": 44,
      "qualname": "hour_patterns"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9f5e0e102e2a",
      "id": "hour_patterns#45",
-     "killed": false,
+     "killed": true,
      "ordinal": 45,
      "qualname": "hour_patterns"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9f5e0e102e2a",
      "id": "hour_patterns#46",
-     "killed": false,
+     "killed": true,
      "ordinal": 46,
      "qualname": "hour_patterns"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9f5e0e102e2a",
      "id": "hour_patterns#47",
-     "killed": false,
+     "killed": true,
      "ordinal": 47,
      "qualname": "hour_patterns"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9f5e0e102e2a",
      "id": "hour_patterns#48",
-     "killed": false,
+     "killed": true,
      "ordinal": 48,
      "qualname": "hour_patterns"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9f5e0e102e2a",
      "id": "hour_patterns#49",
-     "killed": false,
+     "killed": true,
      "ordinal": 49,
      "qualname": "hour_patterns"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9f5e0e102e2a",
      "id": "hour_patterns#50",
-     "killed": false,
+     "killed": true,
      "ordinal": 50,
      "qualname": "hour_patterns"
     },
@@ -3694,18 +3694,18 @@
      "qualname": "hour_patterns"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9f5e0e102e2a",
      "id": "hour_patterns#52",
-     "killed": false,
+     "killed": true,
      "ordinal": 52,
      "qualname": "hour_patterns"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9f5e0e102e2a",
      "id": "hour_patterns#53",
-     "killed": false,
+     "killed": true,
      "ordinal": 53,
      "qualname": "hour_patterns"
     },
@@ -3742,18 +3742,18 @@
      "qualname": "hour_patterns"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9f5e0e102e2a",
      "id": "hour_patterns#58",
-     "killed": false,
+     "killed": true,
      "ordinal": 58,
      "qualname": "hour_patterns"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9f5e0e102e2a",
      "id": "hour_patterns#59",
-     "killed": false,
+     "killed": true,
      "ordinal": 59,
      "qualname": "hour_patterns"
     },
@@ -3926,10 +3926,10 @@
      "qualname": "occurrences"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "4f6cc6389bfb",
      "id": "occurrences#19",
-     "killed": false,
+     "killed": true,
      "ordinal": 19,
      "qualname": "occurrences"
     },
@@ -4102,18 +4102,18 @@
      "qualname": "small_adjacent"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6cc351fe8b38",
      "id": "small_adjacent#3",
-     "killed": false,
+     "killed": true,
      "ordinal": 3,
      "qualname": "small_adjacent"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6cc351fe8b38",
      "id": "small_adjacent#4",
-     "killed": false,
+     "killed": true,
      "ordinal": 4,
      "qualname": "small_adjacent"
     },
@@ -4182,10 +4182,10 @@
      "qualname": "small_adjacent"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6cc351fe8b38",
      "id": "small_adjacent#13",
-     "killed": false,
+     "killed": true,
      "ordinal": 13,
      "qualname": "small_adjacent"
     },
@@ -4230,10 +4230,10 @@
      "qualname": "small_adjacent"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6cc351fe8b38",
      "id": "small_adjacent#19",
-     "killed": false,
+     "killed": true,
      "ordinal": 19,
      "qualname": "small_adjacent"
     },
@@ -4246,10 +4246,10 @@
      "qualname": "small_adjacent"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6cc351fe8b38",
      "id": "small_adjacent#21",
-     "killed": false,
+     "killed": true,
      "ordinal": 21,
      "qualname": "small_adjacent"
     },
@@ -4270,26 +4270,26 @@
      "qualname": "small_adjacent"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6cc351fe8b38",
      "id": "small_adjacent#24",
-     "killed": false,
+     "killed": true,
      "ordinal": 24,
      "qualname": "small_adjacent"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6cc351fe8b38",
      "id": "small_adjacent#25",
-     "killed": false,
+     "killed": true,
      "ordinal": 25,
      "qualname": "small_adjacent"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6cc351fe8b38",
      "id": "small_adjacent#26",
-     "killed": false,
+     "killed": true,
      "ordinal": 26,
      "qualname": "small_adjacent"
     },
@@ -4310,10 +4310,10 @@
      "qualname": "to_decimal"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "edadbebbfb65",
      "id": "to_decimal#3",
-     "killed": false,
+     "killed": true,
      "ordinal": 3,
      "qualname": "to_decimal"
     },
@@ -6761,133 +6761,133 @@
    "worker_errors_left": 0
   },
   "src/tariff_compiler/bench/split.py": {
-   "killed": 250,
+   "killed": 332,
    "mutants": [
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "47f325a3dcbf",
      "id": "_bucket#1",
-     "killed": false,
+     "killed": true,
      "ordinal": 1,
      "qualname": "_bucket"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "47f325a3dcbf",
      "id": "_bucket#2",
-     "killed": false,
+     "killed": true,
      "ordinal": 2,
      "qualname": "_bucket"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "47f325a3dcbf",
      "id": "_bucket#3",
-     "killed": false,
+     "killed": true,
      "ordinal": 3,
      "qualname": "_bucket"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "47f325a3dcbf",
      "id": "_bucket#4",
-     "killed": false,
+     "killed": true,
      "ordinal": 4,
      "qualname": "_bucket"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "47f325a3dcbf",
      "id": "_bucket#5",
-     "killed": false,
+     "killed": true,
      "ordinal": 5,
      "qualname": "_bucket"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "47f325a3dcbf",
      "id": "_bucket#6",
-     "killed": false,
+     "killed": true,
      "ordinal": 6,
      "qualname": "_bucket"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "47f325a3dcbf",
      "id": "_bucket#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "_bucket"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "47f325a3dcbf",
      "id": "_bucket#8",
-     "killed": false,
+     "killed": true,
      "ordinal": 8,
      "qualname": "_bucket"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "47f325a3dcbf",
      "id": "_bucket#9",
-     "killed": false,
+     "killed": true,
      "ordinal": 9,
      "qualname": "_bucket"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "47f325a3dcbf",
      "id": "_bucket#10",
-     "killed": false,
+     "killed": true,
      "ordinal": 10,
      "qualname": "_bucket"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "47f325a3dcbf",
      "id": "_bucket#11",
-     "killed": false,
+     "killed": true,
      "ordinal": 11,
      "qualname": "_bucket"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "47f325a3dcbf",
      "id": "_bucket#12",
-     "killed": false,
+     "killed": true,
      "ordinal": 12,
      "qualname": "_bucket"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "47f325a3dcbf",
      "id": "_bucket#13",
-     "killed": false,
+     "killed": true,
      "ordinal": 13,
      "qualname": "_bucket"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "47f325a3dcbf",
      "id": "_bucket#14",
-     "killed": false,
+     "killed": true,
      "ordinal": 14,
      "qualname": "_bucket"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "47f325a3dcbf",
      "id": "_bucket#15",
-     "killed": false,
+     "killed": true,
      "ordinal": 15,
      "qualname": "_bucket"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "47f325a3dcbf",
      "id": "_bucket#16",
-     "killed": false,
+     "killed": true,
      "ordinal": 16,
      "qualname": "_bucket"
     },
@@ -7132,18 +7132,18 @@
      "qualname": "_finish"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "cb78baebcd46",
      "id": "_finish#31",
-     "killed": false,
+     "killed": true,
      "ordinal": 31,
      "qualname": "_finish"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "cb78baebcd46",
      "id": "_finish#32",
-     "killed": false,
+     "killed": true,
      "ordinal": 32,
      "qualname": "_finish"
     },
@@ -7284,10 +7284,10 @@
      "qualname": "_finish"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "cb78baebcd46",
      "id": "_finish#50",
-     "killed": false,
+     "killed": true,
      "ordinal": 50,
      "qualname": "_finish"
     },
@@ -7316,18 +7316,18 @@
      "qualname": "_finish"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "cb78baebcd46",
      "id": "_finish#54",
-     "killed": false,
+     "killed": true,
      "ordinal": 54,
      "qualname": "_finish"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "cb78baebcd46",
      "id": "_finish#55",
-     "killed": false,
+     "killed": true,
      "ordinal": 55,
      "qualname": "_finish"
     },
@@ -7340,18 +7340,18 @@
      "qualname": "_finish"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "cb78baebcd46",
      "id": "_finish#57",
-     "killed": false,
+     "killed": true,
      "ordinal": 57,
      "qualname": "_finish"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "cb78baebcd46",
      "id": "_finish#58",
-     "killed": false,
+     "killed": true,
      "ordinal": 58,
      "qualname": "_finish"
     },
@@ -7372,18 +7372,18 @@
      "qualname": "_text"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "368c62869009",
      "id": "_text#3",
-     "killed": false,
+     "killed": true,
      "ordinal": 3,
      "qualname": "_text"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "368c62869009",
      "id": "_text#4",
-     "killed": false,
+     "killed": true,
      "ordinal": 4,
      "qualname": "_text"
     },
@@ -7396,34 +7396,34 @@
      "qualname": "_text"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "368c62869009",
      "id": "_text#6",
-     "killed": false,
+     "killed": true,
      "ordinal": 6,
      "qualname": "_text"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "368c62869009",
      "id": "_text#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "_text"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "368c62869009",
      "id": "_text#8",
-     "killed": false,
+     "killed": true,
      "ordinal": 8,
      "qualname": "_text"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "368c62869009",
      "id": "_text#9",
-     "killed": false,
+     "killed": true,
      "ordinal": 9,
      "qualname": "_text"
     },
@@ -7460,10 +7460,10 @@
      "qualname": "_u"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f5f688fa9ee6",
      "id": "_u#4",
-     "killed": false,
+     "killed": true,
      "ordinal": 4,
      "qualname": "_u"
     },
@@ -7540,18 +7540,18 @@
      "qualname": "_u"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f5f688fa9ee6",
      "id": "_u#14",
-     "killed": false,
+     "killed": true,
      "ordinal": 14,
      "qualname": "_u"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f5f688fa9ee6",
      "id": "_u#15",
-     "killed": false,
+     "killed": true,
      "ordinal": 15,
      "qualname": "_u"
     },
@@ -7564,18 +7564,18 @@
      "qualname": "_u"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f5f688fa9ee6",
      "id": "_u#17",
-     "killed": false,
+     "killed": true,
      "ordinal": 17,
      "qualname": "_u"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f5f688fa9ee6",
      "id": "_u#18",
-     "killed": false,
+     "killed": true,
      "ordinal": 18,
      "qualname": "_u"
     },
@@ -7940,34 +7940,34 @@
      "qualname": "apply_overlay"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bba7df796c6e",
      "id": "apply_overlay#46",
-     "killed": false,
+     "killed": true,
      "ordinal": 46,
      "qualname": "apply_overlay"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bba7df796c6e",
      "id": "apply_overlay#47",
-     "killed": false,
+     "killed": true,
      "ordinal": 47,
      "qualname": "apply_overlay"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bba7df796c6e",
      "id": "apply_overlay#48",
-     "killed": false,
+     "killed": true,
      "ordinal": 48,
      "qualname": "apply_overlay"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bba7df796c6e",
      "id": "apply_overlay#49",
-     "killed": false,
+     "killed": true,
      "ordinal": 49,
      "qualname": "apply_overlay"
     },
@@ -8324,26 +8324,26 @@
      "qualname": "apply_overlay"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bba7df796c6e",
      "id": "apply_overlay#94",
-     "killed": false,
+     "killed": true,
      "ordinal": 94,
      "qualname": "apply_overlay"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bba7df796c6e",
      "id": "apply_overlay#95",
-     "killed": false,
+     "killed": true,
      "ordinal": 95,
      "qualname": "apply_overlay"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bba7df796c6e",
      "id": "apply_overlay#96",
-     "killed": false,
+     "killed": true,
      "ordinal": 96,
      "qualname": "apply_overlay"
     },
@@ -8356,18 +8356,18 @@
      "qualname": "apply_overlay"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bba7df796c6e",
      "id": "apply_overlay#98",
-     "killed": false,
+     "killed": true,
      "ordinal": 98,
      "qualname": "apply_overlay"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bba7df796c6e",
      "id": "apply_overlay#99",
-     "killed": false,
+     "killed": true,
      "ordinal": 99,
      "qualname": "apply_overlay"
     },
@@ -8380,42 +8380,42 @@
      "qualname": "apply_overlay"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bba7df796c6e",
      "id": "apply_overlay#101",
-     "killed": false,
+     "killed": true,
      "ordinal": 101,
      "qualname": "apply_overlay"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bba7df796c6e",
      "id": "apply_overlay#102",
-     "killed": false,
+     "killed": true,
      "ordinal": 102,
      "qualname": "apply_overlay"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bba7df796c6e",
      "id": "apply_overlay#103",
-     "killed": false,
+     "killed": true,
      "ordinal": 103,
      "qualname": "apply_overlay"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bba7df796c6e",
      "id": "apply_overlay#104",
-     "killed": false,
+     "killed": true,
      "ordinal": 104,
      "qualname": "apply_overlay"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bba7df796c6e",
      "id": "apply_overlay#105",
-     "killed": false,
+     "killed": true,
      "ordinal": 105,
      "qualname": "apply_overlay"
     },
@@ -8660,74 +8660,74 @@
      "qualname": "freeze_overlay"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "eda2c3fde0d8",
      "id": "load_moves#1",
-     "killed": false,
+     "killed": true,
      "ordinal": 1,
      "qualname": "load_moves"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "eda2c3fde0d8",
      "id": "load_moves#2",
-     "killed": false,
+     "killed": true,
      "ordinal": 2,
      "qualname": "load_moves"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "eda2c3fde0d8",
      "id": "load_moves#3",
-     "killed": false,
+     "killed": true,
      "ordinal": 3,
      "qualname": "load_moves"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "eda2c3fde0d8",
      "id": "load_moves#4",
-     "killed": false,
+     "killed": true,
      "ordinal": 4,
      "qualname": "load_moves"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "eda2c3fde0d8",
      "id": "load_moves#5",
-     "killed": false,
+     "killed": true,
      "ordinal": 5,
      "qualname": "load_moves"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "eda2c3fde0d8",
      "id": "load_moves#6",
-     "killed": false,
+     "killed": true,
      "ordinal": 6,
      "qualname": "load_moves"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "eda2c3fde0d8",
      "id": "load_moves#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "load_moves"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "eda2c3fde0d8",
      "id": "load_moves#8",
-     "killed": false,
+     "killed": true,
      "ordinal": 8,
      "qualname": "load_moves"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "eda2c3fde0d8",
      "id": "load_moves#9",
-     "killed": false,
+     "killed": true,
      "ordinal": 9,
      "qualname": "load_moves"
     },
@@ -8860,26 +8860,26 @@
      "qualname": "make_split"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94fe6abe1b8a",
      "id": "make_split#17",
-     "killed": false,
+     "killed": true,
      "ordinal": 17,
      "qualname": "make_split"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94fe6abe1b8a",
      "id": "make_split#18",
-     "killed": false,
+     "killed": true,
      "ordinal": 18,
      "qualname": "make_split"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94fe6abe1b8a",
      "id": "make_split#19",
-     "killed": false,
+     "killed": true,
      "ordinal": 19,
      "qualname": "make_split"
     },
@@ -8924,10 +8924,10 @@
      "qualname": "make_split"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94fe6abe1b8a",
      "id": "make_split#25",
-     "killed": false,
+     "killed": true,
      "ordinal": 25,
      "qualname": "make_split"
     },
@@ -8940,10 +8940,10 @@
      "qualname": "make_split"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94fe6abe1b8a",
      "id": "make_split#27",
-     "killed": false,
+     "killed": true,
      "ordinal": 27,
      "qualname": "make_split"
     },
@@ -8956,42 +8956,42 @@
      "qualname": "make_split"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94fe6abe1b8a",
      "id": "make_split#29",
-     "killed": false,
+     "killed": true,
      "ordinal": 29,
      "qualname": "make_split"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94fe6abe1b8a",
      "id": "make_split#30",
-     "killed": false,
+     "killed": true,
      "ordinal": 30,
      "qualname": "make_split"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94fe6abe1b8a",
      "id": "make_split#31",
-     "killed": false,
+     "killed": true,
      "ordinal": 31,
      "qualname": "make_split"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94fe6abe1b8a",
      "id": "make_split#32",
-     "killed": false,
+     "killed": true,
      "ordinal": 32,
      "qualname": "make_split"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94fe6abe1b8a",
      "id": "make_split#33",
-     "killed": false,
+     "killed": true,
      "ordinal": 33,
      "qualname": "make_split"
     },
@@ -9012,10 +9012,10 @@
      "qualname": "make_split"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94fe6abe1b8a",
      "id": "make_split#36",
-     "killed": false,
+     "killed": true,
      "ordinal": 36,
      "qualname": "make_split"
     },
@@ -9076,10 +9076,10 @@
      "qualname": "make_split"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94fe6abe1b8a",
      "id": "make_split#44",
-     "killed": false,
+     "killed": true,
      "ordinal": 44,
      "qualname": "make_split"
     },
@@ -9092,10 +9092,10 @@
      "qualname": "make_split"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94fe6abe1b8a",
      "id": "make_split#46",
-     "killed": false,
+     "killed": true,
      "ordinal": 46,
      "qualname": "make_split"
     },
@@ -9108,10 +9108,10 @@
      "qualname": "make_split"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94fe6abe1b8a",
      "id": "make_split#48",
-     "killed": false,
+     "killed": true,
      "ordinal": 48,
      "qualname": "make_split"
     },
@@ -9124,10 +9124,10 @@
      "qualname": "make_split"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94fe6abe1b8a",
      "id": "make_split#50",
-     "killed": false,
+     "killed": true,
      "ordinal": 50,
      "qualname": "make_split"
     },
@@ -9140,18 +9140,18 @@
      "qualname": "make_split"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94fe6abe1b8a",
      "id": "make_split#52",
-     "killed": false,
+     "killed": true,
      "ordinal": 52,
      "qualname": "make_split"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94fe6abe1b8a",
      "id": "make_split#53",
-     "killed": false,
+     "killed": true,
      "ordinal": 53,
      "qualname": "make_split"
     },
@@ -9164,42 +9164,42 @@
      "qualname": "make_split"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94fe6abe1b8a",
      "id": "make_split#55",
-     "killed": false,
+     "killed": true,
      "ordinal": 55,
      "qualname": "make_split"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94fe6abe1b8a",
      "id": "make_split#56",
-     "killed": false,
+     "killed": true,
      "ordinal": 56,
      "qualname": "make_split"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94fe6abe1b8a",
      "id": "make_split#57",
-     "killed": false,
+     "killed": true,
      "ordinal": 57,
      "qualname": "make_split"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94fe6abe1b8a",
      "id": "make_split#58",
-     "killed": false,
+     "killed": true,
      "ordinal": 58,
      "qualname": "make_split"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94fe6abe1b8a",
      "id": "make_split#59",
-     "killed": false,
+     "killed": true,
      "ordinal": 59,
      "qualname": "make_split"
     },
@@ -9396,18 +9396,18 @@
      "qualname": "make_split"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94fe6abe1b8a",
      "id": "make_split#84",
-     "killed": false,
+     "killed": true,
      "ordinal": 84,
      "qualname": "make_split"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94fe6abe1b8a",
      "id": "make_split#85",
-     "killed": false,
+     "killed": true,
      "ordinal": 85,
      "qualname": "make_split"
     },
@@ -9428,10 +9428,10 @@
      "qualname": "make_split"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94fe6abe1b8a",
      "id": "make_split#88",
-     "killed": false,
+     "killed": true,
      "ordinal": 88,
      "qualname": "make_split"
     },
@@ -9504,7 +9504,7 @@
    "worker_errors_left": 0
   },
   "src/tariff_compiler/compiler/baselines.py": {
-   "killed": 255,
+   "killed": 256,
    "mutants": [
     {
      "exit_code": 1,
@@ -10803,10 +10803,10 @@
      "qualname": "SliceGuard.hold"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "08ff5cc7b599",
      "id": "SliceGuard.hold#3",
-     "killed": false,
+     "killed": true,
      "ordinal": 3,
      "qualname": "SliceGuard.hold"
     },
@@ -34809,13 +34809,13 @@
    "worker_errors_left": 0
   },
   "src/tariff_compiler/engine/canon.py": {
-   "killed": 521,
+   "killed": 638,
    "mutants": [
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6397d792dac2",
      "id": "NotScorable.__init__#1",
-     "killed": false,
+     "killed": true,
      "ordinal": 1,
      "qualname": "NotScorable.__init__"
     },
@@ -34828,18 +34828,18 @@
      "qualname": "NotScorable.__init__"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6397d792dac2",
      "id": "NotScorable.__init__#3",
-     "killed": false,
+     "killed": true,
      "ordinal": 3,
      "qualname": "NotScorable.__init__"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6397d792dac2",
      "id": "NotScorable.__init__#4",
-     "killed": false,
+     "killed": true,
      "ordinal": 4,
      "qualname": "NotScorable.__init__"
     },
@@ -34900,10 +34900,10 @@
      "qualname": "_check_matrix"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "00a1cd171b43",
      "id": "_check_matrix#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "_check_matrix"
     },
@@ -34932,10 +34932,10 @@
      "qualname": "_check_matrix"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "00a1cd171b43",
      "id": "_check_matrix#11",
-     "killed": false,
+     "killed": true,
      "ordinal": 11,
      "qualname": "_check_matrix"
     },
@@ -34948,10 +34948,10 @@
      "qualname": "_check_matrix"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "00a1cd171b43",
      "id": "_check_matrix#13",
-     "killed": false,
+     "killed": true,
      "ordinal": 13,
      "qualname": "_check_matrix"
     },
@@ -34972,10 +34972,10 @@
      "qualname": "_check_matrix"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "00a1cd171b43",
      "id": "_check_matrix#16",
-     "killed": false,
+     "killed": true,
      "ordinal": 16,
      "qualname": "_check_matrix"
     },
@@ -35012,58 +35012,58 @@
      "qualname": "_check_matrix"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "00a1cd171b43",
      "id": "_check_matrix#21",
-     "killed": false,
+     "killed": true,
      "ordinal": 21,
      "qualname": "_check_matrix"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "00a1cd171b43",
      "id": "_check_matrix#22",
-     "killed": false,
+     "killed": true,
      "ordinal": 22,
      "qualname": "_check_matrix"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "00a1cd171b43",
      "id": "_check_matrix#23",
-     "killed": false,
+     "killed": true,
      "ordinal": 23,
      "qualname": "_check_matrix"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "00a1cd171b43",
      "id": "_check_matrix#24",
-     "killed": false,
+     "killed": true,
      "ordinal": 24,
      "qualname": "_check_matrix"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "00a1cd171b43",
      "id": "_check_matrix#25",
-     "killed": false,
+     "killed": true,
      "ordinal": 25,
      "qualname": "_check_matrix"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "00a1cd171b43",
      "id": "_check_matrix#26",
-     "killed": false,
+     "killed": true,
      "ordinal": 26,
      "qualname": "_check_matrix"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "00a1cd171b43",
      "id": "_check_matrix#27",
-     "killed": false,
+     "killed": true,
      "ordinal": 27,
      "qualname": "_check_matrix"
     },
@@ -35284,10 +35284,10 @@
      "qualname": "_pad"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "745fdfede5fe",
      "id": "_pad#27",
-     "killed": false,
+     "killed": true,
      "ordinal": 27,
      "qualname": "_pad"
     },
@@ -35300,10 +35300,10 @@
      "qualname": "_pad"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "745fdfede5fe",
      "id": "_pad#29",
-     "killed": false,
+     "killed": true,
      "ordinal": 29,
      "qualname": "_pad"
     },
@@ -35324,18 +35324,18 @@
      "qualname": "_pad"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "745fdfede5fe",
      "id": "_pad#32",
-     "killed": false,
+     "killed": true,
      "ordinal": 32,
      "qualname": "_pad"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "745fdfede5fe",
      "id": "_pad#33",
-     "killed": false,
+     "killed": true,
      "ordinal": 33,
      "qualname": "_pad"
     },
@@ -35372,10 +35372,10 @@
      "qualname": "_pad"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "745fdfede5fe",
      "id": "_pad#38",
-     "killed": false,
+     "killed": true,
      "ordinal": 38,
      "qualname": "_pad"
     },
@@ -35412,50 +35412,50 @@
      "qualname": "_pad"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "745fdfede5fe",
      "id": "_pad#43",
-     "killed": false,
+     "killed": true,
      "ordinal": 43,
      "qualname": "_pad"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "745fdfede5fe",
      "id": "_pad#44",
-     "killed": false,
+     "killed": true,
      "ordinal": 44,
      "qualname": "_pad"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "745fdfede5fe",
      "id": "_pad#45",
-     "killed": false,
+     "killed": true,
      "ordinal": 45,
      "qualname": "_pad"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "745fdfede5fe",
      "id": "_pad#46",
-     "killed": false,
+     "killed": true,
      "ordinal": 46,
      "qualname": "_pad"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "745fdfede5fe",
      "id": "_pad#47",
-     "killed": false,
+     "killed": true,
      "ordinal": 47,
      "qualname": "_pad"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "745fdfede5fe",
      "id": "_pad#48",
-     "killed": false,
+     "killed": true,
      "ordinal": 48,
      "qualname": "_pad"
     },
@@ -35516,50 +35516,50 @@
      "qualname": "_tiers"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "448035cf9550",
      "id": "_tiers#3",
-     "killed": false,
+     "killed": true,
      "ordinal": 3,
      "qualname": "_tiers"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "448035cf9550",
      "id": "_tiers#4",
-     "killed": false,
+     "killed": true,
      "ordinal": 4,
      "qualname": "_tiers"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "448035cf9550",
      "id": "_tiers#5",
-     "killed": false,
+     "killed": true,
      "ordinal": 5,
      "qualname": "_tiers"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "448035cf9550",
      "id": "_tiers#6",
-     "killed": false,
+     "killed": true,
      "ordinal": 6,
      "qualname": "_tiers"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "448035cf9550",
      "id": "_tiers#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "_tiers"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "448035cf9550",
      "id": "_tiers#8",
-     "killed": false,
+     "killed": true,
      "ordinal": 8,
      "qualname": "_tiers"
     },
@@ -35636,18 +35636,18 @@
      "qualname": "_tiers"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "448035cf9550",
      "id": "_tiers#18",
-     "killed": false,
+     "killed": true,
      "ordinal": 18,
      "qualname": "_tiers"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "448035cf9550",
      "id": "_tiers#19",
-     "killed": false,
+     "killed": true,
      "ordinal": 19,
      "qualname": "_tiers"
     },
@@ -35828,10 +35828,10 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#4",
-     "killed": false,
+     "killed": true,
      "ordinal": 4,
      "qualname": "canonicalize"
     },
@@ -35844,10 +35844,10 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#6",
-     "killed": false,
+     "killed": true,
      "ordinal": 6,
      "qualname": "canonicalize"
     },
@@ -35876,10 +35876,10 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#10",
-     "killed": false,
+     "killed": true,
      "ordinal": 10,
      "qualname": "canonicalize"
     },
@@ -36108,10 +36108,10 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#39",
-     "killed": false,
+     "killed": true,
      "ordinal": 39,
      "qualname": "canonicalize"
     },
@@ -36124,10 +36124,10 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#41",
-     "killed": false,
+     "killed": true,
      "ordinal": 41,
      "qualname": "canonicalize"
     },
@@ -36316,10 +36316,10 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#65",
-     "killed": false,
+     "killed": true,
      "ordinal": 65,
      "qualname": "canonicalize"
     },
@@ -36356,18 +36356,18 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#70",
-     "killed": false,
+     "killed": true,
      "ordinal": 70,
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#71",
-     "killed": false,
+     "killed": true,
      "ordinal": 71,
      "qualname": "canonicalize"
     },
@@ -36396,10 +36396,10 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#75",
-     "killed": false,
+     "killed": true,
      "ordinal": 75,
      "qualname": "canonicalize"
     },
@@ -36452,18 +36452,18 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#82",
-     "killed": false,
+     "killed": true,
      "ordinal": 82,
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#83",
-     "killed": false,
+     "killed": true,
      "ordinal": 83,
      "qualname": "canonicalize"
     },
@@ -36492,10 +36492,10 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#87",
-     "killed": false,
+     "killed": true,
      "ordinal": 87,
      "qualname": "canonicalize"
     },
@@ -36572,18 +36572,18 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#97",
-     "killed": false,
+     "killed": true,
      "ordinal": 97,
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#98",
-     "killed": false,
+     "killed": true,
      "ordinal": 98,
      "qualname": "canonicalize"
     },
@@ -36652,10 +36652,10 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#107",
-     "killed": false,
+     "killed": true,
      "ordinal": 107,
      "qualname": "canonicalize"
     },
@@ -36692,18 +36692,18 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#112",
-     "killed": false,
+     "killed": true,
      "ordinal": 112,
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#113",
-     "killed": false,
+     "killed": true,
      "ordinal": 113,
      "qualname": "canonicalize"
     },
@@ -36780,10 +36780,10 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#123",
-     "killed": false,
+     "killed": true,
      "ordinal": 123,
      "qualname": "canonicalize"
     },
@@ -36820,18 +36820,18 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#128",
-     "killed": false,
+     "killed": true,
      "ordinal": 128,
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#129",
-     "killed": false,
+     "killed": true,
      "ordinal": 129,
      "qualname": "canonicalize"
     },
@@ -36860,10 +36860,10 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#133",
-     "killed": false,
+     "killed": true,
      "ordinal": 133,
      "qualname": "canonicalize"
     },
@@ -36916,18 +36916,18 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#140",
-     "killed": false,
+     "killed": true,
      "ordinal": 140,
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#141",
-     "killed": false,
+     "killed": true,
      "ordinal": 141,
      "qualname": "canonicalize"
     },
@@ -36956,10 +36956,10 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#145",
-     "killed": false,
+     "killed": true,
      "ordinal": 145,
      "qualname": "canonicalize"
     },
@@ -36996,10 +36996,10 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#150",
-     "killed": false,
+     "killed": true,
      "ordinal": 150,
      "qualname": "canonicalize"
     },
@@ -37012,10 +37012,10 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#152",
-     "killed": false,
+     "killed": true,
      "ordinal": 152,
      "qualname": "canonicalize"
     },
@@ -37036,18 +37036,18 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#155",
-     "killed": false,
+     "killed": true,
      "ordinal": 155,
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#156",
-     "killed": false,
+     "killed": true,
      "ordinal": 156,
      "qualname": "canonicalize"
     },
@@ -37116,10 +37116,10 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#165",
-     "killed": false,
+     "killed": true,
      "ordinal": 165,
      "qualname": "canonicalize"
     },
@@ -37156,18 +37156,18 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#170",
-     "killed": false,
+     "killed": true,
      "ordinal": 170,
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#171",
-     "killed": false,
+     "killed": true,
      "ordinal": 171,
      "qualname": "canonicalize"
     },
@@ -37244,10 +37244,10 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#181",
-     "killed": false,
+     "killed": true,
      "ordinal": 181,
      "qualname": "canonicalize"
     },
@@ -37284,18 +37284,18 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#186",
-     "killed": false,
+     "killed": true,
      "ordinal": 186,
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#187",
-     "killed": false,
+     "killed": true,
      "ordinal": 187,
      "qualname": "canonicalize"
     },
@@ -37340,34 +37340,34 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#193",
-     "killed": false,
+     "killed": true,
      "ordinal": 193,
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#194",
-     "killed": false,
+     "killed": true,
      "ordinal": 194,
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#195",
-     "killed": false,
+     "killed": true,
      "ordinal": 195,
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#196",
-     "killed": false,
+     "killed": true,
      "ordinal": 196,
      "qualname": "canonicalize"
     },
@@ -37396,10 +37396,10 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#200",
-     "killed": false,
+     "killed": true,
      "ordinal": 200,
      "qualname": "canonicalize"
     },
@@ -37436,74 +37436,74 @@
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#205",
-     "killed": false,
+     "killed": true,
      "ordinal": 205,
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#206",
-     "killed": false,
+     "killed": true,
      "ordinal": 206,
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#207",
-     "killed": false,
+     "killed": true,
      "ordinal": 207,
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#208",
-     "killed": false,
+     "killed": true,
      "ordinal": 208,
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#209",
-     "killed": false,
+     "killed": true,
      "ordinal": 209,
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#210",
-     "killed": false,
+     "killed": true,
      "ordinal": 210,
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#211",
-     "killed": false,
+     "killed": true,
      "ordinal": 211,
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#212",
-     "killed": false,
+     "killed": true,
      "ordinal": 212,
      "qualname": "canonicalize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "30da54968832",
      "id": "canonicalize#213",
-     "killed": false,
+     "killed": true,
      "ordinal": 213,
      "qualname": "canonicalize"
     },
@@ -37740,10 +37740,10 @@
      "qualname": "lossy_reasons"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "56069b399a82",
      "id": "lossy_reasons#17",
-     "killed": false,
+     "killed": true,
      "ordinal": 17,
      "qualname": "lossy_reasons"
     },
@@ -37836,10 +37836,10 @@
      "qualname": "lossy_reasons"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "56069b399a82",
      "id": "lossy_reasons#29",
-     "killed": false,
+     "killed": true,
      "ordinal": 29,
      "qualname": "lossy_reasons"
     },
@@ -37852,10 +37852,10 @@
      "qualname": "lossy_reasons"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "56069b399a82",
      "id": "lossy_reasons#31",
-     "killed": false,
+     "killed": true,
      "ordinal": 31,
      "qualname": "lossy_reasons"
     },
@@ -38380,34 +38380,34 @@
      "qualname": "lossy_reasons"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "56069b399a82",
      "id": "lossy_reasons#97",
-     "killed": false,
+     "killed": true,
      "ordinal": 97,
      "qualname": "lossy_reasons"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "56069b399a82",
      "id": "lossy_reasons#98",
-     "killed": false,
+     "killed": true,
      "ordinal": 98,
      "qualname": "lossy_reasons"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "56069b399a82",
      "id": "lossy_reasons#99",
-     "killed": false,
+     "killed": true,
      "ordinal": 99,
      "qualname": "lossy_reasons"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "56069b399a82",
      "id": "lossy_reasons#100",
-     "killed": false,
+     "killed": true,
      "ordinal": 100,
      "qualname": "lossy_reasons"
     },
@@ -38452,10 +38452,10 @@
      "qualname": "lossy_reasons"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "56069b399a82",
      "id": "lossy_reasons#106",
-     "killed": false,
+     "killed": true,
      "ordinal": 106,
      "qualname": "lossy_reasons"
     },
@@ -38468,18 +38468,18 @@
      "qualname": "lossy_reasons"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "56069b399a82",
      "id": "lossy_reasons#108",
-     "killed": false,
+     "killed": true,
      "ordinal": 108,
      "qualname": "lossy_reasons"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "56069b399a82",
      "id": "lossy_reasons#109",
-     "killed": false,
+     "killed": true,
      "ordinal": 109,
      "qualname": "lossy_reasons"
     },
@@ -38580,26 +38580,26 @@
      "qualname": "lossy_reasons"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "56069b399a82",
      "id": "lossy_reasons#122",
-     "killed": false,
+     "killed": true,
      "ordinal": 122,
      "qualname": "lossy_reasons"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "56069b399a82",
      "id": "lossy_reasons#123",
-     "killed": false,
+     "killed": true,
      "ordinal": 123,
      "qualname": "lossy_reasons"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "56069b399a82",
      "id": "lossy_reasons#124",
-     "killed": false,
+     "killed": true,
      "ordinal": 124,
      "qualname": "lossy_reasons"
     },
@@ -38748,18 +38748,18 @@
      "qualname": "program_hash"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "d1952d1c3997",
      "id": "program_hash#3",
-     "killed": false,
+     "killed": true,
      "ordinal": 3,
      "qualname": "program_hash"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "d1952d1c3997",
      "id": "program_hash#4",
-     "killed": false,
+     "killed": true,
      "ordinal": 4,
      "qualname": "program_hash"
     },
@@ -38772,50 +38772,50 @@
      "qualname": "program_hash"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "d1952d1c3997",
      "id": "program_hash#6",
-     "killed": false,
+     "killed": true,
      "ordinal": 6,
      "qualname": "program_hash"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "d1952d1c3997",
      "id": "program_hash#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "program_hash"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "d1952d1c3997",
      "id": "program_hash#8",
-     "killed": false,
+     "killed": true,
      "ordinal": 8,
      "qualname": "program_hash"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "d1952d1c3997",
      "id": "program_hash#9",
-     "killed": false,
+     "killed": true,
      "ordinal": 9,
      "qualname": "program_hash"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "d1952d1c3997",
      "id": "program_hash#10",
-     "killed": false,
+     "killed": true,
      "ordinal": 10,
      "qualname": "program_hash"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "d1952d1c3997",
      "id": "program_hash#11",
-     "killed": false,
+     "killed": true,
      "ordinal": 11,
      "qualname": "program_hash"
     },
@@ -38868,10 +38868,10 @@
      "qualname": "to_pysam_rates"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e743f1bd7c42",
      "id": "to_pysam_rates#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "to_pysam_rates"
     },
@@ -38956,10 +38956,10 @@
      "qualname": "to_pysam_rates"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e743f1bd7c42",
      "id": "to_pysam_rates#18",
-     "killed": false,
+     "killed": true,
      "ordinal": 18,
      "qualname": "to_pysam_rates"
     },
@@ -39180,18 +39180,18 @@
      "qualname": "to_pysam_rates"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e743f1bd7c42",
      "id": "to_pysam_rates#46",
-     "killed": false,
+     "killed": true,
      "ordinal": 46,
      "qualname": "to_pysam_rates"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e743f1bd7c42",
      "id": "to_pysam_rates#47",
-     "killed": false,
+     "killed": true,
      "ordinal": 47,
      "qualname": "to_pysam_rates"
     },
@@ -39388,18 +39388,18 @@
      "qualname": "to_pysam_rates"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e743f1bd7c42",
      "id": "to_pysam_rates#72",
-     "killed": false,
+     "killed": true,
      "ordinal": 72,
      "qualname": "to_pysam_rates"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e743f1bd7c42",
      "id": "to_pysam_rates#73",
-     "killed": false,
+     "killed": true,
      "ordinal": 73,
      "qualname": "to_pysam_rates"
     },
@@ -39412,10 +39412,10 @@
      "qualname": "to_pysam_rates"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e743f1bd7c42",
      "id": "to_pysam_rates#75",
-     "killed": false,
+     "killed": true,
      "ordinal": 75,
      "qualname": "to_pysam_rates"
     },
@@ -39492,10 +39492,10 @@
      "qualname": "to_pysam_rates"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e743f1bd7c42",
      "id": "to_pysam_rates#85",
-     "killed": false,
+     "killed": true,
      "ordinal": 85,
      "qualname": "to_pysam_rates"
     },
@@ -39516,10 +39516,10 @@
      "qualname": "to_pysam_rates"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e743f1bd7c42",
      "id": "to_pysam_rates#88",
-     "killed": false,
+     "killed": true,
      "ordinal": 88,
      "qualname": "to_pysam_rates"
     },
@@ -39884,18 +39884,18 @@
      "qualname": "to_pysam_rates"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e743f1bd7c42",
      "id": "to_pysam_rates#134",
-     "killed": false,
+     "killed": true,
      "ordinal": 134,
      "qualname": "to_pysam_rates"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e743f1bd7c42",
      "id": "to_pysam_rates#135",
-     "killed": false,
+     "killed": true,
      "ordinal": 135,
      "qualname": "to_pysam_rates"
     },
@@ -39924,18 +39924,18 @@
      "qualname": "to_pysam_rates"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e743f1bd7c42",
      "id": "to_pysam_rates#139",
-     "killed": false,
+     "killed": true,
      "ordinal": 139,
      "qualname": "to_pysam_rates"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e743f1bd7c42",
      "id": "to_pysam_rates#140",
-     "killed": false,
+     "killed": true,
      "ordinal": 140,
      "qualname": "to_pysam_rates"
     },
@@ -40012,18 +40012,18 @@
      "qualname": "to_pysam_rates"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e743f1bd7c42",
      "id": "to_pysam_rates#150",
-     "killed": false,
+     "killed": true,
      "ordinal": 150,
      "qualname": "to_pysam_rates"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e743f1bd7c42",
      "id": "to_pysam_rates#151",
-     "killed": false,
+     "killed": true,
      "ordinal": 151,
      "qualname": "to_pysam_rates"
     },
@@ -40048,7 +40048,7 @@
    "worker_errors_left": 0
   },
   "src/tariff_compiler/engine/contract.py": {
-   "killed": 570,
+   "killed": 683,
    "mutants": [
     {
      "exit_code": 1,
@@ -40267,10 +40267,10 @@
      "qualname": "_fixed_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#1",
-     "killed": false,
+     "killed": true,
      "ordinal": 1,
      "qualname": "_flat_change"
     },
@@ -40299,306 +40299,306 @@
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#5",
-     "killed": false,
+     "killed": true,
      "ordinal": 5,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#6",
-     "killed": false,
+     "killed": true,
      "ordinal": 6,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#8",
-     "killed": false,
+     "killed": true,
      "ordinal": 8,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#9",
-     "killed": false,
+     "killed": true,
      "ordinal": 9,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#10",
-     "killed": false,
+     "killed": true,
      "ordinal": 10,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#11",
-     "killed": false,
+     "killed": true,
      "ordinal": 11,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#12",
-     "killed": false,
+     "killed": true,
      "ordinal": 12,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#13",
-     "killed": false,
+     "killed": true,
      "ordinal": 13,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#14",
-     "killed": false,
+     "killed": true,
      "ordinal": 14,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#15",
-     "killed": false,
+     "killed": true,
      "ordinal": 15,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#16",
-     "killed": false,
+     "killed": true,
      "ordinal": 16,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#17",
-     "killed": false,
+     "killed": true,
      "ordinal": 17,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#18",
-     "killed": false,
+     "killed": true,
      "ordinal": 18,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#19",
-     "killed": false,
+     "killed": true,
      "ordinal": 19,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#20",
-     "killed": false,
+     "killed": true,
      "ordinal": 20,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#21",
-     "killed": false,
+     "killed": true,
      "ordinal": 21,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#22",
-     "killed": false,
+     "killed": true,
      "ordinal": 22,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#23",
-     "killed": false,
+     "killed": true,
      "ordinal": 23,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#24",
-     "killed": false,
+     "killed": true,
      "ordinal": 24,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#25",
-     "killed": false,
+     "killed": true,
      "ordinal": 25,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#26",
-     "killed": false,
+     "killed": true,
      "ordinal": 26,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#27",
-     "killed": false,
+     "killed": true,
      "ordinal": 27,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#28",
-     "killed": false,
+     "killed": true,
      "ordinal": 28,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#29",
-     "killed": false,
+     "killed": true,
      "ordinal": 29,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#30",
-     "killed": false,
+     "killed": true,
      "ordinal": 30,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#31",
-     "killed": false,
+     "killed": true,
      "ordinal": 31,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#32",
-     "killed": false,
+     "killed": true,
      "ordinal": 32,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#33",
-     "killed": false,
+     "killed": true,
      "ordinal": 33,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#34",
-     "killed": false,
+     "killed": true,
      "ordinal": 34,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#35",
-     "killed": false,
+     "killed": true,
      "ordinal": 35,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#36",
-     "killed": false,
+     "killed": true,
      "ordinal": 36,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#37",
-     "killed": false,
+     "killed": true,
      "ordinal": 37,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#38",
-     "killed": false,
+     "killed": true,
      "ordinal": 38,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#39",
-     "killed": false,
+     "killed": true,
      "ordinal": 39,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#40",
-     "killed": false,
+     "killed": true,
      "ordinal": 40,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#41",
-     "killed": false,
+     "killed": true,
      "ordinal": 41,
      "qualname": "_flat_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f8beeae5da08",
      "id": "_flat_change#42",
-     "killed": false,
+     "killed": true,
      "ordinal": 42,
      "qualname": "_flat_change"
     },
@@ -41075,10 +41075,10 @@
      "qualname": "_levels"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "b2ef2e6d0613",
      "id": "_levels#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "_levels"
     },
@@ -41123,10 +41123,10 @@
      "qualname": "_levels"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "b2ef2e6d0613",
      "id": "_levels#13",
-     "killed": false,
+     "killed": true,
      "ordinal": 13,
      "qualname": "_levels"
     },
@@ -41267,26 +41267,26 @@
      "qualname": "_price_at"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "44fd09b0d945",
      "id": "_price_at#2",
-     "killed": false,
+     "killed": true,
      "ordinal": 2,
      "qualname": "_price_at"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "44fd09b0d945",
      "id": "_price_at#3",
-     "killed": false,
+     "killed": true,
      "ordinal": 3,
      "qualname": "_price_at"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "44fd09b0d945",
      "id": "_price_at#4",
-     "killed": false,
+     "killed": true,
      "ordinal": 4,
      "qualname": "_price_at"
     },
@@ -41355,10 +41355,10 @@
      "qualname": "_rel"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "3b533f654b43",
      "id": "_rel#9",
-     "killed": false,
+     "killed": true,
      "ordinal": 9,
      "qualname": "_rel"
     },
@@ -41387,10 +41387,10 @@
      "qualname": "_rel"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "3b533f654b43",
      "id": "_rel#13",
-     "killed": false,
+     "killed": true,
      "ordinal": 13,
      "qualname": "_rel"
     },
@@ -41403,10 +41403,10 @@
      "qualname": "_rel"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "3b533f654b43",
      "id": "_rel#15",
-     "killed": false,
+     "killed": true,
      "ordinal": 15,
      "qualname": "_rel"
     },
@@ -41507,10 +41507,10 @@
      "qualname": "_rows"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "1fc2b83d8125",
      "id": "_surface_change#1",
-     "killed": false,
+     "killed": true,
      "ordinal": 1,
      "qualname": "_surface_change"
     },
@@ -41539,10 +41539,10 @@
      "qualname": "_surface_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "1fc2b83d8125",
      "id": "_surface_change#5",
-     "killed": false,
+     "killed": true,
      "ordinal": 5,
      "qualname": "_surface_change"
     },
@@ -41563,10 +41563,10 @@
      "qualname": "_surface_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "1fc2b83d8125",
      "id": "_surface_change#8",
-     "killed": false,
+     "killed": true,
      "ordinal": 8,
      "qualname": "_surface_change"
     },
@@ -41707,18 +41707,18 @@
      "qualname": "_surface_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "1fc2b83d8125",
      "id": "_surface_change#26",
-     "killed": false,
+     "killed": true,
      "ordinal": 26,
      "qualname": "_surface_change"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "1fc2b83d8125",
      "id": "_surface_change#27",
-     "killed": false,
+     "killed": true,
      "ordinal": 27,
      "qualname": "_surface_change"
     },
@@ -41891,10 +41891,10 @@
      "qualname": "applicability_scale"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94c3fd01c044",
      "id": "applicability_scale#5",
-     "killed": false,
+     "killed": true,
      "ordinal": 5,
      "qualname": "applicability_scale"
     },
@@ -41915,10 +41915,10 @@
      "qualname": "applicability_scale"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94c3fd01c044",
      "id": "applicability_scale#8",
-     "killed": false,
+     "killed": true,
      "ordinal": 8,
      "qualname": "applicability_scale"
     },
@@ -41931,10 +41931,10 @@
      "qualname": "applicability_scale"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94c3fd01c044",
      "id": "applicability_scale#10",
-     "killed": false,
+     "killed": true,
      "ordinal": 10,
      "qualname": "applicability_scale"
     },
@@ -42003,50 +42003,50 @@
      "qualname": "applicability_scale"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94c3fd01c044",
      "id": "applicability_scale#19",
-     "killed": false,
+     "killed": true,
      "ordinal": 19,
      "qualname": "applicability_scale"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94c3fd01c044",
      "id": "applicability_scale#20",
-     "killed": false,
+     "killed": true,
      "ordinal": 20,
      "qualname": "applicability_scale"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94c3fd01c044",
      "id": "applicability_scale#21",
-     "killed": false,
+     "killed": true,
      "ordinal": 21,
      "qualname": "applicability_scale"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94c3fd01c044",
      "id": "applicability_scale#22",
-     "killed": false,
+     "killed": true,
      "ordinal": 22,
      "qualname": "applicability_scale"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94c3fd01c044",
      "id": "applicability_scale#23",
-     "killed": false,
+     "killed": true,
      "ordinal": 23,
      "qualname": "applicability_scale"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94c3fd01c044",
      "id": "applicability_scale#24",
-     "killed": false,
+     "killed": true,
      "ordinal": 24,
      "qualname": "applicability_scale"
     },
@@ -42067,10 +42067,10 @@
      "qualname": "applicability_scale"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94c3fd01c044",
      "id": "applicability_scale#27",
-     "killed": false,
+     "killed": true,
      "ordinal": 27,
      "qualname": "applicability_scale"
     },
@@ -42115,18 +42115,18 @@
      "qualname": "applicability_scale"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94c3fd01c044",
      "id": "applicability_scale#33",
-     "killed": false,
+     "killed": true,
      "ordinal": 33,
      "qualname": "applicability_scale"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94c3fd01c044",
      "id": "applicability_scale#34",
-     "killed": false,
+     "killed": true,
      "ordinal": 34,
      "qualname": "applicability_scale"
     },
@@ -42171,50 +42171,50 @@
      "qualname": "applicability_scale"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94c3fd01c044",
      "id": "applicability_scale#40",
-     "killed": false,
+     "killed": true,
      "ordinal": 40,
      "qualname": "applicability_scale"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94c3fd01c044",
      "id": "applicability_scale#41",
-     "killed": false,
+     "killed": true,
      "ordinal": 41,
      "qualname": "applicability_scale"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94c3fd01c044",
      "id": "applicability_scale#42",
-     "killed": false,
+     "killed": true,
      "ordinal": 42,
      "qualname": "applicability_scale"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94c3fd01c044",
      "id": "applicability_scale#43",
-     "killed": false,
+     "killed": true,
      "ordinal": 43,
      "qualname": "applicability_scale"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94c3fd01c044",
      "id": "applicability_scale#44",
-     "killed": false,
+     "killed": true,
      "ordinal": 44,
      "qualname": "applicability_scale"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94c3fd01c044",
      "id": "applicability_scale#45",
-     "killed": false,
+     "killed": true,
      "ordinal": 45,
      "qualname": "applicability_scale"
     },
@@ -42227,50 +42227,50 @@
      "qualname": "applicability_scale"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94c3fd01c044",
      "id": "applicability_scale#47",
-     "killed": false,
+     "killed": true,
      "ordinal": 47,
      "qualname": "applicability_scale"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94c3fd01c044",
      "id": "applicability_scale#48",
-     "killed": false,
+     "killed": true,
      "ordinal": 48,
      "qualname": "applicability_scale"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94c3fd01c044",
      "id": "applicability_scale#49",
-     "killed": false,
+     "killed": true,
      "ordinal": 49,
      "qualname": "applicability_scale"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94c3fd01c044",
      "id": "applicability_scale#50",
-     "killed": false,
+     "killed": true,
      "ordinal": 50,
      "qualname": "applicability_scale"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94c3fd01c044",
      "id": "applicability_scale#51",
-     "killed": false,
+     "killed": true,
      "ordinal": 51,
      "qualname": "applicability_scale"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "94c3fd01c044",
      "id": "applicability_scale#52",
-     "killed": false,
+     "killed": true,
      "ordinal": 52,
      "qualname": "applicability_scale"
     },
@@ -42323,18 +42323,18 @@
      "qualname": "boundary_sides"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "4add3e525bc7",
      "id": "boundary_sides#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "boundary_sides"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "4add3e525bc7",
      "id": "boundary_sides#8",
-     "killed": false,
+     "killed": true,
      "ordinal": 8,
      "qualname": "boundary_sides"
     },
@@ -42395,26 +42395,26 @@
      "qualname": "breakpoints"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "fa619577803d",
      "id": "breakpoints#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "breakpoints"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "fa619577803d",
      "id": "breakpoints#8",
-     "killed": false,
+     "killed": true,
      "ordinal": 8,
      "qualname": "breakpoints"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "fa619577803d",
      "id": "breakpoints#9",
-     "killed": false,
+     "killed": true,
      "ordinal": 9,
      "qualname": "breakpoints"
     },
@@ -44843,18 +44843,18 @@
      "qualname": "is_material"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "8f8798ac61ad",
      "id": "is_material#6",
-     "killed": false,
+     "killed": true,
      "ordinal": 6,
      "qualname": "is_material"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "8f8798ac61ad",
      "id": "is_material#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "is_material"
     },
@@ -44923,18 +44923,18 @@
      "qualname": "is_material"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "8f8798ac61ad",
      "id": "is_material#16",
-     "killed": false,
+     "killed": true,
      "ordinal": 16,
      "qualname": "is_material"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "8f8798ac61ad",
      "id": "is_material#17",
-     "killed": false,
+     "killed": true,
      "ordinal": 17,
      "qualname": "is_material"
     },
@@ -44987,18 +44987,18 @@
      "qualname": "is_material"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "8f8798ac61ad",
      "id": "is_material#24",
-     "killed": false,
+     "killed": true,
      "ordinal": 24,
      "qualname": "is_material"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "8f8798ac61ad",
      "id": "is_material#25",
-     "killed": false,
+     "killed": true,
      "ordinal": 25,
      "qualname": "is_material"
     },
@@ -45059,10 +45059,10 @@
      "qualname": "is_material"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "8f8798ac61ad",
      "id": "is_material#33",
-     "killed": false,
+     "killed": true,
      "ordinal": 33,
      "qualname": "is_material"
     },
@@ -45099,10 +45099,10 @@
      "qualname": "is_material"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "8f8798ac61ad",
      "id": "is_material#38",
-     "killed": false,
+     "killed": true,
      "ordinal": 38,
      "qualname": "is_material"
     },
@@ -45563,186 +45563,186 @@
      "qualname": "min_gap"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "166b9cef8452",
      "id": "panel_from_dir#1",
-     "killed": false,
+     "killed": true,
      "ordinal": 1,
      "qualname": "panel_from_dir"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "166b9cef8452",
      "id": "panel_from_dir#2",
-     "killed": false,
+     "killed": true,
      "ordinal": 2,
      "qualname": "panel_from_dir"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "166b9cef8452",
      "id": "panel_from_dir#3",
-     "killed": false,
+     "killed": true,
      "ordinal": 3,
      "qualname": "panel_from_dir"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "166b9cef8452",
      "id": "panel_from_dir#4",
-     "killed": false,
+     "killed": true,
      "ordinal": 4,
      "qualname": "panel_from_dir"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "166b9cef8452",
      "id": "panel_from_dir#5",
-     "killed": false,
+     "killed": true,
      "ordinal": 5,
      "qualname": "panel_from_dir"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "166b9cef8452",
      "id": "panel_from_dir#6",
-     "killed": false,
+     "killed": true,
      "ordinal": 6,
      "qualname": "panel_from_dir"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "166b9cef8452",
      "id": "panel_from_dir#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "panel_from_dir"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "166b9cef8452",
      "id": "panel_from_dir#8",
-     "killed": false,
+     "killed": true,
      "ordinal": 8,
      "qualname": "panel_from_dir"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "166b9cef8452",
      "id": "panel_from_dir#9",
-     "killed": false,
+     "killed": true,
      "ordinal": 9,
      "qualname": "panel_from_dir"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "166b9cef8452",
      "id": "panel_from_dir#10",
-     "killed": false,
+     "killed": true,
      "ordinal": 10,
      "qualname": "panel_from_dir"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "166b9cef8452",
      "id": "panel_from_dir#11",
-     "killed": false,
+     "killed": true,
      "ordinal": 11,
      "qualname": "panel_from_dir"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "166b9cef8452",
      "id": "panel_from_dir#12",
-     "killed": false,
+     "killed": true,
      "ordinal": 12,
      "qualname": "panel_from_dir"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "166b9cef8452",
      "id": "panel_from_dir#13",
-     "killed": false,
+     "killed": true,
      "ordinal": 13,
      "qualname": "panel_from_dir"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "166b9cef8452",
      "id": "panel_from_dir#14",
-     "killed": false,
+     "killed": true,
      "ordinal": 14,
      "qualname": "panel_from_dir"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "166b9cef8452",
      "id": "panel_from_dir#15",
-     "killed": false,
+     "killed": true,
      "ordinal": 15,
      "qualname": "panel_from_dir"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "166b9cef8452",
      "id": "panel_from_dir#16",
-     "killed": false,
+     "killed": true,
      "ordinal": 16,
      "qualname": "panel_from_dir"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "166b9cef8452",
      "id": "panel_from_dir#17",
-     "killed": false,
+     "killed": true,
      "ordinal": 17,
      "qualname": "panel_from_dir"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "166b9cef8452",
      "id": "panel_from_dir#18",
-     "killed": false,
+     "killed": true,
      "ordinal": 18,
      "qualname": "panel_from_dir"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "166b9cef8452",
      "id": "panel_from_dir#19",
-     "killed": false,
+     "killed": true,
      "ordinal": 19,
      "qualname": "panel_from_dir"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "166b9cef8452",
      "id": "panel_from_dir#20",
-     "killed": false,
+     "killed": true,
      "ordinal": 20,
      "qualname": "panel_from_dir"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "166b9cef8452",
      "id": "panel_from_dir#21",
-     "killed": false,
+     "killed": true,
      "ordinal": 21,
      "qualname": "panel_from_dir"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "166b9cef8452",
      "id": "panel_from_dir#22",
-     "killed": false,
+     "killed": true,
      "ordinal": 22,
      "qualname": "panel_from_dir"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "166b9cef8452",
      "id": "panel_from_dir#23",
-     "killed": false,
+     "killed": true,
      "ordinal": 23,
      "qualname": "panel_from_dir"
     },
@@ -45763,10 +45763,10 @@
      "qualname": "rung"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e6322bd88fa8",
      "id": "rung#3",
-     "killed": false,
+     "killed": true,
      "ordinal": 3,
      "qualname": "rung"
     },
@@ -45875,7 +45875,7 @@
      "qualname": "score"
     },
     {
-     "exit_code": -24,
+     "exit_code": 1,
      "function_sha": "7640f29f7256",
      "id": "score#7",
      "killed": true,
@@ -45915,7 +45915,7 @@
      "qualname": "score"
     },
     {
-     "exit_code": -24,
+     "exit_code": 1,
      "function_sha": "7640f29f7256",
      "id": "score#12",
      "killed": true,
@@ -46079,7 +46079,7 @@
    "worker_errors_left": 0
   },
   "src/tariff_compiler/gtp/e5.py": {
-   "killed": 194,
+   "killed": 371,
    "mutants": [
     {
      "exit_code": 1,
@@ -46114,18 +46114,18 @@
      "qualname": "_put_json"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "526103cc8bdd",
      "id": "_put_json#5",
-     "killed": false,
+     "killed": true,
      "ordinal": 5,
      "qualname": "_put_json"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "526103cc8bdd",
      "id": "_put_json#6",
-     "killed": false,
+     "killed": true,
      "ordinal": 6,
      "qualname": "_put_json"
     },
@@ -46146,34 +46146,34 @@
      "qualname": "_put_json"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "526103cc8bdd",
      "id": "_put_json#9",
-     "killed": false,
+     "killed": true,
      "ordinal": 9,
      "qualname": "_put_json"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "526103cc8bdd",
      "id": "_put_json#10",
-     "killed": false,
+     "killed": true,
      "ordinal": 10,
      "qualname": "_put_json"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "526103cc8bdd",
      "id": "_put_json#11",
-     "killed": false,
+     "killed": true,
      "ordinal": 11,
      "qualname": "_put_json"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "526103cc8bdd",
      "id": "_put_json#12",
-     "killed": false,
+     "killed": true,
      "ordinal": 12,
      "qualname": "_put_json"
     },
@@ -46282,10 +46282,10 @@
      "qualname": "build_set"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6063071bf2b9",
      "id": "build_set#8",
-     "killed": false,
+     "killed": true,
      "ordinal": 8,
      "qualname": "build_set"
     },
@@ -46298,10 +46298,10 @@
      "qualname": "build_set"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6063071bf2b9",
      "id": "build_set#10",
-     "killed": false,
+     "killed": true,
      "ordinal": 10,
      "qualname": "build_set"
     },
@@ -46562,18 +46562,18 @@
      "qualname": "build_set"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6063071bf2b9",
      "id": "build_set#43",
-     "killed": false,
+     "killed": true,
      "ordinal": 43,
      "qualname": "build_set"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6063071bf2b9",
      "id": "build_set#44",
-     "killed": false,
+     "killed": true,
      "ordinal": 44,
      "qualname": "build_set"
     },
@@ -46594,18 +46594,18 @@
      "qualname": "build_set"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6063071bf2b9",
      "id": "build_set#47",
-     "killed": false,
+     "killed": true,
      "ordinal": 47,
      "qualname": "build_set"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6063071bf2b9",
      "id": "build_set#48",
-     "killed": false,
+     "killed": true,
      "ordinal": 48,
      "qualname": "build_set"
     },
@@ -46658,34 +46658,34 @@
      "qualname": "build_set"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6063071bf2b9",
      "id": "build_set#55",
-     "killed": false,
+     "killed": true,
      "ordinal": 55,
      "qualname": "build_set"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6063071bf2b9",
      "id": "build_set#56",
-     "killed": false,
+     "killed": true,
      "ordinal": 56,
      "qualname": "build_set"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6063071bf2b9",
      "id": "build_set#57",
-     "killed": false,
+     "killed": true,
      "ordinal": 57,
      "qualname": "build_set"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6063071bf2b9",
      "id": "build_set#58",
-     "killed": false,
+     "killed": true,
      "ordinal": 58,
      "qualname": "build_set"
     },
@@ -46906,10 +46906,10 @@
      "qualname": "build_set"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6063071bf2b9",
      "id": "build_set#86",
-     "killed": false,
+     "killed": true,
      "ordinal": 86,
      "qualname": "build_set"
     },
@@ -47026,34 +47026,34 @@
      "qualname": "build_set"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6063071bf2b9",
      "id": "build_set#101",
-     "killed": false,
+     "killed": true,
      "ordinal": 101,
      "qualname": "build_set"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6063071bf2b9",
      "id": "build_set#102",
-     "killed": false,
+     "killed": true,
      "ordinal": 102,
      "qualname": "build_set"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6063071bf2b9",
      "id": "build_set#103",
-     "killed": false,
+     "killed": true,
      "ordinal": 103,
      "qualname": "build_set"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6063071bf2b9",
      "id": "build_set#104",
-     "killed": false,
+     "killed": true,
      "ordinal": 104,
      "qualname": "build_set"
     },
@@ -47138,10 +47138,10 @@
      "qualname": "build_set"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6063071bf2b9",
      "id": "build_set#115",
-     "killed": false,
+     "killed": true,
      "ordinal": 115,
      "qualname": "build_set"
     },
@@ -47186,10 +47186,10 @@
      "qualname": "build_set"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6063071bf2b9",
      "id": "build_set#121",
-     "killed": false,
+     "killed": true,
      "ordinal": 121,
      "qualname": "build_set"
     },
@@ -47266,10 +47266,10 @@
      "qualname": "build_set"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6063071bf2b9",
      "id": "build_set#131",
-     "killed": false,
+     "killed": true,
      "ordinal": 131,
      "qualname": "build_set"
     },
@@ -47298,794 +47298,794 @@
      "qualname": "build_set"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#1",
-     "killed": false,
+     "killed": true,
      "ordinal": 1,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#2",
-     "killed": false,
+     "killed": true,
      "ordinal": 2,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#3",
-     "killed": false,
+     "killed": true,
      "ordinal": 3,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#4",
-     "killed": false,
+     "killed": true,
      "ordinal": 4,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#5",
-     "killed": false,
+     "killed": true,
      "ordinal": 5,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#6",
-     "killed": false,
+     "killed": true,
      "ordinal": 6,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#8",
-     "killed": false,
+     "killed": true,
      "ordinal": 8,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#9",
-     "killed": false,
+     "killed": true,
      "ordinal": 9,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#10",
-     "killed": false,
+     "killed": true,
      "ordinal": 10,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#11",
-     "killed": false,
+     "killed": true,
      "ordinal": 11,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#12",
-     "killed": false,
+     "killed": true,
      "ordinal": 12,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#13",
-     "killed": false,
+     "killed": true,
      "ordinal": 13,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#14",
-     "killed": false,
+     "killed": true,
      "ordinal": 14,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#15",
-     "killed": false,
+     "killed": true,
      "ordinal": 15,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#16",
-     "killed": false,
+     "killed": true,
      "ordinal": 16,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#17",
-     "killed": false,
+     "killed": true,
      "ordinal": 17,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#18",
-     "killed": false,
+     "killed": true,
      "ordinal": 18,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#19",
-     "killed": false,
+     "killed": true,
      "ordinal": 19,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#20",
-     "killed": false,
+     "killed": true,
      "ordinal": 20,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#21",
-     "killed": false,
+     "killed": true,
      "ordinal": 21,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#22",
-     "killed": false,
+     "killed": true,
      "ordinal": 22,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#23",
-     "killed": false,
+     "killed": true,
      "ordinal": 23,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#24",
-     "killed": false,
+     "killed": true,
      "ordinal": 24,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#25",
-     "killed": false,
+     "killed": true,
      "ordinal": 25,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#26",
-     "killed": false,
+     "killed": true,
      "ordinal": 26,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#27",
-     "killed": false,
+     "killed": true,
      "ordinal": 27,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#28",
-     "killed": false,
+     "killed": true,
      "ordinal": 28,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#29",
-     "killed": false,
+     "killed": true,
      "ordinal": 29,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#30",
-     "killed": false,
+     "killed": true,
      "ordinal": 30,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#31",
-     "killed": false,
+     "killed": true,
      "ordinal": 31,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#32",
-     "killed": false,
+     "killed": true,
      "ordinal": 32,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#33",
-     "killed": false,
+     "killed": true,
      "ordinal": 33,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#34",
-     "killed": false,
+     "killed": true,
      "ordinal": 34,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#35",
-     "killed": false,
+     "killed": true,
      "ordinal": 35,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#36",
-     "killed": false,
+     "killed": true,
      "ordinal": 36,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#37",
-     "killed": false,
+     "killed": true,
      "ordinal": 37,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#38",
-     "killed": false,
+     "killed": true,
      "ordinal": 38,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#39",
-     "killed": false,
+     "killed": true,
      "ordinal": 39,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#40",
-     "killed": false,
+     "killed": true,
      "ordinal": 40,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#41",
-     "killed": false,
+     "killed": true,
      "ordinal": 41,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#42",
-     "killed": false,
+     "killed": true,
      "ordinal": 42,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#43",
-     "killed": false,
+     "killed": true,
      "ordinal": 43,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#44",
-     "killed": false,
+     "killed": true,
      "ordinal": 44,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#45",
-     "killed": false,
+     "killed": true,
      "ordinal": 45,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#46",
-     "killed": false,
+     "killed": true,
      "ordinal": 46,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#47",
-     "killed": false,
+     "killed": true,
      "ordinal": 47,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#48",
-     "killed": false,
+     "killed": true,
      "ordinal": 48,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#49",
-     "killed": false,
+     "killed": true,
      "ordinal": 49,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#50",
-     "killed": false,
+     "killed": true,
      "ordinal": 50,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#51",
-     "killed": false,
+     "killed": true,
      "ordinal": 51,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#52",
-     "killed": false,
+     "killed": true,
      "ordinal": 52,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#53",
-     "killed": false,
+     "killed": true,
      "ordinal": 53,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#54",
-     "killed": false,
+     "killed": true,
      "ordinal": 54,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#55",
-     "killed": false,
+     "killed": true,
      "ordinal": 55,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#56",
-     "killed": false,
+     "killed": true,
      "ordinal": 56,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#57",
-     "killed": false,
+     "killed": true,
      "ordinal": 57,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#58",
-     "killed": false,
+     "killed": true,
      "ordinal": 58,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#59",
-     "killed": false,
+     "killed": true,
      "ordinal": 59,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#60",
-     "killed": false,
+     "killed": true,
      "ordinal": 60,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#61",
-     "killed": false,
+     "killed": true,
      "ordinal": 61,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#62",
-     "killed": false,
+     "killed": true,
      "ordinal": 62,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#63",
-     "killed": false,
+     "killed": true,
      "ordinal": 63,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#64",
-     "killed": false,
+     "killed": true,
      "ordinal": 64,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#65",
-     "killed": false,
+     "killed": true,
      "ordinal": 65,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#66",
-     "killed": false,
+     "killed": true,
      "ordinal": 66,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#67",
-     "killed": false,
+     "killed": true,
      "ordinal": 67,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#68",
-     "killed": false,
+     "killed": true,
      "ordinal": 68,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#69",
-     "killed": false,
+     "killed": true,
      "ordinal": 69,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#70",
-     "killed": false,
+     "killed": true,
      "ordinal": 70,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#71",
-     "killed": false,
+     "killed": true,
      "ordinal": 71,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#72",
-     "killed": false,
+     "killed": true,
      "ordinal": 72,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#73",
-     "killed": false,
+     "killed": true,
      "ordinal": 73,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#74",
-     "killed": false,
+     "killed": true,
      "ordinal": 74,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#75",
-     "killed": false,
+     "killed": true,
      "ordinal": 75,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#76",
-     "killed": false,
+     "killed": true,
      "ordinal": 76,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#77",
-     "killed": false,
+     "killed": true,
      "ordinal": 77,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#78",
-     "killed": false,
+     "killed": true,
      "ordinal": 78,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#79",
-     "killed": false,
+     "killed": true,
      "ordinal": 79,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#80",
-     "killed": false,
+     "killed": true,
      "ordinal": 80,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#81",
-     "killed": false,
+     "killed": true,
      "ordinal": 81,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#82",
-     "killed": false,
+     "killed": true,
      "ordinal": 82,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#83",
-     "killed": false,
+     "killed": true,
      "ordinal": 83,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#84",
-     "killed": false,
+     "killed": true,
      "ordinal": 84,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#85",
-     "killed": false,
+     "killed": true,
      "ordinal": 85,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#86",
-     "killed": false,
+     "killed": true,
      "ordinal": 86,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#87",
-     "killed": false,
+     "killed": true,
      "ordinal": 87,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#88",
-     "killed": false,
+     "killed": true,
      "ordinal": 88,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#89",
-     "killed": false,
+     "killed": true,
      "ordinal": 89,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#90",
-     "killed": false,
+     "killed": true,
      "ordinal": 90,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#91",
-     "killed": false,
+     "killed": true,
      "ordinal": 91,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#92",
-     "killed": false,
+     "killed": true,
      "ordinal": 92,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#93",
-     "killed": false,
+     "killed": true,
      "ordinal": 93,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#94",
-     "killed": false,
+     "killed": true,
      "ordinal": 94,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#95",
-     "killed": false,
+     "killed": true,
      "ordinal": 95,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#96",
-     "killed": false,
+     "killed": true,
      "ordinal": 96,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#97",
-     "killed": false,
+     "killed": true,
      "ordinal": 97,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#98",
-     "killed": false,
+     "killed": true,
      "ordinal": 98,
      "qualname": "dry_run"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "1eea3a797ad7",
      "id": "dry_run#99",
-     "killed": false,
+     "killed": true,
      "ordinal": 99,
      "qualname": "dry_run"
     },
@@ -48162,26 +48162,26 @@
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#2",
-     "killed": false,
+     "killed": true,
      "ordinal": 2,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#3",
-     "killed": false,
+     "killed": true,
      "ordinal": 3,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#4",
-     "killed": false,
+     "killed": true,
      "ordinal": 4,
      "qualname": "summarize"
     },
@@ -48242,10 +48242,10 @@
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#12",
-     "killed": false,
+     "killed": true,
      "ordinal": 12,
      "qualname": "summarize"
     },
@@ -48298,50 +48298,50 @@
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#19",
-     "killed": false,
+     "killed": true,
      "ordinal": 19,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#20",
-     "killed": false,
+     "killed": true,
      "ordinal": 20,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#21",
-     "killed": false,
+     "killed": true,
      "ordinal": 21,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#22",
-     "killed": false,
+     "killed": true,
      "ordinal": 22,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#23",
-     "killed": false,
+     "killed": true,
      "ordinal": 23,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#24",
-     "killed": false,
+     "killed": true,
      "ordinal": 24,
      "qualname": "summarize"
     },
@@ -48386,58 +48386,58 @@
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#30",
-     "killed": false,
+     "killed": true,
      "ordinal": 30,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#31",
-     "killed": false,
+     "killed": true,
      "ordinal": 31,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#32",
-     "killed": false,
+     "killed": true,
      "ordinal": 32,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#33",
-     "killed": false,
+     "killed": true,
      "ordinal": 33,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#34",
-     "killed": false,
+     "killed": true,
      "ordinal": 34,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#35",
-     "killed": false,
+     "killed": true,
      "ordinal": 35,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#36",
-     "killed": false,
+     "killed": true,
      "ordinal": 36,
      "qualname": "summarize"
     },
@@ -48450,10 +48450,10 @@
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#38",
-     "killed": false,
+     "killed": true,
      "ordinal": 38,
      "qualname": "summarize"
     },
@@ -48466,170 +48466,170 @@
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#40",
-     "killed": false,
+     "killed": true,
      "ordinal": 40,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#41",
-     "killed": false,
+     "killed": true,
      "ordinal": 41,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#42",
-     "killed": false,
+     "killed": true,
      "ordinal": 42,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#43",
-     "killed": false,
+     "killed": true,
      "ordinal": 43,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#44",
-     "killed": false,
+     "killed": true,
      "ordinal": 44,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#45",
-     "killed": false,
+     "killed": true,
      "ordinal": 45,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#46",
-     "killed": false,
+     "killed": true,
      "ordinal": 46,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#47",
-     "killed": false,
+     "killed": true,
      "ordinal": 47,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#48",
-     "killed": false,
+     "killed": true,
      "ordinal": 48,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#49",
-     "killed": false,
+     "killed": true,
      "ordinal": 49,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#50",
-     "killed": false,
+     "killed": true,
      "ordinal": 50,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#51",
-     "killed": false,
+     "killed": true,
      "ordinal": 51,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#52",
-     "killed": false,
+     "killed": true,
      "ordinal": 52,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#53",
-     "killed": false,
+     "killed": true,
      "ordinal": 53,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#54",
-     "killed": false,
+     "killed": true,
      "ordinal": 54,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#55",
-     "killed": false,
+     "killed": true,
      "ordinal": 55,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#56",
-     "killed": false,
+     "killed": true,
      "ordinal": 56,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#57",
-     "killed": false,
+     "killed": true,
      "ordinal": 57,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#58",
-     "killed": false,
+     "killed": true,
      "ordinal": 58,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#59",
-     "killed": false,
+     "killed": true,
      "ordinal": 59,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#60",
-     "killed": false,
+     "killed": true,
      "ordinal": 60,
      "qualname": "summarize"
     },
@@ -48794,18 +48794,18 @@
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#81",
-     "killed": false,
+     "killed": true,
      "ordinal": 81,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#82",
-     "killed": false,
+     "killed": true,
      "ordinal": 82,
      "qualname": "summarize"
     },
@@ -48882,18 +48882,18 @@
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#92",
-     "killed": false,
+     "killed": true,
      "ordinal": 92,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#93",
-     "killed": false,
+     "killed": true,
      "ordinal": 93,
      "qualname": "summarize"
     },
@@ -48906,10 +48906,10 @@
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#95",
-     "killed": false,
+     "killed": true,
      "ordinal": 95,
      "qualname": "summarize"
     },
@@ -48930,10 +48930,10 @@
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#98",
-     "killed": false,
+     "killed": true,
      "ordinal": 98,
      "qualname": "summarize"
     },
@@ -48954,26 +48954,26 @@
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#101",
-     "killed": false,
+     "killed": true,
      "ordinal": 101,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#102",
-     "killed": false,
+     "killed": true,
      "ordinal": 102,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#103",
-     "killed": false,
+     "killed": true,
      "ordinal": 103,
      "qualname": "summarize"
     },
@@ -49010,18 +49010,18 @@
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#108",
-     "killed": false,
+     "killed": true,
      "ordinal": 108,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#109",
-     "killed": false,
+     "killed": true,
      "ordinal": 109,
      "qualname": "summarize"
     },
@@ -49050,34 +49050,34 @@
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#113",
-     "killed": false,
+     "killed": true,
      "ordinal": 113,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#114",
-     "killed": false,
+     "killed": true,
      "ordinal": 114,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#115",
-     "killed": false,
+     "killed": true,
      "ordinal": 115,
      "qualname": "summarize"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#116",
-     "killed": false,
+     "killed": true,
      "ordinal": 116,
      "qualname": "summarize"
     },
@@ -49094,7 +49094,7 @@
    "worker_errors_left": 0
   },
   "src/tariff_compiler/gtp/ops.py": {
-   "killed": 1566,
+   "killed": 1571,
    "mutants": [
     {
      "exit_code": 1,
@@ -50009,26 +50009,26 @@
      "qualname": "_finish"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "4e2f0bafcd28",
      "id": "_finish#8",
-     "killed": false,
+     "killed": true,
      "ordinal": 8,
      "qualname": "_finish"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "4e2f0bafcd28",
      "id": "_finish#9",
-     "killed": false,
+     "killed": true,
      "ordinal": 9,
      "qualname": "_finish"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "4e2f0bafcd28",
      "id": "_finish#10",
-     "killed": false,
+     "killed": true,
      "ordinal": 10,
      "qualname": "_finish"
     },
@@ -50065,10 +50065,10 @@
      "qualname": "_finish"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "4e2f0bafcd28",
      "id": "_finish#15",
-     "killed": false,
+     "killed": true,
      "ordinal": 15,
      "qualname": "_finish"
     },
@@ -51705,10 +51705,10 @@
      "qualname": "build"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "ae6cfd0b37c9",
      "id": "build#3",
-     "killed": false,
+     "killed": true,
      "ordinal": 3,
      "qualname": "build"
     },
@@ -66819,7 +66819,7 @@
    "worker_errors_left": 0
   },
   "src/tariff_compiler/ir/importer.py": {
-   "killed": 490,
+   "killed": 494,
    "mutants": [
     {
      "exit_code": 0,
@@ -68590,10 +68590,10 @@
      "qualname": "import_record"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "2919fcd87460",
      "id": "import_record#177",
-     "killed": false,
+     "killed": true,
      "ordinal": 177,
      "qualname": "import_record"
     },
@@ -70006,10 +70006,10 @@
      "qualname": "import_record"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "2919fcd87460",
      "id": "import_record#354",
-     "killed": false,
+     "killed": true,
      "ordinal": 354,
      "qualname": "import_record"
     },
@@ -70302,10 +70302,10 @@
      "qualname": "import_record"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "2919fcd87460",
      "id": "import_record#391",
-     "killed": false,
+     "killed": true,
      "ordinal": 391,
      "qualname": "import_record"
     },
@@ -71086,10 +71086,10 @@
      "qualname": "import_record"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "2919fcd87460",
      "id": "import_record#489",
-     "killed": false,
+     "killed": true,
      "ordinal": 489,
      "qualname": "import_record"
     },
@@ -117827,21 +117827,21 @@
    "worker_errors_left": 0
   }
  },
- "seconds": 673.6,
+ "seconds": 590.4,
  "summary": {
   "src/tariff_compiler/bench/gtr.py": {
-   "equivalent": 0,
-   "killed": 226,
-   "killed_share": 0.6686,
+   "equivalent": 15,
+   "killed": 323,
+   "killed_share": 1.0,
    "total": 338,
-   "unresolved_survivors": 112
+   "unresolved_survivors": 0
   },
   "src/tariff_compiler/bench/lexicon.py": {
-   "equivalent": 0,
-   "killed": 153,
-   "killed_share": 0.7574,
+   "equivalent": 8,
+   "killed": 194,
+   "killed_share": 1.0,
    "total": 202,
-   "unresolved_survivors": 49
+   "unresolved_survivors": 0
   },
   "src/tariff_compiler/bench/plan.py": {
    "equivalent": 0,
@@ -117851,18 +117851,18 @@
    "unresolved_survivors": 18
   },
   "src/tariff_compiler/bench/split.py": {
-   "equivalent": 0,
-   "killed": 250,
-   "killed_share": 0.731,
+   "equivalent": 10,
+   "killed": 332,
+   "killed_share": 1.0,
    "total": 342,
-   "unresolved_survivors": 92
+   "unresolved_survivors": 0
   },
   "src/tariff_compiler/compiler/baselines.py": {
    "equivalent": 0,
-   "killed": 255,
-   "killed_share": 0.8416,
+   "killed": 256,
+   "killed_share": 0.8449,
    "total": 303,
-   "unresolved_survivors": 48
+   "unresolved_survivors": 47
   },
   "src/tariff_compiler/compiler/prompt.py": {
    "equivalent": 0,
@@ -117907,32 +117907,32 @@
    "unresolved_survivors": 53
   },
   "src/tariff_compiler/engine/canon.py": {
-   "equivalent": 0,
-   "killed": 521,
-   "killed_share": 0.7966,
+   "equivalent": 16,
+   "killed": 638,
+   "killed_share": 1.0,
    "total": 654,
-   "unresolved_survivors": 133
+   "unresolved_survivors": 0
   },
   "src/tariff_compiler/engine/contract.py": {
-   "equivalent": 0,
-   "killed": 570,
-   "killed_share": 0.757,
+   "equivalent": 6,
+   "killed": 683,
+   "killed_share": 0.9143,
    "total": 753,
-   "unresolved_survivors": 183
+   "unresolved_survivors": 64
   },
   "src/tariff_compiler/gtp/e5.py": {
-   "equivalent": 0,
-   "killed": 194,
-   "killed_share": 0.516,
+   "equivalent": 5,
+   "killed": 371,
+   "killed_share": 1.0,
    "total": 376,
-   "unresolved_survivors": 182
+   "unresolved_survivors": 0
   },
   "src/tariff_compiler/gtp/ops.py": {
    "equivalent": 0,
-   "killed": 1566,
-   "killed_share": 0.7897,
+   "killed": 1571,
+   "killed_share": 0.7922,
    "total": 1983,
-   "unresolved_survivors": 417
+   "unresolved_survivors": 412
   },
   "src/tariff_compiler/holdout.py": {
    "equivalent": 7,
@@ -117949,11 +117949,11 @@
    "unresolved_survivors": 0
   },
   "src/tariff_compiler/ir/importer.py": {
-   "equivalent": 0,
-   "killed": 490,
-   "killed_share": 0.7413,
+   "equivalent": 16,
+   "killed": 494,
+   "killed_share": 0.7659,
    "total": 661,
-   "unresolved_survivors": 171
+   "unresolved_survivors": 151
   },
   "src/tariff_compiler/ir/model.py": {
    "equivalent": 2,
@@ -117970,11 +117970,11 @@
    "unresolved_survivors": 76
   },
   "src/tariff_compiler/ir/project.py": {
-   "equivalent": 0,
+   "equivalent": 22,
    "killed": 157,
-   "killed_share": 0.7371,
+   "killed_share": 0.822,
    "total": 213,
-   "unresolved_survivors": 56
+   "unresolved_survivors": 34
   },
   "src/tariff_compiler/llm/cache.py": {
    "equivalent": 11,
@@ -118063,6 +118063,6 @@
  },
  "tool": "mutmut",
  "worker_error_retries": [
-  9
+  12
  ]
 }

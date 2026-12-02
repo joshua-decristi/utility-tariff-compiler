@@ -1,5 +1,5 @@
 {
- "about": "hillclimb v10 §12.1 J: what the contraction may not move or rename. tools/gate.py checks every entry (imports resolve from the same module; the two package __init__ files are byte-identical to contraction-base; every CLI command name is still a `utc` subcommand). Output paths and file formats are held by tools/replay_check.py and the golden files. Protected (tools/) from contraction-base on; docs/contraction.md lists the same names for readers.",
+ "about": "hillclimb v10 §12.1 J: what the contraction may not move or rename. tools/gate.py checks every entry (imports resolve from the same module (every unsealed name a sealed file or replay_keys.py imports, and every attribute they reach through an unsealed module binding: tests/test_c0_tools.py derives that set from the AST and requires it to be listed here); the two package __init__ files are byte-identical to contraction-base; every CLI command name is still a `utc` subcommand). Output paths and file formats are held by tools/replay_check.py and the golden files. Protected (tools/) from contraction-base on; docs/contraction.md lists the same names for readers.",
  "imports": [
   {
    "module": "tariff_compiler.data.fetch",
@@ -95,14 +95,230 @@
     "engine/panels.py",
     "data/urdb.py"
    ]
+  },
+  {
+   "module": "tariff_compiler.data.blobs",
+   "name": "blob_path",
+   "imported_by": [
+    "data/extract.py"
+   ],
+   "note": "attribute reached through the module binding"
+  },
+  {
+   "module": "tariff_compiler.data.blobs",
+   "name": "get",
+   "imported_by": [
+    "data/urdb.py"
+   ],
+   "note": "attribute reached through the module binding"
+  },
+  {
+   "module": "tariff_compiler.data.blobs",
+   "name": "put",
+   "imported_by": [
+    "data/corpus.py",
+    "data/urdb.py",
+    "engine/panels.py"
+   ],
+   "note": "attribute reached through the module binding"
+  },
+  {
+   "module": "tariff_compiler.paths",
+   "name": "BENCH",
+   "imported_by": [
+    "bench/build.py",
+    "bench/split.py",
+    "data/corpus.py",
+    "data/urdb.py",
+    "engine/panels.py"
+   ],
+   "note": "attribute reached through the module binding"
+  },
+  {
+   "module": "tariff_compiler.paths",
+   "name": "WORK",
+   "imported_by": [
+    "data/extract.py",
+    "engine/panels.py"
+   ],
+   "note": "attribute reached through the module binding"
+  },
+  {
+   "module": "tariff_compiler.paths",
+   "name": "ROOT",
+   "imported_by": [
+    "replay_keys.py"
+   ]
+  },
+  {
+   "module": "tariff_compiler.llm.cache",
+   "name": "ResponseCache",
+   "imported_by": [
+    "replay_keys.py"
+   ]
+  },
+  {
+   "module": "tariff_compiler.llm.client",
+   "name": "CHAT_URL",
+   "imported_by": [
+    "replay_keys.py"
+   ]
+  },
+  {
+   "module": "tariff_compiler.llm.client",
+   "name": "request_material",
+   "imported_by": [
+    "replay_keys.py"
+   ]
+  },
+  {
+   "module": "tariff_compiler.spike",
+   "name": "prompt",
+   "imported_by": [
+    "replay_keys.py"
+   ]
+  },
+  {
+   "module": "tariff_compiler.spike.prompt",
+   "name": "load_template",
+   "imported_by": [
+    "replay_keys.py"
+   ]
+  },
+  {
+   "module": "tariff_compiler.spike.prompt",
+   "name": "build_messages",
+   "imported_by": [
+    "replay_keys.py"
+   ]
+  },
+  {
+   "module": "tariff_compiler.spike",
+   "name": "run",
+   "imported_by": [
+    "replay_keys.py"
+   ]
+  },
+  {
+   "module": "tariff_compiler.spike.run",
+   "name": "check_dev",
+   "imported_by": [
+    "replay_keys.py"
+   ]
+  },
+  {
+   "module": "tariff_compiler.spike.run",
+   "name": "model_settings",
+   "imported_by": [
+    "replay_keys.py"
+   ]
+  },
+  {
+   "module": "tariff_compiler.spike.run",
+   "name": "bench_unpinned",
+   "imported_by": [
+    "replay_keys.py"
+   ]
+  },
+  {
+   "module": "tariff_compiler.spike.run",
+   "name": "load_bench",
+   "imported_by": [
+    "replay_keys.py"
+   ]
+  },
+  {
+   "module": "tariff_compiler.spike",
+   "name": "wiring",
+   "imported_by": [
+    "replay_keys.py"
+   ]
+  },
+  {
+   "module": "tariff_compiler.spike.wiring",
+   "name": "_pages_loader",
+   "imported_by": [
+    "replay_keys.py"
+   ]
+  },
+  {
+   "module": "tariff_compiler.compiler",
+   "name": "prompt",
+   "imported_by": [
+    "replay_keys.py"
+   ]
+  },
+  {
+   "module": "tariff_compiler.compiler.prompt",
+   "name": "load_template",
+   "imported_by": [
+    "replay_keys.py"
+   ]
+  },
+  {
+   "module": "tariff_compiler.compiler.prompt",
+   "name": "build_messages",
+   "imported_by": [
+    "replay_keys.py"
+   ]
+  },
+  {
+   "module": "tariff_compiler.compiler.baselines",
+   "name": "CacheSender",
+   "imported_by": [
+    "replay_keys.py"
+   ]
+  },
+  {
+   "module": "tariff_compiler.compiler.baselines",
+   "name": "compile_b2",
+   "imported_by": [
+    "replay_keys.py"
+   ]
+  },
+  {
+   "module": "tariff_compiler.devrun.wiring",
+   "name": "_descriptor",
+   "imported_by": [
+    "replay_keys.py"
+   ]
+  },
+  {
+   "module": "tariff_compiler.devrun.wiring",
+   "name": "_meta",
+   "imported_by": [
+    "replay_keys.py"
+   ]
+  },
+  {
+   "module": "tariff_compiler.devrun.m4score",
+   "name": "Inst",
+   "imported_by": [
+    "replay_keys.py"
+   ]
+  },
+  {
+   "module": "tariff_compiler.devrun.m4score",
+   "name": "Sources",
+   "imported_by": [
+    "replay_keys.py"
+   ]
+  },
+  {
+   "module": "tariff_compiler.devrun.m4score",
+   "name": "replay_loop",
+   "imported_by": [
+    "replay_keys.py"
+   ]
   }
  ],
  "unchanged_files": [
   "src/tariff_compiler/__init__.py",
   "src/tariff_compiler/engine/__init__.py",
-  "src/tariff_compiler/paths.py"
+  "src/tariff_compiler/paths.py",
+  "src/tariff_compiler/replay_keys.py"
  ],
- "unchanged_files_why": "the PySAM worker runs as `python -m tariff_compiler.engine.pysam_worker` and executes whatever the two __init__ files import; paths.py's location defines the project root",
+ "unchanged_files_why": "the PySAM worker runs as `python -m tariff_compiler.engine.pysam_worker` and executes whatever the two __init__ files import; paths.py's location defines the project root; replay_keys.py is the replay check's view into key derivation (utc replay-keys): a refactor of src/ may not change it (§12.1 B), so it and every name it imports are frozen",
  "cli_commands": [
   "snapshot",
   "fetch-docs",

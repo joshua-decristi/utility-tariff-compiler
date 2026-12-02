@@ -42,10 +42,22 @@ Machine-readable in `tools/frozen_names.json`; `tools/gate.py` (gate `frozen_nam
 | `tariff_compiler.llm.probe.PROBE_MAX_TOKENS`, `PROBE_MESSAGES` | `bench/plan.py` |
 | `tariff_compiler.paths` (module; its root is `parents[2]` of the file, so it may not move) | `bench/build.py`, `bench/split.py`, `data/corpus.py`, `data/extract.py`, `data/urdb.py`, `engine/panels.py` |
 | `tariff_compiler.data.blobs` (module) | `data/corpus.py`, `data/extract.py`, `data/urdb.py`, `engine/panels.py` |
+| `tariff_compiler.data.blobs.put`, `get`, `blob_path` (reached through the module) | `data/corpus.py`, `data/urdb.py`, `engine/panels.py` (`put`); `data/urdb.py` (`get`); `data/extract.py` (`blob_path`) |
+| `tariff_compiler.paths.BENCH`, `WORK` (reached through the module) | `bench/build.py`, `bench/split.py`, `data/corpus.py`, `data/urdb.py`, `engine/panels.py` (`BENCH`); `data/extract.py`, `engine/panels.py` (`WORK`) |
+
+**`src/tariff_compiler/replay_keys.py` and every name it imports** are frozen too (§12.1 B: a refactor of `src/` cannot
+change the checker): the file stays byte-identical, and `paths.ROOT`, `llm.cache.ResponseCache`, `llm.client.CHAT_URL`
+and `request_material`, `spike.prompt` (`load_template`, `build_messages`), `spike.run` (`check_dev`, `model_settings`,
+`bench_unpinned`, `load_bench`), `spike.wiring._pages_loader`, `compiler.prompt` (`load_template`, `build_messages`),
+`compiler.baselines.CacheSender` and `compile_b2`, `devrun.wiring._descriptor` and `_meta`, and `devrun.m4score.Inst`,
+`Sources` and `replay_loop` keep importing from where they are. `tests/test_c0_tools.py` derives from the AST of the 15
+sealed files and `replay_keys.py` every unsealed name they import at run time and every attribute they reach through an
+unsealed module binding, and requires each to be listed in `tools/frozen_names.json` (imports under `if TYPE_CHECKING:`
+and names inside annotations are not run-time uses, so C2 may add them).
 
 **Files that stay byte-identical:** `src/tariff_compiler/__init__.py` and `src/tariff_compiler/engine/__init__.py` (the
-PySAM worker runs as `python -m tariff_compiler.engine.pysam_worker` and executes whatever they import), and
-`src/tariff_compiler/paths.py` (its location defines the project root).
+PySAM worker runs as `python -m tariff_compiler.engine.pysam_worker` and executes whatever they import),
+`src/tariff_compiler/paths.py` (its location defines the project root), and `src/tariff_compiler/replay_keys.py`.
 
 **CLI command names** (`utc …`): `snapshot`, `fetch-docs`, `build-bench`, `split-overlay`, `plan-spike`, `spike-run`,
 `spike-score`, `go-no-go`, `count-books`, `sensitivity`, `ledger`, `inspect`, `inspect-audit`, `probe`, `ir-schema`,
@@ -62,9 +74,10 @@ Formats are held by the replay check (canonical JSON of every committed result) 
 ## Protected paths (§12.2)
 
 Identical to `contraction-base` in every loop (gate `protected_paths`): `tools/`; the gate settings in `pyproject.toml`
-(`[tool.mypy]`, `[tool.ruff]`, `[tool.mutmut]`, `[tool.pytest]`); the baselines (`docs/test-baseline.json`,
-`docs/coverage-baseline.json`, `docs/static-baseline.json`, `docs/mutation-baseline.json`); the golden files
-(`tests/golden/`); the volatile-field list (`tools/volatile_fields.json`); `tests/test_prereg.py`. The C0 tests
+(`[tool.mypy]`, `[tool.ruff]`, `[tool.mutmut]`, `[tool.pytest]`, `[tool.coverage]`) and `[dependency-groups]`, with
+`uv.lock` (the gate tools' versions change the counts they compare); `.github/workflows/ci.yml`; the baselines
+(`docs/test-baseline.json`, `docs/coverage-baseline.json`, `docs/static-baseline.json`, `docs/mutation-baseline.json`);
+the golden files (`tests/golden/`); the volatile-field list (`tools/volatile_fields.json`); `tests/test_prereg.py`. The C0 tests
 (`tests/test_c0_*.py`, `tests/c0_world.py`) and `tests/conftest.py` change only by the rename map in C1 and C2, with no
 adapters (`test_diff`); in C3 (`gate.py tests`) they, the golden files and `tests/test_prereg.py` must be identical to
 `contraction-code-done`. In every loop no `conftest.py` may be added or changed outside `tests/` (pytest would load it
@@ -75,8 +88,24 @@ for every frozen test).
 Hypothesis `@given` test that references both `<Class>.from_json` and `<Class>.to_json` and passed in the gate's suite
 run (the gate hands it the passed junit ids). Anything else is an `adapter_problems` entry with a reason code.
 
+**Renames (§12.3).** `tools/check_test_diff.py` accepts a rename only if it moves `tariff_compiler` code: `old` is a
+`tariff_compiler.` module or top-level name that existed at the base and no longer resolves in the tree (no shim left
+behind), and `new` is a `tariff_compiler.` module or top-level name that resolves now. Anything else (a test helper such
+as `c0_world.check_golden`, a name that never existed, one that still resolves, a target that does not exist) is a
+`rename_problems` entry and the check fails, even when the generated tests equal the tree.
+
+**Pairing for the mutation and coverage gates.** A module rename pairs the two modules; an attribute rename pairs the
+attribute's new module with its old one; and `rename_map.json` may hold `"pairs": [{"new": "src/.../budget.py", "from":
+["src/.../ledger.py"]}]` for a module that received code by a move no rename describes. A baseline module gone from the
+tree with nothing mapping it, a new `src/` module with code that nothing pairs, and a `pairs` entry whose `from` did not
+exist at the base or whose `new` does not exist fail both gates.
+
 Append-only, in `contraction/`: `rename_map.json` and `equivalent-mutants.json` (an entry may be added, never changed or
-removed).
+removed). **Only ruled entries of `equivalent-mutants.json` count** (§12.2): an entry is `"<qualname>#<n>": {"ruling":
+"M<k>", "reason": "..."}`, and it leaves the killed share only if the scorecard ledger holds ruling `M<k>` for that
+module and mutant with the outcome `equivalent` (`tools/scorecard.py rule-mutant`, run by the orchestrator after the
+third reviewer rules). Any other entry is reported as `unruled_equivalents`, stays in the share, and fails the
+`mutation` gate.
 
 ## The C0 checks
 
@@ -90,43 +119,47 @@ removed).
 | F properties | `tests/test_c0_properties.py` | importer round trip; one period per cell; canonicalization a fixed point; self-score and symmetric scoring; ledger and slice caps; cache key; order-free selection (8 tests, derandomized) |
 | G mutation | `tools/mutation.py`, `[tool.mutmut]`, `docs/mutation-baseline.json`, `tools/mutation_equivalent.json`, `tests/test_c0_survivors_*.py` | mutmut 3.9 over 33 load-bearing modules on a tree copy (no `.env`, no cache, `UTC_ROOT` = the copy), `tests/test_prereg.py` excluded; per mutant: qualified name, ordinal, function hash, killed; a mutant whose worker failed outside the tests (exit 35) is re-run before it is recorded; survivors that no test should kill are listed with a class and reason (see below) |
 | H coverage | `docs/coverage-baseline.json` | uncovered lines and branches per module (coverage.py, default suite) |
-| I static checks | `pyproject.toml` `[tool.mypy]`, `[tool.ruff]`; `.github/workflows/ci.yml` | `mypy --strict` on src/; ruff (E, W, F, B, UP, SIM, I, C90, PLR0911-0915) on src/ and tests/, sealed files ignored; CI = suite + "does not rise" checks; committed, never pushed |
+| I static checks | `pyproject.toml` `[tool.mypy]`, `[tool.ruff]`; `.github/workflows/ci.yml` | `mypy --strict` on src/; ruff (E, W, F, B, UP, SIM, I, C90, PLR0911-0915) on src/ and tests/, sealed files ignored; CI = suite + `tools/gate.py static` (the gate's own mypy and ruff checks); committed, never pushed |
 | K loop scripts | `tools/check_test_diff.py`, `tools/annotations_only.py`, `tools/scorecard.py`, `tools/gate.py` | tested in `tests/test_c0_tools.py` on synthetic inputs; every gate of `gate.py` has a passing and a failing case on a throwaway git repository (protected file, gate setting, append-only entry, conftest, edited C0 test in C3, frozen import / `__init__` / CLI name, coverage with and without a rename pairing, mutation share, mypy and `--sealed-zero`, ruff, `src/` after code-done, a lost kill in C3, a red suite at `record`, a skipped gate, ignored data written by the suite) |
 
 ## Mutation baseline: survivors (§12.1 G)
 
-`docs/mutation-baseline.json` (C0 fix run): 14,699 mutants, 12,475 killed (84.9%), 119 listed in
-`tools/mutation_equivalent.json`, **2,105 survivors not yet resolved** (neither killed nor listed). The list's classes:
-87 equivalent (77 with no observable difference; 10 whose difference no run or caller can reach, each with its
-argument), 25 `message` (only an exception's human-readable text changes; the type and reason code are checked), 7
-`unreachable under R2` (`live_transport` past the paid switch, which no test may turn on). Listed entries do not count
-in the killed share. 12 modules have no unresolved survivor: the ledger, client, cache and model roster, `obs.py`,
-`holdout.py`, `viewer.py`, `select.py`, V1, V5, `ir/expand.py` and `ir/model.py`; the other 21 are listed below with
-their counts. Run-twice agreement: `tools/mutation.py agree`.
+`docs/mutation-baseline.json` (C0 fix run 5, 2026-12-02): 14,699 mutants, 13,112 killed (89.2%), 217 listed in
+`tools/mutation_equivalent.json`, **1,370 survivors not yet resolved** (neither killed nor listed): **§12.1 G "each
+survivor gets a test or is listed" is NOT met; the remainder is an owner-queue deferral (DECISIONS Q51), not a pass.**
+The list's classes: equivalent (no observable difference, argued per entry), equivalent in practice / in effect (a
+difference no run or caller can reach, each with its argument), unreachable guard, `message` (only an exception's
+human-readable text changes: the reason code is unchanged and no caller or frozen format reads the text; this covers
+`ProjectionError` and `ImportFailed` details, never `NotScorable`, whose text `bench/build.py` persists), and
+`unreachable under R2` (`live_transport` past the paid switch). Listed entries do not count in the killed share.
+17 modules have no unresolved survivor (the 12 of the previous run plus the sealed `bench/gtr.py`, `bench/lexicon.py`,
+`bench/split.py`, `engine/canon.py` and `gtp/e5.py`, resolved by `tests/test_c0_survivors_{gtr,lexicon,split,canon,
+gtp_e5}.py`); `engine/contract.py` keeps 64, all in the PySAM probe/compare path (its pure parts are covered by
+`tests/test_c0_survivors_contract.py`). Run-twice agreement: `tools/mutation.py agree`.
 
 | Module | Mutants | Killed | Listed | Unresolved | Killed share (listed not counted) |
 | --- | --- | --- | --- | --- | --- |
-| `gtp/ops.py` | 1983 | 1566 | 0 | 417 | 0.7897 |
-| `engine/contract.py` | 753 | 570 | 0 | 183 | 0.7570 |
-| `gtp/e5.py` | 376 | 194 | 0 | 182 | 0.5160 |
+| `gtp/ops.py` | 1983 | 1571 | 0 | 412 | 0.7922 |
 | `spike/run.py` | 1169 | 993 | 0 | 176 | 0.8494 |
-| `ir/importer.py` | 661 | 490 | 0 | 171 | 0.7413 |
-| `engine/canon.py` | 654 | 521 | 0 | 133 | 0.7966 |
-| `bench/gtr.py` | 338 | 226 | 0 | 112 | 0.6686 |
-| `bench/split.py` | 342 | 250 | 0 | 92 | 0.7310 |
+| `ir/importer.py` | 661 | 494 | 16 | 151 | 0.7659 |
 | `orchestrator/machine.py` | 1074 | 986 | 0 | 88 | 0.9181 |
 | `devrun/m4run.py` | 932 | 855 | 0 | 77 | 0.9174 |
 | `ir/mutate.py` | 777 | 701 | 0 | 76 | 0.9022 |
+| `engine/contract.py` | 753 | 683 | 6 | 64 | 0.9143 |
 | `devrun/m4plan.py` | 447 | 384 | 0 | 63 | 0.8591 |
-| `ir/project.py` | 213 | 157 | 0 | 56 | 0.7371 |
 | `devrun/run.py` | 700 | 647 | 0 | 53 | 0.9243 |
-| `bench/lexicon.py` | 202 | 153 | 0 | 49 | 0.7574 |
-| `compiler/baselines.py` | 303 | 255 | 0 | 48 | 0.8416 |
+| `compiler/baselines.py` | 303 | 256 | 0 | 47 | 0.8449 |
 | `devrun/plan.py` | 478 | 433 | 0 | 45 | 0.9059 |
+| `ir/project.py` | 213 | 157 | 22 | 34 | 0.8220 |
 | `compiler/prompt.py` | 132 | 104 | 0 | 28 | 0.7879 |
 | `devrun/b3.py` | 165 | 145 | 0 | 20 | 0.8788 |
 | `bench/plan.py` | 302 | 284 | 0 | 18 | 0.9404 |
 | `verify/v2.py` | 266 | 248 | 0 | 18 | 0.9323 |
+| `bench/gtr.py` | 338 | 323 | 15 | 0 | 1.0000 |
+| `bench/lexicon.py` | 202 | 194 | 8 | 0 | 1.0000 |
+| `bench/split.py` | 342 | 332 | 10 | 0 | 1.0000 |
+| `engine/canon.py` | 654 | 638 | 16 | 0 | 1.0000 |
+| `gtp/e5.py` | 376 | 371 | 5 | 0 | 1.0000 |
 | `holdout.py` | 148 | 141 | 7 | 0 | 1.0000 |
 | `ir/expand.py` | 82 | 82 | 0 | 0 | 1.0000 |
 | `ir/model.py` | 47 | 45 | 2 | 0 | 1.0000 |
@@ -163,7 +196,12 @@ A cell is `<package>/<category 1-5>` (top-level modules are the package `top-lev
 in C3 a cell is `<tests/file.py>/t`. `kind` is `structural` or `small`. The ledger keeps every finding open until both
 reviewers of a later cycle report it `fixed` or a ruling settles it; grades are computed from open findings by the
 §12.4 table; locks, best grades, progress, the plateau rule and "nothing left to try" are as §12.5-§12.6 state (details
-in the module docstring). Commands: `ingest`, `revert`, `rule`, `status`.
+in the module docstring). A package's grading count includes the cycle being ingested, so a new finding raised in the
+package's third grading is already held to the lock. Commands: `ingest`, `revert`, `rule`, `rule-mutant` (the third
+reviewer's ruling on a proposed equivalent mutant: `--module`, `--mutant`, `--outcome equivalent|not_equivalent`; it
+prints the ruling id `M<k>` the `equivalent-mutants.json` entry must cite), `status`. The state file is
+`.agent/project/contraction-ledger.json`; besides cycles, findings, cells and the settled entries it holds `packages`
+(cycles in which each package was graded) and `mutant_rulings`.
 
 ## The gate (§12.2)
 
@@ -172,7 +210,15 @@ the gates `clean_tree`, `suite_green`, `tests_pass_and_skip`, `replay`, `test_di
 `--since`), `protected_tests`, `prereg`, `mypy`, `ruff`, `protected_paths`, `frozen_names`, `coverage`.
 `tools/gate.py tests` swaps the test-id, replay and test-diff gates for `src_frozen` and `mutants_still_killed`, and its
 `protected_paths` also holds the C0 tests to `contraction-code-done`. `--sealed-zero` adds C2's "no type errors in the
-sealed files". `clean_tree` compares `git status` before and after the suite and also fingerprints the git-ignored data
+sealed files". `mypy` fails when mypy exits other than 0/1 or prints "prevented further checking" (a blocking error
+hides every other error), and when the count of type-check suppressions in `src/` outside the sealed files (`# type:
+ignore`, `# mypy: ignore-errors` / `disable-error-code`, `@no_type_check`) rises above `type_ignores` in
+`docs/static-baseline.json`; a `type: ignore` in a sealed file must be coded (`[code]`, §12.7). `ruff` fails when ruff
+exits other than 0/1 or its JSON does not parse, and when the count of `# noqa` comments in `src/` and `tests/` rises.
+`mutation` and `mutants_still_killed` both call `tools/mutation.py`'s one `compare` (a mutant missing from the current
+run counts as lost). `tools/gate.py static` runs the mypy and ruff gates alone (CI). `clean_tree` compares `git status`
+(each line with the content hash of its file, so a dirty file rewritten by the suite is seen) before and after the
+suite and also fingerprints the git-ignored data
 no test may write (`data/cache`, `data/spans`, `data/work`, `runs/`, `backup/` by sha256 and size, `data/raw` by size
 and mtime); it reports counts per data root only. `--skip GATE` is a diagnostic: a skipped gate is reported as not
 passed and the exit code is 1. The gate's suite runs with `UTC_WRITE_GOLDEN=0`. Runtime: recorded by the orchestrator's two runs at the
@@ -182,15 +228,15 @@ tag (progress log); on the untouched tree the suite with coverage takes about 50
 
 | Metric | At `e607b25` (runbook) | At C0 (`contraction-base`) |
 | --- | --- | --- |
-| Strict type errors in `src/` (`uv run mypy`, config in pyproject) | 112 | **123** in 35 files (77 checked); 0 coded ignores added |
+| Strict type errors in `src/` (`uv run mypy`, config in pyproject) | 112 | **123** in 35 files (77 checked); 9 type-check suppressions outside the sealed files (`type_ignores`, gated) and 1 coded ignore in a sealed file; 12 `# noqa` in src/ + tests/ (gated) |
 | `dict[str, Any]` in `src/` | 436 | **473** |
 | Function names defined in several modules, outside sealed files (module-level `def`) | 11 | **23** (e.g. `summarize` ×5, `validate_plan` ×4, `build_plan` ×3, `render` ×3) |
 | Imports of another module's private names (`from tariff_compiler.x import _name`) | 10 | **21** (4 of them in `replay_keys.py`, added in C0) |
 | Source lines in `src/` | 10,312 | **11,942** in 77 files |
 | Lint findings (ruff, src/ + tests/) | 60 complexity | **474** total; complexity (C901, PLR0911-0915) **82** |
 | `monkeypatch.` uses in tests | 101 | **144** (121 outside the C0 tests) |
-| Tests | — | 627 passed, 0 skipped, 1 deselected (`docs/test-baseline.json`; 602 before C0 fix run 4, 544 before the first fix run) |
-| Uncovered lines / branches | — | 779 / 354 over 77 modules (`docs/coverage-baseline.json`, C0 fix run 4; 860 / 377 before it, 871 / 381 before the first fix run) |
+| Tests | — | 770 passed, 0 skipped, 1 deselected (`docs/test-baseline.json`; 627 before C0 fix run 5, 602 before fix run 4, 544 before the first fix run) |
+| Uncovered lines / branches | — | 728 / 323 over 77 modules (`docs/coverage-baseline.json`, C0 fix run 5; 779 / 354 before it, 871 / 381 before the first fix run) |
 | Mutation | — | see `docs/mutation-baseline.json` and the summary below |
 
 The runbook's e607b25 counts used narrower definitions in places (mypy without the project config; complexity only);
@@ -198,10 +244,10 @@ the C0 column is the baseline the gates use.
 
 ### Mutation baseline summary
 
-mutmut 3.9.0, 33 modules, every mutant (no sampling), `tests/test_prereg.py` excluded, 674 s on this machine (C0 fix
-run). **14,699 mutants, 12,475 killed (84.9%), 119 listed, 2,105 unresolved**; per module in "Mutation baseline:
-survivors" above. The first C0 run (commit 4f6b0c7) killed 12,132 (82.5%) with 2,567 not killed and none resolved;
-before the C0 tests the same run killed 11,436 (77.8%).
+mutmut 3.9.0, 33 modules, every mutant (no sampling), `tests/test_prereg.py` excluded, 590 s on this machine (C0 fix
+run 5; 12 worker-error mutants re-run, 0 left). **14,699 mutants, 13,112 killed (89.2%), 217 listed, 1,370
+unresolved**; per module in "Mutation baseline: survivors" above. Earlier: 12,475 killed / 119 listed / 2,105
+unresolved (C0 fix run 1); 12,132 killed, none resolved (first C0 run, 4f6b0c7); 11,436 (77.8%) before the C0 tests.
 
 **Run-twice agreement.** A second full run of the first baseline's tree disagreed with it on 10 of 14,699 mutants: 9
 were mutmut worker errors (exit 35, "suspicious": the worker failed outside the tests, under load), and one,

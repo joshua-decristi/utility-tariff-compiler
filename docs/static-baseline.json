@@ -38,5 +38,7 @@
   "src/tariff_compiler/devrun/m4wiring.py": 6,
   "src/tariff_compiler/cli.py": 12
  },
- "ruff_findings": 474
+ "ruff_findings": 474,
+ "type_ignores": 9,
+ "noqa": 12
 }

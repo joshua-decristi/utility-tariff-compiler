@@ -95,5 +95,5 @@ source_paths = ["src"]
 only_mutate = ["src/tariff_compiler/llm/cache.py"]
 pytest_add_cli_args = ["-p", "no:cacheprovider"]
 pytest_add_cli_args_test_selection = ["tests/"]
-also_copy = ["prereg", "bench-v0", "docs", "runs", "tools", "README.md", "contraction"]
+also_copy = ["prereg", "bench-v0", "docs", "runs", "tools", "README.md", "contraction", ".github"]
 use_git_change_detection = false

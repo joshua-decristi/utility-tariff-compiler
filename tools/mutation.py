@@ -17,8 +17,16 @@ name, up to three rounds, before it is recorded, so two runs of one tree agree (
 reported as ``worker_error_retries`` and any left at 35 as ``worker_errors_left``.
 
 Survivors that no test could kill are listed with a reason in ``tools/mutation_equivalent.json`` (C0) or, during the
-loops, ``contraction/equivalent-mutants.json`` (ruled entries only, §12.2); both are keyed by module path and
-``<qualname>#<ordinal>``.
+loops, ``contraction/equivalent-mutants.json``; both are keyed by module path and ``<qualname>#<ordinal>``. §12.2: only
+ruled entries of the loop file stop counting. A loop entry is ``{"ruling": "M<k>", "reason": "..."}`` and counts only if
+the scorecard ledger (``.agent/project/contraction-ledger.json``, written by ``tools/scorecard.py rule-mutant``) holds
+ruling ``M<k>`` for that same module and mutant with the outcome ``equivalent``. Any other loop entry is ``unruled``: it
+does not leave the denominator, and the mutation gate fails while it is there.
+
+``compare`` is the one comparison of a current run with a baseline (the gate's ``mutation`` and
+``mutants_still_killed`` call it): per current module, paired with the baseline modules it replaces, the killed share
+(ruled equivalents not counted) must not fall, and every baseline-killed mutant (qualname#ordinal + function hash) must
+still be killed; a mutant missing from the current run counts as lost.
 
     uv run python tools/mutation.py run [--modules a.py,b.py] [--out docs/mutation-baseline.json] [--max-children N]
     uv run python tools/mutation.py agree --module src/tariff_compiler/llm/cache.py   # run twice, compare
@@ -42,7 +50,9 @@ from pathlib import Path
 from typing import Any
 
 REPO = Path(__file__).resolve().parents[1]
-EQUIVALENT_FILES = [REPO / "tools" / "mutation_equivalent.json", REPO / "contraction" / "equivalent-mutants.json"]
+C0_EQUIVALENT = REPO / "tools" / "mutation_equivalent.json"  # C0's list: every entry has a class and a reason
+LOOP_EQUIVALENT = REPO / "contraction" / "equivalent-mutants.json"  # the loops': an entry counts only when ruled
+LEDGER = REPO / ".agent" / "project" / "contraction-ledger.json"  # tools/scorecard.py state (mutant rulings)
 EXCLUDED_TESTS = ["tests/test_prereg.py"]
 
 # §12.1 G: the ledger, client guard and cache; the scoring contract and canonicalization; the GT-R filter, lexicon and
@@ -141,16 +151,37 @@ def collect(copy: Path, modules: list[str]) -> dict[str, Any]:
     return out
 
 
-def load_equivalent() -> dict[str, dict[str, str]]:
-    eq: dict[str, dict[str, str]] = {}
-    for f in EQUIVALENT_FILES:
-        if f.exists():
-            for mod, entries in json.loads(f.read_text()).get("modules", {}).items():
-                eq.setdefault(mod, {}).update(entries)
+def _read(path: Path) -> dict[str, Any]:
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
+def _ruled(module: str, mutant: str, entry: Any, rulings: dict[str, Any]) -> bool:
+    """A loop entry counts only if it names a ledger ruling on this very module and mutant that found it equivalent."""
+    r = rulings.get(entry.get("ruling")) if isinstance(entry, dict) else None
+    return isinstance(r, dict) and r.get("module") == module and r.get("mutant") == mutant and \
+        r.get("outcome") == "equivalent"
+
+
+def unruled(loop: Path = LOOP_EQUIVALENT, ledger: Path = LEDGER) -> list[str]:
+    """``module:mutant`` of every loop entry with no matching equivalent ruling in the ledger."""
+    rulings = _read(ledger).get("mutant_rulings", {})
+    return sorted(f"{mod}:{mid}" for mod, entries in _read(loop).get("modules", {}).items()
+                  for mid, e in entries.items() if not _ruled(mod, mid, e, rulings))
+
+
+def load_equivalent(c0: Path = C0_EQUIVALENT, loop: Path = LOOP_EQUIVALENT,
+                    ledger: Path = LEDGER) -> dict[str, dict[str, Any]]:
+    """Module -> mutant -> reason: every C0 entry, and the loop entries that a ruling backs (unruled ones dropped)."""
+    eq: dict[str, dict[str, Any]] = {}
+    for mod, entries in _read(c0).get("modules", {}).items():
+        eq.setdefault(mod, {}).update(entries)
+    rulings = _read(ledger).get("mutant_rulings", {})
+    for mod, entries in _read(loop).get("modules", {}).items():
+        eq.setdefault(mod, {}).update({m: e for m, e in entries.items() if _ruled(mod, m, e, rulings)})
     return eq
 
 
-def summarize(result: dict[str, Any], eq: dict[str, dict[str, str]]) -> dict[str, Any]:
+def summarize(result: dict[str, Any], eq: dict[str, dict[str, Any]]) -> dict[str, Any]:
     mods = {}
     for mod, r in result.items():
         e = eq.get(mod, {})
@@ -221,23 +252,29 @@ def _configure(copy: Path, modules: list[str]) -> None:
     py.write_text(text)
 
 
-def compare(base: dict[str, Any], cur: dict[str, Any], modules: list[str] | None) -> dict[str, Any]:
-    """Per module: killed share must not fall; every mutant killed in the baseline (matched by qualname#ordinal and
-    function hash) must still be killed."""
-    eq = load_equivalent()
-    sb, sc = summarize(base, eq), summarize(cur, eq)
-    report: dict[str, Any] = {"modules": {}, "failed": []}
-    for mod in modules or sorted(base):
-        if mod not in cur:
-            report["failed"].append({"module": mod, "reason": "not_in_current"})
-            continue
-        now = {(m["id"], m["function_sha"]): m["killed"] for m in cur[mod]["mutants"]}
-        lost = [m["id"] for m in base[mod]["mutants"] if m["killed"] and now.get((m["id"], m["function_sha"])) is False]
-        row = {"share_base": sb[mod]["killed_share"], "share_now": sc[mod]["killed_share"], "lost_kills": len(lost)}
-        report["modules"][mod] = row
-        if sc[mod]["killed_share"] < sb[mod]["killed_share"]:
-            report["failed"].append({"module": mod, "reason": "killed_share_fell"})
-    report["passed"] = not report["failed"]
+def compare(base: dict[str, Any], cur: dict[str, Any], pairs: dict[str, list[str]],
+            eq: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """The one comparison of a current run with a baseline. ``pairs``: current module -> the baseline modules it is
+    compared with (itself, or what the rename map pairs it with). Per current module: the pooled baseline share and the
+    current share (ruled equivalents not counted); ``share_fell`` lists the modules whose share fell or that the run
+    left out; ``lost_kills`` lists ``<baseline module>:<id>`` of every baseline-killed mutant that is not killed now
+    (matched by qualname#ordinal and function hash in the paired module; missing now = lost)."""
+    sb = summarize(base, eq)
+    report: dict[str, Any] = {"modules": {}, "share_fell": [], "lost_kills": []}
+    for mod, olds in sorted(pairs.items()):
+        olds = [o for o in olds if o in base]
+        killed = sum(base[o]["killed"] for o in olds)
+        counted = sum(base[o]["total"] - sb[o]["equivalent"] for o in olds)
+        share_base = round(killed / counted, 4) if counted else 1.0
+        now = {(m["id"], m["function_sha"]): m["killed"] for m in cur.get(mod, {}).get("mutants", [])}
+        lost = [f"{o}:{m['id']}" for o in olds for m in base[o]["mutants"]
+                if m["killed"] and now.get((m["id"], m["function_sha"])) is not True]
+        share_now = summarize({mod: cur[mod]}, eq)[mod]["killed_share"] if mod in cur else None
+        fell = share_now is None or share_now < share_base
+        report["modules"][mod] = {"baseline": olds, "share_base": share_base, "share_now": share_now,
+                                  "share_fell": fell, "lost_kills": len(lost)}
+        report["share_fell"] += [mod] if fell else []
+        report["lost_kills"] += lost
     return report
 
 
@@ -281,7 +318,11 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if out["agree"] else 1
     base = json.loads(a.baseline.read_text())["modules"]
     cur = json.loads(a.current.read_text())["modules"]
-    rep = compare(base, cur, [m for m in a.modules.split(",") if m] or None)
+    mods = [m for m in a.modules.split(",") if m] or sorted(base)
+    rep = compare(base, cur, {m: [m] for m in mods}, load_equivalent())
+    rep["unruled_equivalents"] = unruled()
+    rep["passed"] = not (rep["share_fell"] or rep["lost_kills"] or rep["unruled_equivalents"])
+    rep["lost_kills"] = rep["lost_kills"][:50]
     print(json.dumps(rep, indent=1, sort_keys=True))
     return 0 if rep["passed"] else 1
 

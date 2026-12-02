@@ -1,5 +1,5 @@
 # hillclimb v10 §12.1 I: the offline suite, the type check and the lint. Committed, never pushed (R7: no remote).
-# The type check and the lint are held to "does not rise" against docs/static-baseline.json, as tools/gate.py does;
+# The type check and the lint are held to "does not rise" against docs/static-baseline.json by tools/gate.py static;
 # the replay check, mutation and coverage gates need the git-ignored data/ tree and run locally (tools/gate.py).
 name: ci
 on: [push, pull_request]
@@ -19,15 +19,9 @@ jobs:
         env:
           UTC_ALLOW_PAID: ""
         run: uv run pytest -q
-      - name: Type check (mypy --strict on src/; errors may not rise)
-        run: |
-          n=$(uv run mypy | grep -c ' error:' || true)
-          base=$(python3 -c "import json; print(json.load(open('docs/static-baseline.json'))['mypy_errors'])")
-          echo "mypy --strict errors: $n (baseline $base)"
-          test "$n" -le "$base"
-      - name: Lint (ruff on src/ and tests/; findings may not rise)
-        run: |
-          n=$(uv run ruff check src tests --output-format=json | python3 -c "import json, sys; print(len(json.load(sys.stdin)))")
-          base=$(python3 -c "import json; print(json.load(open('docs/static-baseline.json'))['ruff_findings'])")
-          echo "ruff findings: $n (baseline $base)"
-          test "$n" -le "$base"
+      - name: Type check and lint (tools/gate.py static; counts may not rise)
+        # The same code as the local gate: mypy --strict on src/ and ruff on src/ + tests/ against
+        # docs/static-baseline.json. It fails when mypy exits other than 0/1 or prints "prevented further checking",
+        # when ruff exits other than 0/1 or its JSON does not parse, and when the count of type-check suppressions in
+        # src/ or of `# noqa` comments rises.
+        run: uv run python tools/gate.py static
