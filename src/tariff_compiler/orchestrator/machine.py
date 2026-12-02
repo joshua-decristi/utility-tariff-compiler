@@ -302,6 +302,37 @@ def escalation_messages(first: list[dict[str, str]], report: list[str]) -> list[
 
 # --- the machine ----------------------------------------------------------------------------------------------------
 
+# Each state and the states it may move to (the guards that choose among them are in the module docstring).
+# ``Accept`` and ``Abstain`` end the run.
+TRANSITIONS: dict[str, tuple[str, ...]] = {
+    "Compile": ("CompileFailed", "Verify1"),
+    "CompileFailed": ("Escalate", "Abstain"),
+    "Verify1": ("Repair", "FanOut", "Accept", "Escalate", "Abstain"),
+    "Repair": ("Compile",),
+    "FanOut": ("Select", "Abstain"),
+    "Select": ("Accept", "Escalate", "Abstain"),
+    "Escalate": ("Compile",),
+    "Accept": (),
+    "Abstain": (),
+}
+
+
+@dataclass
+class RunState:
+    """What one ``Orchestrator.run`` carries from state to state."""
+    tier: Tier  # the current tier, ``tiers[ti]``
+    messages: list[dict[str, str]]  # the next compile request
+    ti: int = 0
+    repairs: int = 0  # repairs used at this tier (R_max resets per tier)
+    k: int = 0  # sample index of the next compile at this tier
+    latest: dict[int, Candidate] = field(default_factory=dict)  # per tier: its latest compile with a reply
+    selected: dict[int, Candidate] = field(default_factory=dict)  # per tier: the candidate Select chose
+    last: tuple[Attempt, Verification] | None = None  # this tier's latest reply and its verification
+    report: list[str] = field(default_factory=list)  # the verifier report an escalation carries
+    v4_value: float | None = None
+    selection: dict[str, Any] | None = None
+
+
 class Orchestrator:
     def __init__(self, config: Config, tiers: Sequence[Tier], template: dict[str, str], first: list[dict[str, str]],
                  verify: Verifier, *, references: ReferenceSet | None = None, comparator: Comparator | None = None,
@@ -316,6 +347,7 @@ class Orchestrator:
 
     # -- bookkeeping
     def _go(self, tier: Tier, src: str, dst: str, reason: str, **detail: Any) -> str:
+        assert dst in TRANSITIONS[src]
         t = jsonable({"step": len(self.transitions), "tier": tier.name, "from": src, "to": dst, "reason": reason, **detail})
         self.transitions.append(t)
         self.emit("transition", label=self.label, config=self.cfg.name, **t)
@@ -347,145 +379,140 @@ class Orchestrator:
         return ""
 
     def run(self) -> Outcome:
-        cfg = self.cfg
-        self.t0 = cfg.limits.clock()
-        ti, repairs, k = 0, 0, 0
-        tier = self.tiers[0]
-        messages = self.first
-        latest: dict[int, Candidate] = {}
-        selected: dict[int, Candidate] = {}
-        last: tuple[Attempt, Verification] | None = None
-        report: list[str] = []
-        v4_value: float | None = None
-        selection: dict[str, Any] | None = None
+        self.t0 = self.cfg.limits.clock()
+        handlers: dict[str, Callable[[RunState], str]] = {
+            "Compile": self._compile, "CompileFailed": self._compile_failed, "Verify1": self._verify1,
+            "Repair": self._repair, "FanOut": self._fan_out, "Select": self._select, "Escalate": self._escalate}
+        st = RunState(self.tiers[0], self.first)
         state = "Compile"
+        while state in handlers:  # Accept and Abstain have no handler: they end the run
+            state = handlers[state](st)
+        return self._finish(st, state)
 
-        def higher_and_budget() -> bool:
-            if ti + 1 >= len(self.tiers):
-                return False
-            nxt = self.tiers[ti + 1]
-            return not self._budget(1, nxt.worst_usd(escalation_messages(self.first, report)))
+    # -- one handler per state: each moves the run on and returns the next state (through ``_go``)
+    def _compile(self, st: RunState) -> str:
+        tier = st.tier
+        a = tier.send(st.messages, st.k)
+        self._record(tier.name, tier.model, "compile", a, tier.spent_usd(a))
+        st.k += 1
+        if a.status != "ok":
+            why = "api_error" if a.status == "failed" else f"{a.status}:{a.error.split(':')[0] or 'unknown'}"
+            st.report = [f"compile failed: {why}"]
+            return self._go(tier, "Compile", "CompileFailed", why)
+        ver = self.verify(a, self.cfg.v5)
+        self.emit("verify", label=self.label, config=self.cfg.name, tier=tier.name, attempt=a.index, **ver.summary())
+        self.attempts[-1]["verification"] = ver.summary()
+        st.last = (a, ver)
+        st.latest[st.ti] = Candidate(f"system:{tier.name}:{a.index}", tier.model, tier.family, ver.canon,
+                                     ver.v2_failures, order=0, payload={"attempt": a, "verification": ver})
+        st.report = list(ver.problems)
+        if not ver.v0_ok and st.repairs >= self.cfg.r_max:
+            return self._go(tier, "Compile", "CompileFailed", "schema_retries_exhausted", parse=ver.parse_reason)
+        return self._go(tier, "Compile", "Verify1", "reply")
 
-        while True:
-            if state == "Compile":
-                a = tier.send(messages, k)
-                self._record(tier.name, tier.model, "compile", a, tier.spent_usd(a))
-                k += 1
-                if a.status != "ok":
-                    why = "api_error" if a.status == "failed" else f"{a.status}:{a.error.split(':')[0] or 'unknown'}"
-                    report = [f"compile failed: {why}"]
-                    state = self._go(tier, "Compile", "CompileFailed", why)
-                    continue
-                ver = self.verify(a, cfg.v5)
-                self.emit("verify", label=self.label, config=cfg.name, tier=tier.name, attempt=a.index, **ver.summary())
-                self.attempts[-1]["verification"] = ver.summary()
-                last = (a, ver)
-                latest[ti] = Candidate(f"system:{tier.name}:{a.index}", tier.model, tier.family, ver.canon,
-                                       ver.v2_failures, order=0, payload={"attempt": a, "verification": ver})
-                report = list(ver.problems)
-                if not ver.v0_ok and repairs >= cfg.r_max:
-                    state = self._go(tier, "Compile", "CompileFailed", "schema_retries_exhausted", parse=ver.parse_reason)
-                else:
-                    state = self._go(tier, "Compile", "Verify1", "reply")
+    def _compile_failed(self, st: RunState) -> str:
+        if self.halted == f"not_sent:{CACHE_MISS}":
+            return self._go(st.tier, "CompileFailed", "Abstain", REPLAY_CACHE_MISS)
+        if self._can_escalate(st):
+            return self._go(st.tier, "CompileFailed", "Escalate", "compile_failed")
+        return self._go(st.tier, "CompileFailed", "Abstain", "compile_failed")
 
-            elif state == "CompileFailed":
-                if self.halted == f"not_sent:{CACHE_MISS}":
-                    state = self._go(tier, state, "Abstain", REPLAY_CACHE_MISS)
-                elif higher_and_budget():
-                    state = self._go(tier, state, "Escalate", "compile_failed")
-                else:
-                    state = self._go(tier, state, "Abstain", "compile_failed")
+    def _verify1(self, st: RunState) -> str:
+        """The guards in the spec's priority order (module docstring); ``why`` keeps the limit that blocked a step."""
+        assert st.last is not None
+        tier, cfg = st.tier, self.cfg
+        a, ver = st.last
+        layers = ver.failing_layers()
+        why = ""
+        repair_msgs = (retry_messages(self.template, self.first, a.content, ver.problems)
+                       if layers and ver.problems else None)
+        if layers and st.repairs < cfg.r_max and repair_msgs is not None \
+                and not (why := self._budget(1, tier.worst_usd(repair_msgs))):
+            return self._go(tier, "Verify1", "Repair", "+".join(layers))
+        if not layers and cfg.v4 and not (why := self._budget(*self._fanout_worst(tier))):
+            return self._go(tier, "Verify1", "FanOut", "clean")
+        if not layers and not cfg.v4:
+            return self._go(tier, "Verify1", "Accept", "clean")
+        if layers and st.repairs >= cfg.r_max and self._can_escalate(st):
+            return self._go(tier, "Verify1", "Escalate", "repairs_exhausted")
+        if layers and st.repairs >= cfg.r_max:
+            why = "repairs_exhausted"
+        elif layers and repair_msgs is None:
+            why = "no_feedback"
+        return self._go(tier, "Verify1", "Abstain", why, layers=layers)
 
-            elif state == "Verify1":
-                assert last is not None
-                a, ver = last
-                layers = ver.failing_layers()
-                why = ""
-                repair_msgs = retry_messages(self.template, self.first, a.content, ver.problems) if layers and ver.problems else None
-                if layers and repairs < cfg.r_max and repair_msgs is not None \
-                        and not (why := self._budget(1, tier.worst_usd(repair_msgs))):
-                    state = self._go(tier, state, "Repair", "+".join(layers))
-                elif not layers and cfg.v4 and not (why := self._budget(*self._fanout_worst(tier))):
-                    state = self._go(tier, state, "FanOut", "clean")
-                elif not layers and not cfg.v4:
-                    state = self._go(tier, state, "Accept", "clean")
-                elif layers and repairs >= cfg.r_max and higher_and_budget():
-                    state = self._go(tier, state, "Escalate", "repairs_exhausted")
-                else:
-                    if layers and repairs >= cfg.r_max:
-                        why = "repairs_exhausted"
-                    elif layers and repair_msgs is None:
-                        why = "no_feedback"
-                    state = self._go(tier, state, "Abstain", why, layers=layers)
+    def _repair(self, st: RunState) -> str:
+        assert st.last is not None
+        st.repairs += 1
+        st.messages = retry_messages(self.template, self.first, st.last[0].content, st.last[1].problems)
+        return self._go(st.tier, "Repair", "Compile", "feedback", repair=st.repairs)
 
-            elif state == "Repair":
-                assert last is not None
-                repairs += 1
-                messages = retry_messages(self.template, self.first, last[0].content, last[1].problems)
-                state = self._go(tier, state, "Compile", "feedback", repair=repairs)
+    def _fan_out(self, st: RunState) -> str:
+        assert self.refs is not None
+        tier = st.tier
+        fams = self._ref_families(tier)
+        for fam, ra in self.refs.compile(fams):
+            m = self.refs.members[fam]
+            self._record(tier.name, m.model, f"reference:{fam}", ra, list_usd((m.usd_in, m.usd_out), ra))
+        if self.halted == f"not_sent:{CACHE_MISS}":
+            return self._go(tier, "FanOut", "Abstain", REPLAY_CACHE_MISS)
+        return self._go(tier, "FanOut", "Select", "references", members=[c.id for c in self.refs.candidates(fams)])
 
-            elif state == "FanOut":
-                assert self.refs is not None
-                fams = self._ref_families(tier)
-                for fam, ra in self.refs.compile(fams):
-                    m = self.refs.members[fam]
-                    self._record(tier.name, m.model, f"reference:{fam}", ra, list_usd((m.usd_in, m.usd_out), ra))
-                if self.halted == f"not_sent:{CACHE_MISS}":
-                    state = self._go(tier, state, "Abstain", REPLAY_CACHE_MISS)
-                    continue
-                state = self._go(tier, state, "Select", "references",
-                                 members=[c.id for c in self.refs.candidates(fams)])
+    def _select(self, st: RunState) -> str:
+        assert self.refs is not None and self.cmp is not None
+        tier, cfg = st.tier, self.cfg
+        refs = self.refs.candidates(self._ref_families(tier))
+        system = st.latest[st.ti]
+        sel = select([system, *refs], self.cmp)
+        # tier precedence: at an escalated tier the escalated output is selected
+        chosen = (sel.selected or system) if st.ti == 0 else system
+        st.selected[st.ti] = chosen
+        v4_value = v4(chosen, [system, *refs], self.cmp, self.refs.families)
+        st.v4_value = v4_value
+        st.selection = {"tier": tier.name, "reason": sel.reason, "clusters": sel.clusters, "selected": chosen.id,
+                        "v4": v4_value}
+        self.emit("select", label=self.label, config=cfg.name, **jsonable(st.selection))
+        if st.ti == 0:
+            if cfg.tau_v4 is None or v4_value <= cfg.tau_v4:
+                return self._go(tier, "Select", "Accept", "v4_within_tau", v4=v4_value, tau=cfg.tau_v4)
+            st.report = [f"disagreement with the reference set: {v4_value:g} tolerance units "
+                         f"(allowed {cfg.tau_v4:g})"]
+            why = "v4_over_tau"
+        else:
+            if any(c.startswith("ref:") for c in sel.cluster_of(chosen.id)):
+                return self._go(tier, "Select", "Accept", "cluster_has_reference")
+            st.report = ["no reference compilation agrees with this output"]
+            why = "no_reference_agrees"
+        if self._can_escalate(st):
+            return self._go(tier, "Select", "Escalate", why, v4=v4_value)
+        return self._go(tier, "Select", "Abstain", why, v4=v4_value)
 
-            elif state == "Select":
-                assert self.refs is not None and self.cmp is not None
-                refs = self.refs.candidates(self._ref_families(tier))
-                system = latest[ti]
-                if ti == 0:
-                    sel = select([system, *refs], self.cmp)
-                    chosen = sel.selected or system
-                else:  # tier precedence: the escalated output is selected
-                    sel = select([system, *refs], self.cmp)
-                    chosen = system
-                selected[ti] = chosen
-                v4_value = v4(chosen, [system, *refs], self.cmp, self.refs.families)
-                selection = {"tier": tier.name, "reason": sel.reason, "clusters": sel.clusters, "selected": chosen.id,
-                             "v4": v4_value}
-                self.emit("select", label=self.label, config=cfg.name, **jsonable(selection))
-                if ti == 0:
-                    if cfg.tau_v4 is None or v4_value <= cfg.tau_v4:
-                        state = self._go(tier, state, "Accept", "v4_within_tau", v4=v4_value, tau=cfg.tau_v4)
-                        continue
-                    report = [f"disagreement with the reference set: {v4_value:g} tolerance units (allowed {cfg.tau_v4:g})"]
-                    why = "v4_over_tau"
-                else:
-                    if any(c.startswith("ref:") for c in sel.cluster_of(chosen.id)):
-                        state = self._go(tier, state, "Accept", "cluster_has_reference")
-                        continue
-                    report = ["no reference compilation agrees with this output"]
-                    why = "no_reference_agrees"
-                if higher_and_budget():
-                    state = self._go(tier, state, "Escalate", why, v4=v4_value)
-                else:
-                    state = self._go(tier, state, "Abstain", why, v4=v4_value)
+    def _escalate(self, st: RunState) -> str:
+        st.ti += 1
+        st.tier = self.tiers[st.ti]
+        st.repairs, st.k = 0, 0  # R_max resets per tier
+        st.messages = escalation_messages(self.first, st.report)
+        st.last = None
+        return self._go(st.tier, "Escalate", "Compile", "next_tier", model=st.tier.model)
 
-            elif state == "Escalate":
-                ti += 1
-                tier = self.tiers[ti]
-                repairs, k = 0, 0  # R_max resets per tier
-                messages = escalation_messages(self.first, report)
-                last = None
-                state = self._go(tier, state, "Compile", "next_tier", model=tier.model)
+    def _finish(self, st: RunState, state: str) -> Outcome:
+        """Accept or Abstain: both output the best guess (module docstring)."""
+        reached = max(st.latest) if st.latest else None
+        best = None if reached is None else st.selected.get(reached, st.latest[reached])
+        out = Outcome("accept" if state == "Accept" else "abstain", self.transitions[-1]["reason"], best,
+                      None if reached is None else self.tiers[reached].name, self.transitions, self.calls,
+                      self.usd, self.attempts, st.v4_value, st.selection,
+                      self.refs.candidates(self.refs.families) if self.refs else [])
+        self.emit("outcome", label=self.label, config=self.cfg.name, **{k: v for k, v in out.as_dict().items()
+                                                                       if k not in ("transitions", "attempts")})
+        return out
 
-            else:  # Accept | Abstain
-                reached = max(latest) if latest else None
-                best = None if reached is None else selected.get(reached, latest[reached])
-                out = Outcome("accept" if state == "Accept" else "abstain", self.transitions[-1]["reason"], best,
-                              None if reached is None else self.tiers[reached].name, self.transitions, self.calls,
-                              self.usd, self.attempts, v4_value, selection,
-                              self.refs.candidates(self.refs.families) if self.refs else [])
-                self.emit("outcome", label=self.label, config=cfg.name, **{k2: v for k2, v in out.as_dict().items()
-                                                                          if k2 not in ("transitions", "attempts")})
-                return out
+    def _can_escalate(self, st: RunState) -> bool:
+        """A higher tier exists and its first compile, carrying the current report, fits every limit."""
+        if st.ti + 1 >= len(self.tiers):
+            return False
+        nxt = self.tiers[st.ti + 1]
+        return not self._budget(1, nxt.worst_usd(escalation_messages(self.first, st.report)))
 
     def _ref_families(self, tier: Tier) -> list[str]:
         assert self.refs is not None
