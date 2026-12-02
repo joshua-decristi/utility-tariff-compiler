@@ -68,7 +68,11 @@ the package that holds it). A finding with ``"source": "cold-read"`` (a core que
 ``"claims-pass"`` (an unsupported claim) is exempt from that line rule (§13.4: recorded whatever line it is on); a
 small one is still removed after the triage. ``--changed-out FILE`` writes the map to pass to ``scorecard.py ingest
 --changed``: the given lines plus the line of every kept cold-read or claims-pass finding of this cycle so far (filter
-both reviews with the same FILE, so a lock does not reject such a finding either). Everything removed, and the
+both reviews with the same FILE, so a lock does not reject such a finding either). Such a finding with no line (a
+failed core question names a file only) passes the lock through a ``null`` listed after that file's lines: the
+scorecard's check ``line not in changed[file]`` matches ``None`` only against ``null``. A line-less finding of another
+source on that file passes the lock in that cycle too, as any finding on an exempt line does; in ``closing`` the filter
+has already removed it (no line is a line changed since the last grading). Everything removed, and the
 review's ``notes`` list (``[{"cell", "file", "line", "what"}]``), is kept as notes. It also lists, for sending back
 once, structural findings whose ``changes`` is not one of modules / interface / responsibility and small findings with
 no ``cost``.
@@ -161,7 +165,7 @@ def new_stages(split_by: str = "cost") -> dict[str, Any]:
             "best_from": {}, "stage1_ends": [], "notes": {}, "triage": None, "items": {}, "next_item": 1, "batches": [],
             "retry_queue": [], "batch_reverts": {}, "closed_small": [], "kind_rulings": {}, "named": {},
             "used_cycles": [], "closing": None, "ending": None, "warnings": [], "carried": [], "undo": None,
-            "reverted_cycles": [], "anywhere": {}}
+            "reverted_cycles": [], "anywhere": {}, "anywhere_lineless": {}}
 
 
 # --- reading the ledger ---------------------------------------------------------------------------------------------
@@ -486,18 +490,33 @@ def _incomplete(nf: dict[str, Any]) -> str | None:
 
 
 def _keep_anywhere(st: dict[str, Any], cyc: int, nf: dict[str, Any]) -> None:
-    """Remember the line of a kept cold-read or claims-pass finding, for the scorecard's ``--changed``."""
-    if nf.get("source") in ANYWHERE and nf.get("file"):
-        lines = st["anywhere"].setdefault(str(cyc), {}).setdefault(nf["file"], [])
-        lines += [] if nf.get("line") in lines else [nf.get("line")]
+    """Remember the line of a kept cold-read or claims-pass finding, for the scorecard's ``--changed``. A finding with
+    no line (a core question failed by the readers) marks its file instead: ``--changed-out`` then lists ``null`` for
+    that file, the only value ``scorecard.py``'s lock check matches a line-less finding against."""
+    if nf.get("source") not in ANYWHERE or not nf.get("file"):
+        return
+    file, line = nf["file"], nf.get("line")
+    if line is None:
+        files = st.setdefault("anywhere_lineless", {}).setdefault(str(cyc), [])
+        files += [] if file in files else [file]
+        return
+    lines = st["anywhere"].setdefault(str(cyc), {}).setdefault(file, [])
+    lines += [] if line in lines else [line]
 
 
-def _changed_for_scorecard(*maps: dict[str, Any]) -> dict[str, list[Any]]:
-    merged: dict[str, set[Any]] = {}
-    for src in maps:
+def _changed_for_scorecard(changed: dict[str, Any], anywhere: dict[str, list[int]],
+                           lineless: list[str]) -> dict[str, list[Any]]:
+    """Each file's changed lines in order, then ``null`` if a line-less finding on it must pass the lock (a ``null``
+    in the given map is kept too)."""
+    merged: dict[str, set[int]] = {}
+    whole: set[str] = set(lineless)
+    for src in (changed, anywhere):
         for file, lines in src.items():
-            merged.setdefault(file, set()).update(lines)
-    return {f: sorted(ls) for f, ls in sorted(merged.items())}
+            merged.setdefault(file, set()).update(ln for ln in lines if ln is not None)
+            whole |= {file} if None in lines else set()
+    for file in whole:
+        merged.setdefault(file, set())
+    return {f: [*sorted(ls), *([None] if f in whole else [])] for f, ls in sorted(merged.items())}
 
 
 def filter_review(state: dict[str, Any], review: dict[str, Any], changed: dict[str, Any] | None = None,
@@ -531,7 +550,8 @@ def filter_review(state: dict[str, Any], review: dict[str, Any], changed: dict[s
     out = {k: v for k, v in review.items() if k != "notes"} | {"new_findings": kept}
     summary = {"mode": stage, "kept": len(kept), "removed": len(removed), "notes": len(st["notes"]),
                "send_back": send_back,
-               "changed": _changed_for_scorecard(changed or {}, st["anywhere"].get(str(cyc), {}))}
+               "changed": _changed_for_scorecard(changed or {}, st["anywhere"].get(str(cyc), {}),
+                                                 st.get("anywhere_lineless", {}).get(str(cyc), []))}
     return out, summary
 
 

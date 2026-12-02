@@ -127,7 +127,7 @@ class Loop:
         return out
 
 
-def finding(cell: str, kind: str, file: str, line: int, **extra: Any) -> dict[str, Any]:
+def finding(cell: str, kind: str, file: str, line: int | None, **extra: Any) -> dict[str, Any]:
     base = {"cell": cell, "kind": kind, "file": file, "line": line, "what": f"w{line}", "fix": f"f{line}"}
     base |= {"changes": "modules"} if kind == "structural" else {"cost": "a constant written twice"}
     return base | extra
@@ -692,6 +692,8 @@ def test_docs_closing_grading_records_cold_read_and_claims_pass_findings_whateve
     r1 = {"reviewer": "c4a", "grades": dict.fromkeys(closing["cells"], 5), "open_findings": {"F2": "fixed"},
           "new_findings": [finding("docs/packages/3", "structural", page, 40, source="cold-read"),
                            finding("docs/packages/1", "structural", other, 7, source="claims-pass"),
+                           # a core question failed with no line: the scorecard's lock matches it only through null
+                           finding("docs/packages/1", "structural", other, None, source="cold-read"),
                            finding("docs/packages/3", "structural", page, 41),
                            finding("docs/packages/1", "small", other, 8, source="claims-pass")]}
     r2 = {"reviewer": "c4b", "grades": dict.fromkeys(closing["cells"], 5), "open_findings": {"F2": "fixed"},
@@ -701,11 +703,12 @@ def test_docs_closing_grading_records_cold_read_and_claims_pass_findings_whateve
         paths.append(str(loop.tmp / f"filtered4{r['reviewer']}.json"))
         loop.stages("filter", loop.write(r), "--out", paths[-1], "--changed-out", str(changed_out))
     # docs/packages/1 is locked (no finding after cycle 1): the scorecard takes its finding only on a changed line
-    assert json.loads(changed_out.read_text()) == {page: [5, 40], other: [7]}
+    assert json.loads(changed_out.read_text()) == {page: [5, 40], other: [7, None]}
     loop.scorecard("ingest", "--cycle", "4", "--gate", "pass", *paths, "--changed", str(changed_out))
     out = loop.stages("record", "--cycle", "4")
     led = loop.ledger()
     assert [(led["findings"][f]["file"], led["findings"][f]["line"]) for f in led["cycles"][-1]["new"]] == [
-        (page, 40), (other, 7)]
+        (page, 40), (other, 7), (other, None)]
+    assert led["cycles"][-1]["rejected_locked"] == []
     assert {f"{page}:41", f"{other}:8"} <= set(led["stages"]["notes"])
-    assert (out["stage"], sorted(out["workable_structural"])) == ("structural-again", ["F3", "F4"])
+    assert (out["stage"], sorted(out["workable_structural"])) == ("structural-again", ["F3", "F4", "F5"])
