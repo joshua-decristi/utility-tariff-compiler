@@ -79,7 +79,7 @@
   },
   "untracked": {
     ".agent/project/spec.md": "f48d3cdc0f8a3699df7479be8843bd68ee6b7977361fa867b1ee967cb6a23a9f",
-    ".agent/project/hillclimb.md": "b64dec3f1d5134a11a0eba47e81f65a3924c5bb820164aba6b78331ace9b0e99"
+    ".agent/project/hillclimb.md": "88e16c2b1d6257389e20e15953bae0e927ac4bb574a96b3aa10dd788a0f51f07"
   },
   "sources": {
     "src/tariff_compiler/bench/lexicon.py": "04542768c76f90e6b5c28e898856bc86e7af9ae8f6b5bf646355742d0bbc300f",

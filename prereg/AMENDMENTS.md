@@ -312,3 +312,15 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
   grading had finished. Cycle 10's refactor had just started and was stopped before it touched any file. No gate had
   failed on the pin.
 - **Admitted counts: unchanged** (no code changed).
+
+## Amendment 15 (2026-12-02, C1 cycle 18 follow-up implementer): runbook re-pin for v12
+
+- **What.** `prereg/hashes.json` `untracked[".agent/project/hillclimb.md"]` `b64dec3f…` -> `88e16c2b…0f51f07`. No other
+  entry changed. The git-ignored runbook was replaced at 13:53 EST by "Runbook v12 (2026-12-02)", which states that it
+  replaces v11 whole and keeps v11 beside it as `hillclimb.v11.md`; that file's sha256 equals the amendment 14 pin
+  (`b64dec3f…`), so v11 is unchanged and only the active runbook moved. v12 §2 step 1 says the pin must be renewed
+  with an amendment entry. The implementer did not edit either runbook.
+- **Why now.** The gate on cycle 18's commit (1d7a3c5) failed only on
+  `tests/test_prereg.py::test_pinned_spec_and_runbook_hash[.agent/project/hillclimb.md]` (prereg, suite_green and
+  tests_pass_and_skip all name that one test; every other gate passed). Cycle 18's code did not cause it.
+- **Admitted counts: unchanged** (no code, pinned source, parameter or benchmark definition changed).
