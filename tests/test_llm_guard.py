@@ -1,8 +1,9 @@
 """Budget guard, ledger, cache, pinned routes, probe and secret hygiene through the public client.
 
-All calls use a fake transport: no network, no key, no spend. Expected limits are the owner's
-(2026-12-01): soft cap $4.75, sub-budgets spike $1.00 / dev_runs $3.25 / unallocated $0.50, two models only.
-Prices are the OpenRouter listing read 2026-12-01: GLM 0.0356 / 0.0815, DeepSeek 0.051 / 0.567 per 1M.
+All calls use a fake transport: no network, no key, no spend. Expected limits are the owner's, raised 2026-12-02:
+ceiling $7.00, soft cap $6.75, sub-budgets seeded in a new ledger spike $1.00 / dev_runs $3.25 / unallocated $0.50,
+three models only (GLM, DeepSeek, Qwen). Prices are the OpenRouter listing read 2026-12-01: GLM 0.0356 / 0.0815,
+DeepSeek 0.051 / 0.567 per 1M; Qwen 0.15 / 0.47, read 2026-12-02.
 """
 
 from __future__ import annotations
@@ -37,7 +38,8 @@ from tariff_compiler.llm.probe import probe
 from tariff_compiler.obs import SpanWriter
 
 SENTINEL_KEY = "sk-or-v1-TESTSENTINEL0123456789abcdef"
-GLM, DS, THIRD = "z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash", "qwen/qwen3.8-flash"
+GLM, DS, QWEN = "z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash", "qwen/qwen3.8-flash"
+OUTSIDE = "qwen/qwen3.8-plus"  # a sibling of an allowed model: not on the roster
 MSG = [{"role": "user", "content": "x" * 2000}]  # estimate = ceil(2000/2) + 16 = 1016 tokens
 GLM_IN, GLM_OUT = 0.0356e-6, 0.0815e-6
 
@@ -77,12 +79,12 @@ def make_client(tmp_path, ledger, transport) -> OpenRouterClient:
 
 
 def test_run_limits_are_the_owners_and_cannot_be_raised(tmp_path, ledger):
-    assert ledger.soft_cap() == 4.75
+    assert ledger.soft_cap() == 6.75
     assert ledger.budgets() == {"dev_runs": 3.25, "spike": 1.00, "unallocated": 0.50}
     with pytest.raises(ValueError):
-        Ledger(tmp_path / "other.sqlite", soft_cap_usd=4.76)
-    with pytest.raises(BudgetRefused, match="sum to 4.85"):
-        ledger.set_budget("spike", 1.10)  # 1.10 + 3.25 + 0.50 > 4.75
+        Ledger(tmp_path / "other.sqlite", soft_cap_usd=6.76)
+    with pytest.raises(BudgetRefused, match="sum to 6.85"):
+        ledger.set_budget("spike", 3.10)  # 3.10 + 3.25 + 0.50 > 6.75
     ledger.set_budget("spike", 0.90)  # moving money down is allowed
     ledger.set_budget("unallocated", 0.60)
     assert ledger.budgets()["unallocated"] == 0.60
@@ -91,7 +93,29 @@ def test_run_limits_are_the_owners_and_cannot_be_raised(tmp_path, ledger):
     con.execute("UPDATE meta SET value='9.99' WHERE key='soft_cap_usd'")
     con.commit()
     con.close()
-    assert (ledger.soft_cap(), Ledger(ledger.path).totals().soft_cap_usd) == (4.75, 4.75)
+    assert (ledger.soft_cap(), Ledger(ledger.path).totals().soft_cap_usd) == (6.75, 6.75)
+
+
+def test_owner_raises_a_stored_soft_cap_up_to_the_constant_and_never_past_it(tmp_path):
+    """A ledger file made under the old limits keeps its stored $4.75 until the owner raises it; the raise is refused
+    above the in-code $6.75 and below what the sub-budgets already hold."""
+    old = Ledger(tmp_path / "old.sqlite", soft_cap_usd=4.75)
+    assert old.soft_cap() == 4.75
+    with pytest.raises(BudgetRefused, match="sum to 4.85"):
+        old.set_budget("spike", 1.10)  # the stored cap still binds
+    with pytest.raises(BudgetRefused, match="outside"):
+        old.set_soft_cap(6.76)
+    with pytest.raises(BudgetRefused, match="outside"):
+        old.set_soft_cap(-0.01)
+    with pytest.raises(BudgetRefused, match="sub-budgets sum to 4.75"):
+        old.set_soft_cap(4.74)  # the seeded sub-budgets sum to 4.75
+    assert old.soft_cap() == 4.75  # every refusal left the file as it was
+    assert old.set_soft_cap(6.75) == 6.75
+    assert (old.soft_cap(), Ledger(old.path).totals().soft_cap_usd) == (6.75, 6.75)
+    old.set_budget("diagnosis", 0.80)
+    old.set_budget("rerun_reserve", 1.20)  # 4.75 + 0.80 + 1.20 = 6.75: allowed
+    with pytest.raises(BudgetRefused, match="sum to 6.76"):
+        old.set_budget("agent", 0.01)
 
 
 def test_reservation_boundary_is_inclusive_at_the_sub_budget_and_refuses_above(ledger):
@@ -108,25 +132,25 @@ def test_global_soft_cap_refuses_when_overcharges_eat_the_headroom(ledger):
     """A provider charge above the reservation can push committed spend past a sub-budget; the global
     soft cap must still refuse a reservation that fits its own sub-budget."""
     rid = ledger.reserve("spike", DS, 1, 1, 0.5)
-    ledger.commit(rid, prompt_tokens=1, completion_tokens=1, computed_cost_usd=0.5, provider_cost_usd=2.0)
-    ledger.reserve("dev_runs", DS, 1, 1, 2.75)  # 2.0 + 2.75 == 4.75: allowed
+    ledger.commit(rid, prompt_tokens=1, completion_tokens=1, computed_cost_usd=0.5, provider_cost_usd=4.0)
+    ledger.reserve("dev_runs", DS, 1, 1, 2.75)  # 4.0 + 2.75 == 6.75: allowed
     with pytest.raises(BudgetRefused, match="global soft cap"):
         ledger.reserve("unallocated", DS, 1, 1, 0.01)
 
 
-def test_third_model_is_refused_by_client_and_ledger_without_reserving_or_sending(tmp_path, ledger):
+def test_a_model_off_the_roster_is_refused_by_client_and_ledger_without_reserving_or_sending(tmp_path, ledger):
     t = FakeTransport()
     client = make_client(tmp_path, ledger, t)
     with pytest.raises(ModelNotAllowed):
-        client.chat(experiment="spike", model=THIRD, messages=MSG, max_tokens=10)
+        client.chat(experiment="spike", model=OUTSIDE, messages=MSG, max_tokens=10)
     with pytest.raises(BudgetRefused, match="allow-list"):
-        ledger.reserve("spike", THIRD, 1, 1, 0.0001)
+        ledger.reserve("spike", OUTSIDE, 1, 1, 0.0001)
     with pytest.raises(BudgetRefused, match="allow-list"):
         ledger.reserve("spike", "glm-5.3-flash", 1, 1, 0.0001)  # the old OpenCode id is not an alias
     assert t.calls == [] and ledger.open_reservations() == [] and ledger.totals().committed_usd == 0
 
 
-def test_concurrent_reservations_never_exceed_the_cap_and_never_admit_a_third_model(tmp_path):
+def test_concurrent_reservations_never_exceed_the_cap_and_never_admit_a_model_off_the_roster(tmp_path):
     path = tmp_path / "ledger.sqlite"
     Ledger(path)
     n = 16
@@ -146,14 +170,14 @@ def test_concurrent_reservations_never_exceed_the_cap_and_never_admit_a_third_mo
         except BaseException as e:  # noqa: BLE001
             errors.append(e)
 
-    threads = [threading.Thread(target=worker, args=(GLM if i % 2 else DS,)) for i in range(n)]
-    threads += [threading.Thread(target=worker, args=(THIRD,)) for _ in range(4)]
+    threads = [threading.Thread(target=worker, args=((GLM, DS, QWEN)[i % 3],)) for i in range(n)]
+    threads += [threading.Thread(target=worker, args=(OUTSIDE,)) for _ in range(4)]
     for th in threads:
         th.start()
     for th in threads:
         th.join()
     assert errors == []
-    assert len(ok) == 10 and THIRD not in ok  # floor(3.25 / 0.30) = 10 fit the dev_runs sub-budget
+    assert len(ok) == 10 and OUTSIDE not in ok  # floor(3.25 / 0.30) = 10 fit the dev_runs sub-budget
     assert sum("allow-list" in r for r in refused) == 4 and len(refused) == 10
     t = Ledger(path).totals("dev_runs")
     assert t.held_usd == pytest.approx(3.0) and t.held_usd <= 3.25
@@ -576,4 +600,30 @@ def test_cli_probe_sends_the_plans_reasoning_setting_and_exits_nonzero_when_the_
     with pytest.raises(SystemExit) as ei:
         cli.main(["probe", "--model", GLM])
     assert ei.value.code == 1
+
+
+def test_cli_probe_reads_another_plans_probes_and_its_fallback_only_when_asked(tmp_path, monkeypatch, capsys):
+    """A plan other than the spike's names Qwen's probe settings: the primary ones (reasoning off, 256 tokens) by
+    default and the pre-stated fallback only with ``--variant fallback``; the call goes to Qwen's pinned route and is
+    charged to the sub-budget given. A model the plan has no probe for is refused before any call."""
+    led = Ledger(tmp_path / "ledger.sqlite")
+    led.set_budget("diagnosis", 0.80)
+    plan = tmp_path / "plan.json"
+    plan.write_text(json.dumps({"probes": [
+        {"model": QWEN, "variant": "primary", "reasoning": {"enabled": False}, "max_tokens": 256},
+        {"model": QWEN, "variant": "fallback", "reasoning": {"effort": "low"}, "max_tokens": 1024}]}))
+    t = FakeTransport({"prompt_tokens": 20, "completion_tokens": 5, "cost": 1e-6}, provider="Alibaba")
+    monkeypatch.setattr(client_mod, "default_client", lambda *a, **k: make_client(tmp_path, led, t))
+    cli.main(["probe", "--model", QWEN, "--plan", str(plan), "--experiment", "diagnosis"])
+    assert json.loads(capsys.readouterr().out)["ok"] is True
+    body = t.calls[-1][1]
+    assert (body["reasoning"], body["max_tokens"], body["provider"]) == (
+        {"enabled": False}, 256, {"order": ["alibaba/us-east-1"], "allow_fallbacks": False})
+    cli.main(["probe", "--model", QWEN, "--plan", str(plan), "--experiment", "diagnosis", "--variant", "fallback"])
+    capsys.readouterr()
+    assert (t.calls[-1][1]["reasoning"], t.calls[-1][1]["max_tokens"]) == ({"effort": "low"}, 1024)
+    assert set(led.by_model()) == {f"{QWEN}|diagnosis"} and led.by_model()[f"{QWEN}|diagnosis"]["calls"] == 2
+    with pytest.raises(SystemExit) as ei:
+        cli.main(["probe", "--model", GLM, "--plan", str(plan)])
+    assert ei.value.code == 1 and len(t.calls) == 2
 

@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol
 
-PRICES_READ_AT = "2026-12-01T19:35Z"
+PRICES_READ_AT = "2026-12-02T23:09Z"  # Qwen; GLM and DeepSeek were read 2026-12-01T19:35Z
 PRICE_SOURCE = "https://openrouter.ai/api/v1/models (+ /api/v1/models/<id>/endpoints)"
 # A retry prompt repeats the previous reply: at most ``max_tokens`` tokens at 4 bytes each, which the client's estimator
 # (UTF-8 bytes / 2) counts as 2 estimator tokens per reply token.
@@ -76,6 +76,12 @@ ROSTER: dict[str, ModelPrice] = {
         # Listing: model level 0.051 / 0.567 (as planned) = endpoint wafer/us. Reasoning: mandatory false, "none"
         # listed.
         ModelPrice("deepseek/deepseek-v4.1-flash", "DeepSeek", "reference-2", "wafer/us", "Wafer", 0.051, 0.567),
+        # Added 2026-12-02 (listing read 2026-12-02T23:09Z). Model level 0.15 / 0.47. Three endpoints: alibaba/us-east-1
+        # and alibaba at 0.15 / 0.47, both with tools and structured outputs; featherless/fp8 at 0.15 / 0.50 without
+        # response_format. Of the two cheapest, alibaba/us-east-1 is pinned because it lists no separate cache-write
+        # price (alibaba lists 0.20 per 1M for cache writes, which could charge more than the reserved worst case).
+        # Reasoning: mandatory false, default_enabled true.
+        ModelPrice("qwen/qwen3.8-flash", "Alibaba", "reference-3", "alibaba/us-east-1", "Alibaba", 0.15, 0.47),
     ]
 }
 
@@ -83,7 +89,7 @@ ALLOWED_MODELS: frozenset[str] = frozenset(ROSTER)
 
 
 class ModelNotAllowed(RuntimeError):
-    """The model is not one of the two the owner allows; nothing is reserved or sent."""
+    """The model is not one the owner allows; nothing is reserved or sent."""
 
 
 def price_for(model: str) -> ModelPrice:

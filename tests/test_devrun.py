@@ -266,8 +266,11 @@ def test_plan_validation_catches_changes(tmp_path):
         (lambda p: p["models"][GLM].update(max_tokens=4096), [f"model_settings_not_amendment_1:{GLM}"]),
         (lambda p: p["models"][GLM].update(reasoning={"enabled": False}),
          [f"model_settings_not_amendment_1:{GLM}", f"reasoning_disabled_on_mandatory:{GLM}"]),
+        (lambda p: p["calls_per_instance"].append({"model": "qwen/qwen3.8-plus", "sample_index": 0, "temperature": 0}),
+         ["model_not_allowed:qwen/qwen3.8-plus"]),
+        # Qwen is on the roster, but this plan pins amendment-1 settings, which name only GLM and DeepSeek
         (lambda p: p["calls_per_instance"].append({"model": "qwen/qwen3.8-flash", "sample_index": 0, "temperature": 0}),
-         ["model_not_allowed:qwen/qwen3.8-flash"]),
+         ["model_settings_not_amendment_1:qwen/qwen3.8-flash"]),
         (lambda p: p.update(max_schema_retries=2), ["baselines_or_retries_changed", "worst_case_mismatch"]),
         (lambda p: p["worst_case_usd"].update(total=0.0), ["worst_case_mismatch"]),
         (lambda p: p.update(slice_usd=1e-6), ["worst_case_over_slice"]),

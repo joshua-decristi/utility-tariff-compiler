@@ -74,7 +74,7 @@
     "bench-v0/split.json": "6ae478b7ffb9d000bcea50552b6d2972901011952ff203dd6f30af9c037c1614",
     "bench-v0/preinspected.json": "d88efb979a5434d3bffd3a54230a6ff2140435897f4b58f1f695dbea17811875",
     "prereg/p05-plan.json": "d17da827997780188447cb079e94ed833949600dffa4408572c485f4379065a9",
-    "prereg/openrouter_prices.json": "c0d2b930795af93ac694b080c597dc07feef5e4592ffcd29f03bcc2ebdddd2d6",
+    "prereg/openrouter_prices.json": "2b16df755807cfd588ecbe23c437f25ad7851bf0c3ac4e329258169b68692836",
     "prereg/p05-prompt.md": "b28d7f2e3d42e810565c7ef6bec8b739d9c35be4574d396c3047856f00a09709"
   },
   "untracked": {
@@ -128,8 +128,8 @@
       "sensitivity_mutant_threshold": 0.95
     },
     "paid_run": {
-      "soft_cap_usd": 4.75,
-      "run_ceiling_usd": 5.0,
+      "soft_cap_usd": 6.75,
+      "run_ceiling_usd": 7.0,
       "sub_budgets_usd": {
         "spike": 1.0,
         "dev_runs": 3.25,
@@ -141,13 +141,18 @@
           "usd_per_m_in": 0.051,
           "usd_per_m_out": 0.567
         },
+        "qwen/qwen3.8-flash": {
+          "endpoint": "alibaba/us-east-1",
+          "usd_per_m_in": 0.15,
+          "usd_per_m_out": 0.47
+        },
         "z-ai/glm-5.3-flash": {
           "endpoint": "relace/fp4",
           "usd_per_m_in": 0.0356,
           "usd_per_m_out": 0.0815
         }
       },
-      "prices_read_at": "2026-12-01T19:35Z"
+      "prices_read_at": "2026-12-02T23:09Z"
     }
   }
 }

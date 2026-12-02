@@ -86,7 +86,8 @@ def test_committed_split_is_the_overlay_rule_applied_to_the_committed_inputs():
 
 def test_roster_prices_and_routes_match_the_saved_openrouter_listing():
     listing = json.loads((paths.ROOT / "prereg" / "openrouter_prices.json").read_text())["models"]
-    assert set(listing) == models.ALLOWED_MODELS == {"z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash"}
+    assert set(listing) == models.ALLOWED_MODELS == {"z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash",
+                                                       "qwen/qwen3.8-flash"}
     for mid, price in models.ROSTER.items():
         (ep,) = [e for e in listing[mid]["endpoints"] if e["tag"] == price.endpoint]
         assert ep["provider_name"] == price.provider_name

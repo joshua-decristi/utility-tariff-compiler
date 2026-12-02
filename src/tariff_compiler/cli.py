@@ -127,12 +127,18 @@ def cmd_sensitivity(args: argparse.Namespace) -> None:
 
 def cmd_ledger(args: argparse.Namespace) -> None:
     from tariff_compiler import paths
-    from tariff_compiler.llm.ledger import Ledger
+    from tariff_compiler.llm.ledger import BudgetRefused, Ledger
 
     led = Ledger(paths.LEDGER_DB)
-    if args.action == "set-budget":
-        led.set_budget(args.experiment, args.usd)
-    elif args.action == "reconcile":
+    try:
+        if args.action == "set-budget":
+            led.set_budget(args.experiment, args.usd)
+        elif args.action == "set-soft-cap":
+            led.set_soft_cap(args.usd)
+    except BudgetRefused as e:  # nothing was changed
+        print(json.dumps({"refused": str(e)}), file=sys.stderr)
+        sys.exit(2)
+    if args.action == "reconcile":
         led.reconcile_errored(args.reservation_id, args.usd, args.note)
     elif args.action == "clear-stop":
         led.clear_stop(args.note)
@@ -167,7 +173,9 @@ def cmd_probe(args: argparse.Namespace) -> None:
     from tariff_compiler.llm.probe import probe
     from tariff_compiler.spike.wiring import SPIKE_PLAN
 
-    settings = [p for p in json.loads(SPIKE_PLAN.read_text())["probes"] if p["model"] == args.model]
+    plan = SPIKE_PLAN if args.plan is None else Path(args.plan)
+    settings = [p for p in json.loads(plan.read_text()).get("probes", [])
+                if p["model"] == args.model and p.get("variant", "primary") == args.variant]
     if not settings:
         print(json.dumps({"model": args.model, "ok": False, "problems": ["not_in_plan_probes"]}))
         sys.exit(1)
@@ -331,8 +339,10 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--budget-hours", type=float, default=8.0, help="compute-gate wall-clock budget (one night)")
     s.add_argument("--out", type=Path, default=None, help="summary path (default: the committed bench-v0/sensitivity.json)")
     s.set_defaults(fn=cmd_sensitivity)
-    led = sub.add_parser("ledger", help="show spend ledger; set sub-budgets; reconcile errored calls")
-    led.add_argument("action", nargs="?", default="show", choices=["show", "set-budget", "reconcile", "clear-stop"])
+    led = sub.add_parser("ledger", help="show spend ledger; set sub-budgets or the stored soft cap (never above the "
+                         "in-code cap); reconcile errored calls")
+    led.add_argument("action", nargs="?", default="show",
+                     choices=["show", "set-budget", "set-soft-cap", "reconcile", "clear-stop"])
     led.add_argument("--experiment")
     led.add_argument("--reservation-id")
     led.add_argument("--usd", type=float)
@@ -349,6 +359,10 @@ def main(argv: list[str] | None = None) -> None:
                         "(needs UTC_ALLOW_PAID=1)")
     pr.add_argument("--model", required=True)
     pr.add_argument("--experiment", default="spike")
+    pr.add_argument("--plan", default=None, help="the plan file whose `probes` hold the settings (default: the spike "
+                    "plan prereg/p05-plan.json)")
+    pr.add_argument("--variant", default="primary", help="which of the plan's probe settings for the model: "
+                    "`primary`, or `fallback` once a plan's pre-stated rule applies it")
     pr.set_defaults(fn=cmd_probe)
     ir = sub.add_parser("ir-schema", help="print the RateProgram IR v0 JSON Schema (--write: docs/ir/rate-program-v0.schema.json)")
     ir.add_argument("--write", action="store_true")

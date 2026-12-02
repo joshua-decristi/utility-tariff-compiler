@@ -1,6 +1,7 @@
 # ADR-007: Model roster (two models on OpenRouter)
 
-- Status: **accepted for this run** (updated 2026-12-01, by the owner's model choice). Replaces the provisional
+- Status: **accepted for this run** (updated 2026-12-01, by the owner's model choice). Qwen joined the roster on
+  2026-12-02 as reference family 3: see ADR-010, which supersedes the two-model limits below. Replaces the provisional
   OpenCode roster. Provider: OpenRouter (ADR-009).
 - Prices: public listing `https://openrouter.ai/api/v1/models` and `/api/v1/models/<id>/endpoints`, read
   **2026-12-01T19:35Z**, saved in `prereg/openrouter_prices.json`, pinned in `src/tariff_compiler/llm/models.py`.

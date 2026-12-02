@@ -402,3 +402,32 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
   first suite run of this step, before any file was edited); every other test passed. The owner or orchestrator
   should confirm the edit was intended; if not, this entry is reverted by its inverse.
 - **Admitted counts: unchanged** (no code, pinned source, parameter or benchmark definition changed).
+
+## Amendment 19 (2026-12-02, implementer; live values appended by the orchestrator): run ceiling $7.00, soft cap $6.75, Qwen on the roster, sub-budgets for the remaining work
+
+- **What (code and pinned values).** `llm/ledger.py`: `RUN_CEILING_USD` 5.00 -> 7.00, `DEFAULT_SOFT_CAP_USD`
+  4.75 -> 6.75, and a new owner method `set_soft_cap` (`utc ledger set-soft-cap --usd X`) that raises the soft cap
+  stored in a ledger file, refusing a value above the in-code cap or below what the sub-budgets already sum to.
+  `llm/models.py`: `qwen/qwen3.8-flash` joins the roster, pinned to endpoint `alibaba/us-east-1` (provider Alibaba)
+  at $0.15 / $0.47 per 1M tokens; the guard refuses every other id. `PRICES_READ_AT` 2026-12-01T19:35Z ->
+  2026-12-02T23:09Z (Qwen's listing; GLM and DeepSeek are unchanged). `prereg/openrouter_prices.json` gains Qwen's
+  listing (model level, its three endpoints, which list tools and structured outputs, and `read_at_by_model`); the
+  GLM and DeepSeek entries are unchanged. `prereg/hashes.json`: `artifacts["prereg/openrouter_prices.json"]`
+  `c0d2b930…dddd2d6` -> `2b16df75…8692836`; `versions.paid_run` soft cap 4.75 -> 6.75, ceiling 5.0 -> 7.0, Qwen
+  added to `models`, `prices_read_at` as above. The seeded sub-budgets of a new ledger file (spike $1.00, dev_runs
+  $3.25, unallocated $0.50) are unchanged. ADR-010 records the roster change.
+- **Endpoint rule.** The cheapest endpoint listing both tools and structured outputs. `alibaba/us-east-1` and
+  `alibaba` tie at 0.15 / 0.47; `alibaba/us-east-1` is pinned because it lists no separate cache-write price.
+  `featherless/fp8` (0.15 / 0.50) lists no structured outputs.
+- **Qwen's settings,** written into each plan file before the probe: temperature 0, `reasoning: {"enabled": false}`,
+  `max_tokens` 4096 (DeepSeek's). Pre-stated fallback, applied only if the probe with those settings is refused:
+  `reasoning: {"effort": "low"}`, `max_tokens` 16384 (as for GLM, amendment 1). If it is applied, a further entry
+  below says so.
+- **Sub-budgets (the orchestrator sets them on the live ledger after raising its stored cap).** Named for the work,
+  not for a milestone: `diagnosis` $0.80, `retrieval` $0.60, `agent` $1.50, `workers` $1.50, `code_mode` $1.50,
+  `rerun_reserve` $0.40 -> $0.60; the unused `e3`, `e4`, `e5`, `e8` -> $0. With `spike` and `dev_runs` at what they
+  spent, the sub-budgets sum to about $6.69, under the $6.75 cap.
+- **Why.** The owner raised the run's ceiling to $7.00 (of a $20.00 total) and added a third model family so that
+  cross-model agreement can be computed with three families as the design defines it.
+- **Admitted counts: unchanged** (no benchmark definition, split, label, scoring code or filter changed).
+- **Live values** (appended by the orchestrator after running the `utc ledger` commands): _pending_.

@@ -13,6 +13,10 @@
   "deepseek/deepseek-v4.1-flash": [
    0.051,
    0.567
+  ],
+  "qwen/qwen3.8-flash": [
+   0.15,
+   0.47
   ]
  },
  "models": {
@@ -619,6 +623,57 @@
      "max_completion_tokens": 943718
     }
    ]
+  },
+  "qwen/qwen3.8-flash": {
+   "model_level": {
+    "prompt": "0.00000015",
+    "completion": "0.00000047",
+    "input_cache_read": "0.000000016"
+   },
+   "context_length": 1000000,
+   "reasoning": {
+    "mandatory": false,
+    "default_enabled": true,
+    "supports_max_tokens": true
+   },
+   "endpoints": [
+    {
+     "tag": "alibaba",
+     "provider_name": "Alibaba",
+     "quantization": "unknown",
+     "prompt": "0.00000015",
+     "completion": "0.00000047",
+     "input_cache_write": "0.0000002",
+     "max_completion_tokens": 131072,
+     "tools": true,
+     "structured_outputs": true
+    },
+    {
+     "tag": "alibaba/us-east-1",
+     "provider_name": "Alibaba",
+     "quantization": "unknown",
+     "prompt": "0.00000015",
+     "completion": "0.00000047",
+     "max_completion_tokens": 131072,
+     "tools": true,
+     "structured_outputs": true
+    },
+    {
+     "tag": "featherless/fp8",
+     "provider_name": "Featherless",
+     "quantization": "fp8",
+     "prompt": "0.00000015",
+     "completion": "0.0000005",
+     "max_completion_tokens": 32768,
+     "tools": true,
+     "structured_outputs": false
+    }
+   ]
   }
+ },
+ "read_at_by_model": {
+  "z-ai/glm-5.3-flash": "2026-12-01T19:35Z",
+  "deepseek/deepseek-v4.1-flash": "2026-12-01T19:35Z",
+  "qwen/qwen3.8-flash": "2026-12-02T23:09Z"
  }
 }

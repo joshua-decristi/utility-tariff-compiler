@@ -11,10 +11,12 @@ One SQLite file is the global source of truth across processes and agents. Every
 3. ``mark_errored``: the call failed after it may have reached the provider. The reservation
    stays held (counts against the cap) until ``reconcile_errored`` records the real charge.
 
-Run limits (the owner's, set 2026-12-01): a $5.00 ceiling for the whole run, an in-code
-soft cap of $4.75, and three sub-budgets (spike $1.00, dev_runs $3.25, unallocated $0.50) seeded into every
-new ledger file. Only the models in ``models.ALLOWED_MODELS`` can be reserved. A ledger may be built with a
-*lower* soft cap (tests), never a higher one, and the sub-budgets can never sum above the soft cap.
+Run limits (the owner's; raised 2026-12-02 from $5.00 / $4.75): a $7.00 ceiling for the whole run, an in-code
+soft cap of $6.75, and three sub-budgets (spike $1.00, dev_runs $3.25, unallocated $0.50) seeded into every
+new ledger file; further sub-budgets are added by the owner with ``set_budget``. Only the models in
+``models.ALLOWED_MODELS`` can be reserved. A ledger may be built with a *lower* soft cap (tests), never a higher one,
+and the sub-budgets can never sum above the soft cap. The soft cap stored in a ledger file is raised only by
+``set_soft_cap`` (the owner's command), never above the in-code constant.
 A probe that finds a missing usage field or a cost above the worst case calls ``stop``: every later
 reservation is refused until the owner clears it.
 """
@@ -31,8 +33,8 @@ from pathlib import Path
 
 from tariff_compiler.llm.models import ALLOWED_MODELS
 
-RUN_CEILING_USD = 5.00
-DEFAULT_SOFT_CAP_USD = 4.75
+RUN_CEILING_USD = 7.00
+DEFAULT_SOFT_CAP_USD = 6.75
 RUN_BUDGETS: dict[str, float] = {"spike": 1.00, "dev_runs": 3.25, "unallocated": 0.50}
 
 _SCHEMA = """
@@ -148,6 +150,19 @@ class Ledger:
                 "INSERT INTO budgets VALUES (?, ?) ON CONFLICT(experiment) DO UPDATE SET cap_usd=excluded.cap_usd",
                 (experiment, cap_usd),
             )
+
+    def set_soft_cap(self, cap_usd: float) -> float:
+        """Owner tool: change the soft cap stored in this ledger file. Refused above the in-code soft cap (the run's
+        ceiling holds whatever the file says) and below what the sub-budgets already sum to (they never sum above the
+        cap). Returns the cap now in force."""
+        if not 0 <= cap_usd <= DEFAULT_SOFT_CAP_USD:
+            raise BudgetRefused(f"soft cap {cap_usd:.2f} is outside [0, {DEFAULT_SOFT_CAP_USD}] (run ceiling {RUN_CEILING_USD})")
+        with self._tx() as con:
+            allotted = con.execute("SELECT COALESCE(SUM(cap_usd), 0) FROM budgets").fetchone()[0]
+            if allotted > cap_usd + 1e-9:
+                raise BudgetRefused(f"sub-budgets sum to {allotted:.2f} > soft cap {cap_usd:.2f}")
+            con.execute("UPDATE meta SET value=? WHERE key='soft_cap_usd'", (repr(cap_usd),))
+            return self._cap(con)
 
     def stop(self, reason: str) -> None:
         """Stop all paid work (a probe found the cost bound broken); every later reservation is refused."""
