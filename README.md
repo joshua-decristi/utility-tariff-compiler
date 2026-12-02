@@ -18,8 +18,8 @@ wrong. Every claim is about the base-tariff bill computed by PySAM, never about 
   sensitivity test. Changes to it are logged as amendments in `prereg/AMENDMENTS.md`.
 - **A typed program** (`RateProgram` IR, `docs/adr/ADR-001-ir-v0.md`), a URDB importer and verifiers: schema (V0),
   invariants (V1), citations (V2), cross-model disagreement (V4) and bill plausibility (V5).
-- **Arms run on dev**: single calls (B1), one schema retry (B2), a repair loop, self-consistency (B2-n) and a
-  deterministic orchestrator. Paid calls go through a budget guard and a response cache, so re-scoring costs $0.
+- **Arms run on dev**: single calls (B1), one schema retry (B2), a repair loop (H1), self-consistency (B2-n)
+  and a deterministic orchestrator. Paid calls go through a budget guard and a response cache, so re-scoring costs $0.
 - **Safeguards**: a dev holdout lock, a logged single-item viewer (`utc inspect`), and a replay check that re-runs
   every $0 command and compares its output with the committed results.
 
