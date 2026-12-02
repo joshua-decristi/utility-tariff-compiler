@@ -107,10 +107,12 @@ existing names, rename both to a new one). A rename within one module pairs noth
 entry pairs nothing and fails both gates. **Functions do not leave the measured set** (review C0-round2-code F2): the
 mutation gate fails with `lost_functions` on a qualname that holds a baseline-killed mutant and that no current module
 of its group holds any more (moved into a module outside the mutation baseline, deleted, or renamed), unless an
-accepted rename names it (`old` = that module's name, or the class that holds the method) and the rename's new name now
-holds more mutants in its module than at the base (code arrived there). Inlining a helper into its caller is declared
-as a rename within the module (`pkg.mod._helper` -> `pkg.mod.caller`); the caller grew, so it is excused, while the
-same entry does not excuse a helper that went to another module. Killed shares are compared
+accepted rename names it (`old` = that module's name, or the class that holds the method) and code of that size
+arrived at the rename's new name: its mutant count in its module grew since the base by at least the base mutant count
+of every name the map renames into it (review C0-round3-tests F1). Inlining a helper into its caller is declared as a
+rename within the module (`pkg.mod._helper` -> `pkg.mod.caller`); the caller grew by the helper's mutants, so it is
+excused, while the same entry does not excuse a helper that went to another module (its call site adds a mutant or
+two, not the helper's count). Killed shares are compared
 as exact fractions, not rounded. Pairings join modules into connected groups, and each
 group is compared whole (review C0-round2-tests F1): the pooled baseline of every group module in the baseline (a
 receiving module that existed at the base keeps its own baseline) against the pooled current numbers of every group

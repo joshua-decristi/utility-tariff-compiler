@@ -1332,7 +1332,10 @@ def test_gate_fails_when_a_killed_function_leaves_its_group_for_a_module_outside
                                      ([{"old": "c0gpkg.mod.keep", "new": "c0gpkg.mod.keep2"}], {"keep2": two}, False),
                                      ([{"old": "c0gpkg.mod.name", "new": "c0gpkg.wiring.helper"}], {"keep": two}, True),
                                      ([inline], {"keep": two}, False),  # keep has 2 mutants, as at the base
-                                     ([inline], {"keep": [True] * 4}, True)):  # keep grew: name was inlined into it
+                                     # review C0-round3-tests F1 (probe PA): the call site to wiring.helper added 1
+                                     # mutant to keep; name had 2 at the base, so its code did not arrive in keep
+                                     ([inline], {"keep": [True] * 3}, False),
+                                     ([inline], {"keep": [True] * 4}, True)):  # keep grew by 2: name was inlined
         docs[MOD] = _qmods(mod_now)
         rm.write_text(json.dumps({"renames": renames, "pairs": []}))
         ok, d = gate.g_mutation(b, b)
@@ -1345,6 +1348,30 @@ def test_gate_fails_when_a_killed_function_leaves_its_group_for_a_module_outside
     rm.write_text(json.dumps({"renames": [], "pairs": [{"new": wiring, "from": [MOD]}]}))
     ok, d = gate.g_mutation(b, b)
     assert ok and d["lost_functions"] == [] and d["fell"] == [] and d["pair_problems"] == []
+
+
+def test_gate_needs_the_code_of_every_name_renamed_into_a_caller_to_arrive_there(grepo, monkeypatch):
+    """Review C0-round3-tests F1: an inline rename excuses a lost function only when its destination grew by at least
+    the base mutant count of every name the map renames into it. ``name`` and ``name2`` (2 mutants each at the base) are
+    both mapped into ``keep``; only ``name`` was inlined (keep: 2 -> 4), ``name2`` went to wiring.py, outside the
+    baseline. 2 of the 4 mutants arrived: both stay lost. When keep grows by 4, both were inlined."""
+    wiring = "src/c0gpkg/wiring.py"
+    b = _base_with(grepo, "base-two-helpers",
+                   {MOD: "def name():\n    return 1\n\n\ndef name2():\n    return 2\n\n\ndef keep():\n    return 0\n",
+                    wiring: "def wire():\n    return 9\n"},
+                   {MOD: _qmods({"name": [True, True], "name2": [True, True], "keep": [True, False]})})
+    (grepo / MOD).write_text("def keep():\n    return 0\n")
+    (grepo / wiring).write_text("def wire():\n    return 9\n\n\ndef helper():\n    return 2\n")
+    docs = {wiring: _qmods({"helper": [True, True], "wire": [False]})}
+    monkeypatch.setattr(gate, "mutation_run", lambda m: {"modules": {x: docs[x] for x in m if x in docs}})
+    (grepo / "contraction/rename_map.json").write_text(json.dumps({"renames": [
+        {"old": "c0gpkg.mod.name", "new": "c0gpkg.mod.keep"}, {"old": "c0gpkg.mod.name2", "new": "c0gpkg.mod.keep"}],
+        "pairs": []}))
+    for grown, passed in ((4, False), (6, True)):
+        docs[MOD] = _qmods({"keep": [True] * grown})
+        ok, d = gate.g_mutation(b, b)
+        assert ok is passed and d["fell"] == [] and d["pair_problems"] == [], grown
+        assert d["lost_functions"] == ([] if passed else [f"{MOD}:name", f"{MOD}:name2"]), grown
 
 
 def test_mutation_compare_does_not_round_a_lost_kill_away_in_a_large_group():

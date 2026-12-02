@@ -42,7 +42,8 @@ recorded in the report; the total is the gate's runtime.
                         entry maps; a new src module with code that the map does not pair; a refused map entry (see
                         Pairing); and ``lost_functions``: a qualname holding a baseline-killed mutant that no current
                         module of its group holds any more (moved into a module outside the baseline, or deleted),
-                        unless an accepted rename names it and its new name gained mutants
+                        unless an accepted rename names it and its new name gained at least the base mutants of
+                        every name renamed into it
   coverage              uncovered lines and branches per module (per group, see Pairing) do not rise
                         (``docs/coverage-baseline.json``); fails on a baseline module gone and unmapped, on a new src
                         module with code that is not paired, and on a module of a group with code that was not measured
@@ -618,18 +619,20 @@ def _renamed_into(lost: str, renamed: dict[tuple[str, str], tuple[str, str]], ba
                   now: dict[str, Any]) -> bool:
     """Review C0-round2-code F2: a function with a killed mutant that no current module of its group holds any more
     (``<module>:<qualname>``) left the measured set, or was deleted, unless an accepted rename names it (its module and
-    top-level name) and its destination name now holds more mutants in its module than at the base: code arrived there
-    (a rename within the module, e.g. a helper inlined into its caller, does not excuse a helper that went elsewhere)."""
+    top-level name) and code of that size arrived at its destination. Review C0-round3-tests F1: the destination name's
+    mutant count in its module must have grown since the base by at least the base mutant count of every name the map
+    renames into it (the lost one included). A call site to a helper that went to a module outside the measured set adds
+    a mutant or two to the caller; an inlined helper brings its own mutants."""
     mod, _, qual = lost.rpartition(":")
     dest = renamed.get((mod, qual.split(".")[0]))
     if dest is None:
         return False
-    dest_mod, dest_name = dest
 
-    def count(doc: dict[str, Any]) -> int:
-        return sum(x["qualname"].split(".")[0] == dest_name for x in doc.get(dest_mod, {}).get("mutants", []))
+    def count(doc: dict[str, Any], module: str, name: str) -> int:
+        return sum(x["qualname"].split(".")[0] == name for x in doc.get(module, {}).get("mutants", []))
 
-    return count(now) > count(base)
+    need = sum(count(base, m, n) for (m, n), d in renamed.items() if d == dest)
+    return count(now, *dest) - count(base, *dest) >= need
 
 
 def g_mutation(since: str, base: str) -> tuple[bool, dict[str, Any]]:
