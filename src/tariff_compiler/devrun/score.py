@@ -17,21 +17,26 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from collections.abc import Callable
-from typing import Any
+from dataclasses import dataclass
+from typing import Any, Literal
 
 from tariff_compiler.compiler.baselines import Attempt, final_attempt
 from tariff_compiler.devrun.plan import BASELINES
 from tariff_compiler.engine.canon import NotScorable, canonicalize
-from tariff_compiler.engine.contract import ProbeContext, Profile, score
+from tariff_compiler.engine.contract import ProbeContext, Profile, Verdict, score
 from tariff_compiler.engine.engine import BillEngine, EngineError
 from tariff_compiler.ir.importer import ImportFailed
+from tariff_compiler.ir.model import Meta
 from tariff_compiler.ir.project import ProjectionError
 from tariff_compiler.ir.roundtrip import ir_leg
 from tariff_compiler.spike import stats
 from tariff_compiler.spike.stats import pct
 from tariff_compiler.verify.checks import check
 from tariff_compiler.verify.v1 import codes
-from tariff_compiler.verify.v5 import v5
+from tariff_compiler.verify.v2 import V2Result
+from tariff_compiler.verify.v5 import V5Result, v5
+
+ScoreStatus = Literal["correct", "incorrect", "compile_failed"]
 
 
 def parse_attempt(d: dict[str, Any]) -> Attempt:
@@ -39,42 +44,80 @@ def parse_attempt(d: dict[str, Any]) -> Attempt:
     return Attempt(**{k: d[k] for k in Attempt.__dataclass_fields__ if k in d})
 
 
-def score_one(attempt: Attempt | None, *, gt: dict[str, Any], ctx: ProbeContext, pages: list[str], meta: Any,
-              engine: BillEngine, eia_price: float | None) -> dict[str, Any]:
-    row: dict[str, Any] = {"status": "compile_failed", "hard_fail": True, "v0_ok": False}
-    if attempt is None:
-        row["reason"] = "no_output"
+@dataclass(frozen=True)
+class Checks:
+    """What the checks found on a reply that passed V0."""
+
+    v1: dict[str, int]  # V1 finding codes and counts
+    v2: V2Result
+    v5: V5Result
+    verdict: Verdict | None  # §13.0 against the GT program; None unless the candidate ran in the engine
+
+
+@dataclass(frozen=True)
+class Score:
+    """One reply scored against the GT program (``score_one``). ``checks`` is None when there was no reply or V0
+    failed. ``to_json`` gives the scoring fields of a score row."""
+
+    status: ScoreStatus
+    reason: str
+    checks: Checks | None = None
+
+    @property
+    def hard_fail(self) -> bool:
+        """Not runnable (``compile_failed``), or a V0 or V1 failure (spec §8.1 "clean", §10.3 hard-fail rate)."""
+        return self.status == "compile_failed" or (self.checks is not None and bool(self.checks.v1))
+
+    @property
+    def v2_failures(self) -> int:
+        return 0 if self.checks is None else self.checks.v2.failures
+
+    @property
+    def v5_flag(self) -> bool:
+        return self.checks is not None and self.checks.v5.flag
+
+    def to_json(self) -> dict[str, Any]:
+        row: dict[str, Any] = {"status": self.status, "hard_fail": self.hard_fail, "v0_ok": self.checks is not None,
+                               "reason": self.reason}
+        c = self.checks
+        if c is None:
+            return row
+        row |= {"v1": c.v1, "v2": c.v2.as_dict(), "v5": c.v5.as_dict(),
+                "S": [int(self.hard_fail), self.v2_failures, int(self.v5_flag)]}  # spec §10.2 without V4
+        if c.verdict is not None:
+            row |= {"bill_immaterial": c.verdict.bill_immaterial, "disagreement_vs_gt": round(c.verdict.disagreement, 3)}
         return row
+
+
+def score_one(attempt: Attempt | None, *, gt: dict[str, Any], ctx: ProbeContext, pages: list[str], meta: Meta | None,
+              engine: BillEngine, eia_price: float | None) -> Score:
+    if attempt is None:
+        return Score("compile_failed", "no_output")
     checked = check(attempt.content, attempt.finish_reason, meta, pages)
     parsed, res = checked.parsed, checked.v2
     if res is None:  # V0 failed (V2 runs on every program that parses)
-        row["reason"] = f"parse:{parsed.reason}"
-        return row
-    row |= {"v0_ok": True, "v1": codes(parsed.v1), "v2": res.as_dict()}
+        return Score("compile_failed", f"parse:{parsed.reason}")
     cand, unrunnable = checked.canon, checked.unrunnable
+    status: ScoreStatus = "compile_failed"
+    verdict = None
     if isinstance(unrunnable, ProjectionError):
-        row["reason"] = f"unscorable:projection:{unrunnable.reason}"
+        reason = f"unscorable:projection:{unrunnable.reason}"
     elif unrunnable is not None:
-        row["reason"] = f"unscorable:{unrunnable.reason}"
+        reason = f"unscorable:{unrunnable.reason}"
     else:
         assert cand is not None  # runnable: check sets exactly one of canon and unrunnable
         try:
-            v = score(engine, gt, cand, ctx)
+            verdict = score(engine, gt, cand, ctx)
         except EngineError as e:
-            row["reason"] = f"engine_error:{e.reason}"
-            cand = None
+            reason, cand = f"engine_error:{e.reason}", None
         else:
-            row |= {"status": "correct" if v.correct else "incorrect", "reason": "ok", "bill_immaterial": v.bill_immaterial,
-                    "disagreement_vs_gt": round(v.disagreement, 3)}
-    row["v5"] = v5(engine, cand, ctx, eia_price).as_dict()
-    row["hard_fail"] = row["status"] == "compile_failed" or bool(parsed.v1)
-    row["S"] = [int(row["hard_fail"]), row["v2"]["failures"], int(row["v5"]["status"] == "flag")]
-    return row
+            status, reason = "correct" if verdict.correct else "incorrect", "ok"
+    return Score(status, reason, Checks(codes(parsed.v1), res, v5(engine, cand, ctx, eia_price), verdict))
 
 
 def score_dev(plan: dict[str, Any], records: list[dict[str, Any]], *, gt_for: Callable[[str], dict[str, Any]],
               pages_for: Callable[[str], list[str]], panel_for: Callable[[str], list[Profile]], engine: BillEngine,
-              meta_for: Callable[[str], Any], eia_price_for: Callable[[Any, str], float | None]) -> list[dict[str, Any]]:
+              meta_for: Callable[[str], Meta | None], eia_price_for: Callable[[Any, str], float | None]) -> list[dict[str, Any]]:
     """One row per (instance, model, baseline). Rows carry IDs, codes and numbers, never document or reply text."""
     recs = {(r["label"], r["model"], r["sample_index"]): r for r in records}
     rows: list[dict[str, Any]] = []
@@ -101,8 +144,9 @@ def score_dev(plan: dict[str, Any], records: list[dict[str, Any]], *, gt_for: Ca
                 row = base | {"model": call["model"], "baseline": b, "gt_legs_identical": gt_identical,
                               "attempts": 1 if b == "B1" else len(attempts),
                               "attempt_status": [x.status for x in (attempts[:1] if b == "B1" else attempts)]}
-                row |= score_one(a, gt=gt, ctx=ctx, pages=pages, meta=meta_for(inst["label"]), engine=engine, eia_price=eia)
-                rows.append(row)
+                scored = score_one(a, gt=gt, ctx=ctx, pages=pages, meta=meta_for(inst["label"]), engine=engine,
+                                   eia_price=eia)
+                rows.append(row | scored.to_json())
     return rows
 
 

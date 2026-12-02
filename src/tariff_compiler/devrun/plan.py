@@ -55,7 +55,8 @@ from __future__ import annotations
 import hashlib
 import json
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -83,6 +84,113 @@ CALLS = (
     {"model": DEEPSEEK, "sample_index": 0, "temperature": 0.0},
 )
 BASELINES = ("B1", "B2")
+FAMILIES = {GLM: "z-ai", DEEPSEEK: "deepseek"}  # each model's family: the reference set has one member per family
+
+Settings = dict[str, Any]  # a model's request settings as a plan pins them: reasoning and max_tokens
+
+
+# --- a plan as its runs read it ---------------------------------------------------------------------------------------
+# A plan's JSON is what is pinned and hashed (the run marker's plan_sha256) and what its validator checks; once the
+# validator has passed, a run parses the parts it reads here, once.
+
+@dataclass(frozen=True)
+class Instance:
+    """A planned instance as a run reads it: its IDs and its document (the worst-case inputs stay in the plan)."""
+
+    label: str
+    eiaid: int
+    doc_sha256: str
+    complexity: str
+
+    @classmethod
+    def from_json(cls, d: Mapping[str, Any]) -> Instance:
+        return cls(d["label"], d["eiaid"], d["doc_sha256"], d["complexity"])
+
+    def ids(self) -> dict[str, Any]:
+        """The IDs a call record starts with, in the record's key order."""
+        return {"label": self.label, "eiaid": self.eiaid, "doc_sha256": self.doc_sha256, "complexity": self.complexity}
+
+
+@dataclass(frozen=True)
+class LoopInstance(Instance):
+    """An instance of the loop plan: its planned worst case is its $ limit in the loop."""
+
+    loop_worst_usd: float
+
+    @classmethod
+    def from_json(cls, d: Mapping[str, Any]) -> LoopInstance:
+        return cls(d["label"], d["eiaid"], d["doc_sha256"], d["complexity"], d["loop_worst_usd"])
+
+
+@dataclass(frozen=True)
+class Call:
+    """One planned call per instance (``calls_per_instance``)."""
+
+    model: str
+    sample_index: int
+    temperature: float  # as the plan holds it: 0 and 0.0 give different cache keys
+
+    @classmethod
+    def from_json(cls, d: Mapping[str, Any]) -> Call:
+        return cls(d["model"], d["sample_index"], d["temperature"])
+
+
+@dataclass(frozen=True)
+class DevPlan:
+    """The baselines plan (or B3's, ``devrun/b3.py``) as ``run.run_dev`` reads it."""
+
+    experiment: str  # the ledger sub-budget every call is charged to
+    instances: tuple[Instance, ...]
+    calls: tuple[Call, ...]  # per instance
+    settings: Mapping[str, Settings]  # model -> its request settings
+    prompt_path: str
+    retry_overhead: int  # the retry template's estimator tokens
+    max_schema_retries: int
+    slice_usd: float
+
+    @classmethod
+    def from_json(cls, plan: Mapping[str, Any]) -> DevPlan:
+        return cls(plan["experiment"], tuple(Instance.from_json(i) for i in plan["instances"]),
+                   tuple(Call.from_json(c) for c in plan["calls_per_instance"]), plan["models"], plan["prompt"]["path"],
+                   plan["prompt"]["retry_overhead_tokens_est"], plan["max_schema_retries"], plan["slice_usd"])
+
+
+@dataclass(frozen=True)
+class LoopRun:
+    """The loop plan's repair-loop run (a)."""
+
+    r_max_run: int
+    slice_usd: float
+
+
+@dataclass(frozen=True)
+class B2nRun:
+    """The loop plan's B2-n run (b): samples 1..n-1 of GLM B2."""
+
+    n_max: int
+    max_schema_retries: int
+    temperature: float  # of samples 1 and up
+    slice_usd: float
+
+
+@dataclass(frozen=True)
+class LoopPlan:
+    """The loop plan as its two runs read it (every call is GLM's, charged to ``EXPERIMENT``)."""
+
+    instances: tuple[LoopInstance, ...]
+    settings: Settings  # GLM's request settings
+    prompt_path: str
+    retry_overhead: int
+    loop: LoopRun
+    b2n: B2nRun
+
+    @classmethod
+    def from_json(cls, plan: Mapping[str, Any]) -> LoopPlan:
+        loop, b2n = plan["loop"], plan["b2n"]
+        return cls(tuple(LoopInstance.from_json(i) for i in plan["instances"]), plan["settings"],
+                   plan["prompt"]["path"], plan["prompt"]["retry_overhead_tokens_est"],
+                   LoopRun(loop["r_max_run"], loop["slice_usd"]),
+                   B2nRun(b2n["n_max"], b2n["max_schema_retries"], b2n["temperature_samples_1_plus"], b2n["slice_usd"]))
 
 
 def select(rows: list[dict[str, Any]], split: dict[str, Any], index: viewer.Index) -> tuple[list[dict[str, Any]], dict[str, int]]:
@@ -252,7 +360,7 @@ def build_loop_plan(m3: dict[str, Any], root: Path = paths.ROOT) -> dict[str, An
         "instances": instances,
         "model": GLM,
         "settings": dict(MODEL_SETTINGS[GLM]),
-        "reference_models": {"z-ai": GLM, "deepseek": DEEPSEEK},
+        "reference_models": {FAMILIES[m]: m for m in (GLM, DEEPSEEK)},
         "prompt": dict(m3["prompt"]),
         "loop": {"config": "H1: GLM only, V0-V2 feedback, V5 disabled, V4 disabled, no escalation",
                  "r_max_run": R_MAX_RUN, "r_max_grid": list(R_MAX_GRID), "sample_index": 0, "temperature": 0.0,

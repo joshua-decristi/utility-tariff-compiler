@@ -35,12 +35,14 @@ from tariff_compiler.bench.plan import DEEPSEEK, GLM
 from tariff_compiler.compiler import prompt as prompt_mod
 from tariff_compiler.compiler.baselines import Attempt, CacheSender, final_attempt, list_usd
 from tariff_compiler.devrun import plan as plan_mod
+from tariff_compiler.devrun.plan import FAMILIES
 from tariff_compiler.devrun.run import glm_tier, loop_config
 from tariff_compiler.devrun.score import parse_attempt, score_one
 from tariff_compiler.engine.canon import NotScorable
 from tariff_compiler.engine.contract import ProbeContext
 from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.ir.importer import ImportFailed
+from tariff_compiler.ir.model import Meta
 from tariff_compiler.ir.project import ProjectionError
 from tariff_compiler.ir.roundtrip import ir_leg
 from tariff_compiler.llm.cache import ResponseCache
@@ -61,25 +63,23 @@ from tariff_compiler.spike.stats import pct
 from tariff_compiler.verify.checks import InstanceVerifier, check
 from tariff_compiler.verify.v5 import V5Status, v5
 
-FAMILY = {GLM: "z-ai", DEEPSEEK: "deepseek"}
-REF_FAMILIES = ["z-ai", "deepseek"]
+REF_FAMILIES = list(FAMILIES.values())
 CONFIGS = (f"B1|{GLM}", f"B1|{DEEPSEEK}", f"B2|{GLM}", f"B2|{DEEPSEEK}", "loop", "B2-n", "full_system")
 TARGET_COVERAGE = 0.80
 
 
-def _price(model: str) -> tuple[float, float]:
-    p = price_for(model)
-    return p.usd_per_m_in, p.usd_per_m_out
-
-
 @dataclass
 class Inst:
-    plan: dict[str, Any]  # the m4 plan's instance entry
+    """An instance as the replays score it. ``plan`` is the loop plan's instance entry as the file holds it: the replay
+    check (``replay_keys.py``, frozen with this class, ``replay_loop`` and ``Sources``) builds ``Inst`` from that JSON
+    and passes the plan's JSON to ``replay_loop``."""
+
+    plan: dict[str, Any]
     gt: dict[str, Any] | None  # canonical GT program, None if unavailable
     gt_reason: str
     ctx: ProbeContext
     pages: list[str]
-    meta: Any
+    meta: Meta | None
     eia: float | None
     first: list[dict[str, str]]
 
@@ -98,7 +98,7 @@ class Sources:
 
 
 def build_insts(plan: dict[str, Any], template: dict[str, str], *, gt_for: Callable[[str], dict[str, Any]],
-                pages_for: Callable[[str], list[str]], panel_for: Callable[[str], Any], meta_for: Callable[[str], Any],
+                pages_for: Callable[[str], list[str]], panel_for: Callable[[str], Any], meta_for: Callable[[str], Meta | None],
                 eia_price_for: Callable[[Any, str], float | None],
                 descriptor_for: Callable[[str], dict[str, Any]]) -> list[Inst]:
     out = []
@@ -136,17 +136,19 @@ def replay_full(inst: Inst, src: Sources, plan: dict[str, Any], m3plan: dict[str
 
     verify = InstanceVerifier(inst.pages, inst.meta, v5_status)
     send = CacheSender(src.cache, GLM, plan["settings"], 0.0, 0)
+    ref_senders = {m: CacheSender(src.cache, m, _m3_settings(m3plan, m), 0.0, 0) for m in (GLM, DEEPSEEK)}
     members = []
-    for model in (GLM, DEEPSEEK):
-        s = _m3_settings(m3plan, model)
-        members.append(Member(FAMILY[model], model, CacheSender(src.cache, model, s, 0.0, 0), *_price(model), s["max_tokens"]))
+    for model, ref_send in ref_senders.items():
+        p = price_for(model)
+        members.append(Member(family=FAMILIES[model], model=model, send=ref_send, usd_per_m_in=p.usd_per_m_in,
+                              usd_per_m_out=p.usd_per_m_out, max_tokens=ref_send.settings["max_tokens"]))
     refs = ReferenceSet(members, template, inst.first, inst.meta, verify, plan["prompt"]["retry_overhead_tokens_est"])
-    ref_calls, ref_usd = refs.worst(["deepseek"])
+    ref_calls, ref_usd = refs.worst([FAMILIES[DEEPSEEK]])
     cfg = Config("full_system", r_max, v4=True, v5=True, tau_v4=tau,
                  limits=Limits(1 + r_max + ref_calls, inst.plan["loop_worst_usd"] + ref_usd, plan_mod.WALL_CLOCK_S))
     out = Orchestrator(cfg, [glm_tier(send, plan["settings"])], template, inst.first, verify, references=refs,
                        comparator=Comparator(contract_verdict(engine, inst.ctx)), label=inst.label).run()
-    src.misses["full_system"] += send.misses + sum(m.send.misses for m in members)  # type: ignore[attr-defined]
+    src.misses["full_system"] += send.misses + sum(r.misses for r in ref_senders.values())
     return out
 
 
@@ -159,7 +161,7 @@ def _cost(model: str, atts: list[Attempt]) -> float:
     return sum(list_usd(price, a) for a in atts)
 
 
-def _canon(a: Attempt | None, meta: Any) -> dict[str, Any] | None:
+def _canon(a: Attempt | None, meta: Meta | None) -> dict[str, Any] | None:
     """The reply's runnable canonical program, or None."""
     return None if a is None else check(a.content, a.finish_reason, meta, None).canon
 
@@ -170,7 +172,7 @@ def _correct(inst: Inst, a: Attempt | None, engine: BillEngine) -> bool:
     if inst.gt is None:
         return False
     return score_one(a, gt=inst.gt, ctx=inst.ctx, pages=inst.pages, meta=inst.meta, engine=engine,
-                     eia_price=inst.eia)["status"] == "correct"
+                     eia_price=inst.eia).status == "correct"
 
 
 def derive(plan: dict[str, Any], insts: list[Inst], src: Sources, template: dict[str, str], engine: BillEngine) -> dict[str, Any]:
@@ -200,12 +202,6 @@ def derive(plan: dict[str, Any], insts: list[Inst], src: Sources, template: dict
 
 # --- scoring ----------------------------------------------------------------------------------------------------------
 
-def _v2_failures(inst: Inst, a: Attempt | None) -> int:
-    if a is None:
-        return 0
-    return InstanceVerifier(inst.pages, inst.meta)(a, False).v2_failures
-
-
 def b2n_output(inst: Inst, src: Sources, n: int, cmp: Comparator) -> tuple[Attempt | None, float, dict[str, Any]]:
     """(selected sample's B2 output, $ of all n samples, selection info)."""
     finals, cost, cands = [], 0.0, []
@@ -214,8 +210,10 @@ def b2n_output(inst: Inst, src: Sources, n: int, cmp: Comparator) -> tuple[Attem
         cost += _cost(GLM, atts)
         a = final_attempt(atts, "B2")
         finals.append(a)
-        canon = _canon(a, inst.meta)
-        cands.append(Candidate(f"s{s}", GLM, "z-ai", canon, _v2_failures(inst, a), order=s, payload=a))
+        checked = None if a is None else check(a.content, a.finish_reason, inst.meta, inst.pages)
+        canon = None if checked is None else checked.canon
+        v2f = 0 if checked is None or checked.v2 is None else checked.v2.failures
+        cands.append(Candidate(f"s{s}", GLM, FAMILIES[GLM], canon, v2f, order=s, payload=a))
     sel = select(cands, cmp)
     chosen = sel.selected or cands[0]
     return chosen.payload, cost, {"b2n_selected": chosen.id, "b2n_selection": sel.reason, "b2n_clusters": sel.clusters,
@@ -233,7 +231,7 @@ def score_instance(inst: Inst, src: Sources, plan: dict[str, Any], m3plan: dict[
     refs: list[Candidate] = []
     for m in (GLM, DEEPSEEK):
         canon = _canon(final_attempt(m3[m], "B2"), inst.meta)
-        refs.append(Candidate(f"ref:{FAMILY[m]}", m, FAMILY[m], canon, 0, order=len(refs), reference=True))
+        refs.append(Candidate(f"ref:{FAMILIES[m]}", m, FAMILIES[m], canon, 0, order=len(refs), reference=True))
     outputs: dict[str, tuple[str, Attempt | None, float, dict[str, Any]]] = {}
     for m in (GLM, DEEPSEEK):
         outputs[f"B1|{m}"] = (m, final_attempt(m3[m], "B1"), _cost(m, m3[m][:1]), {})
@@ -255,18 +253,16 @@ def score_instance(inst: Inst, src: Sources, plan: dict[str, Any], m3plan: dict[
             rows.append(base | {"config": c, "status": "not_run"})
             continue
         model, a, cost, info = outputs[c]
-        row = base | {"config": c, "model": model, "usd": round(cost, 9), **info}
-        row |= score_one(a, gt=inst.gt, ctx=inst.ctx, pages=inst.pages, meta=inst.meta, engine=engine, eia_price=inst.eia)
-        canon = _canon(a, inst.meta)
-        v2f = row["v2"]["failures"] if row.get("v0_ok") else 0
-        item = Candidate(c, model, FAMILY[model], canon, v2f, order=99)
+        scored = score_one(a, gt=inst.gt, ctx=inst.ctx, pages=inst.pages, meta=inst.meta, engine=engine,
+                           eia_price=inst.eia)
+        row = base | {"config": c, "model": model, "usd": round(cost, 9), **info} | scored.to_json()
+        item = Candidate(c, model, FAMILIES[model], _canon(a, inst.meta), scored.v2_failures, order=99)
         d4 = v4(item, refs, cmp, REF_FAMILIES)
-        v5f = int(row.get("v5", {}).get("status") == "flag")
-        hf = int(bool(row["hard_fail"]))
+        hf, v2f, v5f = int(scored.hard_fail), scored.v2_failures, int(scored.v5_flag)
         row |= {"v4": d4, "S": [hf, v2f, d4, v5f], "S_prime": [hf, d4, v5f]}
         if c == f"B2|{GLM}" and (inst.label, 1) in src.b2n:
             s1 = _canon(final_attempt(_attempts(src.b2n[(inst.label, 1)]), "B2"), inst.meta)
-            row["v4_same_model_proxy"] = cmp.d(item, Candidate("s1", GLM, "z-ai", s1, 0, order=1))
+            row["v4_same_model_proxy"] = cmp.d(item, Candidate("s1", GLM, FAMILIES[GLM], s1, 0, order=1))
         rows.append(row)
     return {"label": inst.label, "rows": rows, "loop_outcome": loop.as_dict(), "full_outcome": full.as_dict()}
 

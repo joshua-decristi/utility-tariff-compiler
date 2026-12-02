@@ -39,7 +39,7 @@ def non_padable() -> str:
 
 def run(content: str) -> dict[str, object]:
     return score_one(Attempt(0, "ok", content=content, finish_reason="stop"), gt={}, ctx=None, pages=PAGES, meta=None,
-                     engine=None, eia_price=0.15)
+                     engine=None, eia_price=0.15).to_json()
 
 
 def test_a_flat_rate_reference_parses_and_is_runnable_so_the_unrunnable_cases_below_differ_only_in_one_field():

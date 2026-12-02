@@ -33,13 +33,14 @@ from typing import Any
 from tariff_compiler import holdout, paths, viewer
 from tariff_compiler.bench.plan import GLM
 from tariff_compiler.compiler import prompt as prompt_mod
-from tariff_compiler.compiler.baselines import ClientSender, SliceGuard, compile_b2
+from tariff_compiler.compiler.baselines import Attempt, ClientSender, Send, SliceGuard, compile_b2
 from tariff_compiler.data.extract import instruction_hits
 from tariff_compiler.devrun import plan as plan_mod
+from tariff_compiler.devrun.plan import Call, DevPlan, Instance, LoopInstance, LoopPlan, Settings
 from tariff_compiler.ir.model import Meta
 from tariff_compiler.llm.client import OpenRouterClient, estimate_prompt_tokens
 from tariff_compiler.llm.models import price_for
-from tariff_compiler.orchestrator.machine import Config, Limits, Orchestrator, Tier
+from tariff_compiler.orchestrator.machine import Config, Limits, Orchestrator, Outcome, Tier
 from tariff_compiler.runs import lifecycle, preflight
 from tariff_compiler.runs.records import token_totals
 from tariff_compiler.spike.run import git_commit
@@ -49,11 +50,40 @@ DEV_DIR = paths.ROOT / "runs" / "m3-dev"  # the baselines run
 M4_DIR = paths.ROOT / "runs" / "m4-dev"  # the loop plan's runs, each in its own subdirectory
 LOOP, B2N = "loop", "b2n"
 DERIVATION = "derivation.json"
-GLM_FAMILY = "z-ai"
 
-Job = tuple[dict[str, Any], dict[str, Any], list[dict[str, str]], int]  # (instance, call, first prompt, hits)
-LoopJob = tuple[dict[str, Any], list[dict[str, str]]]  # (instance, first prompt)
-B2nJob = tuple[dict[str, Any], list[dict[str, str]], int]  # (instance, first prompt, sample index)
+Job = tuple[Instance, Call, list[dict[str, str]], int]  # (instance, call, first prompt, hits)
+LoopJob = tuple[LoopInstance, list[dict[str, str]]]  # (instance, first prompt)
+B2nJob = tuple[Instance, list[dict[str, str]], int]  # (instance, first prompt, sample index)
+
+
+@dataclass(frozen=True)
+class B2Record:
+    """One B2 job's call record (an instance, a model, a sample; B1 is its attempt 0), as the baselines run and B2-n
+    write it to ``<run dir>/calls/``. ``to_json`` gives the file's keys in order."""
+
+    inst: Instance
+    call: Call
+    attempts: list[Attempt]
+    instruction_hits: int | None = None  # the baselines run's count for the document (B2-n does not record it)
+
+    def to_json(self) -> dict[str, Any]:
+        hits = {} if self.instruction_hits is None else {"instruction_hits": self.instruction_hits}
+        return {**self.inst.ids(), "model": self.call.model, "sample_index": self.call.sample_index,
+                "temperature": self.call.temperature, **hits, "attempts": [a.as_dict() for a in self.attempts]}
+
+
+@dataclass(frozen=True)
+class LoopRecord:
+    """One instance's repair-loop record: the orchestrator's outcome at ``r_max_run`` repairs. ``complete``: every
+    call of the outcome was answered."""
+
+    inst: Instance
+    r_max_run: int
+    outcome: Outcome
+
+    def to_json(self) -> dict[str, Any]:
+        return {**self.inst.ids(), "model": GLM, "r_max_run": self.r_max_run, "outcome": self.outcome.as_dict(),
+                "complete": all(a["status"] == "ok" for a in self.outcome.attempts)}
 
 
 @dataclass
@@ -81,43 +111,36 @@ def call_name(call: dict[str, Any]) -> str:
 def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
             validate: lifecycle.Validator = plan_mod.validate_plan) -> dict[str, Any]:
     """``validate`` is the plan's own validator (M3's by default; B3 passes its own, ``devrun/b3.py``)."""
-    plan = deps.plan
+    opened = lifecycle.open_run(deps, Path(deps.out_dir), validate, resume=resume)
+    plan = DevPlan.from_json(deps.plan)
 
     def calls(docs: dict[str, list[str]]) -> lifecycle.Calls[Job]:
-        template = prompt_mod.load_template(deps.root / plan["prompt"]["path"])
-        retry_overhead = plan["prompt"]["retry_overhead_tokens_est"]
-        retries = plan["max_schema_retries"]
+        template = prompt_mod.load_template(deps.root / plan.prompt_path)
         jobs: list[Job] = []
         worst = 0.0
-        for inst in plan["instances"]:
-            pages = docs[inst["doc_sha256"]]
-            hits = [[p + 1, name] for p, name in instruction_hits(pages)]  # data, never obeyed (R6): IDs + pattern only
-            deps.client.spans.write("prompt_instruction_hits", experiment=plan["experiment"], label=inst["label"],
-                                    doc_sha256=inst["doc_sha256"], hits=hits)
-            first = prompt_mod.build_messages(template, deps.descriptor_of(inst["label"]), pages)
+        for inst in plan.instances:
+            first, n_hits = _first(deps, template, inst, docs[inst.doc_sha256], {"experiment": plan.experiment})
             est = estimate_prompt_tokens(first)
-            for call in plan["calls_per_instance"]:
-                worst += plan_mod.call_worst_usd(call["model"], est, retry_overhead, retries,
-                                                 plan["models"][call["model"]]["max_tokens"])
-                jobs.append((inst, call, first, len(hits)))
-        guard = SliceGuard(plan["slice_usd"])
+            for call in plan.calls:
+                worst += plan_mod.call_worst_usd(call.model, est, plan.retry_overhead, plan.max_schema_retries,
+                                                 plan.settings[call.model]["max_tokens"])
+                jobs.append((inst, call, first, n_hits))
+        guard = SliceGuard(plan.slice_usd)
         stop = threading.Event()  # a refusal (ledger or slice) stops every job: nothing more is sent
 
         def one(job: Job) -> dict[str, Any]:
             inst, call, first, n_hits = job
-            send = ClientSender(deps.client, plan["experiment"], call["model"], plan["models"][call["model"]],
-                                call["temperature"], call["sample_index"], guard, stop)
-            attempts = compile_b2(send, template, first, deps.meta_of(inst["label"]), retries)
-            return {"label": inst["label"], "eiaid": inst["eiaid"], "doc_sha256": inst["doc_sha256"],
-                    "complexity": inst["complexity"], **{k: call[k] for k in ("model", "sample_index", "temperature")},
-                    "instruction_hits": n_hits, "attempts": [a.as_dict() for a in attempts]}
+            send = ClientSender(deps.client, plan.experiment, call.model, plan.settings[call.model], call.temperature,
+                                call.sample_index, guard, stop)
+            attempts = compile_b2(send, template, first, deps.meta_of(inst.label), plan.max_schema_retries)
+            return B2Record(inst, call, attempts, n_hits).to_json()
 
-        return lifecycle.Calls(plan["experiment"], plan["slice_usd"], jobs, worst, one, call_name,
-                               lambda recs: lifecycle.Summary.of(summarize_run(recs, guard.held_usd)),
-                               marker_head=lifecycle.plan_pins(plan))
+        return lifecycle.Calls(experiment=plan.experiment, slice_usd=plan.slice_usd, jobs=jobs, worst_usd=worst,
+                               send=one, record_name=call_name,
+                               summarize=lambda recs: lifecycle.Summary.of(summarize_run(recs, guard.held_usd)),
+                               marker_head=lifecycle.plan_pins(deps.plan))
 
-    return lifecycle.execute(deps, lifecycle.open_run(deps, Path(deps.out_dir), validate, resume=resume), calls,
-                             workers=workers)
+    return lifecycle.execute(deps, opened, calls, workers=workers)
 
 
 def summarize_run(records: list[dict[str, Any]], slice_held_usd: float = 0.0, lock: holdout.Lock | None = None
@@ -154,9 +177,9 @@ def summarize_run(records: list[dict[str, Any]], slice_held_usd: float = 0.0, lo
 
 # --- the loop plan's runs --------------------------------------------------------------------------------------------
 
-def glm_tier(send: Any, settings: dict[str, Any]) -> Tier:
+def glm_tier(send: Send, settings: Settings) -> Tier:
     p = price_for(GLM)
-    return Tier("cheap", GLM, GLM_FAMILY, send, p.usd_per_m_in, p.usd_per_m_out, settings["max_tokens"])
+    return Tier("cheap", GLM, plan_mod.FAMILIES[GLM], send, p.usd_per_m_in, p.usd_per_m_out, settings["max_tokens"])
 
 
 def loop_config(r_max: int, max_usd: float, *, name: str = "loop-h1") -> Config:
@@ -165,44 +188,44 @@ def loop_config(r_max: int, max_usd: float, *, name: str = "loop-h1") -> Config:
                   limits=Limits(1 + r_max, max_usd, plan_mod.WALL_CLOCK_S))
 
 
-def _first(deps: RunDeps, template: dict[str, str], inst: dict[str, Any], pages: list[str], run: str) -> list[dict[str, str]]:
-    """The first prompt; instruction-like passages in the document are logged (IDs + pattern names) and never obeyed (R6)."""
+def _first(deps: RunDeps, template: dict[str, str], inst: Instance, pages: list[str], tags: dict[str, str]
+           ) -> tuple[list[dict[str, str]], int]:
+    """The first prompt and how many instruction-like passages the document holds; those are logged under ``tags``
+    (the experiment, and the run when a plan has several) by IDs and pattern names, and never obeyed (R6)."""
     hits = [[p + 1, name] for p, name in instruction_hits(pages)]
-    deps.client.spans.write("prompt_instruction_hits", experiment=plan_mod.EXPERIMENT, run=run, label=inst["label"],
-                            doc_sha256=inst["doc_sha256"], hits=hits)
-    return prompt_mod.build_messages(template, deps.descriptor_of(inst["label"]), pages)
+    deps.client.spans.write("prompt_instruction_hits", **tags, label=inst.label, doc_sha256=inst.doc_sha256, hits=hits)
+    return prompt_mod.build_messages(template, deps.descriptor_of(inst.label), pages), len(hits)
 
 
 def run_loop(deps: RunDeps, *, resume: bool = False, workers: int = 4) -> dict[str, Any]:
-    plan = deps.plan
+    opened = lifecycle.open_run(deps, Path(deps.out_dir) / LOOP, plan_mod.validate_loop_plan, resume=resume)
+    plan = LoopPlan.from_json(deps.plan)
+    r_max = plan.loop.r_max_run
 
     def calls(docs: dict[str, list[str]]) -> lifecycle.Calls[LoopJob]:
-        template = prompt_mod.load_template(deps.root / plan["prompt"]["path"])
-        ro, r_max = plan["prompt"]["retry_overhead_tokens_est"], plan["loop"]["r_max_run"]
+        template = prompt_mod.load_template(deps.root / plan.prompt_path)
+        tags = {"experiment": plan_mod.EXPERIMENT, "run": LOOP}
         jobs: list[LoopJob] = []
         worst = 0.0
-        for inst in plan["instances"]:
-            first = _first(deps, template, inst, docs[inst["doc_sha256"]], LOOP)
-            worst += plan_mod.call_worst_usd(GLM, estimate_prompt_tokens(first), ro, r_max)
+        for inst in plan.instances:
+            first, _ = _first(deps, template, inst, docs[inst.doc_sha256], tags)
+            worst += plan_mod.call_worst_usd(GLM, estimate_prompt_tokens(first), plan.retry_overhead, r_max)
             jobs.append((inst, first))
-        guard, stop = SliceGuard(plan["loop"]["slice_usd"]), threading.Event()
+        guard, stop = SliceGuard(plan.loop.slice_usd), threading.Event()
 
         def one(job: LoopJob) -> dict[str, Any]:
             inst, first = job
-            send = ClientSender(deps.client, plan_mod.EXPERIMENT, GLM, plan["settings"], 0.0, 0, guard, stop)
-            verify = InstanceVerifier(docs[inst["doc_sha256"]], deps.meta_of(inst["label"]))  # V5 disabled (H1)
-            o = Orchestrator(loop_config(r_max, inst["loop_worst_usd"]), [glm_tier(send, plan["settings"])], template,
-                             first, verify, emit=deps.client.spans.write, label=inst["label"]).run()
-            d = o.as_dict()
-            return {"label": inst["label"], "eiaid": inst["eiaid"], "doc_sha256": inst["doc_sha256"],
-                    "complexity": inst["complexity"], "model": GLM, "r_max_run": r_max, "outcome": d,
-                    "complete": all(a["status"] == "ok" for a in d["attempts"])}
+            send = ClientSender(deps.client, plan_mod.EXPERIMENT, GLM, plan.settings, 0.0, 0, guard, stop)
+            verify = InstanceVerifier(docs[inst.doc_sha256], deps.meta_of(inst.label))  # V5 disabled (H1)
+            o = Orchestrator(loop_config(r_max, inst.loop_worst_usd), [glm_tier(send, plan.settings)], template,
+                             first, verify, emit=deps.client.spans.write, label=inst.label).run()
+            return LoopRecord(inst, r_max, o).to_json()
 
-        return lifecycle.Calls(plan_mod.EXPERIMENT, plan["loop"]["slice_usd"], jobs, worst, one, lambda r: "loop",
-                               lambda recs: lifecycle.Summary.of(summarize_loop(recs, guard.held_usd)),
-                               marker_tail={"run": "loop", "r_max_run": r_max})
+        return lifecycle.Calls(experiment=plan_mod.EXPERIMENT, slice_usd=plan.loop.slice_usd, jobs=jobs,
+                               worst_usd=worst, send=one, record_name=lambda r: LOOP,
+                               summarize=lambda recs: lifecycle.Summary.of(summarize_loop(recs, guard.held_usd)),
+                               marker_tail={"run": LOOP, "r_max_run": r_max})
 
-    opened = lifecycle.open_run(deps, Path(deps.out_dir) / LOOP, plan_mod.validate_loop_plan, resume=resume)
     return lifecycle.execute(deps, opened, calls, workers=workers)
 
 
@@ -225,49 +248,50 @@ def summarize_loop(records: list[dict[str, Any]], slice_held_usd: float = 0.0) -
             "charged_usd": round(charged, 6), "slice_held_usd": round(slice_held_usd, 6)}
 
 
-def derived_n(base: Path, plan: dict[str, Any]) -> int:
+def derived_n(base: Path, n_max: int) -> int:
     """B2-n's n, from ``derivation.json`` once the loop run is completed; refuses ``loop_not_completed``,
-    ``no_derivation`` or ``n_over_plan_max`` (n must be odd, >= 3 and <= the plan's n_max)."""
+    ``no_derivation`` or ``n_over_plan_max`` (n must be odd, >= 3 and <= the plan's ``n_max``)."""
     if not lifecycle.completed(lifecycle.read_marker(base / LOOP)):
         raise preflight.RunRefused("loop_not_completed")
     dp = base / DERIVATION
     if not dp.exists():
         raise preflight.RunRefused("no_derivation")
     n: int | None = json.loads(dp.read_text()).get("n")
-    if n is None or n > plan["b2n"]["n_max"] or n < 3 or n % 2 == 0:
-        raise preflight.RunRefused("n_over_plan_max", {"n": n, "n_max": plan["b2n"]["n_max"]})
+    if n is None or n > n_max or n < 3 or n % 2 == 0:
+        raise preflight.RunRefused("n_over_plan_max", {"n": n, "n_max": n_max})
     return n
 
 
 def run_b2n(deps: RunDeps, *, resume: bool = False, workers: int = 4) -> dict[str, Any]:
-    plan, base = deps.plan, Path(deps.out_dir)
+    base = Path(deps.out_dir)
     opened = lifecycle.open_run(deps, base / B2N, plan_mod.validate_loop_plan, resume=resume)
-    n = derived_n(base, plan)
+    plan = LoopPlan.from_json(deps.plan)
+    b2n = plan.b2n
+    n = derived_n(base, b2n.n_max)
 
     def calls(docs: dict[str, list[str]]) -> lifecycle.Calls[B2nJob]:
-        template = prompt_mod.load_template(deps.root / plan["prompt"]["path"])
-        ro, temp = plan["prompt"]["retry_overhead_tokens_est"], plan["b2n"]["temperature_samples_1_plus"]
-        retries = plan["b2n"]["max_schema_retries"]
+        template = prompt_mod.load_template(deps.root / plan.prompt_path)
+        tags = {"experiment": plan_mod.EXPERIMENT, "run": B2N}
         jobs: list[B2nJob] = []
         worst = 0.0
-        for inst in plan["instances"]:
-            first = _first(deps, template, inst, docs[inst["doc_sha256"]], B2N)
+        for inst in plan.instances:
+            first, _ = _first(deps, template, inst, docs[inst.doc_sha256], tags)
             for s in range(1, n):
-                worst += plan_mod.call_worst_usd(GLM, estimate_prompt_tokens(first), ro, retries)
+                worst += plan_mod.call_worst_usd(GLM, estimate_prompt_tokens(first), plan.retry_overhead,
+                                                 b2n.max_schema_retries)
                 jobs.append((inst, first, s))
-        guard, stop = SliceGuard(plan["b2n"]["slice_usd"]), threading.Event()
+        guard, stop = SliceGuard(b2n.slice_usd), threading.Event()
 
         def one(job: B2nJob) -> dict[str, Any]:
             inst, first, s = job
-            send = ClientSender(deps.client, plan_mod.EXPERIMENT, GLM, plan["settings"], temp, s, guard, stop)
-            atts = compile_b2(send, template, first, deps.meta_of(inst["label"]), retries)
-            return {"label": inst["label"], "eiaid": inst["eiaid"], "doc_sha256": inst["doc_sha256"],
-                    "complexity": inst["complexity"], "model": GLM, "sample_index": s, "temperature": temp,
-                    "attempts": [a.as_dict() for a in atts]}
+            call = Call(GLM, s, b2n.temperature)
+            send = ClientSender(deps.client, plan_mod.EXPERIMENT, GLM, plan.settings, call.temperature, s, guard, stop)
+            atts = compile_b2(send, template, first, deps.meta_of(inst.label), b2n.max_schema_retries)
+            return B2Record(inst, call, atts).to_json()
 
-        return lifecycle.Calls(plan_mod.EXPERIMENT, plan["b2n"]["slice_usd"], jobs, worst, one,
-                               lambda r: f"glm-s{r['sample_index']}",
-                               lambda recs: lifecycle.Summary.of(summarize_run(recs, guard.held_usd) | {"n": n}),
-                               marker_tail={"run": "b2n", "n": n})
+        return lifecycle.Calls(experiment=plan_mod.EXPERIMENT, slice_usd=b2n.slice_usd, jobs=jobs, worst_usd=worst,
+                               send=one, record_name=lambda r: f"glm-s{r['sample_index']}",
+                               summarize=lambda rs: lifecycle.Summary.of(summarize_run(rs, guard.held_usd) | {"n": n}),
+                               marker_tail={"run": B2N, "n": n})
 
     return lifecycle.execute(deps, opened, calls, workers=workers)

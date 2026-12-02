@@ -324,10 +324,10 @@ def fake_escalation() -> dict[str, Any]:
         return r <= 1.0, r
 
     first = [{"role": "system", "content": "(fake)"}, {"role": "user", "content": "(fake document)"}]
-    members = [Member("z-ai", GLM, _Script(["glm"]), 0.0356, 0.0815, 16384),
-               Member("deepseek", DEEPSEEK, _Script(["ds"]), 0.051, 0.567, 4096)]
+    members = [Member(plan_mod.FAMILIES[GLM], GLM, _Script(["glm"]), 0.0356, 0.0815, 16384),
+               Member(plan_mod.FAMILIES[DEEPSEEK], DEEPSEEK, _Script(["ds"]), 0.051, 0.567, 4096)]
     refs = ReferenceSet(members, {}, first, None, verify, retry_overhead=0, b2=lambda send: [send(first, 0)])
-    tiers = [Tier("cheap", GLM, "z-ai", _Script(["v2", "cheap"]), 0.0356, 0.0815, 16384),
+    tiers = [Tier("cheap", GLM, plan_mod.FAMILIES[GLM], _Script(["v2", "cheap"]), 0.0356, 0.0815, 16384),
              Tier("mid", "openai/gpt-6.1-terra", "openai", _Script(["mid"]), 1.00, 5.00, 4096)]
     template = prompt_mod.load_template(paths.ROOT / plan_mod.PROMPT_PATH)
     cfg = Config("full_system_fake", 1, v4=True, v5=False, tau_v4=0.0, limits=Limits(20, 10.0, 60.0))
