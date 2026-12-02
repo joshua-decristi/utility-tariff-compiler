@@ -153,6 +153,11 @@ class RateProgram(_Strict):
         return self
 
 
+# The field kinds ``constants`` gives, by what the number is: a price (or a fixed or minimum charge), or a tier's max.
+PRICE_KINDS = ("energy_price", "demand_price", "flat_price", "fixed", "minimum")
+MAX_KINDS = ("energy_max", "demand_max", "flat_max")
+
+
 def constants(program: RateProgram) -> list[tuple[str, str, Constant]]:
     """(JSON Pointer, field kind, constant) for every number, in document order. Kinds: ``fixed``, ``minimum``,
     ``energy_price``, ``energy_max``, ``demand_price``, ``demand_max``, ``flat_price``, ``flat_max``."""

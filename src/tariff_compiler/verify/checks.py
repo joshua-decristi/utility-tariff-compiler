@@ -18,6 +18,7 @@ from tariff_compiler.ir.model import Meta, RateProgram, constants
 from tariff_compiler.ir.project import ProjectionError, canonical
 from tariff_compiler.verify.v1 import codes
 from tariff_compiler.verify.v2 import V2Result, v2
+from tariff_compiler.verify.v5 import HIGH, LOW
 
 if TYPE_CHECKING:
     from tariff_compiler.compiler.baselines import Attempt
@@ -136,6 +137,7 @@ class InstanceVerifier:
         if v5_on and self.v5_status is not None and ver.canon is not None:
             ver.v5_status = self.v5_status(ver.canon)
             if ver.v5_flag:
-                problems.append("plausibility (V5): bill per kWh outside 0.1-3.0 x the utility's EIA-861 average price")
+                problems.append(f"plausibility (V5): bill per kWh outside {LOW}-{HIGH} x the utility's EIA-861 average "
+                                "price")
         ver.problems = problems
         return ver

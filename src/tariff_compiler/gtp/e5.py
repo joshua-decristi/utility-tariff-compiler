@@ -141,7 +141,7 @@ def dry_run() -> dict[str, Any]:
                 gts[r["label"]] = import_record(urdb.row_to_urdb_json(r), wanted[r["label"]]["doc_sha256"]).program
             except ImportFailed:
                 gts[r["label"]] = None
-    rows, summary = build_set(plan, bench.split, bench.index, gts.get, spike_wiring._pages_loader(), holdout.load())
+    rows, summary = build_set(plan, bench.split, bench.index, gts.get, spike_wiring.pages_loader(), holdout.load())
     ITEMS.parent.mkdir(parents=True, exist_ok=True)
     manifest = "".join(json.dumps(r, sort_keys=True) + "\n" for r in rows)
     ITEMS.write_text(manifest)

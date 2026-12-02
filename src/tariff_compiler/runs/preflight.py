@@ -2,8 +2,9 @@
 
 Each failed check is a ``RunRefused`` with a reason code and IDs only, never content:
 
-- ``bench_unpinned``: the split and instance table are the bytes whose sha256 ``prereg/hashes.json`` pins, so the dev
-  check below cannot run on an edited file whose own ``sha256`` field is stale;
+- ``bench_unpinned`` (``require_pinned``; ``pinned_bench`` loads the bench and checks it, the bench preflight of every
+  $0 command): the split and instance table are the bytes whose sha256 ``prereg/hashes.json`` pins, so the dev check
+  below cannot run on an edited file whose own ``sha256`` field is stale;
 - ``non_dev_instance`` (``check_dev``): every instance's label and utility are dev in ``split.json``, and so is every
   utility citing its document (hillclimb §2.1 rule 6). It runs before any document is loaded or any prompt is built;
 - ``document_unavailable`` (``load_documents``): every plan document loads with text; an extraction error or a
@@ -21,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from tariff_compiler import viewer
+from tariff_compiler import paths, viewer
 from tariff_compiler.data.blobs import sha256_bytes, sha256_file
 from tariff_compiler.llm.client import disables_reasoning
 from tariff_compiler.llm.models import ModelNotAllowed, price_for
@@ -70,6 +71,21 @@ def bench_unpinned(root: Path, sha256: dict[str, str]) -> list[str]:
     """BENCH_FILES whose loaded bytes differ from (or are missing in) ``prereg/hashes.json`` artifacts."""
     pinned = json.loads((root / HASHES).read_text()).get("artifacts", {})
     return [f for f in BENCH_FILES if not pinned.get(f) or sha256.get(f) != pinned[f]]
+
+
+def require_pinned(root: Path, sha256: dict[str, str]) -> None:
+    """Refuses ``bench_unpinned`` (with the BENCH_FILES that differ) unless the loaded bytes are the pinned ones."""
+    if stale := bench_unpinned(root, sha256):
+        raise RunRefused("bench_unpinned", stale)
+
+
+def pinned_bench(root: Path | None = None) -> Bench:
+    """The bench (split + instance table) under ``root`` (the project root, read when called); refuses
+    ``bench_unpinned`` unless its bytes are the pinned ones."""
+    root = paths.ROOT if root is None else root
+    bench = load_bench(root)
+    require_pinned(root, bench.sha256)
+    return bench
 
 
 def check_dev(plan: dict[str, Any], split: dict[str, Any], index: viewer.Index) -> list[dict[str, str]]:

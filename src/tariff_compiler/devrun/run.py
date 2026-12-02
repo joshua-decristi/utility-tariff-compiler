@@ -126,7 +126,8 @@ class SavedLoop:
 @dataclass
 class RunDeps:
     """What a dev run reads (``lifecycle.Inputs``) and the directory it runs in (``DEV_DIR`` for the baselines run,
-    ``M4_DIR`` for the loop plan's runs)."""
+    ``M4_DIR`` for the loop plan's runs). ``lock``: the dev-holdout lock its summary reports under (None: the pinned
+    lock, ``holdout.load()``, read when the run summarizes); ``now``: the clock of its marker (None: the wall clock)."""
 
     plan: dict[str, Any]
     split: dict[str, Any]
@@ -139,6 +140,11 @@ class RunDeps:
     out_dir: Path
     root: Path
     commit: Callable[[], tuple[str, bool]] = lifecycle.git_commit
+    lock: holdout.Lock | None = None
+    now: Callable[[], str] | None = None
+
+    def holdout_lock(self) -> holdout.Lock:
+        return holdout.load() if self.lock is None else self.lock
 
 
 def call_name(call: dict[str, Any]) -> str:
@@ -174,17 +180,16 @@ def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
 
         return lifecycle.Calls(experiment=plan.experiment, slice_usd=plan.slice_usd, jobs=jobs, worst_usd=worst,
                                send=one, record_name=call_name,
-                               summarize=lambda recs: lifecycle.Summary.of(summarize_run(recs, guard.held_usd)),
+                               summarize=lambda recs: lifecycle.Summary.of(
+                                   summarize_run(recs, guard.held_usd, lock=deps.holdout_lock())),
                                marker_head=lifecycle.plan_pins(deps.plan))
 
-    return lifecycle.execute(deps, opened, calls, workers=workers)
+    return lifecycle.execute(deps, opened, calls, workers=workers, now=deps.now)
 
 
-def summarize_run(records: list[dict[str, Any]], slice_held_usd: float = 0.0, lock: holdout.Lock | None = None
-                  ) -> dict[str, Any]:
+def summarize_run(records: list[dict[str, Any]], slice_held_usd: float = 0.0, *, lock: holdout.Lock) -> dict[str, Any]:
     """Aggregates; ``failed_calls`` lists a failed or refused call by ID only for tune utilities while the dev-holdout
-    lock is on (holdout ones are counted in ``failed_calls_holdout_withheld``)."""
-    lock = lock or holdout.load()
+    ``lock`` is on (holdout ones are counted in ``failed_calls_holdout_withheld``)."""
     jobs = [SavedB2Job.from_json(r) for r in records]
     status: Counter[str] = Counter()
     first_parse: Counter[str] = Counter()
@@ -263,7 +268,7 @@ def run_loop(deps: RunDeps, *, resume: bool = False, workers: int = 4) -> dict[s
                                summarize=lambda recs: lifecycle.Summary.of(summarize_loop(recs, guard.held_usd)),
                                marker_tail={"run": LOOP, "r_max_run": r_max})
 
-    return lifecycle.execute(deps, opened, calls, workers=workers)
+    return lifecycle.execute(deps, opened, calls, workers=workers, now=deps.now)
 
 
 def summarize_loop(records: list[dict[str, Any]], slice_held_usd: float = 0.0) -> dict[str, Any]:
@@ -329,7 +334,8 @@ def run_b2n(deps: RunDeps, *, resume: bool = False, workers: int = 4) -> dict[st
 
         return lifecycle.Calls(experiment=plan_mod.EXPERIMENT, slice_usd=b2n.slice_usd, jobs=jobs, worst_usd=worst,
                                send=one, record_name=lambda r: f"glm-s{r['sample_index']}",
-                               summarize=lambda rs: lifecycle.Summary.of(summarize_run(rs, guard.held_usd) | {"n": n}),
+                               summarize=lambda rs: lifecycle.Summary.of(
+                                   summarize_run(rs, guard.held_usd, lock=deps.holdout_lock()) | {"n": n}),
                                marker_tail={"run": B2N, "n": n})
 
-    return lifecycle.execute(deps, opened, calls, workers=workers)
+    return lifecycle.execute(deps, opened, calls, workers=workers, now=deps.now)

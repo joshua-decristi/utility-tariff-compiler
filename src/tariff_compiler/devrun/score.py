@@ -20,8 +20,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Literal, NotRequired, TypedDict
 
-from tariff_compiler.compiler.baselines import Attempt, final_attempt
-from tariff_compiler.devrun.plan import BASELINES
+from tariff_compiler.compiler.baselines import BASELINES, Attempt, final_attempt
 from tariff_compiler.devrun.run import SavedB2Job
 from tariff_compiler.engine.canon import NotScorable, canonicalize
 from tariff_compiler.engine.contract import ProbeContext, Profile, Verdict, score

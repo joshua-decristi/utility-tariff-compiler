@@ -44,7 +44,7 @@ def _jsonl(path: Path) -> list[dict[str, Any]]:
 
 def _context() -> tuple[dict[str, Any], preflight.Bench]:
     """The plan and the bench (split + instance table) with the sha256 of the bytes they were parsed from; callers
-    check those against prereg/hashes.json (``preflight.bench_unpinned``) before using them."""
+    check those against prereg/hashes.json (``preflight.require_pinned``) before using them."""
     return json.loads(SPIKE_PLAN.read_text()), preflight.load_bench(paths.ROOT)
 
 
@@ -63,6 +63,14 @@ def _pages_loader() -> Callable[[str], list[str]]:
         return doc.pages
 
     return load
+
+
+def pages_loader() -> Callable[[str], list[str]]:
+    """The document loader every run and scorer reads documents through (the dev runs, their scorers, the GT-P dry
+    run): doc sha256 -> page texts, or ``DocumentUnavailable``. It calls ``_pages_loader``, looked up when called:
+    the replay check imports that name (frozen, ``docs/contraction.md``), and the tests substitute their documents
+    there."""
+    return _pages_loader()
 
 
 def plan_spike(out: Path | None = None, amend: bool = False) -> dict[str, Any]:
@@ -117,8 +125,7 @@ def spike_score(allow_incomplete: bool = False) -> dict[str, Any]:
     if marker["status"] != "completed" and not allow_incomplete:
         raise preflight.RunRefused("spike_run_incomplete", {"status": marker["status"]})
     plan, bench = _context()
-    if stale := preflight.bench_unpinned(paths.ROOT, bench.sha256):
-        raise preflight.RunRefused("bench_unpinned", stale)
+    preflight.require_pinned(paths.ROOT, bench.sha256)
     sp = bench.split
     if bad := preflight.check_dev(plan, sp, bench.index):
         raise preflight.RunRefused("non_dev_instance", bad)

@@ -265,9 +265,7 @@ def roundtrip_check(out: Path | None = None) -> dict[str, Any]:
     """Round trip over every dev GT-R record (bills on both legs, no shared bill cache) and, canonical only, over every
     working record; drop-report agreement over every working record. Counts, plus label + code per failure; written to
     ``out`` (default ``ROUNDTRIP``, read when called)."""
-    from tariff_compiler.devrun import wiring as dev_wiring
-
-    bench = dev_wiring.pinned_bench()
+    bench = preflight.pinned_bench()
     dev = {r["label"] for r in preflight.gtr_on(bench.rows, bench.split, "dev")}
     records, _ = working_records()
     panels = sector_panels(panel_from_dir)

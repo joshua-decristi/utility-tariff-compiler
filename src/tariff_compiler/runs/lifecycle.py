@@ -34,7 +34,7 @@ from typing import Any, Literal, Protocol, TypeGuard
 from tariff_compiler import paths, viewer
 from tariff_compiler.llm.client import KeyNotFound, OpenRouterClient, PaidCallsDisabled
 from tariff_compiler.runs import records
-from tariff_compiler.runs.preflight import RunRefused, bench_unpinned, check_dev, load_documents
+from tariff_compiler.runs.preflight import RunRefused, check_dev, load_documents, require_pinned
 
 MARKER = "run_marker.json"
 SUMMARY = "summary.json"
@@ -195,8 +195,7 @@ def open_run(inputs: Inputs, out: Path, validate: Validator, *, resume: bool,
              dirty_detail: list[str] | None = None) -> Opened:
     """The preflight refusals, up to the run marker. ``dirty_detail``: what an ``uncommitted_changes`` refusal names."""
     plan = inputs.plan
-    if stale := bench_unpinned(inputs.root, inputs.bench_sha256):
-        raise RunRefused("bench_unpinned", stale)
+    require_pinned(inputs.root, inputs.bench_sha256)
     if problems := validate(plan, inputs.root, inputs.split["sha256"]):
         raise RunRefused("plan_invalid", problems)
     if bad := check_dev(plan, inputs.split, inputs.index):

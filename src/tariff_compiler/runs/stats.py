@@ -33,12 +33,22 @@ def rate(k: int, n: int) -> dict[str, object]:
             "wilson95": [round(ci[0], 4), round(ci[1], 4)] if ci else None}
 
 
+def interval(r: Mapping[str, Any]) -> str:
+    """A ``rate``'s Wilson 95% interval as text: ``lo–hi%``."""
+    lo, hi = r["wilson95"]
+    return f"{100 * lo:.1f}–{100 * hi:.1f}%"
+
+
+def share(r: Mapping[str, Any], with_interval: bool = True) -> str:
+    """A ``rate`` with items as text: percent (k/n), with its Wilson 95% interval after the count unless
+    ``with_interval`` is False (a table that gives the interval a column of its own)."""
+    ci = f"; {interval(r)}" if with_interval else ""
+    return f"{100 * r['rate']:.1f}% ({r['k']}/{r['n']}{ci})"
+
+
 def pct(r: Mapping[str, Any] | None) -> str:
     """A ``rate`` as a results-table cell: percent (k/n; Wilson 95% interval), or an em dash when it has no items."""
-    if not r or not r.get("n"):
-        return "—"
-    lo, hi = r["wilson95"]
-    return f"{100 * r['rate']:.1f}% ({r['k']}/{r['n']}; {100 * lo:.1f}–{100 * hi:.1f}%)"
+    return "—" if not r or not r.get("n") else share(r)
 
 
 def auroc(scores: Sequence[float], positive: Sequence[bool]) -> float | None:

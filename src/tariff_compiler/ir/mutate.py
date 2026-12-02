@@ -45,14 +45,13 @@ from pydantic import ValidationError
 from tariff_compiler.engine.canon import NotScorable
 from tariff_compiler.engine.contract import is_material
 from tariff_compiler.ir.expand import expand
-from tariff_compiler.ir.model import RateProgram, constants
+from tariff_compiler.ir.model import PRICE_KINDS, RateProgram, constants
 from tariff_compiler.ir.project import ProjectionError, canonical
 
 PRESERVING = "provenance_preserving"
 BREAKING = "provenance_breaking"
 PRESERVING_OPS = ("tou_shift", "season_swap", "constant_swap", "breakpoint_move", "sibling_variant")
 BREAKING_OPS = ("scale", "cents_dollars", "per_day_month", "drop_component")
-PRICE_KINDS = ("energy_price", "demand_price", "flat_price", "fixed", "minimum")
 TOU_DELTAS = (1, 2, 3)  # spec §10.3 "TOU window +-1-3 h"
 MAX_BOUNDARIES = 2  # boundaries per TOU component (first in season order, then hour)
 

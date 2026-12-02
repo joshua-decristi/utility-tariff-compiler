@@ -53,14 +53,11 @@ def _col_yield(docs: int, with_plus: int) -> str:
 
 
 def _ci(r: dict[str, Any] | None) -> str:
-    if not r or r.get("wilson95") is None:
-        return "n/a"
-    lo, hi = r["wilson95"]
-    return f"{100 * lo:.1f}–{100 * hi:.1f}%"
+    return "n/a" if not r or r.get("wilson95") is None else stats.interval(r)
 
 
 def _pct(r: dict[str, Any] | None) -> str:
-    return "n/a" if not r or r.get("rate") is None else f"{100 * r['rate']:.1f}% ({r['k']}/{r['n']})"
+    return "n/a" if not r or r.get("rate") is None else stats.share(r, with_interval=False)
 
 
 def rows(*, yield_json: dict[str, Any], counts: dict[str, Any], sens_v0: dict[str, Any] | None,

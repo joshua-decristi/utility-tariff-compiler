@@ -34,9 +34,11 @@ if TYPE_CHECKING:
 WORST = math.inf
 
 # Ordering only ("cheapest model", spec §8.1), never a reservation: the guard's roster for the two allowed models,
-# the spec §14.2 list (in + out $ per 1M tokens) for the others, which are never called (hillclimb §2.1).
-SPEC_LIST_PRICE = {"qwen/qwen3.8-flash": 0.15 + 0.47, "openai/gpt-6.1-terra": 1.00 + 5.00,
-                   "openai/gpt-6.1-terra:batch": 0.50 + 2.50, "anthropic/claude-opus-5.5": 4.00 + 20.00}
+# the spec §14.2 list ((in, out) $ per 1M tokens; ranked by in + out) for the others, which are never called
+# (hillclimb §2.1).
+SPEC_PRICES = {"qwen/qwen3.8-flash": (0.15, 0.47), "openai/gpt-6.1-terra": (1.00, 5.00),
+               "openai/gpt-6.1-terra:batch": (0.50, 2.50), "anthropic/claude-opus-5.5": (4.00, 20.00)}
+SPEC_LIST_PRICE = {m: usd_in + usd_out for m, (usd_in, usd_out) in SPEC_PRICES.items()}
 
 
 def price_rank(model: str) -> float:

@@ -40,11 +40,10 @@ from decimal import Decimal
 
 from tariff_compiler.bench import lexicon as lx
 from tariff_compiler.engine.canon import DAYS_PER_MONTH
-from tariff_compiler.ir.model import Constant, RateProgram, constants
+from tariff_compiler.ir.model import MAX_KINDS, Constant, RateProgram, constants
 
 FIELD_CLASS = {"energy_price": "energy", "demand_price": "demand", "flat_price": "demand", "fixed": "customer",
                "minimum": "minimum"}
-MAX_KINDS = ("energy_max", "demand_max", "flat_max")
 FACTORS = (DAYS_PER_MONTH, 1 / 12, 0.01, 100.0, 0.01 * DAYS_PER_MONTH, 0.01 / 12)
 MAX_SUM_SPANS = 3  # spec §10.1
 MAX_SUM_SPAN_NUMBERS = 8  # numbers a summand span may hold (amendment 3)

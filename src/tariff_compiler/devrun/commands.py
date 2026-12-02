@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from tariff_compiler import holdout, paths, pipeline
-from tariff_compiler.bench.plan import DEEPSEEK, GLM
+from tariff_compiler.bench.plan import DEEPSEEK, GLM, MODEL_SETTINGS
 from tariff_compiler.compiler import prompt as prompt_mod
 from tariff_compiler.compiler.baselines import Attempt
 from tariff_compiler.data import eia861, urdb
@@ -30,6 +30,7 @@ from tariff_compiler.engine.contract import Profile, panel_from_dir
 from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.llm.cache import ResponseCache
 from tariff_compiler.llm.client import OpenRouterClient
+from tariff_compiler.llm.models import price_for
 from tariff_compiler.orchestrator.machine import (
     REPLAY_CACHE_MISS,
     Config,
@@ -40,7 +41,7 @@ from tariff_compiler.orchestrator.machine import (
     ReferenceSet,
     Tier,
 )
-from tariff_compiler.orchestrator.select import Comparator
+from tariff_compiler.orchestrator.select import SPEC_PRICES, Comparator
 from tariff_compiler.orchestrator.trace import jsonable, load_spans, render_trace
 from tariff_compiler.runs import lifecycle, preflight
 from tariff_compiler.runs import records as call_records
@@ -60,6 +61,24 @@ ITEMS = run_mod.M4_DIR / "items.jsonl"  # git-ignored
 SPANS_DB = run_mod.M4_DIR / "spans.duckdb"  # git-ignored (*.duckdb)
 TRACES = run_mod.M4_DIR / "traces"
 RESULTS = paths.ROOT / "docs" / "m4-dev-results.md"
+
+
+@dataclass(frozen=True)
+class ScoreOutputs:
+    """Where a scorer writes: its score JSON, its git-ignored per-item rows and its results page. ``dev()`` and
+    ``loop()`` give the committed paths above, read when called."""
+
+    score: Path
+    items: Path
+    results: Path
+
+    @classmethod
+    def dev(cls) -> ScoreOutputs:
+        return cls(DEV_SCORE, DEV_ITEMS, DEV_RESULTS)
+
+    @classmethod
+    def loop(cls) -> ScoreOutputs:
+        return cls(SCORE, ITEMS, RESULTS)
 
 
 # --- plans and runs ---------------------------------------------------------------------------------------------------
@@ -90,7 +109,7 @@ def _run_deps(plan_path: Path, out_dir: Path, client: OpenRouterClient | None, s
     bench = preflight.load_bench(paths.ROOT)
     rows = wiring.InstanceRows.of(bench, plan)
     return run_mod.RunDeps(plan=plan, split=bench.split, index=bench.index, descriptor_of=rows.descriptor,
-                           meta_of=rows.meta, load_pages=spike_wiring._pages_loader(),
+                           meta_of=rows.meta, load_pages=spike_wiring.pages_loader(),
                            client=client or default_client(spans), bench_sha256=bench.sha256, out_dir=out_dir,
                            root=paths.ROOT)
 
@@ -140,14 +159,16 @@ def _scoring(plan: dict[str, Any], pins: Mapping[str, Any], validate: lifecycle.
     table = eia861.load_table()
     if table.zip_sha256 != pins["v5_source"]["eia861_zip_sha256"]:
         raise RunRefused("eia861_table_differs_from_plan")
-    docs = preflight.load_documents(plan, spike_wiring._pages_loader())
+    docs = preflight.load_documents(plan, spike_wiring.pages_loader())
     wanted = {i["label"] for i in plan["instances"]}
     gt = {r["label"]: urdb.row_to_urdb_json(r) for r in urdb.iter_snapshot_rows() if r.get("label") in wanted}
     panels = pipeline.sector_panels(panel_from_dir)
     return _Scoring(table, docs, gt, wiring.InstanceRows.of(bench, plan), panels)
 
 
-def dev_score(allow_incomplete: bool = False) -> dict[str, Any]:
+def dev_score(allow_incomplete: bool = False, outputs: ScoreOutputs | None = None) -> dict[str, Any]:
+    """The baselines run's score, written to ``outputs`` (default ``ScoreOutputs.dev()``)."""
+    outputs = ScoreOutputs.dev() if outputs is None else outputs
     marker = lifecycle.read_marker(run_mod.DEV_DIR)
     if marker is None:
         raise RunRefused("no_dev_run")
@@ -164,12 +185,12 @@ def dev_score(allow_incomplete: bool = False) -> dict[str, Any]:
     run = {"commit": marker.get("commit"), "status": marker["status"], "plan_sha256": marker.get("plan_sha256"),
            "cache_replay": replay}
     summary["run"] = run
-    DEV_SCORE.parent.mkdir(parents=True, exist_ok=True)
-    DEV_SCORE.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
-    with open(DEV_ITEMS, "w") as f:
+    outputs.score.parent.mkdir(parents=True, exist_ok=True)
+    outputs.score.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
+    with open(outputs.items, "w") as f:
         for r in items:
             f.write(json.dumps(r, sort_keys=True) + "\n")
-    DEV_RESULTS.write_text(score_mod.render(summary, run))
+    outputs.results.write_text(score_mod.render(summary, run))
     return summary
 
 
@@ -207,8 +228,9 @@ def _context() -> tuple[plan_mod.LoopPlan, plan_mod.DevPlan, dict[str, str], lis
     return loop_plan, plan_mod.DevPlan.from_json(m3plan), template, insts
 
 
-def derive_n() -> m4score.Derivation:
-    """$0: R_max and n by the plan's rules; writes runs/m4-dev/derivation.json (read by ``utc m4-b2n-run``)."""
+def derive_n(out: Path | None = None) -> m4score.Derivation:
+    """$0: R_max and n by the plan's rules; writes them to ``out`` (default runs/m4-dev/derivation.json, read by
+    ``utc m4-b2n-run``)."""
     loop_marker = _completed_loop()
     plan, _, template, insts = _context()
     src, replay = _sources(ResponseCache(paths.RESPONSE_CACHE_DB), with_b2n=False)
@@ -216,12 +238,14 @@ def derive_n() -> m4score.Derivation:
         der = m4score.derive(plan, insts, src, template, engine)
     der |= {"loop_commit": loop_marker.get("commit"), "record_replay": replay}
     _withhold_ids(der, insts, holdout.load())
-    out = run_mod.M4_DIR / run_mod.DERIVATION
+    out = run_mod.M4_DIR / run_mod.DERIVATION if out is None else out
     out.write_text(json.dumps(jsonable(der), indent=2, sort_keys=True) + "\n")
     return der
 
 
-def m4_score() -> dict[str, Any]:
+def m4_score(outputs: ScoreOutputs | None = None) -> dict[str, Any]:
+    """The loop plan's score, written to ``outputs`` (default ``ScoreOutputs.loop()``)."""
+    outputs = ScoreOutputs.loop() if outputs is None else outputs
     loop_marker = _completed_loop()
     b2n_marker = lifecycle.read_marker(run_mod.M4_DIR / run_mod.B2N)
     with_b2n = lifecycle.completed(b2n_marker)
@@ -245,12 +269,12 @@ def m4_score() -> dict[str, Any]:
             "derivation_matches_saved": None if saved is None else (saved.get("r_max"), saved.get("n")) == (der["r_max"], der["n"]),
             "spans_by_kind": spans}
     out: dict[str, Any] = jsonable(summary | {"derivation": der, "tau": tau, "meta": meta})
-    SCORE.parent.mkdir(parents=True, exist_ok=True)
-    SCORE.write_text(json.dumps(out, indent=2, sort_keys=True) + "\n")
-    with open(ITEMS, "w") as f:
+    outputs.score.parent.mkdir(parents=True, exist_ok=True)
+    outputs.score.write_text(json.dumps(out, indent=2, sort_keys=True) + "\n")
+    with open(outputs.items, "w") as f:
         for it in items:
             f.write(json.dumps(jsonable(it), sort_keys=True) + "\n")
-    RESULTS.write_text(m4score.render(out, out["derivation"], out["tau"], meta))
+    outputs.results.write_text(m4score.render(out, out["derivation"], out["tau"], meta))
     return out
 
 
@@ -317,22 +341,30 @@ def fake_escalation() -> OutcomeRecord:
         r = {frozenset(("cheap", "ds")): 3.7, frozenset(("mid", "ds")): 0.4}.get(frozenset((a["id"], b["id"])), 9.0)
         return r <= 1.0, r
 
+    def priced(model: str) -> tuple[float, float, int]:  # (in, out) list $ per 1M tokens and max_tokens of a member
+        p = price_for(model)
+        return p.usd_per_m_in, p.usd_per_m_out, MODEL_SETTINGS[model]["max_tokens"]
+
     first = [{"role": "system", "content": "(fake)"}, {"role": "user", "content": "(fake document)"}]
-    members = [Member(plan_mod.FAMILIES[GLM], GLM, _Script(["glm"]), 0.0356, 0.0815, 16384),
-               Member(plan_mod.FAMILIES[DEEPSEEK], DEEPSEEK, _Script(["ds"]), 0.051, 0.567, 4096)]
+    members = [Member(plan_mod.FAMILIES[GLM], GLM, _Script(["glm"]), *priced(GLM)),
+               Member(plan_mod.FAMILIES[DEEPSEEK], DEEPSEEK, _Script(["ds"]), *priced(DEEPSEEK))]
     refs = ReferenceSet(members, {}, first, None, verify, retry_overhead=0, b2=lambda send: [send(first, 0)])
-    tiers = [Tier("cheap", GLM, plan_mod.FAMILIES[GLM], _Script(["v2", "cheap"]), 0.0356, 0.0815, 16384),
-             Tier("mid", "openai/gpt-6.1-terra", "openai", _Script(["mid"]), 1.00, 5.00, 4096)]
+    mid = "openai/gpt-6.1-terra"
+    tiers = [Tier("cheap", GLM, plan_mod.FAMILIES[GLM], _Script(["v2", "cheap"]), *priced(GLM)),
+             Tier("mid", mid, "openai", _Script(["mid"]), *SPEC_PRICES[mid], 4096)]
     template = prompt_mod.load_template(paths.ROOT / plan_mod.PROMPT_PATH)
     cfg = Config("full_system_fake", 1, v4=True, v5=False, tau_v4=0.0, limits=Limits(20, 10.0, 60.0))
     return Orchestrator(cfg, tiers, template, first, verify, references=refs, comparator=Comparator(verdict),
                         label="synthetic").run().as_dict()
 
 
-def m4_traces(lock: holdout.Lock | None = None) -> dict[str, Any]:
-    """Static HTML traces for tune instances only while the dev-holdout lock is on (holdout items are counted)."""
+def m4_traces(lock: holdout.Lock | None = None, items_path: Path | None = None, traces_dir: Path | None = None
+              ) -> dict[str, Any]:
+    """Static HTML traces for tune instances only while the dev-holdout lock is on (holdout items are counted), read
+    from the loop plan's scored items (default ``ITEMS``) and written to ``traces_dir`` (default ``TRACES``)."""
     lock = lock or holdout.load()
-    items_path, traces_dir = ITEMS, TRACES
+    items_path = ITEMS if items_path is None else items_path
+    traces_dir = TRACES if traces_dir is None else traces_dir
     if not items_path.exists():
         raise RunRefused("no_m4_score")
     items = [json.loads(line) for line in items_path.read_text().splitlines() if line.strip()]

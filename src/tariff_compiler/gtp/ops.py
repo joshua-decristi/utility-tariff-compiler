@@ -54,7 +54,9 @@ from typing import Any
 from tariff_compiler.bench import lexicon as lx
 from tariff_compiler.ir.expand import expand
 from tariff_compiler.ir.model import (
+    MAX_KINDS,
     MAX_QUOTE,
+    PRICE_KINDS,
     Constant,
     FlatDemand,
     PeriodTiers,
@@ -71,8 +73,6 @@ GTP_VERSION = "gtp-v1"
 SEED = "gtp-v1"  # pinned: every random choice is rng_for(label, op) under this seed
 VALUE_OPS = ("value_price", "value_time")
 FORMAT_OPS = ("format_cents_dollars", "format_per_day_month", "format_split", "format_held_out")  # ops 1-4
-PRICE_KINDS = ("energy_price", "demand_price", "flat_price", "fixed", "minimum")
-MAX_KINDS = ("energy_max", "demand_max", "flat_max")
 # The base definition's exclusion list, as the pinned prompt words it (prereg/m3-ir-prompt.md, "What to include").
 RIDER_LEXICON = ("rider", "adjustment", "fuel", "purchased power", "supply", "surcharge", "tax", "fee")
 RIDER_RE = re.compile(r"\b(" + "|".join(re.escape(t) for t in RIDER_LEXICON) + r")(?:e?s)?\b", re.I)

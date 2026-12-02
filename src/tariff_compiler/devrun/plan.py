@@ -6,9 +6,10 @@
 **The baselines plan** (hillclimb §2.2: "B1 and B2 for both models"; spec §13.2).
 
 Selection is mechanical and uses no model output (R5): every dev GT-R instance (status ``gtr``, dev in
-``split.json``) whose document is at most ``DOC_TOKEN_LIMIT`` tokens (the instance table's bytes/4 count; the same
-20k limit the P0.5 spike and spec §14.3(5) use for dev documents) and that passes the runner's dev check (label,
-utility and every utility citing the document are dev), in label order. Instances over the limit are counted.
+``split.json``) whose document is at most ``DOC_TOKEN_LIMIT`` tokens (the instance table's bytes/4 count; the P0.5
+spike's 20k limit, ``bench/plan.py``, which spec §14.3(5) uses for dev documents) and that passes the runner's dev
+check (label, utility and every utility citing the document are dev), in label order. Instances over the limit are
+counted.
 
 Calls: each model once per instance (sample 0, temperature 0.0), with the per-model reasoning and ``max_tokens`` of
 prereg/AMENDMENTS.md amendment 1 (``bench/plan.MODEL_SETTINGS``). B2 adds at most ``MAX_SCHEMA_RETRIES`` retries.
@@ -60,21 +61,22 @@ from pathlib import Path
 from typing import Any
 
 from tariff_compiler import paths, viewer
-from tariff_compiler.bench.plan import DEEPSEEK, GLM, MODEL_SETTINGS
+from tariff_compiler.bench.plan import DEEPSEEK, DOC_TOKEN_LIMIT, GLM, MODEL_SETTINGS
 from tariff_compiler.compiler import prompt as prompt_mod
+from tariff_compiler.compiler.baselines import BASELINES
 from tariff_compiler.data import blobs
 from tariff_compiler.engine.contract import SCORING_VERSION
 from tariff_compiler.engine.engine import ENGINE_VERSION
 from tariff_compiler.ir.importer import IMPORTER_VERSION
 from tariff_compiler.ir.model import IR_VERSION
+from tariff_compiler.llm.ledger import RUN_BUDGETS
 from tariff_compiler.llm.models import REPLY_EST_PER_TOKEN, price_for
 from tariff_compiler.runs import preflight
 from tariff_compiler.runs.preflight import Instance, check_dev
 
 EXPERIMENT = "dev_runs"
-SUB_BUDGET_USD = 3.25  # hillclimb §2.1(3)
+SUB_BUDGET_USD = RUN_BUDGETS[EXPERIMENT]  # hillclimb §2.1(3)
 SLICE_USD = 1.00  # this run's share of dev_runs (hillclimb M3 scope: worst case <= $1.00)
-DOC_TOKEN_LIMIT = 20_000
 MAX_SCHEMA_RETRIES = 1
 PROMPT_PATH = "prereg/m3-ir-prompt.md"
 PLAN_FILE = "prereg/m3-dev-plan.json"
@@ -83,7 +85,6 @@ CALLS = (
     {"model": GLM, "sample_index": 0, "temperature": 0.0},
     {"model": DEEPSEEK, "sample_index": 0, "temperature": 0.0},
 )
-BASELINES = ("B1", "B2")
 FAMILIES = {GLM: "z-ai", DEEPSEEK: "deepseek"}  # each model's family: the reference set has one member per family
 
 Settings = dict[str, Any]  # a model's request settings as a plan pins them: reasoning and max_tokens

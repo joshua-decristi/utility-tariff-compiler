@@ -1,7 +1,7 @@
 """The real data a dev run and its scoring read, loaded the same way by every command that needs it
-(``devrun/commands.py``, the GT-P dry run, the round-trip check): the bench, refused unless prereg/hashes.json pins
-its bytes; each plan instance's prompt descriptor and IR meta, from its instance-table row (never from a model); and
-a run's saved call records with every reply text replayed from the response cache ($0).
+(``devrun/commands.py``, the GT-P dry run): the pinned bench (``pinned_bench``); each plan instance's prompt
+descriptor and IR meta, from its instance-table row (never from a model); and a run's saved call records with every
+reply text replayed from the response cache ($0).
 
 The replay check imports ``row_descriptor`` and ``row_meta`` under their old names ``_descriptor`` and ``_meta``
 (frozen names, ``docs/contraction.md``), so those names stay bound here.
@@ -14,7 +14,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from tariff_compiler import paths
 from tariff_compiler.ir.model import Meta
 from tariff_compiler.llm.cache import ResponseCache
 from tariff_compiler.runs import preflight
@@ -22,11 +21,9 @@ from tariff_compiler.runs import records as call_records
 
 
 def pinned_bench() -> preflight.Bench:
-    """The bench (split + instance table); refuses ``bench_unpinned`` unless its bytes are the pinned ones."""
-    bench = preflight.load_bench(paths.ROOT)
-    if stale := preflight.bench_unpinned(paths.ROOT, bench.sha256):
-        raise preflight.RunRefused("bench_unpinned", stale)
-    return bench
+    """``preflight.pinned_bench`` at the project root: the name the dev scorers and the GT-P dry run load the bench
+    through, so that the tests substitute their bench here."""
+    return preflight.pinned_bench()
 
 
 def row_descriptor(row: dict[str, Any]) -> dict[str, Any]:
