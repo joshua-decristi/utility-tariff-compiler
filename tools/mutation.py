@@ -261,9 +261,12 @@ def compare(base: dict[str, Any], cur: dict[str, Any], groups: list[tuple[list[s
     joined with ``+``: the pooled baseline share and the pooled current share (ruled equivalents not counted);
     ``share_fell`` lists the groups whose share fell or of which the run left a module out; ``lost_kills`` lists
     ``<baseline module>:<id>`` of every baseline-killed mutant that is not killed now in any current module of its group
-    (matched by qualname#ordinal and function hash; missing now = lost)."""
+    (matched by qualname#ordinal and function hash; missing now = lost); ``lost_functions`` lists
+    ``<baseline module>:<qualname>`` of every qualname that holds a baseline-killed mutant and has no mutant in any
+    current module of its group (the function left the measured set, or was deleted or renamed). Shares are compared as
+    exact fractions."""
     sb = summarize(base, eq)
-    report: dict[str, Any] = {"modules": {}, "share_fell": [], "lost_kills": []}
+    report: dict[str, Any] = {"modules": {}, "share_fell": [], "lost_kills": [], "lost_functions": []}
     for mods, olds in sorted(groups):
         label = "+".join(mods)
         olds = [o for o in olds if o in base]
@@ -277,17 +280,28 @@ def compare(base: dict[str, Any], cur: dict[str, Any], groups: list[tuple[list[s
                 now[(x["id"], x["function_sha"])] = now.get((x["id"], x["function_sha"]), False) or x["killed"]
         lost = [f"{o}:{m['id']}" for o in olds for m in base[o]["mutants"]
                 if m["killed"] and now.get((m["id"], m["function_sha"])) is not True]
+        quals = {x["qualname"] for m in present for x in cur[m]["mutants"]}
+        gone = sorted({f"{o}:{m['qualname']}" for o in olds for m in base[o]["mutants"]
+                       if m["killed"] and m["qualname"] not in quals})
         share_now = None
+        fell = True
         if mods and len(present) == len(mods):
             sn = summarize({m: cur[m] for m in mods}, eq)
             k_now = sum(cur[m]["killed"] for m in mods)
             c_now = sum(cur[m]["total"] - sn[m]["equivalent"] for m in mods)
             share_now = round(k_now / c_now, 4) if c_now else 1.0
-        fell = share_now is None or share_now < share_base
+            # exact fractions, not the rounded shares (review C0-round2-code N4); an empty side is a share of 1
+            if not c_now:
+                fell = False
+            elif not counted:
+                fell = k_now < c_now
+            else:
+                fell = k_now * counted < killed * c_now
         report["modules"][label] = {"baseline": olds, "share_base": share_base, "share_now": share_now,
                                     "share_fell": fell, "lost_kills": len(lost)}
         report["share_fell"] += [label] if fell else []
         report["lost_kills"] += lost
+        report["lost_functions"] += gone
     return report
 
 

@@ -437,8 +437,9 @@ def check(base: str, map_path: Path, write: bool = False, repo: Path = REPO,
     return report
 
 
-def _top_level_names(text: str) -> set[str]:
-    """Names bound at the top level of a module: defs, classes, assignments and imports."""
+def _top_level_names(text: str, imports: bool = True) -> set[str]:
+    """Names bound at the top level of a module: defs, classes, assignments and (unless ``imports`` is False)
+    imports."""
     names: set[str] = set()
     try:
         tree = ast.parse(text)
@@ -451,7 +452,7 @@ def _top_level_names(text: str) -> set[str]:
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
             for t in targets:
                 names |= {n.id for n in ast.walk(t) if isinstance(n, ast.Name)}
-        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+        elif imports and isinstance(node, (ast.Import, ast.ImportFrom)):
             names |= {(a.asname or a.name).split(".")[0] for a in node.names}
     return names
 

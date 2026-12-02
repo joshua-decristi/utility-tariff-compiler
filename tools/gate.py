@@ -39,7 +39,10 @@ recorded in the report; the total is the gate's runtime.
                         not counting ruled equivalents, does not fall (``docs/mutation-baseline.json``;
                         ``mutation.compare``). Also fails on: an entry of contraction/equivalent-mutants.json with no
                         equivalent ruling in the ledger; a baseline module gone from the tree that no rename or pair
-                        entry maps; a new src module with code that the map does not pair; a bad pair entry
+                        entry maps; a new src module with code that the map does not pair; a refused map entry (see
+                        Pairing); and ``lost_functions``: a qualname holding a baseline-killed mutant that no current
+                        module of its group holds any more (moved into a module outside the baseline, or deleted),
+                        unless an accepted rename names it and its new name gained mutants
   coverage              uncovered lines and branches per module (per group, see Pairing) do not rise
                         (``docs/coverage-baseline.json``); fails on a baseline module gone and unmapped, on a new src
                         module with code that is not paired, and on a module of a group with code that was not measured
@@ -47,7 +50,12 @@ recorded in the report; the total is the gate's runtime.
 Pairing (``contraction/rename_map.json``): a module rename pairs the two modules; an attribute rename pairs the
 attribute's new module with its old one; a ``pairs`` entry ``{"new": "src/.../budget.py", "from":
 ["src/.../ledger.py"]}`` pairs a module that received code with the modules the code came from (each ``from`` must
-exist at the base, ``new`` must exist now). Pairings join modules into connected groups, and a group is compared whole:
+exist at the base, ``new`` must exist now). An entry pairs only when code moved (review C0-round2-code F1): a ``pairs``
+entry, and a module rename into a module that existed at the base, need a name that a source module defined (def, class,
+assignment; not an import) at the base, no longer defines, and that ``new`` defines now and did not at the base; an
+attribute rename between two modules needs a new name its module did not bind at the base (or a new module). A refused
+entry pairs nothing and fails both gates (``pair_problems``). Pairings join modules into connected groups, and a group
+is compared whole:
 the pooled baseline of every module of the group that is in the baseline (a receiving module that existed at the base
 included) against the pooled current numbers of every module of the group that exists now (a source that still exists
 included): the killed share for ``mutation`` (every current module of a touched group is run), the sums of uncovered
@@ -89,6 +97,7 @@ TOOLS = Path(__file__).resolve().parent  # this gate's own scripts (the protecte
 REPO = TOOLS.parent  # the tree the gates judge; every path below is resolved against it when a gate runs
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
+import check_test_diff  # noqa: E402  (this gate's own copy: the top-level names of a module)
 import mutation  # noqa: E402  (this gate's own copy: one comparison for both mutation gates)
 
 TEST_BASELINE = "docs/test-baseline.json"
@@ -455,39 +464,95 @@ def _at_base(base: str, path: str) -> bool:
     return sh("git", "cat-file", "-e", f"{base}:{path}").returncode == 0
 
 
-def pairing(base: str) -> tuple[dict[str, list[str]], list[list[str]]]:
-    """Current module path -> the module paths at the base it is compared with, from the rename map: a module rename
-    pairs the two modules; an attribute rename pairs the attribute's new module with its old one; a ``pairs`` entry
-    pairs ``new`` with each of ``from``. Also the problems of the ``pairs`` entries ([new, reason])."""
+def _text_at_base(base: str, path: str) -> str | None:
+    p = sh("git", "show", f"{base}:{path}")
+    return p.stdout if p.returncode == 0 else None
+
+
+def _text_now(path: str) -> str | None:
+    return at(path).read_text(errors="replace") if at(path).is_file() else None
+
+
+def _defined(text: str | None) -> set[str]:
+    """Top-level names a module defines (def, class, assignment); an import is not code."""
+    return set() if text is None else check_test_diff._top_level_names(text, imports=False)
+
+
+def _code_moved(base: str, olds: list[str], new: str) -> bool:
+    """Code moved from ``olds`` into ``new``: a name that an ``olds`` module defined at the base is no longer defined
+    there, is now defined in ``new``, and ``new`` did not define it at the base."""
+    into = _defined(_text_now(new)) - _defined(_text_at_base(base, new))
+    return any(n in into for o in olds for n in _defined(_text_at_base(base, o)) - _defined(_text_now(o)))
+
+
+def pairing(base: str) -> tuple[dict[str, list[str]], list[list[str]], dict[tuple[str, str], tuple[str, str]]]:
+    """Current module path -> the module paths at the base it is compared with, from the rename map; the refused
+    entries ([new, reason]); and (module path at the base, top-level name) -> (destination module path, new name) of
+    every accepted attribute rename. An entry pairs two modules only when code moved between them (review C0-round2-code F1):
+
+    - a ``pairs`` entry ``{new, from}``: each ``from`` existed at the base, ``new`` exists now, and a name that a
+      ``from`` module defined at the base is no longer defined there and is now defined in ``new``, which did not
+      define it at the base (``no_code_moved`` otherwise);
+    - a module rename: into a module that is new since the base, or under the same moved-name rule;
+    - an attribute rename between two modules: only when the new name was not bound in its module at the base
+      (``new_bound_at_base``) or its module is new. A rename within one module pairs nothing and is never refused.
+
+    A refused entry pairs nothing and fails both gates."""
     rm = json.loads(at(RENAME_MAP).read_text()) if at(RENAME_MAP).exists() else {}
     out: dict[str, list[str]] = {}
     problems: list[list[str]] = []
+    renamed: dict[tuple[str, str], tuple[str, str]] = {}
 
     def add(new: str, old: str) -> None:
         if old not in out.setdefault(new, []):
             out[new].append(old)
 
+    def module_at_base(qual: str) -> str | None:
+        return next((p for p in _mod_paths(qual) if _at_base(base, p)), None)
+
+    def module_now(qual: str) -> str | None:
+        return next((p for p in _mod_paths(qual) if at(p).is_file()), None)
+
     for r in rm.get("renames", []):
-        old = next((p for p in _mod_paths(r["old"]) if _at_base(base, p)), None) or next(
-            (p for p in _mod_paths(r["old"].rpartition(".")[0]) if _at_base(base, p)), None)
-        new = next((p for p in _mod_paths(r["new"]) if at(p).is_file()), None) or next(
-            (p for p in _mod_paths(r["new"].rpartition(".")[0]) if at(p).is_file()), None)
-        if old and new:
-            add(new, old)
+        old_mod = module_at_base(r["old"])
+        if old_mod:  # a module rename
+            new_mod = module_now(r["new"])
+            if not new_mod or new_mod == old_mod:
+                continue
+            if _at_base(base, new_mod) and not _code_moved(base, [old_mod], new_mod):
+                problems.append([r["new"], "no_code_moved"])
+                continue
+            add(new_mod, old_mod)
+            continue
+        (old_parent, _, old_name), (new_parent, _, new_name) = r["old"].rpartition("."), r["new"].rpartition(".")
+        old_mod, new_mod = module_at_base(old_parent), module_now(new_parent)
+        if not (old_mod and new_mod):
+            continue  # check_test_diff.rename_problems refuses it
+        if new_mod != old_mod:
+            base_text = _text_at_base(base, new_mod)
+            if base_text is not None and new_name in check_test_diff._top_level_names(base_text):
+                problems.append([r["new"], "new_bound_at_base"])
+                continue
+            add(new_mod, old_mod)
+        renamed[(old_mod, old_name)] = (new_mod, new_name)
     for e in rm.get("pairs", []):
         new, olds = e.get("new"), e.get("from")
         if not isinstance(new, str) or not isinstance(olds, list) or not olds:
             problems.append([str(new), "malformed"])
             continue
+        bad = [o for o in olds if not (isinstance(o, str) and _at_base(base, o))]
         if not at(new).is_file():
             problems.append([new, "new_not_found"])
-        bad = [o for o in olds if not (isinstance(o, str) and _at_base(base, o))]
         if bad:
             problems.append([new, "from_not_at_base"])
+        if not at(new).is_file() or bad:
+            continue
+        if not _code_moved(base, olds, new):
+            problems.append([new, "no_code_moved"])
+            continue
         for o in olds:
-            if isinstance(o, str):
-                add(new, o)
-    return out, problems
+            add(new, o)
+    return out, problems, renamed
 
 
 def _has_code(path: Path) -> bool:
@@ -549,9 +614,27 @@ def _equivalents() -> dict[str, dict[str, Any]]:
     return mutation.load_equivalent(at(C0_EQUIVALENT), at(LOOP_EQUIVALENT), at(LEDGER))
 
 
+def _renamed_into(lost: str, renamed: dict[tuple[str, str], tuple[str, str]], base: dict[str, Any],
+                  now: dict[str, Any]) -> bool:
+    """Review C0-round2-code F2: a function with a killed mutant that no current module of its group holds any more
+    (``<module>:<qualname>``) left the measured set, or was deleted, unless an accepted rename names it (its module and
+    top-level name) and its destination name now holds more mutants in its module than at the base: code arrived there
+    (a rename within the module, e.g. a helper inlined into its caller, does not excuse a helper that went elsewhere)."""
+    mod, _, qual = lost.rpartition(":")
+    dest = renamed.get((mod, qual.split(".")[0]))
+    if dest is None:
+        return False
+    dest_mod, dest_name = dest
+
+    def count(doc: dict[str, Any]) -> int:
+        return sum(x["qualname"].split(".")[0] == dest_name for x in doc.get(dest_mod, {}).get("mutants", []))
+
+    return count(now) > count(base)
+
+
 def g_mutation(since: str, base: str) -> tuple[bool, dict[str, Any]]:
     baseline = json.loads(at(MUTATION_BASELINE).read_text())["modules"]
-    groups, pair_problems = pairing(base)
+    groups, pair_problems, renamed = pairing(base)
     drift = module_drift(base, set(baseline), groups)
     unruled = mutation.unruled(at(LOOP_EQUIVALENT), at(LEDGER))
     changed, untracked = _changed_since(since, ["src"])
@@ -575,13 +658,16 @@ def g_mutation(since: str, base: str) -> tuple[bool, dict[str, Any]]:
     if doc is None:
         return False, detail | {"error": "mutation run failed"}
     cmp = mutation.compare(baseline, doc.get("modules", {}), cmp_groups, _equivalents())
-    return ok and not cmp["share_fell"], detail | {"fell": cmp["share_fell"]}
+    lost_functions = [x for x in cmp["lost_functions"]
+                      if not _renamed_into(x, renamed, baseline, doc.get("modules", {}))]
+    return (ok and not cmp["share_fell"] and not lost_functions,
+            detail | {"fell": cmp["share_fell"], "lost_functions": lost_functions})
 
 
 def g_coverage(suite: dict[str, Any], base: str) -> tuple[bool, dict[str, Any]]:
     baseline = json.loads(at(COVERAGE_BASELINE).read_text())["modules"]
     now = suite["coverage"]
-    groups, pair_problems = pairing(base)
+    groups, pair_problems, _ = pairing(base)
     drift = module_drift(base, set(baseline), groups)
     comp = connected(groups)
     rose: list[str] = []

@@ -98,7 +98,20 @@ as `c0_world.check_golden`, a name that never existed, one that still resolves, 
 attribute's new module with its old one; and `rename_map.json` may hold `"pairs": [{"new": "src/.../budget.py", "from":
 ["src/.../ledger.py"]}]` for a module that received code by a move no rename describes. A baseline module gone from the
 tree with nothing mapping it, a new `src/` module with code that nothing pairs, and a `pairs` entry whose `from` did not
-exist at the base or whose `new` does not exist fail both gates. Pairings join modules into connected groups, and each
+exist at the base or whose `new` does not exist fail both gates. **An entry pairs only when code moved** (review
+C0-round2-code F1): a `pairs` entry, and a module rename into a module that existed at the base, need a name that a
+source module defined at the base (def, class or assignment; an import is not code), no longer defines, and that `new`
+defines now and did not define at the base (`no_code_moved` otherwise); an attribute rename between two modules needs a
+new name that its module did not bind at the base, or a module that is new (`new_bound_at_base` otherwise; to merge two
+existing names, rename both to a new one). A rename within one module pairs nothing and is never refused. A refused
+entry pairs nothing and fails both gates. **Functions do not leave the measured set** (review C0-round2-code F2): the
+mutation gate fails with `lost_functions` on a qualname that holds a baseline-killed mutant and that no current module
+of its group holds any more (moved into a module outside the mutation baseline, deleted, or renamed), unless an
+accepted rename names it (`old` = that module's name, or the class that holds the method) and the rename's new name now
+holds more mutants in its module than at the base (code arrived there). Inlining a helper into its caller is declared
+as a rename within the module (`pkg.mod._helper` -> `pkg.mod.caller`); the caller grew, so it is excused, while the
+same entry does not excuse a helper that went to another module. Killed shares are compared
+as exact fractions, not rounded. Pairings join modules into connected groups, and each
 group is compared whole (review C0-round2-tests F1): the pooled baseline of every group module in the baseline (a
 receiving module that existed at the base keeps its own baseline) against the pooled current numbers of every group
 module that exists now (a source that still exists counts once, not as each new module's allowance). Mutation compares

@@ -1130,7 +1130,8 @@ def test_gate_mutation_and_coverage_fail_when_code_leaves_a_baseline_module_for_
     three_of_four = [True, True, True, False]
     monkeypatch.setattr(gate, "mutation_run", lambda m: {"modules": {x: _mutants(three_of_four) for x in m}})
     new = "src/c0gpkg/budget.py"
-    (grepo / new).write_text('"""the reserve/commit logic, moved"""\n\n\ndef reserve():\n    return 1\n')
+    # mod.name moves into the new budget.py (a pair is accepted only when a name moved: review C0-round2-code F1)
+    (grepo / new).write_text('"""the reserve/commit logic, moved"""\n\n\ndef name():\n    return 1\n')
     ok, d = gate.g_mutation(b, b)
     assert not ok and d["unpaired_new_modules"] == [new] and d["missing_modules"] == []
     ok, d = gate.g_coverage({"coverage": {MOD: cov, new: cov}}, b)
@@ -1236,6 +1237,124 @@ def test_gate_counts_the_allowance_of_a_module_that_code_moved_out_of_once(grepo
     _stub_runs(monkeypatch, {budget: [True] * 4}, runs)  # the run left mod.py out
     ok, d = gate.g_mutation(b, b)
     assert not ok and d["fell"] == [group]
+
+
+def _base_with(grepo: Path, tag: str, files: dict[str, str], mutants: dict[str, dict]) -> str:
+    """Commit ``files`` and a mutation baseline of ``mutants`` on the fixture repo and tag it ``tag``."""
+    for rel, text in files.items():
+        (grepo / rel).write_text(text)
+    (grepo / "docs/mutation-baseline.json").write_text(json.dumps({"modules": mutants}))
+    (grepo / "docs/coverage-baseline.json").write_text(json.dumps({"modules": {m: _cov(1, 0) for m in mutants}}))
+    _g(grepo, "add", "-A")
+    _g(grepo, "commit", "-qm", tag)
+    _g(grepo, "tag", tag)
+    return tag
+
+
+def test_gate_pairs_two_modules_only_when_code_moved_between_them(grepo, monkeypatch):
+    """Review C0-round2-code F1: mod.py (3 of 4 killed at the base) falls to 2 of 4 while the unrelated mod2.py (1 of 4)
+    rises to 2 of 4. Pooled by a map entry, 4 of 8 = 4 of 8 passed. A ``pairs`` entry (or a module rename into a module
+    that existed at the base) joins them only when a name defined in the source at the base is no longer defined there
+    and is now defined in ``new``, which did not define it at the base; an import is not code. A rename between two
+    modules into a name its module bound at the base does not pair. A refused entry fails both gates and pools
+    nothing, so mod.py is compared alone and its share fell."""
+    mod2 = "src/c0gpkg/mod2.py"
+    mod_at_base = "import os\n\n\ndef name():\n    return 1\n\n\ndef dup():\n    return 5\n"
+    mod2_at_base = "def name2():\n    return 2\n\n\ndef dup():\n    return 5\n"
+    b = _base_with(grepo, "base-two", {MOD: mod_at_base, mod2: mod2_at_base},
+                   {MOD: _mutants([True, True, True, False]), mod2: _mutants([True, False, False, False])})
+    _stub_runs(monkeypatch, {MOD: [True, True, False, False], mod2: [True, True, False, False]}, [])
+    rm = grepo / "contraction/rename_map.json"
+    pair = {"renames": [], "pairs": [{"new": mod2, "from": [MOD]}]}
+    moved = (mod_at_base.replace("def name():\n    return 1\n\n\n", ""),
+             mod2_at_base + "\n\ndef name():\n    return 1\n")
+    for why, (mod_now, mod2_now), rmap, problem in (
+            ("unrelated", (mod_at_base.replace("return 1", "return 3"), mod2_at_base), pair, "no_code_moved"),
+            ("an import moved", (mod_at_base.replace("import os\n", ""), "import os\n" + mod2_at_base), pair,
+             "no_code_moved"),
+            ("copied, not moved",
+             (mod_at_base.replace("return 1", "return 3"), mod2_at_base + "\n\ndef name():\n    return 1\n"), pair,
+             "no_code_moved"),
+            ("new defined it at the base", (mod_at_base.replace("def dup():\n    return 5\n", ""), mod2_at_base), pair,
+             "no_code_moved"),
+            ("rename into a name bound at the base", moved,
+             {"renames": [{"old": "c0gpkg.mod.name", "new": "c0gpkg.mod2.name2"}], "pairs": []}, "new_bound_at_base"),
+    ):
+        (grepo / MOD).write_text(mod_now)
+        (grepo / mod2).write_text(mod2_now)
+        rm.write_text(json.dumps(rmap))
+        ok, d = gate.g_mutation(b, b)
+        entry = rmap["pairs"][0]["new"] if rmap["pairs"] else rmap["renames"][0]["new"]
+        assert not ok and d["pair_problems"] == [[entry, problem]] and d["fell"] == [MOD], why
+        ok, d = gate.g_coverage({"coverage": {MOD: _cov(1, 0), mod2: _cov(1, 0)}}, b)
+        assert not ok and d["pair_problems"] == [[entry, problem]], why
+    # name moved from mod.py into mod2.py: the pair is accepted and the group is pooled (4 of 8 = 4 of 8)
+    (grepo / MOD).write_text(moved[0])
+    (grepo / mod2).write_text(moved[1])
+    for rmap in (pair, {"renames": [{"old": "c0gpkg.mod.name", "new": "c0gpkg.mod2.name"}], "pairs": []}):
+        rm.write_text(json.dumps(rmap))
+        ok, d = gate.g_mutation(b, b)
+        assert ok and d["pair_problems"] == [] and d["fell"] == [], rmap
+    # a module renamed into a module that existed at the base: accepted only when a name moved with it
+    (grepo / MOD).unlink()
+    rm.write_text(json.dumps({"renames": [{"old": "c0gpkg.mod", "new": "c0gpkg.mod2"}], "pairs": []}))
+    assert gate.g_mutation(b, b)[0]
+    (grepo / mod2).write_text(mod2_at_base)
+    ok, d = gate.g_mutation(b, b)
+    assert not ok and d["pair_problems"] == [["c0gpkg.mod2", "no_code_moved"]] and d["missing_modules"] == [MOD]
+
+
+def _qmods(fns: dict[str, list[bool]]) -> dict:
+    ms = [{"id": f"{q}#{i}", "qualname": q, "ordinal": i, "function_sha": "h", "killed": k}
+          for q, killed in fns.items() for i, k in enumerate(killed, 1)]
+    return {"total": len(ms), "killed": sum(m["killed"] for m in ms), "mutants": ms}
+
+
+def test_gate_fails_when_a_killed_function_leaves_its_group_for_a_module_outside_the_baseline(grepo, monkeypatch):
+    """Review C0-round2-code F2: ``name`` (2 of 2 killed) moves from mod.py into wiring.py, which existed at the base
+    and is not in the mutation baseline; nothing in the map names it. mod.py's share rises (``keep``: 1 of 2 -> 2 of 2,
+    3 of 4 -> 2 of 2), so only the function check catches the kills that left the measured set. A map entry that pairs
+    the destination excuses it when code arrived there: a rename into a new name in wiring.py, or within mod.py into a
+    caller that grew (an inlined helper). A rename of another name, or into a caller that did not grow, does not."""
+    wiring = "src/c0gpkg/wiring.py"
+    mod_at_base = "def name():\n    return 1\n\n\ndef keep():\n    return 0\n"
+    b = _base_with(grepo, "base-wiring", {MOD: mod_at_base, wiring: "def wire():\n    return 9\n"},
+                   {MOD: _qmods({"name": [True, True], "keep": [True, False]})})
+    (grepo / MOD).write_text("def keep():\n    return 0\n")
+    (grepo / wiring).write_text("def wire():\n    return 9\n\n\ndef helper():\n    return 1\n")
+    docs = {MOD: _qmods({"keep": [True, True]}), wiring: _qmods({"helper": [True, True], "wire": [False]})}
+    monkeypatch.setattr(gate, "mutation_run", lambda m: {"modules": {x: docs[x] for x in m if x in docs}})
+    rm = grepo / "contraction/rename_map.json"
+    inline = {"old": "c0gpkg.mod.name", "new": "c0gpkg.mod.keep"}
+    two = [True, True]
+    for renames, mod_now, passed in (([], {"keep": two}, False),
+                                     # keep's own rename (into keep2, which gained mutants) excuses keep, not name
+                                     ([{"old": "c0gpkg.mod.keep", "new": "c0gpkg.mod.keep2"}], {"keep2": two}, False),
+                                     ([{"old": "c0gpkg.mod.name", "new": "c0gpkg.wiring.helper"}], {"keep": two}, True),
+                                     ([inline], {"keep": two}, False),  # keep has 2 mutants, as at the base
+                                     ([inline], {"keep": [True] * 4}, True)):  # keep grew: name was inlined into it
+        docs[MOD] = _qmods(mod_now)
+        rm.write_text(json.dumps({"renames": renames, "pairs": []}))
+        ok, d = gate.g_mutation(b, b)
+        assert ok is passed and d["fell"] == [] and d["pair_problems"] == [], renames
+        assert d["lost_functions"] == ([] if passed else [f"{MOD}:name"]), renames
+    # moved under its own name and paired by a ``pairs`` entry: found in wiring.py, the group's second module
+    docs[MOD] = _qmods({"keep": [True, True]})
+    (grepo / wiring).write_text("def wire():\n    return 9\n\n\ndef name():\n    return 1\n")
+    docs[wiring] = _qmods({"name": [True, True], "wire": [False]})
+    rm.write_text(json.dumps({"renames": [], "pairs": [{"new": wiring, "from": [MOD]}]}))
+    ok, d = gate.g_mutation(b, b)
+    assert ok and d["lost_functions"] == [] and d["fell"] == [] and d["pair_problems"] == []
+
+
+def test_mutation_compare_does_not_round_a_lost_kill_away_in_a_large_group():
+    """Review C0-round2-code N4: 20,000 of 40,000 killed at the base, 19,999 of 40,000 now. Rounded to 4 decimals both
+    shares are 0.5; compared exactly, the share fell."""
+    base = {"m.py": {"total": 40000, "killed": 20000, "mutants": []}}
+    cur = {"m.py": {"total": 40000, "killed": 19999, "mutants": []}}
+    assert mutation.compare(base, cur, [(["m.py"], ["m.py"])], {})["share_fell"] == ["m.py"]
+    cur["m.py"]["killed"] = 20000
+    assert mutation.compare(base, cur, [(["m.py"], ["m.py"])], {})["share_fell"] == []
 
 
 def _proc(code: int, out: str = "", err: str = "") -> subprocess.CompletedProcess:
