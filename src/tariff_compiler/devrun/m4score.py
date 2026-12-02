@@ -8,8 +8,11 @@ run never made is a counted ``cache_miss``, never a call):
   R_MAX_RUN run). ``derive`` applies the plan's rules: R_max (most correct, tie -> smaller) and then n for B2-n.
 * **B2-n**: GLM B2 samples 0..n-1 (sample 0 = the M3 run's), behavioural-majority selection with the fewest-V2-
   failures tie-break (``orchestrator.select``).
-* **Full system** (dev, two families, no escalation: mid is not allowed, hillclimb §2.3): the GLM loop at the chosen
-  R_max with V5 on, fan-out to the DeepSeek reference (the M3 DeepSeek B2, cache), selection, V4 against tau_v4.
+* **Full system, dev proxy** (two families, no escalation: mid is not allowed, hillclimb §2.3): the GLM loop at the
+  chosen R_max with V5 on, fan-out to the DeepSeek reference (the M3 DeepSeek B2, cache), selection, V4 against
+  tau_v4. It is a replay of calls made by the H1 loop run (V5 off), so a V5-driven repair (or any request) that run
+  never made is not sent: the instance ends ``Abstain(replay_cache_miss)`` with its best guess so far (plan procedure
+  ``full_system``). Misses are counted per row, left out of tau_v4's coverage and never picked as a trace.
   tau_v4 follows the plan's rule from a replay with no bound; the reported row is the replay at the chosen tau.
 
 Per item (instance x configuration), against the GT program (importer -> IR -> P, §7.3): ``status`` (§13.0, full
@@ -43,7 +46,16 @@ from tariff_compiler.ir.project import ProjectionError, canonical
 from tariff_compiler.ir.roundtrip import ir_leg
 from tariff_compiler.llm.cache import ResponseCache
 from tariff_compiler.llm.models import price_for
-from tariff_compiler.orchestrator.machine import Config, InstanceVerifier, Limits, Member, Orchestrator, Outcome, ReferenceSet
+from tariff_compiler.orchestrator.machine import (
+    REPLAY_CACHE_MISS,
+    Config,
+    InstanceVerifier,
+    Limits,
+    Member,
+    Orchestrator,
+    Outcome,
+    ReferenceSet,
+)
 from tariff_compiler.orchestrator.select import Candidate, Comparator, contract_verdict, select, v4
 from tariff_compiler.orchestrator.trace import jsonable
 from tariff_compiler.spike import stats
@@ -238,7 +250,8 @@ def score_instance(inst: Inst, src: Sources, plan: dict[str, Any], m3plan: dict[
         outputs[f"B1|{m}"] = (m, final_attempt(m3[m], "B1"), _cost(m, m3[m][:1]), {})
         outputs[f"B2|{m}"] = (m, final_attempt(m3[m], "B2"), _cost(m, m3[m]), {})
     loop = replay_loop(inst, src, plan, template, r_max)
-    outputs["loop"] = (GLM, _bg_attempt(loop), loop.usd, {"decision": loop.decision, "decision_reason": loop.reason})
+    outputs["loop"] = (GLM, _bg_attempt(loop), loop.usd, {"decision": loop.decision, "decision_reason": loop.reason,
+                                                          REPLAY_CACHE_MISS: loop.reason == REPLAY_CACHE_MISS})
     if n is not None and all((inst.label, s) in src.b2n for s in range(1, n)):
         a, cost, info = b2n_output(inst, src, n, cmp)
         outputs["B2-n"] = (GLM, a, cost, info)
@@ -246,7 +259,7 @@ def score_instance(inst: Inst, src: Sources, plan: dict[str, Any], m3plan: dict[
     bg = full.best_guess
     outputs["full_system"] = (bg.model if bg else GLM, _bg_attempt(full), full.usd,
                               {"decision": full.decision, "decision_reason": full.reason, "reached_select": full.selection is not None,
-                               "v4_at_select": full.v4})
+                               "v4_at_select": full.v4, REPLAY_CACHE_MISS: full.reason == REPLAY_CACHE_MISS})
     rows = []
     for c in CONFIGS:
         if c not in outputs:
@@ -269,12 +282,20 @@ def score_instance(inst: Inst, src: Sources, plan: dict[str, Any], m3plan: dict[
     return {"label": inst.label, "rows": rows, "loop_outcome": loop.as_dict(), "full_outcome": full.as_dict()}
 
 
+def tau_population(outcomes: list[Outcome]) -> list[Outcome]:
+    """The instances tau_v4's coverage is over: every replay that did not need a call the run never made."""
+    return [o for o in outcomes if o.reason != REPLAY_CACHE_MISS]
+
+
 def tau_coverage(outcomes: list[Outcome]) -> dict[float | None, float]:
-    """coverage(tau) = share of instances reaching Select with V4 <= tau (None: reaching Select)."""
-    n = len(outcomes)
+    """coverage(tau) = share of instances reaching Select with V4 <= tau (None: reaching Select), over
+    ``tau_population`` (replay cache misses are left out of numerator and denominator and counted separately)."""
+    pop = tau_population(outcomes)
+    n = len(pop)
     cov: dict[float | None, float] = {}
     for t in m4plan.TAU_GRID:
-        cov[t] = sum(o.selection is not None and (t is None or (o.v4 is not None and o.v4 <= t)) for o in outcomes) / n
+        k = sum(o.selection is not None and (t is None or (o.v4 is not None and o.v4 <= t)) for o in pop)
+        cov[t] = k / n if n else 0.0
     return cov
 
 
@@ -284,6 +305,7 @@ def choose_tau(plan: dict[str, Any], m3plan: dict[str, Any], insts: list[Inst], 
     cov = tau_coverage(outs)
     tau = m4plan.choose_tau(cov)
     return {"tau_v4": tau, "coverage_by_tau": {str(k): round(v, 4) for k, v in cov.items()},
+            "instances_in_coverage": len(tau_population(outs)), REPLAY_CACHE_MISS: len(outs) - len(tau_population(outs)),
             "rule": plan["procedures"]["tau_v4"]}
 
 
@@ -343,6 +365,8 @@ def summarize(items: list[dict[str, Any]]) -> dict[str, Any]:
              "auroc_S": _auroc(rs, _key("S")), "auroc_S_prime": _auroc(rs, _key("S_prime")),
              "auroc_v4_two_family": _auroc(rs, lambda r: r["v4"]),
              "reasons": dict(sorted(Counter(r["reason"] for r in rs).items()))}
+        if any(REPLAY_CACHE_MISS in r for r in rs):  # rows replayed through the orchestrator (loop, full system)
+            t[REPLAY_CACHE_MISS] = sum(bool(r.get(REPLAY_CACHE_MISS)) for r in rs)
         if any("v4_same_model_proxy" in r for r in rs):
             t["auroc_v4_same_model_proxy"] = _auroc([r for r in rs if "v4_same_model_proxy" in r],
                                                     lambda r: r["v4_same_model_proxy"])
@@ -377,7 +401,8 @@ def _au(a: dict[str, Any] | None) -> str:
 
 
 LABELS = {f"B1|{GLM}": "B1 GLM", f"B1|{DEEPSEEK}": "B1 DeepSeek", f"B2|{GLM}": "B2 GLM", f"B2|{DEEPSEEK}": "B2 DeepSeek",
-          "loop": "Repair loop (GLM, H1)", "B2-n": "B2-n (GLM)", "full_system": "Full system (two families, no escalation)"}
+          "loop": "Repair loop (GLM, H1)", "B2-n": "B2-n (GLM)",
+          "full_system": "Full system, dev proxy (two families, no escalation, V5 repairs not run)"}
 
 
 def render(summary: dict[str, Any], derivation: dict[str, Any], tau: dict[str, Any], meta: dict[str, Any]) -> str:
@@ -398,20 +423,31 @@ def render(summary: dict[str, Any], derivation: dict[str, Any], tau: dict[str, A
         f"(correct by R_max {derivation.get('correct_by_r')}; loop mean $ by R_max {derivation.get('loop_mean_usd_by_r')}); "
         f"n = **{derivation.get('n')}** (loop mean ${derivation.get('loop_mean_usd')}, GLM B2 mean "
         f"${derivation.get('b2_glm_mean_usd')}); tau_v4 = **{tau.get('tau_v4')}** (coverage by tau "
-        f"{tau.get('coverage_by_tau')}).",
+        f"{tau.get('coverage_by_tau')} over {tau.get('instances_in_coverage')} instances; "
+        f"{tau.get(REPLAY_CACHE_MISS)} replay cache misses left out).",
+        "",
+        "**Full system = dev proxy** (plan procedure `full_system`): a $0 replay of the H1 loop run's calls with V5 on. "
+        "A repair V5 would ask for (or any request) that run never made is not sent: the instance abstains with "
+        f"`{REPLAY_CACHE_MISS}` and outputs its best guess so far. Those instances are counted in the "
+        "\"Replay misses\" column, left out of tau_v4's coverage and never picked as a trace. Selection at the cheap "
+        "tier with two families: the system candidate reaches Select only when clean (0 V2 failures) and GLM is the "
+        "cheaper model, so every two-way disagreement is a tie the system candidate wins; the DeepSeek reference is "
+        "never the full system's output on dev and selection does not change it (hillclimb §2.3).",
         "",
         "| Config | n | Correct @ full coverage | Hard-fail | $ / instance | Sel. acc. @80% (S) | Sel. acc. @80% (S') "
-        "| AUROC S | AUROC S' | AUROC two-family V4 |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| AUROC S | AUROC S' | AUROC two-family V4 | Replay misses |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for c in CONFIGS:
         r = t.get(c, {})
         if not r.get("n"):
-            lines.append(f"| {LABELS[c]} | not run | | | | | | | | |")
+            lines.append(f"| {LABELS[c]} | not run | | | | | | | | | |")
             continue
+        misses = r.get(REPLAY_CACHE_MISS)
         lines.append(f"| {LABELS[c]} | {r['n']} | {_pct(r['correct_at_full_coverage'])} | {_pct(r['hard_fail'])} | "
                      f"{r['usd_per_instance']:.6f} | {_sel(r['selective_at_80_S'])} | {_sel(r['selective_at_80_S_prime'])} | "
-                     f"{_au(r['auroc_S'])} | {_au(r['auroc_S_prime'])} | {_au(r['auroc_v4_two_family'])} |")
+                     f"{_au(r['auroc_S'])} | {_au(r['auroc_S_prime'])} | {_au(r['auroc_v4_two_family'])} | "
+                     f"{'—' if misses is None else misses} |")
     fs = t.get("full_system", {})
     if fs.get("n"):
         lines += ["", f"Full system decisions at tau_v4 = {tau.get('tau_v4')}: accepted {_pct(fs['accepted']['coverage'])}, "

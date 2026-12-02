@@ -5,7 +5,9 @@ States and guards, in the spec's priority order (each transition records a reaso
 * ``Compile`` -> ``CompileFailed`` when the call returned no reply (``api_error``, ``refused:<guard>``,
   ``not_sent:<why>``) or the reply fails V0 and no repair is left (``schema_retries_exhausted``); else -> ``Verify1``
   (``reply``).
-* ``CompileFailed`` -> ``Escalate`` (higher tier AND budget OK) | ``Abstain`` (``compile_failed``).
+* ``CompileFailed`` -> ``Escalate`` (higher tier AND budget OK) | ``Abstain`` (``compile_failed``; in a $0 cache
+  replay, ``replay_cache_miss`` when the call was a request the replayed run never made: the replay cannot say what
+  the system would have done, so it is not a compile failure).
 * ``Verify1`` (V0, V1, runnable, V2, and V5 when the config enables it; "clean" = none of them fails):
   1. not clean AND repairs < R_max AND budget OK -> ``Repair`` (reason = the failing layers, e.g. ``v2_failures``);
   2. clean AND V4 enabled AND budget OK -> ``FanOut``;
@@ -17,7 +19,8 @@ States and guards, in the spec's priority order (each transition records a reaso
   A V0/V1-only failure produces exactly B2's retry request, so it replays from the cache.
 * ``FanOut`` -> ``Select``: the fixed reference set (B2 config, sample 0, of each reference family) compiled once
   per instance and reused (cache). At the cheap tier the system's own candidate stands for its family; at an
-  escalated tier every family's member is a reference.
+  escalated tier every family's member is a reference. A reference request missing from a replay's cache ->
+  ``Abstain`` (``replay_cache_miss``).
 * ``Select`` (``select.select``): at the cheap tier, ``Accept`` if the selected candidate's V4 <= tau_v4, else
   ``Escalate`` (higher tier AND budget OK), else ``Abstain`` (``v4_over_tau``). At an escalated tier (tier
   precedence) the escalated output is selected; ``Accept`` if its cluster holds >= 1 reference member, else
@@ -43,6 +46,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from tariff_compiler.compiler.baselines import (
+    CACHE_MISS,
     Attempt,
     Send,
     compile_b2,
@@ -66,6 +70,7 @@ from tariff_compiler.orchestrator.trace import jsonable
 from tariff_compiler.verify.v1 import codes
 from tariff_compiler.verify.v2 import v2
 
+REPLAY_CACHE_MISS = "replay_cache_miss"  # reason code: a cache replay needed a request the run never made
 REPLY_EST_PER_TOKEN = 2  # a previous reply in a retry prompt: max_tokens at 4 bytes per token (devrun/plan.py)
 # Escalation context (spec §8.1 "fresh context + verifier report"). Not part of a pinned prompt: no paid call may use
 # it before a prompt section for it is pinned (mid is never called in this run, hillclimb §2.1).
@@ -384,7 +389,9 @@ class Orchestrator:
                     state = self._go(tier, "Compile", "Verify1", "reply")
 
             elif state == "CompileFailed":
-                if higher_and_budget():
+                if self.halted == f"not_sent:{CACHE_MISS}":
+                    state = self._go(tier, state, "Abstain", REPLAY_CACHE_MISS)
+                elif higher_and_budget():
                     state = self._go(tier, state, "Escalate", "compile_failed")
                 else:
                     state = self._go(tier, state, "Abstain", "compile_failed")
@@ -423,6 +430,9 @@ class Orchestrator:
                 for fam, ra in self.refs.compile(fams):
                     m = self.refs.members[fam]
                     self._record(tier.name, m.model, f"reference:{fam}", ra, list_usd((m.usd_in, m.usd_out), ra))
+                if self.halted == f"not_sent:{CACHE_MISS}":
+                    state = self._go(tier, state, "Abstain", REPLAY_CACHE_MISS)
+                    continue
                 state = self._go(tier, state, "Select", "references",
                                  members=[c.id for c in self.refs.candidates(fams)])
 
@@ -487,5 +497,5 @@ class Orchestrator:
         return self.refs.worst(self._ref_families(tier))
 
 
-__all__ = ["Config", "ESCALATION_NOTE", "InstanceVerifier", "Limits", "Member", "Orchestrator", "Outcome",
+__all__ = ["REPLAY_CACHE_MISS", "Config", "ESCALATION_NOTE", "InstanceVerifier", "Limits", "Member", "Orchestrator", "Outcome",
            "ReferenceSet", "Selection", "Tier", "Verification", "escalation_messages"]

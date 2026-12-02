@@ -171,6 +171,9 @@ def _ok_attempt(k: int, raw: dict[str, Any], content: str, cache_key: str, cache
                    served_by=raw.get("provider") if isinstance(raw.get("provider"), str) else None)
 
 
+CACHE_MISS = "cache_miss"  # CacheSender's error code for a request the cache does not hold
+
+
 @dataclass
 class CacheSender:
     """Replays a request from the response cache only: never a transport, never the ledger, $0. A request that is not
@@ -194,7 +197,7 @@ class CacheSender:
         hit = self.cache.get(key)
         if hit is None:
             self.misses += 1
-            return Attempt(k, "not_sent", cache_key=key, error="cache_miss")
+            return Attempt(k, "not_sent", cache_key=key, error=CACHE_MISS)
         return _ok_attempt(k, hit, reply_content(hit), key, True, messages)
 
 

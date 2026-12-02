@@ -19,8 +19,10 @@ Pre-registered dev parameters (spec §8.1, §13.4; the procedures are also writt
   B2-n is not run (refused ``n_over_plan_max``) and the owner decides.
 * **tau_v4** in ``TAU_GRID`` (None = no bound): the full system on dev (GLM loop at the chosen R_max with V5 on,
   two-family reference set, selection, no escalation) is replayed from the cache once with no bound; coverage(tau)
-  = share of dev instances that reach Select with V4 <= tau. tau_v4 = the smallest tau whose coverage >=
-  min(``TAU_TARGET_COVERAGE``, coverage(None)).
+  = share of dev instances that reach Select with V4 <= tau, over the instances whose replay did not end with
+  ``replay_cache_miss``. tau_v4 = the smallest tau whose coverage >= min(``TAU_TARGET_COVERAGE``, coverage(None)).
+* **Full system on dev is a proxy** (amendment 5): no paid call is planned for it. It replays the loop run's calls
+  with V5 on; a request those runs never made (a V5-driven repair) ends the instance ``Abstain(replay_cache_miss)``.
 
 Worst cases, in the client's estimator units, as in M3 (``devrun.plan.call_worst_usd``): every call at max_tokens
 out; a repair or retry prompt = the first prompt + the previous reply (2 estimator tokens per max_token) + the retry
@@ -64,8 +66,16 @@ PROCEDURES = {
          f"n <= {N_MAX}; otherwise refuse (n_over_plan_max) and leave it to the owner. The realized B2-n mean $ is "
          "reported beside the estimate.",
     "tau_v4": f"Replay the full system on dev from the cache once with no V4 bound. coverage(tau) = share of dev "
-              f"instances reaching Select with V4 <= tau. tau_v4 = the smallest tau in {list(TAU_GRID)} (null = no "
-              f"bound) with coverage(tau) >= min({TAU_TARGET_COVERAGE}, coverage(null)).",
+              f"instances reaching Select with V4 <= tau, over the instances whose replay ended without "
+              f"replay_cache_miss (those are left out of numerator and denominator and reported as a count). "
+              f"tau_v4 = the smallest tau in {list(TAU_GRID)} (null = no bound) with coverage(tau) >= "
+              f"min({TAU_TARGET_COVERAGE}, coverage(null)).",
+    "full_system": "The dev full system is a labelled proxy, not a paid run: a $0 replay of the repair-loop run's "
+                   "calls (H1, V5 off) with V5 on, plus the M3 DeepSeek B2 sample 0 as the reference (cache). A request "
+                   "the runs never made (e.g. a repair V5 asks for) is not sent: the instance ends "
+                   "Abstain(replay_cache_miss) and outputs its best guess so far. The results table labels the row "
+                   "a proxy and shows the replay misses per row; misses are left out of tau_v4's coverage and are "
+                   "never picked as a trace.",
     "selection": "Behavioural clusters = connected components of §13.0 equivalence (symmetric sizing) among runnable "
                  "candidates; the largest cluster wins; ties: fewest V2 failures, then cheapest model, then sample "
                  "order (B2-n: sample index).",
@@ -148,7 +158,7 @@ def validate_plan(plan: dict[str, Any], root: Path, split_sha256: str) -> list[s
     if pr != m3["prompt"] or prompt_mod.sha256(root / pr.get("path", "")) != pr.get("sha256"):
         problems.append("prompt_changed")
     rebuilt = build_plan(m3, root)
-    for k in ("loop", "b2n", "combined_worst_case_usd", "instances"):
+    for k in ("loop", "b2n", "combined_worst_case_usd", "instances", "procedures"):
         if plan.get(k) != rebuilt[k]:
             problems.append(f"{k}_mismatch")
     if plan.get("loop", {}).get("worst_case_usd", 1e9) > plan.get("loop", {}).get("slice_usd", 0):

@@ -137,7 +137,8 @@ def test_plan_validation_catches_changes(tmp_path):
              (lambda p: p["b2n"].update(slice_usd=0.80), ["b2n_mismatch", "slices_over_combined_limit"]),
              (lambda p: p.update(settings={"reasoning": {"enabled": False}, "max_tokens": 4096}), ["model_or_settings_changed"]),
              (lambda p: p["instances"].pop(), ["instances_not_m3", "instances_mismatch"]),
-             (lambda p: p.update(experiment="spike"), ["experiment:spike"])]
+             (lambda p: p.update(experiment="spike"), ["experiment:spike"]),
+             (lambda p: p["procedures"].pop("full_system"), ["procedures_mismatch"])]
     for change, want in cases:
         p = copy.deepcopy(plan)
         change(p)
@@ -240,8 +241,12 @@ def test_loop_and_b2n_runs_then_the_derivation_and_the_zero_dollar_scorer(tmp_pa
     assert s[f"B2|{GLM}"]["auroc_S"] == {"auroc": 1.0, "items": 2, "errors": 1}
     assert s[f"B2|{GLM}"]["selective_at_80_S"]["coverage"] == 1.0
     assert s["full_system"]["accepted"]["coverage"]["k"] == 2
+    assert (s["loop"]["replay_cache_miss"], s["full_system"]["replay_cache_miss"]) == (0, 0)
+    assert "replay_cache_miss" not in s[f"B2|{GLM}"]  # not a replay through the orchestrator
+    assert (tau["instances_in_coverage"], tau["replay_cache_miss"]) == (2, 0)
     text = m4score.render({"instances": 2, "utilities": 2, "table": s}, der, tau, {"runs": {}, "cache_misses": {}})
     assert "| Repair loop (GLM, H1) | 2 | 100.0% (2/2;" in text and "two-family V4" in text and "Energy" not in text
+    assert "| AUROC two-family V4 | Replay misses |" in text and "| Full system, dev proxy (" in text
 
 
 def test_selective_accuracy_and_the_curve_from_hand_ranked_items():
@@ -375,11 +380,11 @@ def test_m4_loop_wiring_on_the_committed_plan_with_a_fake_transport(tmp_path):
     assert out["slice_held_usd"] <= plan["loop"]["slice_usd"]
 
 
-def _item(label, b1, loop, full, repaired, decision):
+def _item(label, b1, loop, full, repaired, decision, reason="x"):
     tr = [{"step": 0, "tier": "cheap", "from": "Compile", "to": "Verify1", "reason": "reply"}]
     if repaired:
         tr.append({"step": 1, "tier": "cheap", "from": "Verify1", "to": "Repair", "reason": "v2_failures"})
-    outcome = {"decision": decision, "reason": "x", "tier_reached": "cheap", "best_guess": {"id": "system:cheap:0"},
+    outcome = {"decision": decision, "reason": reason, "tier_reached": "cheap", "best_guess": {"id": "system:cheap:0"},
                "calls": 1, "usd": 0.0, "transitions": tr, "attempts": [], "selection": None, "v4": 0}
     return {"label": label, "rows": [{"config": f"B1|{GLM}", "status": b1}, {"config": "loop", "status": loop},
                                      {"config": "full_system", "status": full}],
@@ -396,6 +401,10 @@ def test_traces_follow_the_pick_rules_and_the_escalation_trace_is_labelled_fake(
     picked = m4wiring.pick_traces(items)
     assert (picked["repair_fixed"]["label"], picked["correct_abstain"]["label"]) == ("A1", "A3")
     assert m4wiring.pick_traces(items[:1]) == {"repair_fixed": None, "correct_abstain": None}
+    # a replay that needed a call the run never made shows no decision of the system: never picked, even first
+    misses = [_item("A00", "incorrect", "correct", "incorrect", True, "abstain", "replay_cache_miss")]
+    assert m4wiring.pick_traces(misses + items) == picked
+    assert m4wiring.pick_traces(misses) == {"repair_fixed": None, "correct_abstain": None}
     monkeypatch.setattr(m4wiring, "ITEMS", tmp_path / "items.jsonl")
     monkeypatch.setattr(m4wiring, "TRACES", tmp_path / "traces")
     with pytest.raises(RunRefused):
@@ -450,7 +459,9 @@ def test_derivation_counts_every_call_at_list_price_and_uses_the_chosen_r_max(tm
 
     # Full system (V5 on) vs the H1 loop (V5 off): an EIA price of $10/kWh puts GLM's right L2 bill (9 ¢/kWh) at a ratio
     # of 0.009 < 0.1, so V5 flags it and asks for a repair the paid loop never made. It is a counted cache miss (never
-    # a call), and the instance abstains with GLM's first reply as its best guess.
+    # a call), and the instance abstains with its own reason code (not compile_failed: the replay cannot say what the
+    # system would have done) and GLM's first reply as its best guess. L1's first reply (0.12 $/kWh + $10/month) is
+    # flagged too, so its V2 repair carries a V5 line the loop never sent: both instances miss.
     insts = m4score.build_insts(plan, template, gt_for=GT.__getitem__, pages_for=PAGES.__getitem__,
                                 panel_for=lambda s: _panel(tmp_path), meta_for=deps.meta_of, eia_price_for=lambda u, s: 10.0,
                                 descriptor_for=lambda lab: desc(next(r for r in ROWS if r["label"] == lab)))
@@ -460,17 +471,42 @@ def test_derivation_counts_every_call_at_list_price_and_uses_the_chosen_r_max(tm
         item = m4score.score_instance(insts[1], src, plan, m3, template, engine, r_max=1, n=None, tau=None)
     assert len(t.calls) == sent and src.misses["full_system"] == 1 and src.misses["loop:r1"] == 0
     assert [x["reason"] for x in item["full_outcome"]["transitions"]] == [
-        "reply", "v5_flag", "feedback", "not_sent:cache_miss", "compile_failed"]
+        "reply", "v5_flag", "feedback", "not_sent:cache_miss", "replay_cache_miss"]
     full = next(x for x in item["rows"] if x["config"] == "full_system")
-    assert (full["decision"], full["decision_reason"], full["status"]) == ("abstain", "compile_failed", "correct")
+    assert (full["decision"], full["decision_reason"], full["status"]) == ("abstain", "replay_cache_miss", "correct")
+    loop = next(x for x in item["rows"] if x["config"] == "loop")
+    assert (full["replay_cache_miss"], loop["replay_cache_miss"]) == (True, False)
+    s = m4score.summarize([item])["table"]
+    assert (s["full_system"]["replay_cache_miss"], s["loop"]["replay_cache_miss"]) == (1, 0)
+    assert s["full_system"]["accepted"]["decisions"] == {"abstain:replay_cache_miss": 1}
+    with BillEngine(cache_path=tmp_path / "bills.sqlite", workers=1) as engine:
+        tau = m4score.choose_tau(plan, m3, insts, _sources(deps, m3deps, False), template, engine, 1)
+    # nothing is left to cover: coverage 0 everywhere, so the target min(0.8, 0) is met by the smallest tau
+    assert (tau["instances_in_coverage"], tau["replay_cache_miss"], tau["coverage_by_tau"]["None"], tau["tau_v4"]) == (0, 2, 0.0, 0)
+    assert len(t.calls) == sent
+    # a loop replay against a cache without the run's calls misses on attempt 0: the loop row says so too
+    from tariff_compiler.llm.cache import ResponseCache
+    src = _sources(deps, m3deps, False)
+    with BillEngine(cache_path=tmp_path / "bills.sqlite", workers=1) as engine:
+        bare = m4score.score_instance(insts[1], m4score.Sources(ResponseCache(tmp_path / "empty.sqlite"), src.m3, src.loop),
+                                      plan, m3, template, engine, r_max=1, n=None, tau=None)
+    bare_loop = next(x for x in bare["rows"] if x["config"] == "loop")
+    assert (bare_loop["decision_reason"], bare_loop["replay_cache_miss"], bare_loop["status"]) == (
+        "replay_cache_miss", True, "compile_failed")
+    text = m4score.render({"instances": 1, "utilities": 1, "table": s}, der, tau, {"runs": {}, "cache_misses": {}})
+    full_line = next(x for x in text.splitlines() if x.startswith("| Full system, dev proxy"))
+    assert full_line.endswith("| 1 |") and "replay_cache_miss" in text
 
 
 def test_tau_coverage_counts_only_instances_that_reach_select():
     from types import SimpleNamespace as NS
-    outs = [NS(selection={"x": 1}, v4=0.0), NS(selection={"x": 1}, v4=3.0), NS(selection=None, v4=None),
-            NS(selection={"x": 1}, v4=float("inf"))]
+    outs = [NS(selection={"x": 1}, v4=0.0, reason="v4_within_tau"), NS(selection={"x": 1}, v4=3.0, reason="v4_within_tau"),
+            NS(selection=None, v4=None, reason="repairs_exhausted"),
+            NS(selection={"x": 1}, v4=float("inf"), reason="v4_within_tau"),
+            NS(selection=None, v4=None, reason="replay_cache_miss")]  # out of numerator and denominator
     cov = m4score.tau_coverage(outs)
     assert (cov[0], cov[2], cov[3], cov[10], cov[None]) == (0.25, 0.25, 0.5, 0.5, 0.75)
+    assert m4score.tau_coverage(outs[-1:])[None] == 0.0
 
 
 def test_cache_sender_finds_exactly_the_calls_the_client_made(tmp_path):

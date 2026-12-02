@@ -24,7 +24,16 @@ from tariff_compiler.engine.contract import panel_from_dir
 from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.engine.panels import PANEL_DIR
 from tariff_compiler.llm.cache import ResponseCache
-from tariff_compiler.orchestrator.machine import Config, Limits, Member, Orchestrator, ReferenceSet, Tier, Verification
+from tariff_compiler.orchestrator.machine import (
+    REPLAY_CACHE_MISS,
+    Config,
+    Limits,
+    Member,
+    Orchestrator,
+    ReferenceSet,
+    Tier,
+    Verification,
+)
 from tariff_compiler.orchestrator.select import Comparator
 from tariff_compiler.orchestrator.trace import jsonable, load_spans, render_trace
 from tariff_compiler.spike import run as spike_run
@@ -171,17 +180,21 @@ def m4_score() -> dict[str, Any]:
 def pick_traces(items: list[dict[str, Any]]) -> dict[str, dict[str, Any] | None]:
     """The first instance (label order) meeting each rule. A repair that fixed a real error: B1 GLM (the loop's
     attempt 0) is not correct, the loop's best guess is correct, and the loop repaired. A correct abstain: the full
-    system abstained and its best guess is not correct."""
+    system abstained and its best guess is not correct. A replay that ended ``replay_cache_miss`` (a call the run
+    never made) shows no decision of the system and is never picked."""
     def row(it: dict[str, Any], c: str) -> dict[str, Any]:
         return next(r for r in it["rows"] if r["config"] == c)
     repair = abstain = None
     for it in sorted(items, key=lambda x: x["label"]):
         if "loop_outcome" not in it:
             continue
-        if repair is None and row(it, f"B1|{m4plan.GLM}")["status"] != "correct" and row(it, "loop")["status"] == "correct" \
-                and any(t["to"] == "Repair" for t in it["loop_outcome"]["transitions"]):
+        loop_miss = it["loop_outcome"]["reason"] == REPLAY_CACHE_MISS
+        full_miss = it["full_outcome"]["reason"] == REPLAY_CACHE_MISS
+        if repair is None and not loop_miss and row(it, f"B1|{m4plan.GLM}")["status"] != "correct" \
+                and row(it, "loop")["status"] == "correct" and any(t["to"] == "Repair" for t in it["loop_outcome"]["transitions"]):
             repair = it
-        if abstain is None and it["full_outcome"]["decision"] == "abstain" and row(it, "full_system")["status"] != "correct":
+        if abstain is None and not full_miss and it["full_outcome"]["decision"] == "abstain" \
+                and row(it, "full_system")["status"] != "correct":
             abstain = it
     return {"repair_fixed": repair, "correct_abstain": abstain}
 

@@ -17,6 +17,7 @@ JSONL spans that `orchestrator.trace.load_spans` loads into DuckDB.
 | Clean | V0 passes, no V1 finding, runnable (P + canonicalization accept it), 0 V2 failures, and no V5 flag when V5 is on |
 | Repair feedback | the pinned M3 prompt's retry section with the previous reply and its failed checks: V0/V1 lines exactly as B2's retry (so a V0/V1-only repair replays B2's cached call), then `runnable (P): <reason>` when V1 is clean, `provenance (V2): <code> at <path> (value <v> <unit>; cited page <p>)`, and the V5 line. No document text |
 | CompileFailed | no reply (`api_error`, `refused:<guard>`, `not_sent:<why>`), or a V0 failure with no repair left (`schema_retries_exhausted`) |
+| Replay cache miss | in a $0 cache replay, a request the replayed run never made (system compile or reference member) ends the instance `Abstain(replay_cache_miss)`, never `compile_failed`: the replay cannot say what the system would have done. The best guess is the latest reply, as for any abstain |
 | Best guess | the selected candidate at the highest tier reached, else that tier's latest compile **with a reply**; a tier is reached when a compile there returned a reply |
 | Fan-out | the reference set is B2 config, sample 0, per family, compiled once per instance (cache). At the cheap tier the system's candidate stands for its own family; at an escalated tier every family is a reference |
 | Equivalence | `contract.score(a, b, symmetric_sizing=True).correct` (§13.0, bill-immaterial differences equivalent) |
@@ -33,6 +34,13 @@ JSONL spans that `orchestrator.trace.load_spans` loads into DuckDB.
 V4 has one cross-family comparator and is reported as **two-family V4**. A second GLM sample is reported beside it as a
 same-model proxy and never mixed in. With two outputs that disagree, selection is always a tie and the tie-break decides.
 The dev full system has one tier (no escalation): where the spec would escalate, it abstains (`v4_over_tau`).
+
+The dev full system is a **labelled proxy** (prereg amendment 5, plan procedure `full_system`): no paid call is planned
+for it. It replays the H1 loop run's calls (V5 off) with V5 on, so a V5-driven repair that run never made ends
+`Abstain(replay_cache_miss)`. Misses are shown per row in `docs/m4-dev-results.md`, left out of tau_v4's coverage and
+never picked as a trace. At the cheap tier with two families the system candidate reaches Select only when clean
+(0 V2 failures) and GLM is the cheaper model, so every two-way disagreement is a tie the system candidate wins: the
+DeepSeek reference is never the full system's output on dev (owner queue Q40).
 
 ## Consequences
 

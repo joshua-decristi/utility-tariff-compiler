@@ -145,6 +145,8 @@ class Script:
             return Attempt(k, "failed", error="http_503")
         if r == "REFUSED":
             return Attempt(k, "refused", error="SliceExhausted: over the slice")
+        if r == "MISS":  # CacheSender: a request the replayed run never made
+            return Attempt(k, "not_sent", error="cache_miss")
         return Attempt(k, "ok", content=r, finish_reason="stop", prompt_tokens=1000, completion_tokens=500)
 
 
@@ -242,6 +244,19 @@ def test_hard_limits_and_the_global_guard_end_the_loop():
     out = run(cfg(r_max=0, max_usd=spent + 0.01), [tier(Script(["v2#a"])), tier(mid, "mid", MID, "openai", (1.0, 5.0), 4096)])
     assert path(out) == [("Compile", "Verify1", "reply"), ("Verify1", "Abstain", "repairs_exhausted")]
     assert mid.sent == []
+
+
+def test_a_replay_cache_miss_abstains_with_its_own_reason_code_not_compile_failed():
+    # a repair the replayed run never made: no escalation, the best guess is the latest reply
+    mid = Script(["clean"])
+    out = run(cfg(r_max=1), [tier(Script(["v2#a", "MISS"])), tier(mid, "mid", MID, "openai", (1.0, 5.0), 4096)])
+    assert path(out)[-2:] == [("Compile", "CompileFailed", "not_sent:cache_miss"), ("CompileFailed", "Abstain", "replay_cache_miss")]
+    assert (out.decision, out.reason, out.best_guess.id, mid.sent) == ("abstain", "replay_cache_miss", "system:cheap:0", [])
+    # a reference member missing from the cache: no Select on a partial reference set
+    refs = refset(ds_replies=("MISS",))
+    out = run(cfg(v4_on=True), [tier(Script(["clean#a"]))], refs, table_cmp({}))
+    assert path(out) == [("Compile", "Verify1", "reply"), ("Verify1", "FanOut", "clean"), ("FanOut", "Abstain", "replay_cache_miss")]
+    assert out.selection is None and out.best_guess.id == "system:cheap:0"
 
 
 # --- fan-out, select, tau, escalation ---------------------------------------------------------------------------------

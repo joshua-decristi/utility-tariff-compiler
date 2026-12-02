@@ -107,3 +107,49 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
   `OUTPUT_CAP` (only "well over" is tested), `RLIMIT_AS` (not enforced on macOS), `PARSE_TIMEOUT_S` (the 1 ms row
   passes `timeout_s`). Admitted counts unchanged (no code change).
   `data/eia861.py` is not in `prereg/hashes.json`: `ec16d206…5f38` -> `2e52433a…ec91`.
+
+## Amendment 5 (2026-12-01, M4 fix run 3, code review M4-round1 MF1): the dev full system is a labelled proxy; replay cache misses get their own reason code
+
+- **What.** Before any M4 paid call (no `runs/m4-dev/` exists). `orchestrator/machine.py`: in a $0 cache replay, a
+  request the replayed run never made (`CacheSender` `not_sent:cache_miss`) now ends `CompileFailed ->
+  Abstain(replay_cache_miss)` (was `compile_failed`), and a reference member missing from the cache ends
+  `FanOut -> Abstain(replay_cache_miss)` (was Select on a partial reference set). `devrun/m4score.py`: tau_v4's
+  coverage is over the replays that did not end `replay_cache_miss` (misses left out of numerator and denominator,
+  reported as `replay_cache_miss` and `instances_in_coverage`); loop and full-system rows carry a
+  `replay_cache_miss` flag, the summary counts it per row, the results table has a "Replay misses" column and labels
+  the row "Full system, dev proxy (two families, no escalation, V5 repairs not run)". `devrun/m4wiring.py`:
+  `pick_traces` never picks a replay that ended `replay_cache_miss`. `devrun/m4plan.py`: procedure `tau_v4` amended,
+  procedure `full_system` added, and `validate_plan` now also rebuilds `procedures` (a plan file with other
+  procedure text is refused, `procedures_mismatch`).
+- **Why (a wrong result, not a tuning).** The H1 loop runs with V5 off; the full system replays it with V5 on. Where
+  V5 flags a candidate, the repair request carries a V5 line the loop never sent, so the replay cannot know the
+  system's answer. It was labelled `compile_failed` (the same as a real compile failure), silently dropped from the
+  population tau_v4 is chosen on, and could be picked as the §16 "correct abstain" trace. Option (b) of the review:
+  the dev full system is a proxy at $0; no paid call is added (the V5-driven repairs are not planned).
+- **Fixtures (fail before, pass after; 6 tests fail on the previous code).** `tests/test_orchestrator.py`
+  `test_a_replay_cache_miss_abstains_with_its_own_reason_code_not_compile_failed` (a repair miss with a mid tier
+  present: abstain, best guess the earlier reply, mid not sent; a DeepSeek reference miss: `FanOut -> Abstain`);
+  `tests/test_m4dev.py`: the V5 world (EIA $10/kWh) now expects `... not_sent:cache_miss, replay_cache_miss`, the
+  row flag, the per-row count 1, decisions `{"abstain:replay_cache_miss": 1}`, tau over 0 instances with 2 misses
+  (tau 0), the table's last cell `1`, and a loop replay against an empty cache labelled `replay_cache_miss`;
+  `pick_traces` with a miss item first in label order picks the same traces as without it; `tau_coverage` with a
+  miss outcome keeps the 4-instance values; the plan with `procedures.full_system` removed is `procedures_mismatch`.
+  Mutants (one at a time, exact inverse, sha256 verified): 12/12 killed.
+- **Plan.** `prereg/m4-dev-plan.json` `b9c45059…3cf0559b` -> `19c99c09…0ff3a453`; only
+  `procedures.tau_v4` (text) and `procedures.full_system` (new) differ. Worst cases unchanged: loop $0.738111,
+  B2-3 $0.648887, combined $1.386998 <= $1.50.
+- **Admitted counts: unchanged** (no filter, split, label or scoring-of-labels code changed): GT-R dev 113 / 49 / 20,
+  test 137 / 74 / 33; GT-R-unknown dev 16 / 2 / 1, test 10 / 6 / 3. None of the changed files is in
+  `prereg/hashes.json`.
+
+## Amendment 6 (2026-12-01, M4 fix run 3): re-pin of the runbook after the owner's v7
+
+- **What.** `prereg/hashes.json` `untracked[".agent/project/hillclimb.md"]` `8e6b1cd8…2a94ddd73` ->
+  `3c1fcc1f…c56643f216`. No other entry changed.
+- **Why.** `tests/test_prereg.py::test_pinned_spec_and_runbook_hash` failed at the start of this fix run (453 passed,
+  1 failed) because the git-ignored runbook changed after commit 676b1d3: its status line now reads "v7
+  (2026-12-01)", written for the owner to paste ("the hard stop is removed ...; §11 is new ... Nothing in §1–§7
+  changes a rule you are already following"). The implementer did not edit the runbook; this entry records the new
+  bytes so the pin again detects any later change. **For the orchestrator to confirm** that v7 is the owner's text.
+- **Admitted counts: unchanged** (no code changed).
+
