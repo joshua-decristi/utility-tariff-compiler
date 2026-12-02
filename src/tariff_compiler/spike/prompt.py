@@ -9,18 +9,15 @@ before the call.
 
 from __future__ import annotations
 
-import hashlib
 from pathlib import Path
 from typing import Any
 
+from tariff_compiler.data.blobs import sha256_file
 from tariff_compiler.llm.client import estimate_prompt_tokens
 from tariff_compiler.llm.template import PromptError, descriptor_values, fill, fill_with_document, load_sections
 
 SECTIONS = ("system", "open_book", "closed_book")
-
-
-def sha256(path: Path) -> str:
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+sha256 = sha256_file  # the hash a plan pins for its prompt file
 
 
 def load_template(path: Path) -> dict[str, str]:

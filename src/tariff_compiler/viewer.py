@@ -26,10 +26,15 @@ import tempfile
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any, Literal, NoReturn
 
 from tariff_compiler import paths
-from tariff_compiler.holdout import HOLDOUT_LOCKED
+from tariff_compiler.holdout import HOLDOUT_LOCKED, Lock
+
+if TYPE_CHECKING:
+    from tariff_compiler.data.extract import Doc
+
+Side = Literal["dev", "test"]  # a utility's side of the split
 
 INSPECT_LOG = paths.BENCH / "inspect_log.jsonl"
 ID_FIELDS = ("label", "op", "outcome")
@@ -47,14 +52,14 @@ class NotDev(PermissionError):
 class Index:
     """What the viewer needs to place an item: utility split assignment and the working-record table."""
 
-    split_utilities: dict[str, str]  # eiaid -> dev | test
+    split_utilities: dict[str, Side]  # eiaid -> side
     eiaid_of_label: dict[str, str]
     eiaids_of_doc: dict[str, set[str]]
     locked_utilities: frozenset[str] = frozenset()  # holdout utilities while the lock is on; empty otherwise
 
     @classmethod
-    def build(cls, split: dict[str, Any], rows: Iterable[dict[str, Any]], lock: Any = None) -> Index:
-        """``lock`` is a ``holdout.Lock`` (None: no holdout lock applies, as for batch code over the split)."""
+    def build(cls, split: dict[str, Any], rows: Iterable[dict[str, Any]], lock: Lock | None = None) -> Index:
+        """``lock`` None: no holdout lock applies, as for batch code over the split."""
         by_label: dict[str, str] = {}
         by_doc: dict[str, set[str]] = {}
         for r in rows:
@@ -99,7 +104,7 @@ def view_record(label: str, index: Index, load_record: Callable[[str], dict[str,
     return json.dumps(rec, indent=2, sort_keys=True)
 
 
-def view_doc(sha: str, index: Index, load_doc: Callable[[str], Any], page: int | None = None,
+def view_doc(sha: str, index: Index, load_doc: Callable[[str], Doc], page: int | None = None,
              log: Path | None = None) -> str:
     log = log or INSPECT_LOG
     us = index.eiaids_of_doc.get(sha)
@@ -135,7 +140,7 @@ def audit_non_dev(index: Index, log: Path | None = None) -> dict[str, Any]:
     loaded."""
     log = log or INSPECT_LOG
 
-    def never(_item: str) -> Any:
+    def never(_item: str) -> NoReturn:
         raise _Loaded
 
     def sweep(items: list[str], view: Callable[[str, Path], Any], scratch: Path) -> dict[str, Any]:

@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from tariff_compiler import holdout, paths
+from tariff_compiler import holdout, paths, pipeline
 from tariff_compiler.bench.plan import DEEPSEEK, GLM
 from tariff_compiler.compiler import prompt as prompt_mod
 from tariff_compiler.compiler.baselines import Attempt
@@ -28,7 +28,6 @@ from tariff_compiler.devrun import run as run_mod
 from tariff_compiler.devrun import score as score_mod
 from tariff_compiler.engine.contract import Profile, panel_from_dir
 from tariff_compiler.engine.engine import BillEngine
-from tariff_compiler.engine.panels import PANEL_DIR
 from tariff_compiler.llm.cache import ResponseCache
 from tariff_compiler.llm.client import OpenRouterClient
 from tariff_compiler.orchestrator.machine import (
@@ -65,21 +64,13 @@ RESULTS = paths.ROOT / "docs" / "m4-dev-results.md"
 
 # --- plans and runs ---------------------------------------------------------------------------------------------------
 
-def _write_plan(out: Path, plan: dict[str, Any]) -> None:
-    """Write the plan once; refuse to overwrite a different one (a plan changes only by a logged amendment)."""
-    text = json.dumps(plan, indent=2) + "\n"
-    if out.exists() and out.read_text() != text:
-        raise FileExistsError(f"{out} is already written with different content; a plan changes only by a logged amendment")
-    out.write_text(text)
-
-
 def plan_dev_run(out: Path | None = None) -> dict[str, Any]:
     """The baselines plan, written to ``out`` (default ``plan.PLAN_PATH``)."""
     bench = wiring.pinned_bench()
     zip_sha = eia861.load_table().zip_sha256 if eia861.TABLE.exists() else None
     p = plan_mod.build_plan(bench.rows, bench.split, bench.index, descriptor_of=wiring.row_descriptor,
                             eia861_zip_sha256=zip_sha)
-    _write_plan(plan_mod.PLAN_PATH if out is None else out, p)
+    pipeline.write_plan_once(plan_mod.PLAN_PATH if out is None else out, p)
     return {k: p[k] for k in ("selection", "worst_case_usd", "slice_usd", "models", "max_schema_retries")}
 
 
@@ -88,7 +79,7 @@ def plan_m4(out: Path | None = None) -> dict[str, Any]:
     ``plan.LOOP_PLAN_PATH``)."""
     m3 = json.loads((paths.ROOT / plan_mod.PLAN_FILE).read_text())
     p = plan_mod.build_loop_plan(m3)
-    _write_plan(plan_mod.LOOP_PLAN_PATH if out is None else out, p)
+    pipeline.write_plan_once(plan_mod.LOOP_PLAN_PATH if out is None else out, p)
     return {k: p[k] for k in ("loop", "b2n", "combined_worst_case_usd", "combined_limit_usd")} | {"instances": len(p["instances"])}
 
 
@@ -152,7 +143,7 @@ def _scoring(plan: dict[str, Any], pins: Mapping[str, Any], validate: lifecycle.
     docs = preflight.load_documents(plan, spike_wiring._pages_loader())
     wanted = {i["label"] for i in plan["instances"]}
     gt = {r["label"]: urdb.row_to_urdb_json(r) for r in urdb.iter_snapshot_rows() if r.get("label") in wanted}
-    panels = {s: panel_from_dir(s, PANEL_DIR) for s in ("Residential", "Commercial")}
+    panels = pipeline.sector_panels(panel_from_dir)
     return _Scoring(table, docs, gt, wiring.InstanceRows.of(bench, plan), panels)
 
 

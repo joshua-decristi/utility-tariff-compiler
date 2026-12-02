@@ -7,6 +7,7 @@ import random
 import pytest
 
 from tariff_compiler.bench import plan
+import tariff_compiler.spike.wiring as _rn_0
 
 
 def test_allocation_is_largest_remainder_with_one_per_stratum():
@@ -70,12 +71,12 @@ def test_amending_the_plan_may_change_settings_but_never_the_selected_instances(
     out = tmp_path / "plan.json"
     out.write_text(json.dumps(committed | {"models": {}}, indent=2) + "\n")  # settings differ
     with pytest.raises(FileExistsError):
-        pipeline.plan_spike(out)
-    assert pipeline.plan_spike(out, amend=True)["sha256_after"] == plan_sha(out)
+        _rn_0.plan_spike(out)
+    assert _rn_0.plan_spike(out, amend=True)["sha256_after"] == plan_sha(out)
     assert json.loads(out.read_text()) == committed
     out.write_text(json.dumps(committed | {"instances": committed["instances"][1:]}, indent=2) + "\n")
     with pytest.raises(ValueError, match="never the selected instances"):
-        pipeline.plan_spike(out, amend=True)
+        _rn_0.plan_spike(out, amend=True)
 
 
 def plan_sha(path):

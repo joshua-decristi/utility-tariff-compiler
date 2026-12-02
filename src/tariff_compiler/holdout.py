@@ -16,7 +16,6 @@ A missing or unreadable holdout file raises ``HoldoutUnavailable``: callers neve
 
 from __future__ import annotations
 
-import hashlib
 import json
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
@@ -24,6 +23,7 @@ from pathlib import Path
 from typing import Any, TypeVar
 
 from tariff_compiler import paths
+from tariff_compiler.data.blobs import sha256_file
 
 HOLDOUT_FILE = "prereg/dev-holdout.json"
 END_MARKER_FILE = "prereg/dev-holdout-unlocked.json"
@@ -64,10 +64,10 @@ class Lock:
 
 
 def _sha(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    return sha256_file(path)
 
 
-def holdout_utilities(root: Path = paths.ROOT) -> frozenset[str]:
+def holdout_utilities(root: Path) -> frozenset[str]:
     p = root / HOLDOUT_FILE
     try:
         d = json.loads(p.read_text())
@@ -114,8 +114,10 @@ def _marker_problem(root: Path) -> str | None:
     return None
 
 
-def load(root: Path = paths.ROOT) -> Lock:
-    """The lock in force: holdout from the pinned file; on unless a valid end marker exists."""
+def load(root: Path | None = None) -> Lock:
+    """The lock in force: holdout from the pinned file; on unless a valid end marker exists. ``root`` defaults to the
+    project root, read when called."""
+    root = paths.ROOT if root is None else root
     holdout = holdout_utilities(root)
     if not (root / END_MARKER_FILE).exists():
         return Lock(holdout, True)

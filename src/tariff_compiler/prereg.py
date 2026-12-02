@@ -7,11 +7,11 @@ logged in ``prereg/AMENDMENTS.md`` (with admitted counts before and after) and t
 
 from __future__ import annotations
 
-import hashlib
 from pathlib import Path
 from typing import Any
 
 from tariff_compiler import paths
+from tariff_compiler.data.blobs import sha256_file
 
 HASHES = paths.ROOT / "prereg" / "hashes.json"
 
@@ -30,10 +30,6 @@ SOURCES = (  # filter, extractor, split, scoring and sensitivity code (R3: chang
     "src/tariff_compiler/engine/pysam_worker.py", "src/tariff_compiler/engine/panels.py",
     "src/tariff_compiler/engine/mutate.py", "src/tariff_compiler/engine/sensitivity.py",
 )
-
-
-def sha256_file(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def versions() -> dict[str, Any]:
@@ -69,7 +65,9 @@ def versions() -> dict[str, Any]:
     }
 
 
-def compute(root: Path = paths.ROOT) -> dict[str, Any]:
+def compute(root: Path | None = None) -> dict[str, Any]:
+    """Every pinned hash recomputed under ``root`` (default: the project root, read when called)."""
+    root = paths.ROOT if root is None else root
     return {
         "artifacts": {p: sha256_file(root / p) for p in ARTIFACTS},
         "untracked": {p: sha256_file(root / p) for p in UNTRACKED if (root / p).exists()},

@@ -5,7 +5,30 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import Any
+
+Command = Callable[[argparse.Namespace], None]
+
+
+def _refusable(fn: Command) -> Command:  # a refusal prints its reason code and exits 2
+    def wrapped(args: argparse.Namespace) -> None:
+        from tariff_compiler.runs.preflight import RunRefused
+
+        try:
+            fn(args)
+        except RunRefused as e:
+            print(json.dumps({"refused": e.reason, "detail": e.detail}, default=str), file=sys.stderr)
+            sys.exit(2)
+    return wrapped
+
+
+def _run_summary(out: Mapping[str, Any]) -> None:
+    print(json.dumps({k: v for k, v in out.items() if k != "failed_calls"}
+                     | ({"failed_calls": len(out["failed_calls"])} if "failed_calls" in out else {}), indent=2))
+    if not out["complete"]:
+        sys.exit(1)
 
 
 def cmd_snapshot(args: argparse.Namespace) -> None:
@@ -60,34 +83,23 @@ def cmd_inspect_audit(args: argparse.Namespace) -> None:
 
 
 def cmd_plan_spike(args: argparse.Namespace) -> None:
-    from tariff_compiler.pipeline import plan_spike
+    from tariff_compiler.spike.wiring import plan_spike
 
     print(json.dumps(plan_spike(amend=args.amend), indent=2))
 
 
+@_refusable
 def cmd_spike_run(args: argparse.Namespace) -> None:
-    from tariff_compiler.runs.preflight import RunRefused
     from tariff_compiler.spike.wiring import spike_run
 
-    try:
-        out = spike_run(resume=args.resume, workers=args.workers)
-    except RunRefused as e:
-        print(json.dumps({"refused": e.reason, "detail": e.detail}, default=str), file=sys.stderr)
-        sys.exit(2)
-    print(json.dumps({k: v for k, v in out.items() if k != "failed_calls"} | {"failed_calls": len(out["failed_calls"])}, indent=2))
-    if not out["complete"]:
-        sys.exit(1)
+    _run_summary(spike_run(resume=args.resume, workers=args.workers))
 
 
+@_refusable
 def cmd_spike_score(args: argparse.Namespace) -> None:
-    from tariff_compiler.runs.preflight import RunRefused
     from tariff_compiler.spike.wiring import SCORE, spike_score
 
-    try:
-        spike_score(allow_incomplete=args.allow_incomplete)
-    except RunRefused as e:
-        print(json.dumps({"refused": e.reason, "detail": e.detail}, default=str), file=sys.stderr)
-        sys.exit(2)
+    spike_score(allow_incomplete=args.allow_incomplete)
     print(SCORE.read_text())
 
 
@@ -152,7 +164,7 @@ def _legacy_ledger(path: Path) -> dict[str, object] | None:
 def cmd_probe(args: argparse.Namespace) -> None:
     from tariff_compiler.llm import client
     from tariff_compiler.llm.probe import probe
-    from tariff_compiler.pipeline import SPIKE_PLAN
+    from tariff_compiler.spike.wiring import SPIKE_PLAN
 
     settings = [p for p in json.loads(SPIKE_PLAN.read_text())["probes"] if p["model"] == args.model]
     if not settings:
@@ -163,18 +175,6 @@ def cmd_probe(args: argparse.Namespace) -> None:
     print(json.dumps(out, indent=2))
     if not out["ok"]:
         sys.exit(1)
-
-
-def _refusable(fn):  # a refusal prints its reason code and exits 2
-    def wrapped(args: argparse.Namespace) -> None:
-        from tariff_compiler.runs.preflight import RunRefused
-
-        try:
-            fn(args)
-        except RunRefused as e:
-            print(json.dumps({"refused": e.reason, "detail": e.detail}, default=str), file=sys.stderr)
-            sys.exit(2)
-    return wrapped
 
 
 def cmd_ir_schema(args: argparse.Namespace) -> None:
@@ -222,10 +222,7 @@ def cmd_plan_dev_run(args: argparse.Namespace) -> None:
 def cmd_dev_run(args: argparse.Namespace) -> None:
     from tariff_compiler.devrun.commands import dev_run
 
-    out = dev_run(resume=args.resume, workers=args.workers)
-    print(json.dumps({k: v for k, v in out.items() if k != "failed_calls"} | {"failed_calls": len(out["failed_calls"])}, indent=2))
-    if not out["complete"]:
-        sys.exit(1)
+    _run_summary(dev_run(resume=args.resume, workers=args.workers))
 
 
 @_refusable
@@ -240,13 +237,6 @@ def cmd_plan_m4(args: argparse.Namespace) -> None:
     from tariff_compiler.devrun.commands import plan_m4
 
     print(json.dumps(plan_m4(), indent=2))
-
-
-def _run_summary(out: dict) -> None:
-    print(json.dumps({k: v for k, v in out.items() if k != "failed_calls"}
-                     | ({"failed_calls": len(out["failed_calls"])} if "failed_calls" in out else {}), indent=2))
-    if not out["complete"]:
-        sys.exit(1)
 
 
 @_refusable

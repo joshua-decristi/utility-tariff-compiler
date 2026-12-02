@@ -1,5 +1,6 @@
-"""Real-data wiring for ``utc spike-run``, ``utc spike-score`` and ``utc go-no-go``. Tests drive the modules behind
-these (``run``, ``score``, ``gonogo``) with synthetic inputs; this file only loads the committed artifacts.
+"""Real-data wiring for ``utc plan-spike``, ``utc spike-run``, ``utc spike-score`` and ``utc go-no-go``. Tests drive
+the modules behind these (``run``, ``score``, ``gonogo``) with synthetic inputs; this file only loads the committed
+artifacts.
 
 R1: documents are loaded only for plan instances that passed ``run.check_dev``; outputs printed by the CLI are
 aggregates and identifiers.
@@ -7,19 +8,18 @@ aggregates and identifiers.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import math
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from tariff_compiler import paths
-from tariff_compiler.bench import build
+from tariff_compiler import paths, pipeline
+from tariff_compiler.bench import build, split
 from tariff_compiler.data import corpus, extract, urdb
+from tariff_compiler.data.blobs import sha256_bytes
 from tariff_compiler.engine.contract import panel_from_dir
 from tariff_compiler.engine.engine import BillEngine
-from tariff_compiler.engine.panels import PANEL_DIR
 from tariff_compiler.engine.sensitivity import compute_gate
 from tariff_compiler.llm.cache import ResponseCache
 from tariff_compiler.llm.client import OpenRouterClient
@@ -42,10 +42,6 @@ def _jsonl(path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
-def _sha(path: Path) -> str | None:
-    return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
-
-
 def _context() -> tuple[dict[str, Any], preflight.Bench]:
     """The plan and the bench (split + instance table) with the sha256 of the bytes they were parsed from; callers
     check those against prereg/hashes.json (``preflight.bench_unpinned``) before using them."""
@@ -54,7 +50,7 @@ def _context() -> tuple[dict[str, Any], preflight.Bench]:
 
 def _pages_loader() -> Callable[[str], list[str]]:
     """doc sha256 -> page texts; ``DocumentUnavailable`` (cause code only) on an extraction error or no text."""
-    kinds = {f["sha256"]: f.get("kind", "other") for f in corpus.load_manifest().values() if f.get("sha256")}
+    kinds = pipeline.doc_kinds(corpus.load_manifest())
 
     def load(sha: str) -> list[str]:
         if sha not in kinds:
@@ -67,6 +63,25 @@ def _pages_loader() -> Callable[[str], list[str]]:
         return doc.pages
 
     return load
+
+
+def plan_spike(out: Path | None = None, amend: bool = False) -> dict[str, Any]:
+    """Write the P0.5 plan once to ``out`` (default ``SPIKE_PLAN``, read when called): identifiers and aggregate sizes
+    only; refuse to change a written plan.
+
+    ``amend`` rewrites it for an amendment logged in prereg/AMENDMENTS.md (R3): only settings may change, never the
+    selected instances; the old and new sha256 are returned for the log."""
+    from tariff_compiler.bench import plan
+
+    out = SPIKE_PLAN if out is None else out
+    sp = json.loads(split.SPLIT_PATH.read_text())
+    prompt_sha256 = pipeline.sha256_or_none(paths.ROOT / plan.PROMPT_PATH)
+    p = plan.build_plan(pipeline.instance_rows(), sp, prompt_sha256=prompt_sha256)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    old, text = pipeline.write_plan_once(out, p, amend=amend)
+    return {k: p[k] for k in ("selection", "worst_case_usd", "sub_budget_usd", "models", "probes")} | {
+        "sha256_before": sha256_bytes(old.encode()) if old is not None else None,
+        "sha256_after": sha256_bytes(text.encode())}
 
 
 def spike_deps(client: OpenRouterClient | None = None) -> run_mod.SpikeDeps:
@@ -118,7 +133,7 @@ def spike_score(allow_incomplete: bool = False) -> dict[str, Any]:
     records, replay = load_call_records(run_mod.P05_DIR, ResponseCache(paths.RESPONSE_CACHE_DB))
     wanted = {i["label"] for i in plan["instances"]}
     gt = {r["label"]: urdb.row_to_urdb_json(r) for r in urdb.iter_snapshot_rows() if r.get("label") in wanted}
-    panels = {s: panel_from_dir(s, PANEL_DIR) for s in ("Residential", "Commercial")}
+    panels = pipeline.sector_panels(panel_from_dir)
     engine = BillEngine(cache_path=paths.BILL_CACHE_DB)
     try:
         items = score_mod.score_outputs(plan, records, gt_for=gt.__getitem__, pages_for=docs.__getitem__,
@@ -152,7 +167,7 @@ def go_no_go(out: Path = GONOGO) -> dict[str, Any]:
     sens_dev = json.loads(SENS_DEV.read_text()) if SENS_DEV.exists() else None
     score = json.loads(SCORE.read_text()) if SCORE.exists() else None
     table = gonogo.rows(yield_json=yield_json, counts=counts, sens_v0=sens_v0, sens_dev=sens_dev, score=score)
-    sources = {str(p.relative_to(paths.ROOT)): _sha(p) for p in
+    sources = {str(p.relative_to(paths.ROOT)): pipeline.sha256_or_none(p) for p in
                (build.YIELD, build.INSTANCES, corpus.DOCS_MANIFEST, sens_v0_path, SENS_DEV, SCORE)}
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(gonogo.render(table, sources=sources, score=score))

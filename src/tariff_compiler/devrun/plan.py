@@ -52,7 +52,6 @@ counted at their full worst case (conservative). Each run's worst case fits its 
 
 from __future__ import annotations
 
-import hashlib
 import json
 from collections import Counter
 from collections.abc import Callable, Mapping
@@ -63,6 +62,7 @@ from typing import Any
 from tariff_compiler import paths, viewer
 from tariff_compiler.bench.plan import DEEPSEEK, GLM, MODEL_SETTINGS
 from tariff_compiler.compiler import prompt as prompt_mod
+from tariff_compiler.data import blobs
 from tariff_compiler.engine.contract import SCORING_VERSION
 from tariff_compiler.engine.engine import ENGINE_VERSION
 from tariff_compiler.ir.importer import IMPORTER_VERSION
@@ -201,7 +201,7 @@ class LoopPlan:
 
 
 def select(rows: list[dict[str, Any]], split: dict[str, Any], index: viewer.Index) -> tuple[list[dict[str, Any]], dict[str, int]]:
-    dev = [r for r in rows if r["status"] == "gtr" and split["instances"].get(r["label"]) == "dev"]
+    dev = preflight.gtr_on(rows, split, "dev")
     over = [r for r in dev if (r.get("approx_tokens") or 0) > DOC_TOKEN_LIMIT]
     within = [r for r in dev if (r.get("approx_tokens") or 0) <= DOC_TOKEN_LIMIT]
     probe = {"instances": [{"label": r["label"], "eiaid": r["eiaid"], "doc_sha256": r["doc_sha256"]} for r in within]}
@@ -337,7 +337,7 @@ PROCEDURES = {
 
 
 def sha256_file(path: Path) -> str:
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    return blobs.sha256_file(Path(path))
 
 
 def loop_worst(instances: list[dict[str, Any]], retry_overhead: int, r_max: int = R_MAX_RUN) -> list[float]:

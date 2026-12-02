@@ -93,6 +93,11 @@ def check_dev(plan: dict[str, Any], split: dict[str, Any], index: viewer.Index) 
     return bad
 
 
+def gtr_on(rows: Iterable[dict[str, Any]], split: Mapping[str, Any], side: str) -> list[dict[str, Any]]:
+    """The instance-table rows that are GT-R and whose label the split puts on ``side``, in table order."""
+    return [r for r in rows if r["status"] == "gtr" and split["instances"].get(r["label"]) == side]
+
+
 def load_documents(plan: dict[str, Any], load_pages: Callable[[str], list[str]]) -> dict[str, list[str]]:
     """Page texts of every plan document, or ``RunRefused("document_unavailable", [{label, cause}])``. Call only
     after ``check_dev`` passed."""

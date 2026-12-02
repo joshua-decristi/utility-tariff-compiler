@@ -136,6 +136,10 @@
         {
             "old": "tariff_compiler.spike.run.subprocess",
             "new": "tariff_compiler.runs.lifecycle.subprocess"
+        },
+        {
+            "old": "tariff_compiler.pipeline.plan_spike",
+            "new": "tariff_compiler.spike.wiring.plan_spike"
         }
     ],
     "adapters": [
