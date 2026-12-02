@@ -124,6 +124,8 @@ def fake_verify(a: Attempt, v5_on: bool) -> Verification:
         v.v1, v.problems = {"cell_overlap": 1}, ["invariant (V1): cell_overlap at energy"]
     elif tok.startswith("v2"):
         v.v2_failures, v.problems = 2, ["provenance (V2): value_not_in_quote at /energy/0/tiers/0/prices/0 (value 0.12 $/kWh; cited page 2)"]
+    elif tok.startswith("np"):  # V0- and V1-clean, but P cannot pad it: not runnable, so not clean (spec §8.1)
+        v.canon, v.runnable_reason, v.problems = None, "non_padable", ["runnable (P): non_padable"]
     elif tok.startswith("v5"):
         v.v5_status = "flag" if v5_on else "off"
         v.problems = ["plausibility (V5): ..."] if v5_on else []
@@ -182,6 +184,9 @@ def test_repair_feeds_back_the_failed_checks_then_accepts():
         in s.sent[1][3]["content"]
     assert s.sent[2][2]["content"] == "v1#b" and "invariant (V1): cell_overlap" in s.sent[2][3]["content"]
     assert out.best_guess.payload["attempt"].index == 2
+    # a V1-clean reply that is not runnable is repaired, not accepted
+    assert path(run(cfg(r_max=1), [tier(Script(["np#a", "clean"]))]))[:2] == [
+        ("Compile", "Verify1", "reply"), ("Verify1", "Repair", "hard_fail")]
 
 
 def test_repairs_exhausted_abstains_with_the_latest_compile_as_best_guess():
@@ -227,6 +232,16 @@ def test_hard_limits_and_the_global_guard_end_the_loop():
     out = run(cfg(), [tier(Script(["REFUSED"])), tier(mid, "mid", MID, "openai", (1.0, 5.0), 4096)])
     assert path(out) == [("Compile", "CompileFailed", "refused:SliceExhausted"), ("CompileFailed", "Abstain", "compile_failed")]
     assert mid.sent == [] and out.calls == 0
+    # FanOut needs budget too: a clean reply with one call left cannot pay for DeepSeek's B2 (attempt + 1 retry = 2)
+    refs = refset(ds_replies=("clean#d",))
+    out = run(cfg(v4_on=True, max_calls=2), [tier(Script(["clean#a"]))], refs, table_cmp({}))
+    assert path(out) == [("Compile", "Verify1", "reply"), ("Verify1", "Abstain", "budget:max_calls")]
+    assert refs.members["deepseek"].send.sent == [] and out.calls == 1
+    # Escalate needs budget too: the mid call's worst case (4096 out at $5/M = $0.02048) does not fit $0.01 more
+    mid = Script(["clean"])
+    out = run(cfg(r_max=0, max_usd=spent + 0.01), [tier(Script(["v2#a"])), tier(mid, "mid", MID, "openai", (1.0, 5.0), 4096)])
+    assert path(out) == [("Compile", "Verify1", "reply"), ("Verify1", "Abstain", "repairs_exhausted")]
+    assert mid.sent == []
 
 
 # --- fan-out, select, tau, escalation ---------------------------------------------------------------------------------

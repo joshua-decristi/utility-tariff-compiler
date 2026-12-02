@@ -183,6 +183,15 @@ def test_loop_and_b2n_runs_then_the_derivation_and_the_zero_dollar_scorer(tmp_pa
     assert der["loop_mean_usd"] == pytest.approx(1.5 * CALL_USD[GLM]) and der["b2_glm_mean_usd"] == pytest.approx(CALL_USD[GLM])
     assert (der["n"], der["b2n_runnable"], der["replay_differs_from_run"]) == (3, True, [])
     assert sum(der["cache_misses"].values()) == 0
+    # the R_max = R_MAX_RUN replay must retrace the paid run: a record whose path differs is listed
+    rec_path = deps.out_dir / "loop" / "calls" / "L1" / "loop.json"
+    saved = rec_path.read_text()
+    rec = json.loads(saved)
+    rec["outcome"]["transitions"] = rec["outcome"]["transitions"][:1] + rec["outcome"]["transitions"][-1:]  # no repair
+    rec_path.write_text(json.dumps(rec))
+    with BillEngine(cache_path=tmp_path / "bills.sqlite", workers=1) as engine:
+        assert m4score.derive(plan, insts, _sources(deps, m3deps, False), template, engine)["replay_differs_from_run"] == ["L1"]
+    rec_path.write_text(saved)
 
     with pytest.raises(RunRefused) as e:
         run_b2n(deps)
@@ -245,6 +254,48 @@ def test_selective_accuracy_and_the_curve_from_hand_ranked_items():
     assert [(p["coverage"], p["k"]) for p in m4score.curve(rows, "S")] == [(0.4, 1), (0.6, 2), (0.8, 3), (1.0, 3)]
 
 
+def test_b2n_tie_goes_to_the_sample_with_fewer_v2_failures():
+    """Spec H1: B2-n's behavioural majority with the fewest-V2-failures tie-break. Sample 0 (BAD_L1, a V2
+    value_not_in_quote) and sample 1 (GOOD_L1, V2-clean) disagree, sample 2 never parsed: two clusters of one tie, and
+    sample 1 wins on V2 failures, not on order."""
+    inst = m4score.Inst({"label": "L1"}, None, "", None, PAGES["d1"], None, None, [])
+
+    def rec(content):
+        return {"attempts": [{"index": 0, "status": "ok", "content": content, "finish_reason": "stop",
+                              "prompt_tokens": 500, "completion_tokens": 300}]}
+    src = m4score.Sources(None, {("L1", GLM): rec(BAD_L1)}, {}, {("L1", 1): rec(GOOD_L1), ("L1", 2): rec("no JSON")})
+    cmp = m4score.Comparator(lambda a, b: (a == b, 0.0 if a == b else 50.0))
+    a, usd, info = m4score.b2n_output(inst, src, 3, cmp)
+    assert (info["b2n_selected"], info["b2n_selection"], a.content) == ("s1", "tie:v2_failures", GOOD_L1)
+    assert (info["b2n_samples_with_output"], usd) == (3, pytest.approx(3 * CALL_USD[GLM]))
+
+
+def test_summary_reports_s_s_prime_and_two_family_v4_each_from_its_own_score():
+    """Hand-ranked rows where S, S' and V4 order the items differently (errors: i1, i4).
+    S  : i0 (0,0,0,0) < i1 (0,0,2,0) < i2 (0,1,0,1) < i4 (0,2,0,0) < i3 (0,3,1,0)
+    S' : i0 = i4 (0,0,0) < i2 (0,0,1) < i3 (0,1,0) < i1 (0,2,0)
+    V4 : i0 = i2 = i4 (0) < i3 (1) < i1 (2)
+    AUROC (error > correct, ties 1/2) over 6 pairs: S i1 beats i0, i4 beats i0 and i2 = 3/6; S' i1 beats all three,
+    i4 ties i0 = 3.5/6; V4 i1 beats all three, i4 ties i0 and i2 = 4/6. At 80% (4 of 5 items): S keeps i0 i1 i2 i4
+    (2/4 correct), S' keeps i0 i4 i2 i3 (3/4)."""
+    spec = [("i0", "correct", 0, 0, 0), ("i1", "incorrect", 0, 2, 0), ("i2", "correct", 1, 0, 1),
+            ("i3", "correct", 3, 1, 0), ("i4", "incorrect", 2, 0, 0)]
+    items = []
+    for label, status, v2f, d4, v5f in spec:
+        rows = [{"config": c, "label": label, "eiaid": 1, "status": status, "hard_fail": False, "usd": 0.001, "reason": "x",
+                 "v4": d4, "S": [0, v2f, d4, v5f], "S_prime": [0, d4, v5f], "decision": "accept", "decision_reason": "clean"}
+                for c in ("loop", "full_system")]
+        items.append({"label": label, "rows": rows})
+    t = m4score.summarize(items)["table"]
+    for c in ("loop", "full_system"):
+        r = t[c]
+        assert (r["auroc_S"]["auroc"], r["auroc_S_prime"]["auroc"], r["auroc_v4_two_family"]["auroc"]) == (0.5, 0.5833, 0.6667)
+        assert [(x["coverage"], x["accuracy"]["k"], x["accuracy"]["n"]) for x in (r["selective_at_80_S"], r["selective_at_80_S_prime"])] \
+            == [(0.8, 2, 4), (0.8, 3, 4)]
+        assert [(p["coverage"], p["k"]) for p in r["risk_coverage_S"]] == [(0.2, 1), (0.4, 1), (0.6, 2), (0.8, 2), (1.0, 3)]
+        assert [(p["coverage"], p["k"]) for p in r["risk_coverage_S_prime"]] == [(0.4, 1), (0.6, 2), (0.8, 3), (1.0, 3)]
+
+
 def test_b2n_and_loop_runner_refusals_before_anything_is_sent(tmp_path):
     t = Chain()
     _, m3deps, plan, deps = _world(tmp_path / "a", t)
@@ -283,6 +334,20 @@ def test_an_outage_leaves_the_loop_started_and_a_resume_replays_finished_calls(t
     assert not out["complete"] and out["decisions"] == {"abstain:compile_failed": 1, "accept:clean": 1}
     t.fail = False
     before = len(t.calls)
+    # a started run is resumed only on request, only on the same commit, and only if it exists; nothing is sent
+    with pytest.raises(RunRefused) as e:
+        run_loop(deps, workers=1)
+    assert e.value.reason == "already_started"
+    deps.commit = lambda: ("other", False)
+    with pytest.raises(RunRefused) as e:
+        run_loop(deps, resume=True, workers=1)
+    assert (e.value.reason, e.value.detail) == ("resume_mismatch", {"marker_commit": "c0ffee", "commit": "other"})
+    deps.commit, out_dir = (lambda: ("c0ffee", False)), deps.out_dir
+    deps.out_dir = tmp_path / "fresh"
+    with pytest.raises(RunRefused) as e:
+        run_loop(deps, resume=True, workers=1)
+    assert e.value.reason == "nothing_to_resume" and len(t.calls) == before
+    deps.out_dir = out_dir
     out = run_loop(deps, resume=True, workers=1)
     assert out["complete"] and out["decisions"] == {"accept:clean": 2} and len(t.calls) == before + 1
 
@@ -383,6 +448,22 @@ def test_derivation_counts_every_call_at_list_price_and_uses_the_chosen_r_max(tm
     assert usd[f"B1|{DS}"] == pytest.approx(ds_first) and usd[f"B2|{DS}"] == pytest.approx(ds_first + ds_retry)
     assert [x["status"] for x in item["rows"] if x["config"] == "B2-n"] == ["not_run"]
 
+    # Full system (V5 on) vs the H1 loop (V5 off): an EIA price of $10/kWh puts GLM's right L2 bill (9 ¢/kWh) at a ratio
+    # of 0.009 < 0.1, so V5 flags it and asks for a repair the paid loop never made. It is a counted cache miss (never
+    # a call), and the instance abstains with GLM's first reply as its best guess.
+    insts = m4score.build_insts(plan, template, gt_for=GT.__getitem__, pages_for=PAGES.__getitem__,
+                                panel_for=lambda s: _panel(tmp_path), meta_for=deps.meta_of, eia_price_for=lambda u, s: 10.0,
+                                descriptor_for=lambda lab: desc(next(r for r in ROWS if r["label"] == lab)))
+    sent = len(t.calls)
+    with BillEngine(cache_path=tmp_path / "bills.sqlite", workers=1) as engine:
+        src = _sources(deps, m3deps, False)
+        item = m4score.score_instance(insts[1], src, plan, m3, template, engine, r_max=1, n=None, tau=None)
+    assert len(t.calls) == sent and src.misses["full_system"] == 1 and src.misses["loop:r1"] == 0
+    assert [x["reason"] for x in item["full_outcome"]["transitions"]] == [
+        "reply", "v5_flag", "feedback", "not_sent:cache_miss", "compile_failed"]
+    full = next(x for x in item["rows"] if x["config"] == "full_system")
+    assert (full["decision"], full["decision_reason"], full["status"]) == ("abstain", "compile_failed", "correct")
+
 
 def test_tau_coverage_counts_only_instances_that_reach_select():
     from types import SimpleNamespace as NS
@@ -434,6 +515,8 @@ def test_the_verifier_feeds_back_v1_as_b2_does_then_runnable_v2_and_v5_only_when
                        {"period": "off", "tiers": [{"max": c(1000, "kWh"), "prices": [c(10.0)]}, {"max": None, "prices": [c(11.0)]}]}]}
     np_ = flag(Attempt(0, "ok", content=json.dumps(prog), finish_reason="stop"), False)
     assert (np_.v1, np_.canon, np_.runnable_reason, np_.problems[0]) == ({}, None, "non_padable", "runnable (P): non_padable")
+    # not runnable = hard fail, not clean (spec §8.1); its other prices and maxima are not "10.0¢": V2 fails as well
+    assert np_.failing_layers() == ["hard_fail", "v2_failures"] and not np_.clean
     v0 = flag(Attempt(0, "ok", content="no JSON", finish_reason="stop"), True)
     assert v0.failing_layers() == ["hard_fail"] and v0.problems == ["format: no_json_object (reply with one JSON object only)"]
 
