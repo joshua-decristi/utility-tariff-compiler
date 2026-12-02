@@ -46,7 +46,7 @@ PAGES = {
 }
 C_FIX1 = {"path": "/fixedchargefirstmeter", "page": 1, "quote": "Customer Charge: $10.00 per month"}
 C_E1 = {"path": "/energyratestructure/0/0/rate", "page": 2, "quote": "Energy Charge: 10.0¢ per kWh"}
-C2 = [{"path": "/fixedchargefirstmeter", "page": 1, "quote": "Customer Charge $12.00 per month"},
+CITATIONS = [{"path": "/fixedchargefirstmeter", "page": 1, "quote": "Customer Charge $12.00 per month"},
       {"path": "/energyratestructure/0/0/rate", "page": 1, "quote": "Off-peak energy: 8.0¢ per kWh"},
       {"path": "/energyratestructure/1/0/rate", "page": 1, "quote": "4 p.m. to 9 p.m. weekdays: 20.0¢ per kWh"}]
 
@@ -59,7 +59,7 @@ def flat(rate: float, citations: list[dict]) -> str:
 def tou(weekday: list[list[int]]) -> str:
     return json.dumps({"fixedchargefirstmeter": 12.0, "fixedchargeunits": "$/month",
                        "energyratestructure": [[{"rate": 0.08}], [{"rate": 0.2}]], "energyweekdayschedule": weekday,
-                       "energyweekendschedule": FLAT, "citations": C2})
+                       "energyweekendschedule": FLAT, "citations": CITATIONS})
 
 
 REPLIES = {  # (label, model, arm, sample) -> reply text

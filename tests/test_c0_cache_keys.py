@@ -31,8 +31,8 @@ from tariff_compiler.spike.run import model_settings
 
 GLM, DS = "z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash"
 P05 = json.loads((paths.ROOT / "prereg" / "p05-plan.json").read_text())
-M3 = json.loads((paths.ROOT / "prereg" / "m3-dev-plan.json").read_text())
-M4 = json.loads((paths.ROOT / "prereg" / "m4-dev-plan.json").read_text())
+SINGLE_CALL_PLAN = json.loads((paths.ROOT / "prereg" / "m3-dev-plan.json").read_text())
+LOOP_PLAN = json.loads((paths.ROOT / "prereg" / "m4-dev-plan.json").read_text())
 DESC = {"utility": "Invented Valley Electric", "eiaid": 99001, "sector": "Residential", "schedule": "Schedule R-1"}
 PAGES = [
     "Schedule R-1 Residential Service. Customer Charge: $12.00 per month",
@@ -112,7 +112,7 @@ SPIKE_CLOSED_DS = "2ccd0f7695c6c9c0cf76fe1009be58cd4a35f0747cf14902ae9289eec747c
 
 # --- the IR prompt: B1/B2 first call and the B2 retry (V0/V1 problem lines) -------------------------------------------
 
-IR_TEMPLATE = ir_prompt.load_template(paths.ROOT / M3["prompt"]["path"])
+IR_TEMPLATE = ir_prompt.load_template(paths.ROOT / SINGLE_CALL_PLAN["prompt"]["path"])
 FIRST = ir_prompt.build_messages(IR_TEMPLATE, DESC, PAGES)
 # a reply that parses but fails V1: weekday 14-20 is in two periods (cell overlap)
 ALL = {
@@ -192,12 +192,13 @@ B2_KEYS = {
 }
 
 
-@pytest.mark.parametrize("call", M3["calls_per_instance"], ids=lambda c: c["model"])
+@pytest.mark.parametrize("call", SINGLE_CALL_PLAN["calls_per_instance"], ids=lambda c: c["model"])
 def test_m3_first_call_and_b2_retry_keys(call):
     send = Recorder(
-        call["model"], M3["models"][call["model"]], call["temperature"], call["sample_index"], [V1_BAD, V1_BAD]
+        call["model"], SINGLE_CALL_PLAN["models"][call["model"]], call["temperature"], call["sample_index"],
+        [V1_BAD, V1_BAD],
     )
-    attempts = compile_b2(send, IR_TEMPLATE, FIRST, META, M3["max_schema_retries"])
+    attempts = compile_b2(send, IR_TEMPLATE, FIRST, META, SINGLE_CALL_PLAN["max_schema_retries"])
     assert [a.v1 for a in attempts] == [{"cell_overlap": 1}] * 2  # the retry carried a V1 problem line
     assert "invariant (V1): cell_overlap" in send.sent[1][-1]["content"]
     assert send.keys == B2_KEYS[call["model"]]
@@ -211,8 +212,8 @@ B2N_KEYS = [
 
 def test_m4_b2n_sample_key_at_the_plan_temperature():
     """B2-n samples 1+ (prereg/m4-dev-plan.json ``b2n``): GLM at the loop settings, temperature 0.7, sample 1."""
-    send = Recorder(GLM, M4["settings"], M4["b2n"]["temperature_samples_1_plus"], 1, [V1_BAD, V1_BAD])
-    compile_b2(send, IR_TEMPLATE, FIRST, META, M4["b2n"]["max_schema_retries"])
+    send = Recorder(GLM, LOOP_PLAN["settings"], LOOP_PLAN["b2n"]["temperature_samples_1_plus"], 1, [V1_BAD, V1_BAD])
+    compile_b2(send, IR_TEMPLATE, FIRST, META, LOOP_PLAN["b2n"]["max_schema_retries"])
     assert send.keys == B2N_KEYS
 
 
@@ -224,10 +225,10 @@ LOOP_KEYS = [
 
 def test_m4_loop_repair_key_carries_the_v2_problem_line():
     """The H1 loop (GLM, R_max 1): attempt 0 fails V2, the repair prompt carries the V2 line from ``InstanceVerifier``."""
-    send = Recorder(GLM, M4["settings"], 0.0, 0, [V2_BAD, V2_BAD])
+    send = Recorder(GLM, LOOP_PLAN["settings"], 0.0, 0, [V2_BAD, V2_BAD])
     out = Orchestrator(
         m4run.loop_config(1, 1.0),
-        [m4run.glm_tier(send, M4["settings"])],
+        [m4run.glm_tier(send, LOOP_PLAN["settings"])],
         IR_TEMPLATE,
         FIRST,
         InstanceVerifier(PAGES, META),

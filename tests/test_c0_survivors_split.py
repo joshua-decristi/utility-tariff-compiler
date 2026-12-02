@@ -118,6 +118,7 @@ def test_apply_overlay_moves_test_to_dev_only_and_records_the_rule_moves_and_fla
     assign = dict(base["utilities"]) | {test_u: "dev"}
     assert out["utilities"] == dict(sorted(assign.items())) and out["counts"] == counts(assign)
     assert out["base_sha256"] == base["sha256"] and out["strata"] == base["strata"]
+    # The rule text keeps its original wording: it is part of the hashed split body, and that hash is pinned.
     assert out["overlay"] | {"flags": None} == {
         "rule": "utilities inspected individually by an agent move test -> dev (hillclimb v6 §3 step 2); "
         "never dev -> test",
