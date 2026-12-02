@@ -20,10 +20,10 @@ import hashlib
 from pathlib import Path
 from typing import Any
 
-from tariff_compiler.compiler import prompt as prompt_mod
 from tariff_compiler.devrun import plan as m3plan
-from tariff_compiler.devrun.run import DevDeps, RunRefused, run_dev
+from tariff_compiler.devrun.run import DevDeps, run_dev
 from tariff_compiler.llm.models import ModelNotAllowed, price_for
+from tariff_compiler.runs.preflight import RunRefused, identity_problems, prompt_problem
 
 FRONTIER = "anthropic/claude-opus-5.5:batch"
 FRONTIER_FALLBACK = "anthropic/claude-opus-5.5"
@@ -58,11 +58,7 @@ def not_allowed(plan: dict[str, Any]) -> list[str]:
 
 def validate_plan(plan: dict[str, Any], root: Path, split_sha256: str) -> list[str]:
     """Problems that make a B3 plan unrunnable (codes only)."""
-    problems = []
-    if plan.get("experiment") != EXPERIMENT:
-        problems.append(f"experiment:{plan.get('experiment')}")
-    if plan.get("split_sha256") != split_sha256:
-        problems.append("split_sha256_mismatch")
+    problems = identity_problems(plan, EXPERIMENT, split_sha256)
     calls = plan.get("calls_per_instance") or []
     if len(calls) != 1 or calls[0]["model"] not in FRONTIER_MODELS or calls[0]["temperature"] != 0.0:
         problems.append("calls_not_one_frontier_single_shot")
@@ -71,8 +67,7 @@ def validate_plan(plan: dict[str, Any], root: Path, split_sha256: str) -> list[s
     if len(plan.get("instances") or []) > MAX_INSTANCES:
         problems.append("over_max_instances")
     pr = plan.get("prompt") or {}
-    if pr.get("path") != m3plan.PROMPT_PATH or not (root / pr["path"]).is_file() \
-            or prompt_mod.sha256(root / pr["path"]) != pr.get("sha256"):
+    if pr.get("path") != m3plan.PROMPT_PATH or prompt_problem(pr, root):
         problems.append("prompt_not_the_pinned_ir_prompt")
     return problems
 

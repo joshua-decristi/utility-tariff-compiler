@@ -12,6 +12,34 @@
         {
             "old": "tariff_compiler.orchestrator.machine.InstanceVerifier",
             "new": "tariff_compiler.verify.checks.InstanceVerifier"
+        },
+        {
+            "old": "tariff_compiler.spike.run.SpikeRefused",
+            "new": "tariff_compiler.runs.preflight.RunRefused"
+        },
+        {
+            "old": "tariff_compiler.devrun.run.RunRefused",
+            "new": "tariff_compiler.runs.preflight.RunRefused"
+        },
+        {
+            "old": "tariff_compiler.devrun.m4run.RunRefused",
+            "new": "tariff_compiler.runs.preflight.RunRefused"
+        },
+        {
+            "old": "tariff_compiler.spike.run.DocumentUnavailable",
+            "new": "tariff_compiler.runs.preflight.DocumentUnavailable"
+        },
+        {
+            "old": "tariff_compiler.spike.run.Bench",
+            "new": "tariff_compiler.runs.preflight.Bench"
+        },
+        {
+            "old": "tariff_compiler.spike.run.MARKER",
+            "new": "tariff_compiler.runs.lifecycle.MARKER"
+        },
+        {
+            "old": "tariff_compiler.devrun.m4run._checks",
+            "new": "tariff_compiler.runs.lifecycle.open_run"
         }
     ],
     "adapters": [],
@@ -34,6 +62,28 @@
             "from": [
                 "src/tariff_compiler/spike/parse.py",
                 "src/tariff_compiler/compiler/parse.py"
+            ]
+        },
+        {
+            "new": "src/tariff_compiler/runs/preflight.py",
+            "from": [
+                "src/tariff_compiler/spike/run.py"
+            ]
+        },
+        {
+            "new": "src/tariff_compiler/runs/lifecycle.py",
+            "from": [
+                "src/tariff_compiler/spike/run.py",
+                "src/tariff_compiler/devrun/run.py",
+                "src/tariff_compiler/devrun/m4run.py"
+            ]
+        },
+        {
+            "new": "src/tariff_compiler/runs/records.py",
+            "from": [
+                "src/tariff_compiler/spike/run.py",
+                "src/tariff_compiler/devrun/run.py",
+                "src/tariff_compiler/devrun/m4run.py"
             ]
         }
     ]

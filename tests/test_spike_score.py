@@ -22,6 +22,8 @@ from tariff_compiler.llm.cache import ResponseCache
 from tariff_compiler.spike import gonogo, stats
 from tariff_compiler.spike import score as sc
 from tariff_compiler.spike.wiring import load_call_records
+import tariff_compiler.runs.preflight as _rn_0
+import tariff_compiler.runs.lifecycle as _rn_1
 
 GLM, DS = "z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash"
 FLAT = [[0] * 24 for _ in range(12)]
@@ -523,7 +525,7 @@ def synthetic_wiring(tmp_path, monkeypatch):
     pinned = json.loads((paths.ROOT / "prereg" / "hashes.json").read_text())["artifacts"]
     st: dict = {"plan": {"instances": [], "calls_per_instance": []}, "loaded": [], "sens": [],
                 "sha": {f: pinned[f] for f in ("bench-v0/split.json", "bench-v0/instances.jsonl")}}
-    monkeypatch.setattr(wiring, "_context", lambda: (st["plan"], run_mod.Bench(sp, rows, viewer.Index.build(sp, rows),
+    monkeypatch.setattr(wiring, "_context", lambda: (st["plan"], _rn_0.Bench(sp, rows, viewer.Index.build(sp, rows),
                                                                                 st["sha"])))
     monkeypatch.setattr(wiring, "_pages_loader", lambda: (lambda sha: st["loaded"].append(sha) or []))
     monkeypatch.setattr(wiring.urdb, "iter_snapshot_rows", lambda: iter(()))
@@ -537,18 +539,18 @@ def synthetic_wiring(tmp_path, monkeypatch):
 
     def marker(status):
         p05.mkdir(parents=True, exist_ok=True)
-        (p05 / run_mod.MARKER).write_text(json.dumps({"status": status, "commit": "c0ffee"}))
+        (p05 / _rn_1.MARKER).write_text(json.dumps({"status": status, "commit": "c0ffee"}))
 
     return wiring, run_mod, st, marker, p06
 
 
 def test_spike_score_refuses_without_a_run_or_on_a_run_cut_short(synthetic_wiring):
     wiring, run_mod, st, marker, p06 = synthetic_wiring
-    with pytest.raises(run_mod.SpikeRefused) as e:
+    with pytest.raises(_rn_0.RunRefused) as e:
         wiring.spike_score()
     assert e.value.reason == "no_spike_run"
     marker("started")
-    with pytest.raises(run_mod.SpikeRefused) as e:
+    with pytest.raises(_rn_0.RunRefused) as e:
         wiring.spike_score()
     assert (e.value.reason, e.value.detail) == ("spike_run_incomplete", {"status": "started"})
     assert not p06.exists() and st["sens"] == []  # nothing scored, nothing written
@@ -561,7 +563,7 @@ def test_spike_score_rechecks_dev_before_loading_any_document(synthetic_wiring):
     marker("completed")
     st["plan"] = {"instances": [{"label": "L1", "eiaid": 1, "doc_sha256": "d1"},
                                 {"label": "L3", "eiaid": 3, "doc_sha256": "d3"}], "calls_per_instance": []}
-    with pytest.raises(run_mod.SpikeRefused) as e:
+    with pytest.raises(_rn_0.RunRefused) as e:
         wiring.spike_score()
     assert (e.value.reason, e.value.detail) == ("non_dev_instance", [{"label": "L3", "reason": "utility_not_dev"}])
     assert st["loaded"] == [] and st["sens"] == [] and not p06.exists()
@@ -573,12 +575,12 @@ def test_spike_score_refuses_a_bench_file_off_its_pin_and_a_document_without_tex
     st["plan"] = {"instances": [{"label": "L1", "eiaid": 1, "doc_sha256": "d1"}], "calls_per_instance": []}
     good = dict(st["sha"])
     st["sha"] = good | {"bench-v0/split.json": "0" * 64}  # the split the scorer read is not the pinned one
-    with pytest.raises(run_mod.SpikeRefused) as e:
+    with pytest.raises(_rn_0.RunRefused) as e:
         wiring.spike_score()
     assert (e.value.reason, e.value.detail) == ("bench_unpinned", ["bench-v0/split.json"])
     assert st["loaded"] == [] and st["sens"] == [] and not p06.exists()
     st["sha"] = good  # the fixture's loader returns no pages for d1
-    with pytest.raises(run_mod.SpikeRefused) as e:
+    with pytest.raises(_rn_0.RunRefused) as e:
         wiring.spike_score()
     assert (e.value.reason, e.value.detail) == ("document_unavailable", [{"label": "L1", "cause": "no_text"}])
     assert st["loaded"] == ["d1"] and st["sens"] == [] and not p06.exists()

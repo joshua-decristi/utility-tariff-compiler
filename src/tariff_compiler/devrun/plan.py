@@ -31,9 +31,9 @@ from tariff_compiler.engine.contract import SCORING_VERSION
 from tariff_compiler.engine.engine import ENGINE_VERSION
 from tariff_compiler.ir.importer import IMPORTER_VERSION
 from tariff_compiler.ir.model import IR_VERSION
-from tariff_compiler.llm.client import disables_reasoning
-from tariff_compiler.llm.models import REPLY_EST_PER_TOKEN, ModelNotAllowed, price_for
-from tariff_compiler.spike.run import check_dev
+from tariff_compiler.llm.models import REPLY_EST_PER_TOKEN, price_for
+from tariff_compiler.runs import preflight
+from tariff_compiler.runs.preflight import check_dev
 
 EXPERIMENT = "dev_runs"
 SUB_BUDGET_USD = 3.25  # hillclimb §2.1(3)
@@ -116,36 +116,24 @@ def build_plan(rows: list[dict[str, Any]], split: dict[str, Any], index: viewer.
 
 def validate_plan(plan: dict[str, Any], root: Path, split_sha256: str) -> list[str]:
     """Problems that make the plan unrunnable (codes only)."""
-    problems: list[str] = []
-    if plan.get("experiment") != EXPERIMENT:
-        problems.append(f"experiment:{plan.get('experiment')}")
-    if plan.get("split_sha256") != split_sha256:
-        problems.append("split_sha256_mismatch")
-    for m in sorted({c["model"] for c in plan.get("calls_per_instance", [])}):
-        try:
-            price = price_for(m)
-        except ModelNotAllowed:
-            problems.append(f"model_not_allowed:{m}")
-            continue
-        s = (plan.get("models") or {}).get(m) or {}
-        if s != MODEL_SETTINGS.get(m):
-            problems.append(f"model_settings_not_amendment_1:{m}")
-        if price.reasoning_mandatory and (s.get("reasoning") is None or disables_reasoning(s.get("reasoning"))):
-            problems.append(f"reasoning_disabled_on_mandatory:{m}")
+    def amendment_1(m: str, s: dict[str, Any]) -> list[str]:
+        return [] if s == MODEL_SETTINGS.get(m) else [f"model_settings_not_amendment_1:{m}"]
+
+    problems = preflight.identity_problems(plan, EXPERIMENT, split_sha256)
+    problems += preflight.model_problems(sorted({c["model"] for c in plan.get("calls_per_instance", [])}),
+                                         lambda m: (plan.get("models") or {}).get(m) or {}, amendment_1)
     if plan.get("max_schema_retries") != MAX_SCHEMA_RETRIES or plan.get("baselines") != list(BASELINES):
         problems.append("baselines_or_retries_changed")
     pr = plan.get("prompt") or {}
-    if not pr.get("path") or not (root / pr["path"]).is_file():
-        problems.append("prompt_missing")
-    elif prompt_mod.sha256(root / pr["path"]) != pr.get("sha256"):
-        problems.append("prompt_sha256_mismatch")
+    if bad_prompt := preflight.prompt_problem(pr, root):
+        problems.append(bad_prompt)
     else:
         template = prompt_mod.load_template(root / pr["path"])
         if prompt_mod.retry_overhead_tokens(template) != pr.get("retry_overhead_tokens_est"):
             problems.append("retry_overhead_mismatch")
     wc = plan.get("worst_case_usd") or {}
     recomputed = worst_case_usd(plan.get("instances", []), pr.get("retry_overhead_tokens_est", 0), plan.get("max_schema_retries", 0))
-    if abs(recomputed.get("total", 0) - wc.get("total", -1)) > 1e-6:
+    if preflight.worst_case_differs(recomputed, wc):
         problems.append("worst_case_mismatch")
     if wc.get("total", 0) > plan.get("slice_usd", 0):
         problems.append("worst_case_over_slice")

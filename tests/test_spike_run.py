@@ -23,7 +23,8 @@ from tariff_compiler.obs import SpanWriter
 from tariff_compiler.spike import prompt as prompt_mod
 from tariff_compiler.spike.parse import parse, scored_numbers
 from tariff_compiler.spike import run as run_mod
-from tariff_compiler.spike.run import DocumentUnavailable, SpikeDeps, SpikeRefused, load_bench, run_spike, validate_plan
+from tariff_compiler.runs.preflight import DocumentUnavailable, RunRefused as SpikeRefused
+from tariff_compiler.spike.run import SpikeDeps, load_bench, run_spike, validate_plan
 
 GLM, DS = "z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash"
 FIXTURES = Path(__file__).parent / "fixtures"

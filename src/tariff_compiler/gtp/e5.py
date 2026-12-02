@@ -30,7 +30,7 @@ from tariff_compiler import holdout, paths, viewer
 from tariff_compiler.data import blobs
 from tariff_compiler.gtp import ops
 from tariff_compiler.ir.model import RateProgram
-from tariff_compiler.spike.run import SpikeRefused, check_dev
+from tariff_compiler.runs.preflight import RunRefused, check_dev
 
 MAX_ITEMS = 150
 VALUE_OP = "value_price"
@@ -40,7 +40,7 @@ ITEMS = GTP_DIR / "e5-items.jsonl"
 SUMMARY = paths.ROOT / "runs" / "gtp-e5" / "dry-run.json"
 
 
-class GTPRefused(SpikeRefused):
+class GTPRefused(RunRefused):
     """A refusal with a reason code (IDs only)."""
 
 

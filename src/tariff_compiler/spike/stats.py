@@ -7,8 +7,9 @@ Every report that uses them says so.
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from statistics import NormalDist
+from typing import Any
 
 Z95 = NormalDist().inv_cdf(0.975)  # 1.959963984540054
 
@@ -30,6 +31,14 @@ def rate(k: int, n: int) -> dict[str, object]:
     ci = wilson(k, n)
     return {"k": k, "n": n, "rate": round(k / n, 4) if n else None,
             "wilson95": [round(ci[0], 4), round(ci[1], 4)] if ci else None}
+
+
+def pct(r: Mapping[str, Any] | None) -> str:
+    """A ``rate`` as a results-table cell: percent (k/n; Wilson 95% interval), or an em dash when it has no items."""
+    if not r or not r.get("n"):
+        return "—"
+    lo, hi = r["wilson95"]
+    return f"{100 * r['rate']:.1f}% ({r['k']}/{r['n']}; {100 * lo:.1f}–{100 * hi:.1f}%)"
 
 
 def auroc(scores: Sequence[float], positive: Sequence[bool]) -> float | None:

@@ -25,7 +25,8 @@ from tariff_compiler.ir.importer import IMPORTER_VERSION, import_record
 from tariff_compiler.ir.model import IR_VERSION, Meta
 from tariff_compiler.ir.roundtrip import EXPLAINED, OK, drop_agreement, roundtrip
 from tariff_compiler.llm.cache import ResponseCache
-from tariff_compiler.spike import run as spike_run
+from tariff_compiler.runs import lifecycle, preflight
+from tariff_compiler.runs import records as call_records
 from tariff_compiler.spike import wiring as spike_wiring
 from tariff_compiler.verify.v1 import codes, v1
 
@@ -36,14 +37,14 @@ ITEMS = run_mod.DEV_DIR / "items.jsonl"  # git-ignored: one row per (instance, m
 RESULTS = paths.ROOT / "docs" / "m3-dev-results.md"
 
 
-def _bench() -> spike_run.Bench:
-    bench = spike_run.load_bench(paths.ROOT)
-    if stale := spike_run.bench_unpinned(paths.ROOT, bench.sha256):
-        raise spike_run.SpikeRefused("bench_unpinned", stale)
+def _bench() -> preflight.Bench:
+    bench = preflight.load_bench(paths.ROOT)
+    if stale := preflight.bench_unpinned(paths.ROOT, bench.sha256):
+        raise preflight.RunRefused("bench_unpinned", stale)
     return bench
 
 
-def _dev_gtr(bench: spike_run.Bench) -> set[str]:
+def _dev_gtr(bench: preflight.Bench) -> set[str]:
     return {r["label"] for r in bench.rows if r["status"] == "gtr" and bench.split["instances"].get(r["label"]) == "dev"}
 
 
@@ -136,7 +137,7 @@ def dev_deps(client: Any = None) -> run_mod.DevDeps:
     from tariff_compiler.llm.client import default_client
 
     plan = json.loads(plan_mod.PLAN_PATH.read_text())
-    bench = spike_run.load_bench(paths.ROOT)
+    bench = preflight.load_bench(paths.ROOT)
     wanted = {i["label"] for i in plan["instances"]}
     rows = {r["label"]: r for r in bench.rows if r["label"] in wanted}
     return run_mod.DevDeps(plan=plan, split=bench.split, index=bench.index,
@@ -151,39 +152,24 @@ def dev_run(resume: bool = False, workers: int = 4) -> dict[str, Any]:
 
 def load_records(out_dir: Path, cache: ResponseCache) -> tuple[list[dict[str, Any]], dict[str, int]]:
     """Saved job records, every attempt's reply text replayed from the response cache by its key ($0)."""
-    from tariff_compiler.llm.client import reply_content
-
-    recs, replay = [], {"from_cache": 0, "missing_in_cache": 0, "differs_from_saved": 0}
-    for p in sorted((out_dir / run_mod.CALLS_DIR).glob("*/*.json")):
-        rec = json.loads(p.read_text())
-        for a in rec["attempts"]:
-            if a.get("status") == "ok":
-                hit = cache.get(a["cache_key"])
-                if hit is None:
-                    replay["missing_in_cache"] += 1
-                else:
-                    replay["from_cache"] += 1
-                    replay["differs_from_saved"] += int(reply_content(hit) != a.get("content"))
-                    a["content"] = reply_content(hit)
-        recs.append(rec)
-    return recs, replay
+    return call_records.replay(out_dir, cache, lambda r: r["attempts"])
 
 
 def dev_score(allow_incomplete: bool = False) -> dict[str, Any]:
-    marker_path = run_mod.DEV_DIR / run_mod.MARKER
+    marker_path = run_mod.DEV_DIR / lifecycle.MARKER
     if not marker_path.exists():
-        raise run_mod.RunRefused("no_dev_run")
+        raise preflight.RunRefused("no_dev_run")
     marker = json.loads(marker_path.read_text())
     if marker["status"] != "completed" and not allow_incomplete:
-        raise run_mod.RunRefused("dev_run_incomplete", {"status": marker["status"]})
+        raise preflight.RunRefused("dev_run_incomplete", {"status": marker["status"]})
     plan = json.loads(plan_mod.PLAN_PATH.read_text())
     bench = _bench()
-    if bad := spike_run.check_dev(plan, bench.split, bench.index):
-        raise run_mod.RunRefused("non_dev_instance", bad)
+    if bad := preflight.check_dev(plan, bench.split, bench.index):
+        raise preflight.RunRefused("non_dev_instance", bad)
     table = eia861.load_table()
     if table.zip_sha256 != plan["v5_source"]["eia861_zip_sha256"]:
-        raise run_mod.RunRefused("eia861_table_differs_from_plan")
-    docs = spike_run.load_documents(plan, spike_wiring._pages_loader())
+        raise preflight.RunRefused("eia861_table_differs_from_plan")
+    docs = preflight.load_documents(plan, spike_wiring._pages_loader())
     records, replay = load_records(run_mod.DEV_DIR, ResponseCache(paths.RESPONSE_CACHE_DB))
     wanted = {i["label"] for i in plan["instances"]}
     gt = {r["label"]: urdb.row_to_urdb_json(r) for r in urdb.iter_snapshot_rows() if r.get("label") in wanted}

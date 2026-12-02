@@ -37,11 +37,12 @@ from tariff_compiler.orchestrator.machine import (
 )
 from tariff_compiler.orchestrator.select import Comparator
 from tariff_compiler.orchestrator.trace import jsonable, load_spans, render_trace
-from tariff_compiler.spike import run as spike_run
+from tariff_compiler.runs import lifecycle, preflight
+from tariff_compiler.runs.preflight import RunRefused
+from tariff_compiler.runs.records import CALLS_DIR
 from tariff_compiler.spike import wiring as spike_wiring
 from tariff_compiler.verify.checks import Verification
 
-RunRefused = m4run.RunRefused
 SPANS = paths.SPANS_DIR / "m4-dev.jsonl"
 SCORE = m4run.M4_DIR / "score.json"
 ITEMS = m4run.M4_DIR / "items.jsonl"  # git-ignored
@@ -65,7 +66,7 @@ def m4_deps(client: Any = None) -> m4run.M4Deps:
     from tariff_compiler.llm.client import default_client
 
     plan = json.loads(m4plan.PLAN_PATH.read_text())
-    bench = spike_run.load_bench(paths.ROOT)
+    bench = preflight.load_bench(paths.ROOT)
     wanted = {i["label"] for i in plan["instances"]}
     rows = {r["label"]: r for r in bench.rows if r["label"] in wanted}
     return m4run.M4Deps(plan=plan, split=bench.split, index=bench.index, descriptor_of=lambda lab: _descriptor(rows[lab]),
@@ -82,7 +83,7 @@ def b2n_run(resume: bool = False, workers: int = 4) -> dict[str, Any]:
 
 
 def _marker(run: str) -> dict[str, Any] | None:
-    p = m4run.M4_DIR / run / m4run.MARKER
+    p = m4run.M4_DIR / run / lifecycle.MARKER
     return json.loads(p.read_text()) if p.exists() else None
 
 
@@ -90,7 +91,7 @@ def _sources(plan: dict[str, Any], cache: ResponseCache, with_b2n: bool) -> tupl
     m3_recs, m3_replay = load_records(m3run.DEV_DIR, cache)
     m3 = {(r["label"], r["model"]): r for r in m3_recs if r["sample_index"] == 0}
     loop = {}
-    for p in sorted((m4run.M4_DIR / m4run.LOOP / m4run.CALLS_DIR).glob("*/loop.json")):
+    for p in sorted((m4run.M4_DIR / m4run.LOOP / CALLS_DIR).glob("*/loop.json")):
         rec = json.loads(p.read_text())
         loop[rec["label"]] = rec
     b2n: dict[tuple[str, int], dict[str, Any]] = {}
@@ -108,12 +109,12 @@ def _context() -> tuple[dict[str, Any], dict[str, Any], dict[str, str], list[m4s
     bench = _bench()
     if problems := m4plan.validate_plan(plan, paths.ROOT, bench.split["sha256"]):
         raise RunRefused("plan_invalid", problems)
-    if bad := spike_run.check_dev(plan, bench.split, bench.index):
+    if bad := preflight.check_dev(plan, bench.split, bench.index):
         raise RunRefused("non_dev_instance", bad)
     table = eia861.load_table()
     if table.zip_sha256 != m3plan["v5_source"]["eia861_zip_sha256"]:
         raise RunRefused("eia861_table_differs_from_plan")
-    docs = spike_run.load_documents(plan, spike_wiring._pages_loader())
+    docs = preflight.load_documents(plan, spike_wiring._pages_loader())
     wanted = {i["label"] for i in plan["instances"]}
     gt = {r["label"]: urdb.row_to_urdb_json(r) for r in urdb.iter_snapshot_rows() if r.get("label") in wanted}
     rows = {r["label"]: r for r in bench.rows if r["label"] in wanted}

@@ -57,6 +57,7 @@ from tariff_compiler.orchestrator.machine import (
 from tariff_compiler.orchestrator.select import Candidate, Comparator, contract_verdict, select, v4
 from tariff_compiler.orchestrator.trace import jsonable
 from tariff_compiler.spike import stats
+from tariff_compiler.spike.stats import pct
 from tariff_compiler.verify.checks import InstanceVerifier, check
 from tariff_compiler.verify.v5 import V5Status, v5
 
@@ -373,15 +374,8 @@ def summarize(items: list[dict[str, Any]]) -> dict[str, Any]:
                      "table": table})
 
 
-def _pct(rate: dict[str, Any] | None) -> str:
-    if not rate or not rate.get("n"):
-        return "—"
-    lo, hi = rate["wilson95"]
-    return f"{100 * rate['rate']:.1f}% ({rate['k']}/{rate['n']}; {100 * lo:.1f}–{100 * hi:.1f}%)"
-
-
 def _sel(s: dict[str, Any] | None) -> str:
-    return "—" if not s else f"{_pct(s['accuracy'])} at {100 * s['coverage']:.0f}%"
+    return "—" if not s else f"{pct(s['accuracy'])} at {100 * s['coverage']:.0f}%"
 
 
 def _au(a: dict[str, Any] | None) -> str:
@@ -432,14 +426,14 @@ def render(summary: dict[str, Any], derivation: dict[str, Any], tau: dict[str, A
             lines.append(f"| {LABELS[c]} | not run | | | | | | | | | |")
             continue
         misses = r.get(REPLAY_CACHE_MISS)
-        lines.append(f"| {LABELS[c]} | {r['n']} | {_pct(r['correct_at_full_coverage'])} | {_pct(r['hard_fail'])} | "
+        lines.append(f"| {LABELS[c]} | {r['n']} | {pct(r['correct_at_full_coverage'])} | {pct(r['hard_fail'])} | "
                      f"{r['usd_per_instance']:.6f} | {_sel(r['selective_at_80_S'])} | {_sel(r['selective_at_80_S_prime'])} | "
                      f"{_au(r['auroc_S'])} | {_au(r['auroc_S_prime'])} | {_au(r['auroc_v4_two_family'])} | "
                      f"{'—' if misses is None else misses} |")
     fs = t.get("full_system", {})
     if fs.get("n"):
-        lines += ["", f"Full system decisions at tau_v4 = {tau.get('tau_v4')}: accepted {_pct(fs['accepted']['coverage'])}, "
-                      f"accuracy on accepted {_pct(fs['accepted']['accuracy'])}; {fs['accepted']['decisions']}."]
+        lines += ["", f"Full system decisions at tau_v4 = {tau.get('tau_v4')}: accepted {pct(fs['accepted']['coverage'])}, "
+                      f"accuracy on accepted {pct(fs['accepted']['accuracy'])}; {fs['accepted']['decisions']}."]
     g = t.get(f"B2|{GLM}", {})
     if g.get("auroc_v4_same_model_proxy"):
         lines += ["", f"Same-model proxy (GLM B2 sample 0 vs sample 1, never mixed into two-family V4): AUROC "

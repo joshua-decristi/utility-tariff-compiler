@@ -23,7 +23,8 @@ from tariff_compiler import holdout, paths, viewer
 from tariff_compiler.compiler import prompt as prompt_mod
 from tariff_compiler.devrun import m4plan, m4score
 from tariff_compiler.devrun import plan as m3plan_mod
-from tariff_compiler.devrun.m4run import M4Deps, RunRefused, run_b2n, run_loop
+from tariff_compiler.devrun.m4run import M4Deps, run_b2n, run_loop
+from tariff_compiler.runs.preflight import RunRefused
 from tariff_compiler.devrun.run import DevDeps, run_dev
 from tariff_compiler.devrun.wiring import load_records
 from tariff_compiler.engine.contract import Profile

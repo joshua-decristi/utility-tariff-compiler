@@ -20,6 +20,9 @@ from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.engine.panels import PANEL_DIR
 from tariff_compiler.engine.sensitivity import compute_gate
 from tariff_compiler.llm.cache import ResponseCache
+from tariff_compiler.orchestrator.trace import jsonable
+from tariff_compiler.runs import lifecycle, preflight
+from tariff_compiler.runs import records as call_records
 from tariff_compiler.spike import gonogo
 from tariff_compiler.spike import run as run_mod
 from tariff_compiler.spike import score as score_mod
@@ -40,24 +43,24 @@ def _sha(path: Path) -> str | None:
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
 
 
-def _context() -> tuple[dict[str, Any], run_mod.Bench]:
+def _context() -> tuple[dict[str, Any], preflight.Bench]:
     """The plan and the bench (split + instance table) with the sha256 of the bytes they were parsed from; callers
-    check those against prereg/hashes.json (``run_mod.bench_unpinned``) before using them."""
-    return json.loads(SPIKE_PLAN.read_text()), run_mod.load_bench(paths.ROOT)
+    check those against prereg/hashes.json (``preflight.bench_unpinned``) before using them."""
+    return json.loads(SPIKE_PLAN.read_text()), preflight.load_bench(paths.ROOT)
 
 
 def _pages_loader() -> Any:
-    """doc sha256 -> page texts; ``run_mod.DocumentUnavailable`` (cause code only) on an extraction error or no text."""
+    """doc sha256 -> page texts; ``DocumentUnavailable`` (cause code only) on an extraction error or no text."""
     kinds = {f["sha256"]: f.get("kind", "other") for f in corpus.load_manifest().values() if f.get("sha256")}
 
     def load(sha: str) -> list[str]:
         if sha not in kinds:
-            raise run_mod.DocumentUnavailable("not_in_manifest")
+            raise preflight.DocumentUnavailable("not_in_manifest")
         doc = extract.extract(sha, kinds[sha])
         if doc.error:
-            raise run_mod.DocumentUnavailable("extract_error")
+            raise preflight.DocumentUnavailable("extract_error")
         if not any(p.strip() for p in doc.pages):
-            raise run_mod.DocumentUnavailable("no_text")
+            raise preflight.DocumentUnavailable("no_text")
         return doc.pages
 
     return load
@@ -83,49 +86,25 @@ def spike_run(resume: bool = False, workers: int = 4) -> dict[str, Any]:
     return run_mod.run_spike(spike_deps(), resume=resume, workers=workers)
 
 
-def _json_safe(x: Any) -> Any:
-    if isinstance(x, float) and x == float("inf"):
-        return "worst"
-    if isinstance(x, dict):
-        return {k: _json_safe(v) for k, v in x.items()}
-    if isinstance(x, list):
-        return [_json_safe(v) for v in x]
-    return x
-
-
 def load_call_records(out_dir: Path, cache: ResponseCache) -> tuple[list[dict[str, Any]], dict[str, int]]:
     """Saved call records, with each reply text replayed from the response cache by its key ($0)."""
-    from tariff_compiler.llm.client import reply_content
-
-    recs, replay = [], {"from_cache": 0, "missing_in_cache": 0, "differs_from_saved": 0}
-    for p in sorted((out_dir / run_mod.CALLS_DIR).glob("*/*.json")):
-        r = json.loads(p.read_text())
-        if r.get("status") == "ok":
-            hit = cache.get(r["cache_key"])
-            if hit is None:
-                replay["missing_in_cache"] += 1
-            else:
-                replay["from_cache"] += 1
-                replay["differs_from_saved"] += int(reply_content(hit) != r.get("content"))
-                r["content"] = reply_content(hit)
-        recs.append(r)
-    return recs, replay
+    return call_records.replay(out_dir, cache, lambda r: [r])
 
 
 def spike_score(allow_incomplete: bool = False) -> dict[str, Any]:
-    marker_path = run_mod.P05_DIR / run_mod.MARKER
+    marker_path = run_mod.P05_DIR / lifecycle.MARKER
     if not marker_path.exists():
-        raise run_mod.SpikeRefused("no_spike_run")
+        raise preflight.RunRefused("no_spike_run")
     marker = json.loads(marker_path.read_text())
     if marker["status"] != "completed" and not allow_incomplete:
-        raise run_mod.SpikeRefused("spike_run_incomplete", {"status": marker["status"]})
+        raise preflight.RunRefused("spike_run_incomplete", {"status": marker["status"]})
     plan, bench = _context()
-    if stale := run_mod.bench_unpinned(paths.ROOT, bench.sha256):
-        raise run_mod.SpikeRefused("bench_unpinned", stale)
+    if stale := preflight.bench_unpinned(paths.ROOT, bench.sha256):
+        raise preflight.RunRefused("bench_unpinned", stale)
     sp = bench.split
-    if bad := run_mod.check_dev(plan, sp, bench.index):
-        raise run_mod.SpikeRefused("non_dev_instance", bad)
-    docs = run_mod.load_documents(plan, _pages_loader())  # an extraction failure is refused, never scored as V2 misses
+    if bad := preflight.check_dev(plan, sp, bench.index):
+        raise preflight.RunRefused("non_dev_instance", bad)
+    docs = preflight.load_documents(plan, _pages_loader())  # an extraction failure is refused, not scored as V2 misses
 
     P06_DIR.mkdir(parents=True, exist_ok=True)
     if not SENS_DEV.exists():  # one measurement on the overlaid dev split, beside the pinned split-v0 one
@@ -154,10 +133,10 @@ def spike_score(allow_incomplete: bool = False) -> dict[str, Any]:
     summary["cpu_projection"] = compute_gate({"runtime": runtime}, test_instances=counts["instances"] + 100)
     summary["run"] = {"commit": marker.get("commit"), "status": marker["status"], "plan_sha256": marker.get("plan_sha256"),
                       "cache_replay": replay}
-    SCORE.write_text(json.dumps(_json_safe(summary), indent=2, sort_keys=True) + "\n")
+    SCORE.write_text(json.dumps(jsonable(summary), indent=2, sort_keys=True) + "\n")
     with open(ITEMS, "w") as f:
         for r in items:
-            f.write(json.dumps(_json_safe(r), sort_keys=True) + "\n")
+            f.write(json.dumps(jsonable(r), sort_keys=True) + "\n")
     return summary
 
 

@@ -66,12 +66,12 @@ def cmd_plan_spike(args: argparse.Namespace) -> None:
 
 
 def cmd_spike_run(args: argparse.Namespace) -> None:
-    from tariff_compiler.spike.run import SpikeRefused
+    from tariff_compiler.runs.preflight import RunRefused
     from tariff_compiler.spike.wiring import spike_run
 
     try:
         out = spike_run(resume=args.resume, workers=args.workers)
-    except SpikeRefused as e:
+    except RunRefused as e:
         print(json.dumps({"refused": e.reason, "detail": e.detail}, default=str), file=sys.stderr)
         sys.exit(2)
     print(json.dumps({k: v for k, v in out.items() if k != "failed_calls"} | {"failed_calls": len(out["failed_calls"])}, indent=2))
@@ -80,12 +80,12 @@ def cmd_spike_run(args: argparse.Namespace) -> None:
 
 
 def cmd_spike_score(args: argparse.Namespace) -> None:
-    from tariff_compiler.spike.run import SpikeRefused
+    from tariff_compiler.runs.preflight import RunRefused
     from tariff_compiler.spike.wiring import SCORE, spike_score
 
     try:
         spike_score(allow_incomplete=args.allow_incomplete)
-    except SpikeRefused as e:
+    except RunRefused as e:
         print(json.dumps({"refused": e.reason, "detail": e.detail}, default=str), file=sys.stderr)
         sys.exit(2)
     print(SCORE.read_text())
@@ -167,11 +167,11 @@ def cmd_probe(args: argparse.Namespace) -> None:
 
 def _refusable(fn):  # a refusal prints its reason code and exits 2
     def wrapped(args: argparse.Namespace) -> None:
-        from tariff_compiler.spike.run import SpikeRefused
+        from tariff_compiler.runs.preflight import RunRefused
 
         try:
             fn(args)
-        except SpikeRefused as e:
+        except RunRefused as e:
             print(json.dumps({"refused": e.reason, "detail": e.detail}, default=str), file=sys.stderr)
             sys.exit(2)
     return wrapped

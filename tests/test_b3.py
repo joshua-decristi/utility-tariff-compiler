@@ -11,7 +11,7 @@ from test_devrun import DS, GLM, GOOD_L1, SPLIT, Fake, _deps
 
 from tariff_compiler.compiler.baselines import ClientSender, SliceGuard
 from tariff_compiler.devrun import b3
-from tariff_compiler.devrun.run import RunRefused
+from tariff_compiler.runs.preflight import RunRefused
 from tariff_compiler.llm import ledger as ledger_mod
 from tariff_compiler.llm import models
 from tariff_compiler.llm.ledger import Ledger

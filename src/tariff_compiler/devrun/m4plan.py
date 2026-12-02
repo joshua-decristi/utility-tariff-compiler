@@ -41,6 +41,7 @@ from tariff_compiler import paths
 from tariff_compiler.bench.plan import DEEPSEEK, GLM, MODEL_SETTINGS
 from tariff_compiler.compiler import prompt as prompt_mod
 from tariff_compiler.devrun import plan as m3plan
+from tariff_compiler.runs.preflight import identity_problems
 
 EXPERIMENT = "dev_runs"
 PLAN_PATH = paths.ROOT / "prereg" / "m4-dev-plan.json"
@@ -146,10 +147,7 @@ def validate_plan(plan: dict[str, Any], root: Path, split_sha256: str) -> list[s
         problems.append("m3_plan_changed")
         return problems
     m3 = json.loads(m3_path.read_text())
-    if plan.get("experiment") != EXPERIMENT:
-        problems.append(f"experiment:{plan.get('experiment')}")
-    if plan.get("split_sha256") != split_sha256:
-        problems.append("split_sha256_mismatch")
+    problems += identity_problems(plan, EXPERIMENT, split_sha256)
     if plan.get("model") != GLM or plan.get("settings") != MODEL_SETTINGS[GLM]:
         problems.append("model_or_settings_changed")
     if [i["label"] for i in plan.get("instances", [])] != [i["label"] for i in m3["instances"]]:
