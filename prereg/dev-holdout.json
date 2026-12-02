@@ -1,0 +1,53 @@
+{
+  "version": "dev-holdout-v1",
+  "drawn_by": "orchestrator, hillclimb v7.1 \u00a711.3 step 1",
+  "source_plan": "prereg/m3-dev-plan.json",
+  "split_sha256": "f255263759c0d4c3007684e85d558d89c12c223ae7f5972b51755fcd2e85a35c",
+  "rule": "dev utilities with >=1 instance in the M3 plan, sorted ascending by sha256('dev-holdout-v1:'+eia_id); walk from first; add if holdout would then hold <=25 plan instances, else skip; stop once holdout holds >=15. Every other dev utility is tune. Never redrawn.",
+  "holdout_utilities": [
+    "20151",
+    "19436",
+    "15473",
+    "18339",
+    "60402",
+    "4150"
+  ],
+  "holdout_plan_instances": 15,
+  "tune_utilities_in_plan": [
+    "803",
+    "18956",
+    "17718",
+    "12470",
+    "13407",
+    "13478",
+    "6443",
+    "9094",
+    "14610"
+  ],
+  "tune_plan_instances": 59,
+  "other_dev_utilities_not_in_plan_are_tune": true,
+  "already_seen_by_agents": {
+    "20151": [
+      "none found in preinspected.json, tests/fixtures, DECISIONS Exposures"
+    ],
+    "19436": [
+      "none found in preinspected.json, tests/fixtures, DECISIONS Exposures"
+    ],
+    "15473": [
+      "bench-v0/preinspected.json utilities",
+      "tests/fixtures/pnm_1a.json (PNM 1A rate-page excerpt)",
+      "DECISIONS.md Exposures"
+    ],
+    "18339": [
+      "none found in preinspected.json, tests/fixtures, DECISIONS Exposures"
+    ],
+    "60402": [
+      "none found in preinspected.json, tests/fixtures, DECISIONS Exposures"
+    ],
+    "4150": [
+      "none found in preinspected.json, tests/fixtures, DECISIONS Exposures"
+    ]
+  },
+  "label_audit": "not yet run at draw time",
+  "lock": "from this commit until E3 ends: utc inspect refuses holdout utilities; no agent opens per-item run outputs for holdout utilities; per-item reports filter to tune; label audit and alignment account skip holdout and count skips"
+}

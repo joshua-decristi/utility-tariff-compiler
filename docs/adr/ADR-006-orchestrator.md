@@ -49,3 +49,13 @@ DeepSeek reference is never the full system's output on dev (owner queue Q40).
   counts it as 0. Spike numbers are not recomputed.
 - Static HTML traces (`utc m4-traces`) show transitions, calls, verification codes and the verdict: IDs, codes and
   numbers only.
+
+## Derivation rule for the analysis-plan parameters (hillclimb v7.1 §11.3 step 2, added 2026-12-01 ~20:05 EST)
+
+The R_max, n and tau_v4 proposed for the analysis plan are derived on **every dev GT-R instance within the spec's
+token cap** (150k tokens), using the procedures already in `prereg/m4-dev-plan.json`, unchanged. The values derived
+from the 74 M3 plan instances (documents up to 20k tokens) are reported beside them and are not the proposal.
+
+Order of events: this rule was committed after the M4 loop run completed (marker commit b51df4d, 2026-12-02 00:55 UTC)
+and before `utc m4-derive-n` ran. No R_max, n or tau_v4 value derived from the M4 loop had been seen when it was
+written. The loop run's summary, which shows decision and repair counts, had been printed.

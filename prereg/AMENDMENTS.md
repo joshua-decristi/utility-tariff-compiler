@@ -166,3 +166,17 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
   the pin again detects any later change. **For the orchestrator to confirm** that v7.1 is the owner's text. The
   STATE.md update and the two §11.3 steps that v7.1 asks for are the orchestrator's and were not done here.
 - **Admitted counts: unchanged** (no code changed).
+
+
+## Amendment 8 (2026-12-01 ~20:05 EST, orchestrator): runbook re-pin; dev holdout drawn; derivation rule
+
+- **What.** `prereg/hashes.json` `untracked[".agent/project/hillclimb.md"]` `76c765a3…` -> `05b5d66b…`. The runbook
+  changed again after amendment 7's pin (mtime 19:54 EST, v7.1 status line). The orchestrator confirms v6 → v7 → v7.1
+  as the owner's edits: the owner maintains this git-ignored file and directed the session to follow it. The owner
+  has not pasted the v7.1 start line in chat; recorded in DECISIONS.md D9.
+- **Added.** `prereg/dev-holdout.json` (§11.3 step 1): 6 holdout utilities, 15 M3-plan instances; tune = the other 9
+  plan utilities (59 instances) and every other dev utility. Drawn by the pinned rule; never redrawn. PNM (15473),
+  already seen by agents through the fixture and exposures, is in holdout; that is listed in the file.
+- **Added.** ADR-006 derivation rule for the analysis-plan R_max, n and tau_v4 (§11.3 step 2), committed before
+  `utc m4-derive-n` ran.
+- **Admitted counts: unchanged** (no code changed).
