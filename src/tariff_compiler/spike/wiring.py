@@ -17,7 +17,7 @@ from typing import Any
 from tariff_compiler import paths, pipeline
 from tariff_compiler.bench import build, split
 from tariff_compiler.data import corpus, extract, urdb
-from tariff_compiler.data.blobs import sha256_bytes
+from tariff_compiler.data.blobs import sha256_bytes, sha256_or_none
 from tariff_compiler.engine.contract import panel_from_dir
 from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.engine.sensitivity import compute_gate
@@ -83,7 +83,7 @@ def plan_spike(out: Path | None = None, amend: bool = False) -> dict[str, Any]:
 
     out = SPIKE_PLAN if out is None else out
     sp = json.loads(split.SPLIT_PATH.read_text())
-    prompt_sha256 = pipeline.sha256_or_none(paths.ROOT / plan.PROMPT_PATH)
+    prompt_sha256 = sha256_or_none(paths.ROOT / plan.PROMPT_PATH)
     p = plan.build_plan(pipeline.instance_rows(), sp, prompt_sha256=prompt_sha256)
     out.parent.mkdir(parents=True, exist_ok=True)
     old, text = pipeline.write_plan_once(out, p, amend=amend)
@@ -174,7 +174,7 @@ def go_no_go(out: Path = GONOGO) -> dict[str, Any]:
     sens_dev = json.loads(SENS_DEV.read_text()) if SENS_DEV.exists() else None
     score = json.loads(SCORE.read_text()) if SCORE.exists() else None
     table = gonogo.rows(yield_json=yield_json, counts=counts, sens_v0=sens_v0, sens_dev=sens_dev, score=score)
-    sources = {str(p.relative_to(paths.ROOT)): pipeline.sha256_or_none(p) for p in
+    sources = {str(p.relative_to(paths.ROOT)): sha256_or_none(p) for p in
                (build.YIELD, build.INSTANCES, corpus.DOCS_MANIFEST, sens_v0_path, SENS_DEV, SCORE)}
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(gonogo.render(table, sources=sources, score=score))

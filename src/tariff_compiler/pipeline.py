@@ -17,7 +17,7 @@ from tariff_compiler import holdout, paths, viewer
 from tariff_compiler.bench import books, build, split
 from tariff_compiler.bench import lexicon as lx
 from tariff_compiler.data import corpus, eia861, extract, urdb
-from tariff_compiler.data.blobs import sha256_file
+from tariff_compiler.data.blobs import sha256_or_none
 from tariff_compiler.engine.canon import NotScorable, canonicalize
 from tariff_compiler.engine.contract import ProbeContext, Profile, panel_from_dir
 from tariff_compiler.engine.engine import BillEngine, EngineError
@@ -35,11 +35,6 @@ MANIFEST = paths.BENCH / "manifest.json"
 
 
 SECTORS = ("Residential", "Commercial")
-
-
-def sha256_or_none(p: Path) -> str | None:
-    """The file's sha256, None if it does not exist."""
-    return sha256_file(p) if p.exists() else None
 
 
 def instance_rows() -> list[dict[str, Any]]:

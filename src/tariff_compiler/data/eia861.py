@@ -27,7 +27,6 @@ The zip is network-sourced, so it is handled like a document (hillclimb R6; revi
 
 from __future__ import annotations
 
-import hashlib
 import io
 import json
 import os
@@ -38,9 +37,10 @@ import zipfile
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict
 
 from tariff_compiler import paths
+from tariff_compiler.data.blobs import sha256_bytes
 
 EIA861_URL = "https://www.eia.gov/electricity/data/eia861/zip/f8612025.zip"
 RAW_DIR = paths.RAW / "eia861"
@@ -70,18 +70,38 @@ class EIASourceRefused(RuntimeError):
         self.code = code
 
 
-def _sha256(b: bytes) -> str:
-    return hashlib.sha256(b).hexdigest()
+class SalesTotals(TypedDict):
+    """One (utility, sector)'s bundled totals; the child sends it as this JSON object."""
+
+    revenue_kusd: float
+    sales_mwh: float
+    rows: int
+    imputed_rows: int
 
 
-def download(dest: Path = ZIP_PATH, expected_sha256: str | None = None) -> dict[str, Any]:
-    """Fetch the zip; with ``expected_sha256`` (the plan's pin) other bytes are refused and ``dest`` is kept."""
+Sales = dict[tuple[int, str], SalesTotals]  # (utility number, URDB sector) -> totals
+
+
+def price_key(utility: int, sector: str) -> str:
+    """The price table's key for a utility and sector, as written to ``TABLE``."""
+    return f"{utility}|{sector}"
+
+
+def _parse_price_key(key: str) -> tuple[int, str]:
+    utility, _, sector = key.partition("|")
+    return int(utility), sector
+
+
+def download(dest: Path | None = None, expected_sha256: str | None = None) -> dict[str, Any]:
+    """Fetch the zip to ``dest`` (default ``ZIP_PATH``); with ``expected_sha256`` (the plan's pin) other bytes are
+    refused and ``dest`` is kept."""
     from tariff_compiler.data.fetch import fetch
 
+    dest = ZIP_PATH if dest is None else dest
     got = fetch(EIA861_URL, max_bytes=MAX_ZIP_BYTES, timeout=120, deadline_s=600)
     if got.status != 200:
         raise RuntimeError(f"EIA-861 download failed: HTTP {got.status}")
-    sha = _sha256(got.body)
+    sha = sha256_bytes(got.body)
     if expected_sha256 is not None and sha != expected_sha256:
         raise EIASourceRefused("zip_sha256_differs_from_plan")
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -107,7 +127,7 @@ def check_member(z: zipfile.ZipFile) -> None:
     _check_sizes(z, [MEMBER], MAX_MEMBER_BYTES, "member_over_size_cap", "member_ratio_over_cap")
 
 
-def parse_zip(zip_path: Path) -> dict[tuple[int, str], dict[str, float]]:
+def parse_zip(zip_path: Path) -> Sales:
     """Size checks, then decompress and parse (run in the child by ``build_table``)."""
     try:
         with zipfile.ZipFile(zip_path) as z:
@@ -144,7 +164,7 @@ sys.stdout.write(json.dumps(out))
 """
 
 
-def parse_zip_subprocess(zip_path: Path, timeout_s: float = PARSE_TIMEOUT_S) -> dict[tuple[int, str], dict[str, float]]:
+def parse_zip_subprocess(zip_path: Path, timeout_s: float = PARSE_TIMEOUT_S) -> Sales:
     with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
         try:
             proc = subprocess.run([sys.executable, "-I", "-B", "-c", _CHILD, str(zip_path), str(OUTPUT_CAP),
@@ -161,7 +181,8 @@ def parse_zip_subprocess(zip_path: Path, timeout_s: float = PARSE_TIMEOUT_S) -> 
         raise EIASourceRefused(got["refused"])
     if "format_error" in got:
         raise EIAFormatError(got["format_error"])
-    return {(int(u), s): t for u, s, t in got["sales"]}
+    return {(int(u), s): SalesTotals(revenue_kusd=t["revenue_kusd"], sales_mwh=t["sales_mwh"], rows=t["rows"],
+                                     imputed_rows=t["imputed_rows"]) for u, s, t in got["sales"]}
 
 
 def _num(v: Any) -> float | None:
@@ -177,7 +198,7 @@ def _num(v: Any) -> float | None:
     return None
 
 
-def parse_sales(xlsx: bytes) -> dict[tuple[int, str], dict[str, float]]:
+def parse_sales(xlsx: bytes) -> Sales:
     """(utility number, URDB sector) -> bundled revenue (k$), sales (MWh), rows and imputed rows."""
     from openpyxl import load_workbook
 
@@ -200,8 +221,8 @@ def parse_sales(xlsx: bytes) -> dict[tuple[int, str], dict[str, float]]:
             if c is None or str(units[c] or "").strip() != "Revenues" or str(units[c + 1] or "").strip() != "Sales":
                 raise EIAFormatError(f"sector block {block} is not Revenues, Sales")
             blocks[sector] = (c, c + 1)
-        out: dict[tuple[int, str], dict[str, float]] = defaultdict(
-            lambda: {"revenue_kusd": 0.0, "sales_mwh": 0.0, "rows": 0, "imputed_rows": 0})
+        out: defaultdict[tuple[int, str], SalesTotals] = defaultdict(
+            lambda: SalesTotals(revenue_kusd=0.0, sales_mwh=0.0, rows=0, imputed_rows=0))
         for row in rows:
             u = _num(row[uid]) if uid < len(row) else None
             if u is None or not float(u).is_integer() or str(row[stype] or "").strip() != "Bundled":
@@ -220,13 +241,14 @@ def parse_sales(xlsx: bytes) -> dict[tuple[int, str], dict[str, float]]:
         wb.close()
 
 
-def build_table(zip_path: Path = ZIP_PATH, out: Path = TABLE, expected_sha256: str | None = None,
-                timeout_s: float = PARSE_TIMEOUT_S) -> dict[str, Any]:
-    """Write the price table; return aggregate counts only. ``expected_sha256``: the plan's pin, if a plan exists."""
+def price_table(zip_path: Path, expected_sha256: str | None = None,
+                timeout_s: float = PARSE_TIMEOUT_S) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The price table (the JSON ``build_table`` writes) and its aggregate counts; writes nothing.
+    ``expected_sha256``: the plan's pin, if a plan exists."""
     if zip_path.stat().st_size > MAX_ZIP_BYTES:
         raise EIASourceRefused("zip_over_size_cap")
     raw = zip_path.read_bytes()
-    sha = _sha256(raw)
+    sha = sha256_bytes(raw)
     if expected_sha256 is not None and sha != expected_sha256:
         raise EIASourceRefused("zip_sha256_differs_from_plan")
     try:
@@ -235,29 +257,44 @@ def build_table(zip_path: Path = ZIP_PATH, out: Path = TABLE, expected_sha256: s
     except zipfile.BadZipFile:
         raise EIASourceRefused("zip_corrupt") from None
     sales = parse_zip_subprocess(zip_path, timeout_s)
-    prices = {f"{u}|{s}": round(t["revenue_kusd"] / t["sales_mwh"], 6) for (u, s), t in sorted(sales.items())}
+    prices = {price_key(u, s): round(t["revenue_kusd"] / t["sales_mwh"], 6) for (u, s), t in sorted(sales.items())}
     table = {"source": {"url": EIA861_URL, "member": MEMBER, "sheet": SHEET, "zip_sha256": sha},
              "rule": "bundled rows, summed over states and parts; $/kWh = thousand $ / MWh", "prices": prices}
+    counts = {"zip_sha256": sha, "utility_sectors": len(prices),
+              "by_sector": {s: sum(1 for _, sector in sales if sector == s) for s in SECTORS},
+              "imputed_rows": int(sum(t["imputed_rows"] for t in sales.values())),
+              "rows": int(sum(t["rows"] for t in sales.values()))}
+    return table, counts
+
+
+def write_table(table: dict[str, Any], out: Path) -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(table, indent=1, sort_keys=True) + "\n")
-    return {"zip_sha256": table["source"]["zip_sha256"], "utility_sectors": len(prices),
-            "by_sector": {s: sum(1 for k in prices if k.endswith("|" + s)) for s in SECTORS},
-            "imputed_rows": int(sum(t["imputed_rows"] for t in sales.values())),
-            "rows": int(sum(t["rows"] for t in sales.values()))}
+
+
+def build_table(zip_path: Path | None = None, out: Path | None = None, expected_sha256: str | None = None,
+                timeout_s: float = PARSE_TIMEOUT_S) -> dict[str, Any]:
+    """Write the price table (default ``ZIP_PATH`` to ``TABLE``); return aggregate counts only."""
+    table, counts = price_table(ZIP_PATH if zip_path is None else zip_path, expected_sha256, timeout_s)
+    write_table(table, TABLE if out is None else out)
+    return counts
 
 
 @dataclass(frozen=True)
 class PriceTable:
-    prices: dict[str, float]
+    prices: dict[tuple[int, str], float]  # (utility number, URDB sector) -> $/kWh
     zip_sha256: str | None = None
 
-    def price(self, eiaid: Any, sector: str) -> float | None:
+    def price(self, eiaid: int | str | None, sector: str) -> float | None:
+        """None when ``eiaid`` is missing or not a utility number, or the table has no price for it."""
+        if eiaid is None:
+            return None
         try:
-            return self.prices.get(f"{int(eiaid)}|{sector}")
+            return self.prices.get((int(eiaid), sector))
         except (TypeError, ValueError):
             return None
 
 
-def load_table(path: Path = TABLE) -> PriceTable:
-    t = json.loads(Path(path).read_text())
-    return PriceTable(t["prices"], t["source"]["zip_sha256"])
+def load_table(path: Path | None = None) -> PriceTable:
+    t = json.loads(Path(TABLE if path is None else path).read_text())
+    return PriceTable({_parse_price_key(k): v for k, v in t["prices"].items()}, t["source"]["zip_sha256"])

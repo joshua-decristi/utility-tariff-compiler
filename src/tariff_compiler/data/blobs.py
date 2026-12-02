@@ -22,6 +22,11 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def sha256_or_none(path: Path) -> str | None:
+    """The file's sha256, None if it does not exist."""
+    return sha256_file(path) if path.exists() else None
+
+
 def blob_path(sha: str, root: Path | None = None) -> Path:
     root = root or paths.BLOBS
     return root / sha[:2] / sha
