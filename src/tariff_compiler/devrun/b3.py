@@ -37,7 +37,7 @@ BASELINES = ("B3",)
 def build_plan(m3_plan: dict[str, Any], model: str = FRONTIER, n: int = MAX_INSTANCES, slice_usd: float = 0.0) -> dict[str, Any]:
     """A B3 plan over the first ``n`` baselines-plan instances in sha256(label) order (never written or run here)."""
     chosen = sorted(m3_plan["instances"], key=lambda i: hashlib.sha256(i["label"].encode()).hexdigest())[:n]
-    return {"plan": "B3: frontier single-shot + schema retry (spec §13.2); built, not run (hillclimb §2.3)",
+    return {"plan": "B3: frontier single-shot + schema retry; built, not run (no frontier model is allowed)",
             "experiment": EXPERIMENT, "split_sha256": m3_plan["split_sha256"],
             "instances": chosen, "calls_per_instance": [{"model": model, "sample_index": 0, "temperature": 0.0}],
             "baselines": list(BASELINES), "max_schema_retries": m3plan.MAX_SCHEMA_RETRIES, "samples": 1,

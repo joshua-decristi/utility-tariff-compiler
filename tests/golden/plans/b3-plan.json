@@ -1,5 +1,5 @@
 {
-  "plan": "B3: frontier single-shot + schema retry (spec \u00a713.2); built, not run (hillclimb \u00a72.3)",
+  "plan": "B3: frontier single-shot + schema retry; built, not run (no frontier model is allowed)",
   "experiment": "b3",
   "split_sha256": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
   "instances": [
