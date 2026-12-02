@@ -657,8 +657,8 @@ def test_no_finding_no_deduction_and_locks_on_clean_cells_and_from_the_third_gra
 
 
 def test_a_new_finding_raised_in_a_packages_third_grading_is_already_held_to_the_lock():
-    """§12.5 "from a package's third grading on": the third grading itself is under the lock (review C0-round1 F7).
-    gtp/1 is graded in cycles 1, 2, 3 and gtp/2 in 1 and 3, both with an open finding (so no cell lock)."""
+    """The lock applies from a package's third grading on, so the third grading itself is already under it.
+    gtp/1 is graded at ingests 1, 2, 3 and gtp/2 at 1 and 3, both with an open finding (so no cell lock)."""
     st = sc.new_state()
     sc.ingest(st, 1, [rv("a", {"gtp/1": 4, "gtp/2": 4}, new=[nf("gtp/1", "small", 6), nf("gtp/2", "small", 5)]),
                       rv("b", {"gtp/1": 4, "gtp/2": 4})], gate_passed=True)
@@ -680,12 +680,12 @@ def test_plateau_is_three_gate_passing_cycles_without_progress_and_reverts_do_no
     sc.ingest(st, 1, [rv("a", {"p/1": 1}, new=s("p/1", 3)), rv("b", {"p/1": 1})], gate_passed=True)  # baseline
     assert st["no_progress_run"] == 0
     ids = sorted(st["findings"])
-    # cycle 2: one structural finding fixed -> grade 1 -> 2 is a new best: progress
+    # second ingest: one structural finding fixed -> grade 1 -> 2 is a new best: progress
     rec = sc.ingest(
         st, 2, [rv("c", {"p/1": 2}, {ids[0]: "fixed"}), rv("d", {"p/1": 2}, {ids[0]: "fixed"})], gate_passed=True
     )
     assert rec["progress"] and st["cells"]["p/1"]["best"] == 2
-    # cycles 3-5 add and fix nothing: three without progress -> plateau; a failing gate in between is not counted
+    # ingests 3-5 add and fix nothing: three without progress -> plateau; a failing gate in between is not counted
     sc.ingest(st, 3, [rv("e", {"p/1": 2}), rv("f", {"p/1": 2})], gate_passed=True)
     sc.ingest(st, 4, [rv("g", {"p/1": 2}), rv("h", {"p/1": 2})], gate_passed=False)
     sc.ingest(st, 5, [rv("i", {"p/1": 2}), rv("j", {"p/1": 2})], gate_passed=True)
