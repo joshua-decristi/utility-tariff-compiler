@@ -40,6 +40,7 @@ from tariff_compiler.devrun.plan import Call, DevPlan, LoopInstance, LoopPlan, S
 from tariff_compiler.ir.model import Meta
 from tariff_compiler.llm.client import OpenRouterClient, estimate_prompt_tokens
 from tariff_compiler.llm.models import price_for
+from tariff_compiler.llm.template import Descriptor
 from tariff_compiler.orchestrator.machine import Config, Limits, Orchestrator, Outcome, OutcomeRecord, Tier
 from tariff_compiler.runs import lifecycle, preflight
 from tariff_compiler.runs.preflight import Instance
@@ -132,7 +133,7 @@ class RunDeps:
     plan: dict[str, Any]
     split: dict[str, Any]
     index: viewer.Index
-    descriptor_of: Callable[[str], dict[str, Any]]  # label -> utility, eiaid, sector, schedule
+    descriptor_of: Callable[[str], Descriptor]  # label -> utility, eiaid, sector, schedule
     meta_of: Callable[[str], Meta]  # label -> IR meta (from the instance table; never from a model)
     load_pages: Callable[[str], list[str]]  # doc sha256 -> pages (only after check_dev)
     client: OpenRouterClient

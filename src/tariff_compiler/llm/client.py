@@ -24,9 +24,9 @@ import json
 import math
 import os
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Protocol
+from typing import Any, Callable, Protocol, TypedDict
 
 import httpx
 
@@ -143,7 +143,15 @@ class ReasoningRequired(ValueError):
     """The request disables reasoning on a model whose listing marks reasoning mandatory; refused before reserving."""
 
 
-def disables_reasoning(reasoning: dict[str, Any] | None) -> bool:
+class Reasoning(TypedDict, total=False):
+    """OpenRouter's ``reasoning`` request object, as a plan pins it per model. It is sent exactly as given, so the
+    request body and its cache key do not depend on this type."""
+
+    enabled: bool
+    effort: str
+
+
+def disables_reasoning(reasoning: Reasoning | None) -> bool:
     return reasoning is not None and (reasoning.get("enabled") is False or reasoning.get("effort") == "none")
 
 
@@ -177,7 +185,7 @@ class ChatResult:
     raw: dict[str, Any]
     reserved_usd: float = 0.0
     prompt_tokens_est: int = 0
-    route: dict[str, Any] | None = None
+    route: dict[str, Any] = field(kw_only=True)  # the pinned ``provider`` object the request carried
 
 
 def estimate_prompt_tokens(messages: list[dict[str, Any]]) -> int:
@@ -195,7 +203,7 @@ def estimate_prompt_tokens(messages: list[dict[str, Any]]) -> int:
 
 
 def request_material(url: str, model: str, messages: list[dict[str, Any]], *, max_tokens: int, temperature: float,
-                     sample_index: int, reasoning: dict[str, Any] | None = None,
+                     sample_index: int, reasoning: Reasoning | None = None,
                      response_format: dict[str, Any] | None = None) -> tuple[dict[str, Any], str]:
     """(cache key material, cache key) of one request: the body as sent (pinned route included) and the sample index
     (spec §13.1). ``chat`` and the cache-only replay sender (``compiler.baselines.CacheSender``) share it, so a replay
@@ -222,6 +230,7 @@ class OpenRouterClient:
         transport: Transport | None = None,
         url: str = CHAT_URL,
         timeout: float = 300.0,  # total wall-clock deadline per call (HttpxTransport)
+        clock: Callable[[], float] | None = None,  # measures latency; None: ``time.monotonic``, read at call time
     ):
         self.ledger = ledger
         self.cache = cache
@@ -229,6 +238,7 @@ class OpenRouterClient:
         self._transport = transport
         self.url = url
         self.timeout = timeout
+        self.clock = clock
 
     @property
     def transport(self) -> Transport:
@@ -245,7 +255,7 @@ class OpenRouterClient:
         max_tokens: int,
         temperature: float = 0.0,
         sample_index: int = 0,
-        reasoning: dict[str, Any] | None = None,
+        reasoning: Reasoning | None = None,
         response_format: dict[str, Any] | None = None,
         read_cache: bool = True,
     ) -> ChatResult:
@@ -275,7 +285,8 @@ class OpenRouterClient:
             self.spans.write("llm_refused", **span, worst_case_usd=worst, reason=str(e))
             raise
 
-        t0 = time.monotonic()
+        clock = time.monotonic if self.clock is None else self.clock
+        t0 = clock()
         try:
             status, payload = transport.post_json(self.url, body, self.timeout)
         except Exception as e:  # network errors: the request may have reached the provider
@@ -283,22 +294,23 @@ class OpenRouterClient:
             self.ledger.mark_errored(rid, err)
             self.spans.write("llm_error", **span, reservation_id=rid, error=err, held_usd=worst)
             raise CallFailed(err) from None
-        latency = time.monotonic() - t0
+        latency = clock() - t0
 
         payload = payload if isinstance(payload, dict) else {}
         usage = payload.get("usage")
         served_by = payload.get("provider")
+        served = served_by if isinstance(served_by, str) else None  # what the ledger row records
         if status != 200 or not usage or "choices" not in payload:
             detail = error_detail(payload)
             err = scrub(f"http_{status}" + ("" if usage else ":no_usage") + (f": {detail}" if detail else ""))
             if usage:  # provider billed it: settle from usage even though the call failed
-                self._settle(rid, usage, price, served_by)
+                self._settle(rid, usage, price, served)
             else:
                 self.ledger.mark_errored(rid, err)
             self.spans.write("llm_error", **span, reservation_id=rid, error=err, latency_s=round(latency, 3), served_by=served_by)
             raise CallFailed(err)
 
-        charged = self._settle(rid, usage, price, served_by)
+        charged = self._settle(rid, usage, price, served)
         self.cache.put(key, key_material, payload)
         self.spans.write(
             "llm_call", **span, cache_hit=False, reservation_id=rid, reserved_usd=worst, charged_usd=charged,
@@ -309,14 +321,14 @@ class OpenRouterClient:
         return ChatResult(reply_content(payload), int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0),
                           charged, False, key, payload, reserved_usd=worst, prompt_tokens_est=prompt_est, route=route)
 
-    def _settle(self, rid: str, usage: dict[str, Any], price: ModelPrice, served_by: Any) -> float:
+    def _settle(self, rid: str, usage: dict[str, Any], price: ModelPrice, served_by: str | None) -> float:
         pt = int(usage.get("prompt_tokens") or 0)
         ct = int(usage.get("completion_tokens") or 0)
         computed = price.usage_usd(pt, ct)
         provider = usage.get("cost")
         provider_cost = float(provider) if isinstance(provider, (int, float)) else None
         return self.ledger.commit(rid, prompt_tokens=pt, completion_tokens=ct, computed_cost_usd=computed,
-                                  provider_cost_usd=provider_cost, served_provider=served_by if isinstance(served_by, str) else None)
+                                  provider_cost_usd=provider_cost, served_provider=served_by)
 
 
 def reply_content(payload: dict[str, Any]) -> str:
@@ -325,6 +337,15 @@ def reply_content(payload: dict[str, Any]) -> str:
         return payload["choices"][0]["message"].get("content") or ""
     except (KeyError, IndexError, TypeError, AttributeError):
         return ""
+
+
+def reply_finish_reason(payload: dict[str, Any]) -> str | None:
+    """Why a reply's first choice stopped (``"length"`` when it hit ``max_tokens``); None when it has no choice."""
+    try:
+        reason: str | None = payload["choices"][0].get("finish_reason")
+    except (KeyError, IndexError, TypeError, AttributeError):
+        return None
+    return reason
 
 
 def default_client(spans_path: Path | None = None) -> OpenRouterClient:

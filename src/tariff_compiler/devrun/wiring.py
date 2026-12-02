@@ -16,6 +16,7 @@ from typing import Any
 
 from tariff_compiler.ir.model import Meta
 from tariff_compiler.llm.cache import ResponseCache
+from tariff_compiler.llm.template import Descriptor
 from tariff_compiler.runs import preflight
 from tariff_compiler.runs import records as call_records
 
@@ -26,7 +27,7 @@ def pinned_bench() -> preflight.Bench:
     return preflight.pinned_bench()
 
 
-def row_descriptor(row: dict[str, Any]) -> dict[str, Any]:
+def row_descriptor(row: dict[str, Any]) -> Descriptor:
     """What the prompt says about an instance: utility, eiaid, sector, schedule."""
     return {"utility": row["utility"], "eiaid": row["eiaid"], "sector": row["sector"], "schedule": row["name"]}
 
@@ -52,7 +53,7 @@ class InstanceRows:
         wanted = {i["label"] for i in plan["instances"]}
         return cls({r["label"]: r for r in bench.rows if r["label"] in wanted})
 
-    def descriptor(self, label: str) -> dict[str, Any]:
+    def descriptor(self, label: str) -> Descriptor:
         return row_descriptor(self.rows[label])
 
     def meta(self, label: str) -> Meta:

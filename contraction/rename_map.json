@@ -144,6 +144,14 @@
         {
             "old": "tariff_compiler.verify.v2._Pages",
             "new": "tariff_compiler.verify.v2.Pages"
+        },
+        {
+            "old": "tariff_compiler.spike.run._finish_reason",
+            "new": "tariff_compiler.llm.client.reply_finish_reason"
+        },
+        {
+            "old": "tariff_compiler.llm.probe._finish_reason",
+            "new": "tariff_compiler.llm.client.reply_finish_reason"
         }
     ],
     "adapters": [

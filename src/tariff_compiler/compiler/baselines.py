@@ -29,6 +29,7 @@ from tariff_compiler.llm.client import (
     PaidCallsDisabled,
     estimate_prompt_tokens,
     reply_content,
+    reply_finish_reason,
     request_material,
 )
 from tariff_compiler.llm.ledger import BudgetRefused
@@ -164,12 +165,8 @@ class ClientSender:
 
 def _ok_attempt(k: int, raw: dict[str, Any], content: str, cache_key: str, cached: bool, messages: list[dict[str, str]],
                 *, charged_usd: float = 0.0, reserved_usd: float = 0.0) -> Attempt:
-    try:
-        finish = raw["choices"][0].get("finish_reason")
-    except (KeyError, IndexError, TypeError, AttributeError):
-        finish = None
     usage = raw.get("usage") or {}
-    return Attempt(k, "ok", content=content, finish_reason=finish, cache_key=cache_key, cached=cached,
+    return Attempt(k, "ok", content=content, finish_reason=reply_finish_reason(raw), cache_key=cache_key, cached=cached,
                    charged_usd=charged_usd, reserved_usd=reserved_usd, prompt_tokens=int(usage.get("prompt_tokens") or 0),
                    prompt_tokens_est=estimate_prompt_tokens(messages), completion_tokens=int(usage.get("completion_tokens") or 0),
                    reasoning_tokens=(usage.get("completion_tokens_details") or {}).get("reasoning_tokens"),

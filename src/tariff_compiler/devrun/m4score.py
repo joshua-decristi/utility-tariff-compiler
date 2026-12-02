@@ -48,6 +48,7 @@ from tariff_compiler.ir.project import ProjectionError
 from tariff_compiler.ir.roundtrip import ir_leg
 from tariff_compiler.llm.cache import ResponseCache
 from tariff_compiler.llm.models import price_for
+from tariff_compiler.llm.template import Descriptor
 from tariff_compiler.orchestrator.machine import (
     REPLAY_CACHE_MISS,
     Config,
@@ -224,7 +225,7 @@ class Sources:
 def build_insts(plan: dict[str, Any], template: dict[str, str], *, gt_for: Callable[[str], dict[str, Any]],
                 pages_for: Callable[[str], list[str]], panel_for: Callable[[str], Any], meta_for: Callable[[str], Meta | None],
                 eia_price_for: Callable[[Any, str], float | None],
-                descriptor_for: Callable[[str], dict[str, Any]]) -> list[Inst]:
+                descriptor_for: Callable[[str], Descriptor]) -> list[Inst]:
     out = []
     for p in plan["instances"]:
         record = gt_for(p["label"])

@@ -9,11 +9,17 @@ The file format, placeholders and document rendering are ``llm/template.py``'s (
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 from tariff_compiler.data.blobs import sha256_file as sha256  # the hash a plan pins for its prompt file
 from tariff_compiler.llm.client import estimate_prompt_tokens
-from tariff_compiler.llm.template import PromptError, descriptor_values, fill, fill_with_document, load_sections
+from tariff_compiler.llm.template import (
+    Descriptor,
+    PromptError,
+    descriptor_values,
+    fill,
+    fill_with_document,
+    load_sections,
+)
 
 SECTIONS = ("system", "open_book", "retry")
 MAX_PROBLEMS = 20
@@ -27,7 +33,7 @@ def load_template(path: Path) -> dict[str, str]:
     return load_sections(path, SECTIONS)
 
 
-def build_messages(template: dict[str, str], descriptor: dict[str, Any], pages: list[str]) -> list[dict[str, str]]:
+def build_messages(template: dict[str, str], descriptor: Descriptor, pages: list[str]) -> list[dict[str, str]]:
     values = descriptor_values(descriptor)
     user = fill_with_document(template["open_book"], values, pages)
     return [{"role": "system", "content": template["system"]}, {"role": "user", "content": user}]
@@ -48,7 +54,7 @@ def retry_messages(template: dict[str, str], first: list[dict[str, str]], reply:
             {"role": "user", "content": fill(template["retry"], {"problems": format_problems(problems)})}]
 
 
-def overhead_tokens(template: dict[str, str], n_pages: int, descriptor: dict[str, Any]) -> int:
+def overhead_tokens(template: dict[str, str], n_pages: int, descriptor: Descriptor) -> int:
     """Estimator tokens of a first prompt minus its page texts."""
     return estimate_prompt_tokens(build_messages(template, descriptor, [""] * n_pages))
 

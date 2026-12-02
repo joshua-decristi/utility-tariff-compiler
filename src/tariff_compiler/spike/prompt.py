@@ -10,11 +10,17 @@ before the call.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 from tariff_compiler.data.blobs import sha256_file
 from tariff_compiler.llm.client import estimate_prompt_tokens
-from tariff_compiler.llm.template import PromptError, descriptor_values, fill, fill_with_document, load_sections
+from tariff_compiler.llm.template import (
+    Descriptor,
+    PromptError,
+    descriptor_values,
+    fill,
+    fill_with_document,
+    load_sections,
+)
 
 SECTIONS = ("system", "open_book", "closed_book")
 sha256 = sha256_file  # the hash a plan pins for its prompt file
@@ -24,7 +30,7 @@ def load_template(path: Path) -> dict[str, str]:
     return load_sections(path, SECTIONS)
 
 
-def build_messages(template: dict[str, str], arm: str, descriptor: dict[str, Any],
+def build_messages(template: dict[str, str], arm: str, descriptor: Descriptor,
                    pages: list[str] | None = None) -> list[dict[str, str]]:
     values = descriptor_values(descriptor)
     if arm == "open_book":
@@ -40,7 +46,7 @@ def build_messages(template: dict[str, str], arm: str, descriptor: dict[str, Any
     return [{"role": "system", "content": template["system"]}, {"role": "user", "content": user}]
 
 
-def overhead_tokens(template: dict[str, str], n_pages: int, descriptor: dict[str, Any]) -> int:
+def overhead_tokens(template: dict[str, str], n_pages: int, descriptor: Descriptor) -> int:
     """Estimator tokens of an open-book prompt minus its page texts: instructions, descriptor and page markers."""
     msgs = build_messages(template, "open_book", descriptor, [""] * n_pages)
     return estimate_prompt_tokens(msgs)

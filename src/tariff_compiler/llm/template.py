@@ -11,13 +11,24 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict
 
 SECTION_MARK = re.compile(r"^<<<(\w+)>>>\n", re.M)
-DESCRIPTOR_FIELDS = ("utility", "eiaid", "sector", "schedule")  # the instance descriptor a prompt shows the model
 _PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
 _DOCUMENT = "{{document}}"
 _DOCUMENT_SLOT = "\x00DOC\x00"  # stands in for the document while the placeholders are filled
+
+
+class Descriptor(TypedDict):
+    """The instance descriptor a prompt shows the model."""
+
+    utility: str
+    eiaid: int
+    sector: str
+    schedule: str
+
+
+DESCRIPTOR_FIELDS = tuple(Descriptor.__annotations__)  # ("utility", "eiaid", "sector", "schedule")
 
 
 class PromptError(ValueError):
@@ -35,8 +46,9 @@ def load_sections(path: Path, expected: tuple[str, ...]) -> dict[str, str]:
     return sections
 
 
-def descriptor_values(descriptor: Mapping[str, Any]) -> dict[str, Any]:
-    return {k: descriptor[k] for k in DESCRIPTOR_FIELDS}
+def descriptor_values(descriptor: Descriptor) -> dict[str, Any]:
+    fields: Mapping[str, object] = descriptor
+    return {k: fields[k] for k in DESCRIPTOR_FIELDS}
 
 
 def render_document(pages: list[str]) -> str:

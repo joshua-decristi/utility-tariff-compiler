@@ -71,6 +71,7 @@ from tariff_compiler.ir.importer import IMPORTER_VERSION
 from tariff_compiler.ir.model import IR_VERSION
 from tariff_compiler.llm.ledger import RUN_BUDGETS
 from tariff_compiler.llm.models import REPLY_EST_PER_TOKEN, price_for
+from tariff_compiler.llm.template import Descriptor
 from tariff_compiler.runs import preflight
 from tariff_compiler.runs.preflight import Instance, check_dev
 
@@ -211,7 +212,7 @@ def select(rows: list[dict[str, Any]], split: dict[str, Any], index: viewer.Inde
     return chosen, {"dev_gtr": len(dev), "over_doc_token_limit": len(over), "refused_by_dev_check": len(refused)}
 
 
-def first_prompt_est(template: dict[str, str], row: dict[str, Any], descriptor: dict[str, Any]) -> int:
+def first_prompt_est(template: dict[str, str], row: dict[str, Any], descriptor: Descriptor) -> int:
     return 2 * int(row["approx_tokens"]) + prompt_mod.overhead_tokens(template, int(row["n_pages"]), descriptor)
 
 
@@ -229,7 +230,7 @@ def worst_case_usd(instances: list[dict[str, Any]], retry_overhead: int, retries
 
 
 def build_plan(rows: list[dict[str, Any]], split: dict[str, Any], index: viewer.Index, *, root: Path = paths.ROOT,
-               descriptor_of: Callable[[dict[str, Any]], dict[str, Any]], eia861_zip_sha256: str | None) -> dict[str, Any]:
+               descriptor_of: Callable[[dict[str, Any]], Descriptor], eia861_zip_sha256: str | None) -> dict[str, Any]:
     template = prompt_mod.load_template(root / PROMPT_PATH)
     chosen, counts = select(rows, split, index)
     instances = [{"label": r["label"], "eiaid": r["eiaid"], "doc_sha256": r["doc_sha256"], "complexity": r["complexity"],

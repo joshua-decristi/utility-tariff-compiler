@@ -10,6 +10,7 @@ price (spec §14.3). Prices were re-read from the public listings on ``PRICES_RE
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Protocol
 
 PRICES_READ_AT = "2026-12-01T19:35Z"
 PRICE_SOURCE = "https://openrouter.ai/api/v1/models (+ /api/v1/models/<id>/endpoints)"
@@ -18,10 +19,13 @@ PRICE_SOURCE = "https://openrouter.ai/api/v1/models (+ /api/v1/models/<id>/endpo
 REPLY_EST_PER_TOKEN = 2
 
 
-class ListPrice:
+class ListPrice(Protocol):
     """The $ rules on a list price in USD per 1M tokens, defined once: what reported usage costs, what one call can cost
     at most (``max_tokens`` at the output price), and what a compile with schema retries can cost at most. The pinned
-    roster (``ModelPrice``) and the orchestrator's tiers and reference members all carry one."""
+    roster (``ModelPrice``) and the orchestrator's tiers and reference members all carry one.
+
+    A protocol, so it cannot be instantiated without its two prices: each class that carries the rules declares
+    ``usd_per_m_in`` and ``usd_per_m_out`` as its own fields, at the place its positional constructor puts them."""
 
     usd_per_m_in: float
     usd_per_m_out: float

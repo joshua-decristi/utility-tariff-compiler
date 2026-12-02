@@ -23,6 +23,7 @@ from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.engine.sensitivity import compute_gate
 from tariff_compiler.llm.cache import ResponseCache
 from tariff_compiler.llm.client import OpenRouterClient
+from tariff_compiler.llm.template import Descriptor
 from tariff_compiler.orchestrator.trace import jsonable
 from tariff_compiler.runs import lifecycle, preflight
 from tariff_compiler.runs import records as call_records
@@ -99,7 +100,7 @@ def spike_deps(client: OpenRouterClient | None = None) -> run_mod.SpikeDeps:
     wanted = {i["label"] for i in plan["instances"]}
     by_label = {r["label"]: r for r in bench.rows if r["label"] in wanted}
 
-    def descriptor_of(label: str) -> dict[str, Any]:
+    def descriptor_of(label: str) -> Descriptor:
         r = by_label[label]
         return {"utility": r["utility"], "eiaid": r["eiaid"], "sector": r["sector"], "schedule": r["name"]}
 

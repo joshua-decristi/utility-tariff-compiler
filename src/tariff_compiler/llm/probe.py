@@ -16,25 +16,26 @@ from __future__ import annotations
 
 from typing import Any
 
-from tariff_compiler.llm.client import CallFailed, KeyNotFound, OpenRouterClient, PaidCallsDisabled, ReasoningRequired
+from tariff_compiler.llm.client import (
+    CallFailed,
+    KeyNotFound,
+    OpenRouterClient,
+    PaidCallsDisabled,
+    Reasoning,
+    ReasoningRequired,
+    reply_finish_reason,
+)
 from tariff_compiler.llm.models import price_for
 
 PROBE_MESSAGES = [{"role": "user", "content": "Reply with the single word OK."}]
 PROBE_MAX_TOKENS = 256  # default; the plan pins each model's probe max_tokens
 
 
-def _finish_reason(raw: dict[str, Any]) -> Any:
-    try:
-        return raw["choices"][0].get("finish_reason")
-    except (KeyError, IndexError, TypeError, AttributeError):
-        return None
-
-
 def _num(x: Any) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool)
 
 
-def probe(client: OpenRouterClient, model: str, *, reasoning: dict[str, Any] | None,
+def probe(client: OpenRouterClient, model: str, *, reasoning: Reasoning | None,
           max_tokens: int = PROBE_MAX_TOKENS, experiment: str = "spike") -> dict[str, Any]:
     """``reasoning`` is sent as given (a disable on a mandatory-reasoning model is refused at $0 and stops paid work)."""
     price = price_for(model)
@@ -79,7 +80,7 @@ def probe(client: OpenRouterClient, model: str, *, reasoning: dict[str, Any] | N
         "reserved_worst_case_usd": r.reserved_usd, "charged_usd": r.charged_usd, "route": r.route,
         # informational: reasoning tokens (if reported) and whether any reply text survived the max_tokens cap
         "reasoning_tokens": (usage.get("completion_tokens_details") or {}).get("reasoning_tokens"),
-        "finish_reason": _finish_reason(r.raw), "content_empty": not r.content.strip(),
+        "finish_reason": reply_finish_reason(r.raw), "content_empty": not r.content.strip(),
         "ok": not problems, "problems": problems, "stopped": bool(problems),
     }
     if problems:

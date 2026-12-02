@@ -38,9 +38,11 @@ from tariff_compiler.llm.client import (
     OpenRouterClient,
     PaidCallsDisabled,
     estimate_prompt_tokens,
+    reply_finish_reason,
 )
 from tariff_compiler.llm.ledger import BudgetRefused
 from tariff_compiler.llm.models import price_for
+from tariff_compiler.llm.template import Descriptor
 from tariff_compiler.runs import lifecycle, preflight
 from tariff_compiler.runs.preflight import Instance, bench_unpinned, check_dev, load_bench
 from tariff_compiler.runs.records import token_totals
@@ -83,7 +85,7 @@ def validate_plan(plan: dict[str, Any], root: Path, split_sha256: str) -> list[s
         problems.append(bad_prompt)
     else:
         tmpl = prompt_mod.load_template(root / pr["path"])
-        desc = {"utility": "x" * 80, "eiaid": 999999, "sector": "Commercial", "schedule": "x" * 120}
+        desc: Descriptor = {"utility": "x" * 80, "eiaid": 999999, "sector": "Commercial", "schedule": "x" * 120}
         if prompt_mod.overhead_tokens(tmpl, 100, desc) > pr.get("overhead_tokens_est", 0):
             problems.append("prompt_overhead_over_estimate")
     wc = plan.get("worst_case_usd") or {}
@@ -139,13 +141,6 @@ class SpikePlan:
                    {c.model: model_settings(plan, c.model) for c in calls})
 
 
-def _finish_reason(raw: dict[str, Any]) -> str | None:
-    try:
-        return raw["choices"][0].get("finish_reason")
-    except (KeyError, IndexError, TypeError, AttributeError):
-        return None
-
-
 @dataclass(frozen=True)
 class Reply:
     """An answered call as its record holds it: the cache key its reply is replayed by, usage and charge, how the
@@ -165,7 +160,7 @@ class Reply:
 
     @classmethod
     def of(cls, r: ChatResult) -> Reply:
-        finish = _finish_reason(r.raw)
+        finish = reply_finish_reason(r.raw)
         usage = r.raw.get("usage") or {}
         return cls(r.cache_key, r.cached, finish, r.prompt_tokens, r.prompt_tokens_est, r.completion_tokens,
                    (usage.get("completion_tokens_details") or {}).get("reasoning_tokens"), r.charged_usd,
@@ -259,7 +254,7 @@ class SpikeDeps:
     plan: dict[str, Any]
     split: dict[str, Any]
     index: viewer.Index
-    descriptor_of: Callable[[str], dict[str, Any]]  # label -> utility, eiaid, sector, schedule
+    descriptor_of: Callable[[str], Descriptor]  # label -> utility, eiaid, sector, schedule
     load_pages: Callable[[str], list[str]]  # doc sha256 -> page texts or DocumentUnavailable (only after check_dev)
     client: OpenRouterClient
     bench_sha256: dict[str, str]  # Bench.sha256 of the files ``split`` and ``index`` were built from
