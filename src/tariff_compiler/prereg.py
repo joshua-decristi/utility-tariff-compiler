@@ -21,7 +21,7 @@ ARTIFACTS = (
     "bench-v0/split-v0.json", "bench-v0/split.json", "bench-v0/preinspected.json", "prereg/p05-plan.json",
     "prereg/openrouter_prices.json", "prereg/p05-prompt.md",
 )
-UNTRACKED = (".agent/project/spec.md", ".agent/project/hillclimb.md")  # git-ignored; hashed where present
+UNTRACKED = (".agent/project/spec.md", ".agent/project/plan.md")  # git-ignored; hashed where present
 SOURCES = (  # filter, extractor, split, scoring and sensitivity code (R3: changes are amendments)
     "src/tariff_compiler/bench/lexicon.py", "src/tariff_compiler/bench/gtr.py", "src/tariff_compiler/bench/build.py",
     "src/tariff_compiler/bench/split.py", "src/tariff_compiler/bench/plan.py", "src/tariff_compiler/data/extract.py",

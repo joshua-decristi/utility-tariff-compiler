@@ -7,7 +7,7 @@ OpenCode ledger has 0 calls). The tag `prereg-v0` is created by the orchestrator
 
 | File | What it pins |
 | --- | --- |
-| `hashes.json` | sha256 of the benchmark artifacts (URDB snapshot manifest, docs manifest, bench manifest, instance table, yield, sensitivity, books, panels, `split-v0.json`, `split.json`, `preinspected.json`), of this directory's plan and price files, of `spec.md` and `hillclimb.md` (git-ignored), and of the filter / extractor / split / scoring source files; the filter, extractor, scoring and engine versions; the scoring parameters; the paid-run limits and prices. `tests/test_prereg.py` recomputes all of it |
+| `hashes.json` | sha256 of the benchmark artifacts (URDB snapshot manifest, docs manifest, bench manifest, instance table, yield, sensitivity, books, panels, `split-v0.json`, `split.json`, `preinspected.json`), of this directory's plan and price files, of `spec.md` and `plan.md` (git-ignored; `plan.md` was `hillclimb.md` until amendment 16), and of the filter / extractor / split / scoring source files; the filter, extractor, scoring and engine versions; the scoring parameters; the paid-run limits and prices. `tests/test_prereg.py` recomputes all of it |
 | `owner-ratification.md` | Every choice the code makes that the spec does not |
 | `order-of-events.md` | When yield and sensitivity results were visible before filter, fetch or scoring code changed; how often each ran |
 | `p05-plan.json` | The P0.5 spike plan (hillclimb §2.2): 20 stratified dev instances, calls per instance, temperatures, `max_tokens`, sub-budget, worst case |

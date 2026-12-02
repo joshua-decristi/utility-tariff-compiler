@@ -2,7 +2,7 @@
   "pin": "prereg-v0",
   "ratified": "delegated",
   "pinned_at": "2026-12-01",
-  "note": "sha256 of file bytes. `untracked` files are git-ignored (spec.md, hillclimb.md). Recomputed by tests/test_prereg.py.",
+  "note": "sha256 of file bytes. `untracked` files are git-ignored (spec.md, plan.md). Recomputed by tests/test_prereg.py.",
   "split_sha256": {
     "split": "f255263759c0d4c3007684e85d558d89c12c223ae7f5972b51755fcd2e85a35c",
     "split_v0": "278116d2d49554cc2ef04dacb1a18537b73cb7087a9a10bce87bef1298d0e108"
@@ -78,8 +78,8 @@
     "prereg/p05-prompt.md": "b28d7f2e3d42e810565c7ef6bec8b739d9c35be4574d396c3047856f00a09709"
   },
   "untracked": {
-    ".agent/project/spec.md": "f48d3cdc0f8a3699df7479be8843bd68ee6b7977361fa867b1ee967cb6a23a9f",
-    ".agent/project/hillclimb.md": "88e16c2b1d6257389e20e15953bae0e927ac4bb574a96b3aa10dd788a0f51f07"
+    ".agent/project/spec.md": "ddfa618a4c634ac9e14cde7fd0c7b320783a3f7f438f661a77da60fcbe632483",
+    ".agent/project/plan.md": "5e0cadb55b0f32a2bab455bd89890c48ff45a6468e1da69121f38e8314aba825"
   },
   "sources": {
     "src/tariff_compiler/bench/lexicon.py": "04542768c76f90e6b5c28e898856bc86e7af9ae8f6b5bf646355742d0bbc300f",

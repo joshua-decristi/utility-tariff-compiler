@@ -324,3 +324,39 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
   `tests/test_prereg.py::test_pinned_spec_and_runbook_hash[.agent/project/hillclimb.md]` (prereg, suite_green and
   tests_pass_and_skip all name that one test; every other gate passed). Cycle 18's code did not cause it.
 - **Admitted counts: unchanged** (no code, pinned source, parameter or benchmark definition changed).
+
+## Amendment 16 (2026-12-02, steering files reorganised at the owner's request): runbook renamed to `plan.md` and revised; spec cut to the sections in force
+
+- **What.** Two `untracked` entries of `prereg/hashes.json`, its `note`, the matching path in
+  `src/tariff_compiler/prereg.py` (`UNTRACKED`), and the description of the pin in `prereg/README.md`. No pinned
+  source, parameter, artifact or benchmark definition changed.
+- **`.agent/project/hillclimb.md` `88e16c2b…0f51f07` is replaced by `.agent/project/plan.md` `5e0cadb5…4aba825`.**
+  Renamed because it is no longer a loop runbook: it holds the rules, the money and the milestones. The v12 text is
+  kept unchanged as `.agent/project/archive/hillclimb.v12.md` (sha256 equals the amendment 15 pin). Changes from v12:
+  - a section on the steering-file layout (five live files, an archive, no progress log);
+  - contraction recorded as stopped, with A0 reduced to tagging it;
+  - precedence restated: the plan decides timing, scope, models and money; a new arm may change what the model is
+    given and add loop states, never how a candidate is scored;
+  - money: the ceiling ($7.00) and soft cap ($6.75) are stated as a code change with a ledger migration and an
+    amendment at the start of A1, because the cap is a pinned constant and is also stored in the live ledger; the
+    guard's reservation rule is written out (it was in spec §14.3);
+  - rules restored from v11 that v12 had dropped: no agent opens per-item run outputs directly; reviewers never get
+    per-item files; a benchmark bug means a departure from the pinned text and the lexicon goes to the owner
+    unchanged; no check is loosened and expected values never come from the code's own output; no new document
+    fetching; document text stays out of git; the test command takes its environment as an argument;
+  - holdout made consistent: choices are made on tune instances from completed runs, holdout is run once per arm at
+    its final setting, and the lock stays on for the whole run;
+  - A1 gains the cap change as its first step and a logged viewer for single model outputs; A3 gains an explicit
+    holdout step and an equal-spend baseline step; A4's routing guard after the critic is defined in code terms;
+    Qwen's call settings are stated; the label audit is added to the parked list.
+- **`.agent/project/spec.md` `f48d3cdc…6a23a9f` -> `ddfa618a…e632483`.** The file is now a cut of spec v4.2: the
+  glossary and §4, §5, §6, §7, §8, §10, §12, §13, §15, §16, §17 and §23, each copied unchanged under its original
+  number, below a new header. Left out: the status header, the "spec on a page" list, §1 to §3, §9, §11, §14
+  (providers, roster, budget enforcement, cost plan), §18 to §22, §24 and §25. The plan file now decides those
+  topics, or they are history. The full v4.2 text is kept unchanged as `.agent/project/archive/spec.v4.2.md`
+  (sha256 equals the previous pin, `f48d3cdc…`).
+- **Why.** The owner asked for the steering files to be compacted to five live files and for the runbook to carry a
+  name that says what it is. The sections of the spec that define the benchmark, the scoring contract and the
+  verifiers are word for word what was pinned before. The plan's changes from v12 follow an independent review of
+  the reorganised files.
+- **Admitted counts: unchanged** (no code path, pinned source, parameter or benchmark definition changed).
