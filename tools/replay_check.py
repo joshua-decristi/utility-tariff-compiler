@@ -58,6 +58,7 @@ COMMANDS: list[tuple[str, list[str], list[str]]] = [
     ("plan-spike", [], ["prereg/p05-plan.json"]),
     ("plan-dev-run", [], ["prereg/m3-dev-plan.json"]),
     ("plan-m4", [], ["prereg/m4-dev-plan.json"]),
+    ("plan-baselines", [], ["prereg/qwen-dev-plan.json", "prereg/long-dev-plan.json"]),
     ("count-books", [], ["bench-v0/books.json"]),
     ("spike-score", [], ["runs/p06/score.json"]),
     ("go-no-go", [], ["docs/phase0-go-no-go.md"]),
@@ -77,7 +78,7 @@ COMMANDS: list[tuple[str, list[str], list[str]]] = [
 # The plan commands refuse to overwrite a committed plan with different content: their exit code is the check, and the
 # compared file is the scratch copy. The removal below makes them write it afresh, so the comparison means something.
 REWRITE_FRESH = {"prereg/p05-plan.json", "prereg/m3-dev-plan.json", "prereg/m4-dev-plan.json", "bench-v0/books.json",
-                 "docs/ir/rate-program-v0.schema.json"}
+                 "docs/ir/rate-program-v0.schema.json", "prereg/qwen-dev-plan.json", "prereg/long-dev-plan.json"}
 
 # git-ignored per-item rows each scoring command rewrites, compared byte for byte with the working tree's copy (counts only)
 ITEM_OUTPUTS = {"spike-score": ["runs/p06/items.jsonl"], "dev-score": ["runs/m3-dev/items.jsonl"],

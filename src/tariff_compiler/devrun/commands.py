@@ -102,6 +102,29 @@ def plan_m4(out: Path | None = None) -> dict[str, Any]:
     return {k: p[k] for k in ("loop", "b2n", "combined_worst_case_usd", "combined_limit_usd")} | {"instances": len(p["instances"])}
 
 
+def baseline_plan_path(name: str, fallback: bool = False) -> Path:
+    path = paths.ROOT / plan_mod.BASELINE_PLANS[name][0]
+    return path.with_name(path.stem + plan_mod.FALLBACK_SUFFIX + path.suffix) if fallback else path
+
+
+def plan_baselines(fallback: bool = False) -> dict[str, Any]:
+    """The two further baseline plans (Qwen on the short documents; all three models on the long ones), written once
+    to ``prereg/`` (the fallback variants, with Qwen's pre-stated fallback settings, only when asked). Totals only."""
+    bench = wiring.pinned_bench()
+    m3 = json.loads((paths.ROOT / plan_mod.PLAN_FILE).read_text())
+    plans = plan_mod.build_baseline_plans(bench.rows, bench.split, bench.index, m3, descriptor_of=wiring.row_descriptor,
+                                          holdout_utilities=holdout.load().holdout, fallback=fallback)
+    out = {}
+    for name, p in plans.items():
+        pipeline.write_plan_once(baseline_plan_path(name, fallback), p)
+        dropped = plan_mod.shrunk([c["model"] for c in p["calls_per_instance"]], p["worst_case_usd"], p["shrink_order"],
+                                  p["slice_usd"])
+        out[name] = {"path": str(baseline_plan_path(name, fallback).relative_to(paths.ROOT)), "n": len(p["instances"]),
+                     "holdout_instances": p["selection"]["holdout_instances"], "worst_case_usd": p["worst_case_usd"],
+                     "ceiling_usd": p["slice_usd"], "dropped_if_shrunk_to_ceiling": dropped}
+    return out
+
+
 def _run_deps(plan_path: Path, out_dir: Path, client: OpenRouterClient | None, spans: Path) -> run_mod.RunDeps:
     from tariff_compiler.llm.client import default_client
 
@@ -122,8 +145,16 @@ def m4_deps(client: OpenRouterClient | None = None) -> run_mod.RunDeps:
     return _run_deps(plan_mod.LOOP_PLAN_PATH, run_mod.M4_DIR, client, SPANS)
 
 
-def dev_run(resume: bool = False, workers: int = 4) -> dict[str, Any]:
-    return run_mod.run_dev(dev_deps(), resume=resume, workers=workers)
+def dev_run(resume: bool = False, workers: int = 4, plan_path: Path | None = None, shrink: bool = False
+            ) -> dict[str, Any]:
+    """The baselines run, or (``plan_path``) a further baseline plan run into its own ``run_dir`` under its own
+    validator; ``shrink`` applies that plan's shrink order when its worst case does not fit."""
+    if plan_path is None:
+        return run_mod.run_dev(dev_deps(), resume=resume, workers=workers)
+    plan = json.loads(plan_path.read_text())
+    deps = _run_deps(plan_path, paths.ROOT / plan["run_dir"], None, paths.SPANS_DIR / f"{Path(plan['run_dir']).name}.jsonl")
+    return run_mod.run_dev(deps, resume=resume, workers=workers, validate=plan_mod.validate_baseline_plan,
+                           shrink=shrink)
 
 
 def loop_run(resume: bool = False, workers: int = 4) -> dict[str, Any]:
@@ -166,24 +197,39 @@ def _scoring(plan: dict[str, Any], pins: Mapping[str, Any], validate: lifecycle.
     return _Scoring(table, docs, gt, wiring.InstanceRows.of(bench, plan), panels)
 
 
-def dev_score(allow_incomplete: bool = False, outputs: ScoreOutputs | None = None) -> dict[str, Any]:
-    """The baselines run's score, written to ``outputs`` (default ``ScoreOutputs.dev()``)."""
+def baseline_outputs(plan: Mapping[str, Any]) -> ScoreOutputs:
+    """Where a further baseline plan's score goes: its run directory's score.json, items.jsonl and results.md."""
+    d = paths.ROOT / plan["run_dir"]
+    return ScoreOutputs(d / "score.json", d / "items.jsonl", d / "results.md")
+
+
+def dev_score(allow_incomplete: bool = False, outputs: ScoreOutputs | None = None, plan_path: Path | None = None
+              ) -> dict[str, Any]:
+    """The baselines run's score, written to ``outputs`` (default ``ScoreOutputs.dev()``); or (``plan_path``) a
+    further baseline plan's, from its run directory (default ``baseline_outputs``), checked by its own validator and
+    without the models its run dropped."""
+    run_dir, validate = run_mod.DEV_DIR, None
+    plan = json.loads((plan_mod.PLAN_PATH if plan_path is None else plan_path).read_text())
+    if plan_path is not None:
+        run_dir, validate = paths.ROOT / plan["run_dir"], plan_mod.validate_baseline_plan
+        outputs = baseline_outputs(plan) if outputs is None else outputs
     outputs = ScoreOutputs.dev() if outputs is None else outputs
-    marker = lifecycle.read_marker(run_mod.DEV_DIR)
+    marker = lifecycle.read_marker(run_dir)
     if marker is None:
         raise RunRefused("no_dev_run")
     if not lifecycle.completed(marker) and not allow_incomplete:
         raise RunRefused("dev_run_incomplete", {"status": marker["status"]})
-    plan = json.loads(plan_mod.PLAN_PATH.read_text())
-    ctx = _scoring(plan, plan)
-    records, replay = wiring.load_records(run_mod.DEV_DIR, ResponseCache(paths.RESPONSE_CACHE_DB))
+    ctx = _scoring(plan, plan, validate)
+    if dropped := [m for m in str(marker.get("dropped_models") or "").split(",") if m]:
+        plan = plan | {"calls_per_instance": [c for c in plan["calls_per_instance"] if c["model"] not in dropped]}
+    records, replay = wiring.load_records(run_dir, ResponseCache(paths.RESPONSE_CACHE_DB))
     with BillEngine(cache_path=paths.BILL_CACHE_DB) as engine:
         items = score_mod.score_dev(plan, records, gt_for=ctx.gt.__getitem__, pages_for=ctx.docs.__getitem__,
                                     panel_for=ctx.panels.__getitem__, engine=engine, meta_for=ctx.rows.meta,
                                     eia_price_for=ctx.table.price)
     summary = score_mod.summarize(items, records)
     run = {"commit": marker.get("commit"), "status": marker["status"], "plan_sha256": marker.get("plan_sha256"),
-           "cache_replay": replay}
+           "cache_replay": replay} | ({"dropped_models": dropped} if dropped else {})
     summary["run"] = run
     outputs.score.parent.mkdir(parents=True, exist_ok=True)
     outputs.score.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")

@@ -239,15 +239,27 @@ def cmd_plan_dev_run(args: argparse.Namespace) -> None:
 def cmd_dev_run(args: argparse.Namespace) -> None:
     from tariff_compiler.devrun.commands import dev_run
 
-    _run_summary(dev_run(resume=args.resume, workers=args.workers))
+    _run_summary(dev_run(resume=args.resume, workers=args.workers, plan_path=None if args.plan is None else Path(args.plan),
+                         shrink=args.shrink))
 
 
 @_refusable
 def cmd_dev_score(args: argparse.Namespace) -> None:
-    from tariff_compiler.devrun.commands import DEV_RESULTS, dev_score
+    from tariff_compiler.devrun.commands import DEV_RESULTS, baseline_outputs, dev_score
 
-    dev_score(allow_incomplete=args.allow_incomplete)
-    print(DEV_RESULTS.read_text())
+    if args.plan is None:
+        dev_score(allow_incomplete=args.allow_incomplete)
+        print(DEV_RESULTS.read_text())
+        return
+    dev_score(allow_incomplete=args.allow_incomplete, plan_path=Path(args.plan))
+    print(baseline_outputs(json.loads(Path(args.plan).read_text())).results.read_text())
+
+
+@_refusable
+def cmd_plan_baselines(args: argparse.Namespace) -> None:
+    from tariff_compiler.devrun.commands import plan_baselines
+
+    print(json.dumps(plan_baselines(fallback=args.qwen_fallback), indent=2))
 
 
 def cmd_plan_m4(args: argparse.Namespace) -> None:
@@ -402,11 +414,23 @@ def main(argv: list[str] | None = None) -> None:
                         "UTC_ALLOW_PAID=1; exit 2 = refused)")
     dr.add_argument("--resume", action="store_true", help="finish a started run (same commit and plan); done calls replay at $0")
     dr.add_argument("--workers", type=int, default=4)
+    dr.add_argument("--plan", default=None, help="a further baseline plan (prereg/qwen-dev-plan.json, "
+                    "prereg/long-dev-plan.json) instead of the baselines plan; it runs into its own run_dir")
+    dr.add_argument("--shrink", action="store_true", help="with --plan: drop the plan's shrink_order models, in order, "
+                    "until the worst case fits (the plan's pre-stated rule)")
     dr.set_defaults(fn=cmd_dev_run)
     ds = sub.add_parser("dev-score", help="score the single-call baselines run from the cache ($0); writes "
                         "runs/m3-dev/score.json and docs/m3-dev-results.md")
     ds.add_argument("--allow-incomplete", action="store_true", help="score a run whose marker is not completed")
+    ds.add_argument("--plan", default=None, help="score a further baseline plan's run instead (writes score.json, "
+                    "results.md and the git-ignored items.jsonl in its run_dir)")
     ds.set_defaults(fn=cmd_dev_score)
+    pb = sub.add_parser("plan-baselines", help="write the further baseline plans: Qwen on the short dev instances "
+                        "(prereg/qwen-dev-plan.json) and all three models on the dev instances over 20k tokens "
+                        "(prereg/long-dev-plan.json); totals only")
+    pb.add_argument("--qwen-fallback", action="store_true", help="write the '-fallback' variants with Qwen's "
+                    "pre-stated fallback settings (only after its probe with the primary settings was refused)")
+    pb.set_defaults(fn=cmd_plan_baselines)
     sub.add_parser("plan-m4", help="write prereg/m4-dev-plan.json (repair loop + B2-n on GLM, worst cases, R_max/n/tau "
                    "rules)").set_defaults(fn=cmd_plan_m4)
     for name, fn, what in (("m4-loop-run", cmd_m4_loop_run, "the repair loop (GLM, V0-V2 feedback)"),

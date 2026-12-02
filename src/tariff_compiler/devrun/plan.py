@@ -53,7 +53,9 @@ counted at their full worst case (conservative). Each run's worst case fits its 
 
 from __future__ import annotations
 
+import hashlib
 import json
+import math
 from collections import Counter
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -138,18 +140,21 @@ class DevPlan:
     retry_overhead: int  # the retry template's estimator tokens
     max_schema_retries: int
     slice_usd: float
+    shrink_order: tuple[str, ...] = ()  # models a run with --shrink drops, in order, until it fits (further plans)
 
     @classmethod
     def from_json(cls, plan: Mapping[str, Any]) -> DevPlan:
         return cls(plan["experiment"], tuple(Instance.from_json(i) for i in plan["instances"]),
                    tuple(Call.from_json(c) for c in plan["calls_per_instance"]), plan["models"], plan["prompt"]["path"],
-                   plan["prompt"]["retry_overhead_tokens_est"], plan["max_schema_retries"], plan["slice_usd"])
+                   plan["prompt"]["retry_overhead_tokens_est"], plan["max_schema_retries"], plan["slice_usd"],
+                   tuple(plan.get("shrink_order") or ()))
 
     def to_json(self) -> dict[str, Any]:
-        return {"experiment": self.experiment, "instances": [i.to_json() for i in self.instances],
-                "calls_per_instance": [c.to_json() for c in self.calls], "models": dict(self.settings),
-                "prompt": {"path": self.prompt_path, "retry_overhead_tokens_est": self.retry_overhead},
-                "max_schema_retries": self.max_schema_retries, "slice_usd": self.slice_usd}
+        out = {"experiment": self.experiment, "instances": [i.to_json() for i in self.instances],
+               "calls_per_instance": [c.to_json() for c in self.calls], "models": dict(self.settings),
+               "prompt": {"path": self.prompt_path, "retry_overhead_tokens_est": self.retry_overhead},
+               "max_schema_retries": self.max_schema_retries, "slice_usd": self.slice_usd}
+        return out | ({"shrink_order": list(self.shrink_order)} if self.shrink_order else {})
 
 
 @dataclass(frozen=True)
@@ -440,3 +445,177 @@ def choose_tau(coverage: dict[float | None, float]) -> float | None:
     target = min(TAU_TARGET_COVERAGE, coverage[None])
     order = sorted((t for t in coverage if t is not None)) + [None]
     return next(t for t in order if coverage[t] >= target - 1e-12)
+
+
+# --- further single-call baseline plans: a third model on the short documents, all three on the long ones ----------
+# Each is the baselines run (B1 and B2: one call, one V0/V1 retry) on other models or instances, run by the same runner
+# (``run.run_dev`` with ``validate_baseline_plan``) into a run directory of its own, and charged to the ``diagnosis``
+# sub-budget. Instances run in sha256(label) order, so a run its ceiling stops is a fair prefix.
+
+QWEN = "qwen/qwen3.8-flash"
+DIAGNOSIS = "diagnosis"
+DIAGNOSIS_USD = 0.80  # the sub-budget the owner set for this work
+PROBE_ALLOWANCE_USD = 0.01  # kept back from the sub-budget for Qwen's probes (a probe's worst case is < $0.001)
+# DeepSeek's settings (reasoning off, 4096 tokens), decided before Qwen's first call. Pre-stated fallback, applied
+# only if the probe with these settings is refused: the lowest reasoning effort with max_tokens raised to cover it,
+# as was done for GLM (amendment 1).
+QWEN_SETTINGS: dict[str, Any] = {"reasoning": {"enabled": False}, "max_tokens": 4096}
+QWEN_FALLBACK: dict[str, Any] = {"reasoning": {"effort": "low"}, "max_tokens": 16384}
+PROBE_MAX_TOKENS = {"primary": 256, "fallback": 1024}  # as DeepSeek's and GLM's probes
+LONG_SHRINK_ORDER = (QWEN, DEEPSEEK)  # dropped first to last when the long plan's worst case does not fit
+BASELINE_PLANS = {"qwen-short": ("prereg/qwen-dev-plan.json", "runs/qwen-dev"),
+                  "long": ("prereg/long-dev-plan.json", "runs/long-dev")}
+FALLBACK_SUFFIX = "-fallback"
+SETTINGS_RULE = (f"Qwen runs with {json.dumps(QWEN_SETTINGS, sort_keys=True)} (DeepSeek's settings). Only if its probe "
+                 f"with these settings is refused does the fallback apply: {json.dumps(QWEN_FALLBACK, sort_keys=True)} "
+                 "(the lowest reasoning effort, max_tokens raised to cover reasoning), written as the plan files "
+                 f"with the suffix '{FALLBACK_SUFFIX}' by `utc plan-baselines --qwen-fallback` and recorded as an "
+                 "amendment. GLM and DeepSeek keep amendment 1's settings.")
+FAILURE_RULE = ("Run once, never resumed and never retried shorter: a call that fails (for length, time or any "
+                "provider error) leaves its output missing and is scored compile_failed, a hard fail; the run is "
+                "scored with --allow-incomplete and the failed calls are counted in its summary.")
+SHRINK_RULE = ("If the plan's worst case does not fit min(ceiling, the diagnosis sub-budget's headroom), the "
+               "orchestrator runs it with --shrink: its models are dropped in shrink_order (Qwen first, then "
+               "DeepSeek) until it fits; the dropped models are written into the run marker and reported as not run.")
+
+
+def sha_order(label: str) -> str:
+    return hashlib.sha256(label.encode()).hexdigest()
+
+
+def _settings(model: str, qwen: Settings) -> Settings:
+    return dict(qwen) if model == QWEN else dict(MODEL_SETTINGS[model])
+
+
+def _worst(instances: list[dict[str, Any]], models: list[str], settings: Mapping[str, Settings], retry_overhead: int
+           ) -> dict[str, float]:
+    by = {m: sum(call_worst_usd(m, i["prompt_tokens_est"], retry_overhead, MAX_SCHEMA_RETRIES, settings[m]["max_tokens"])
+                 for i in instances) for m in models}
+    return {m: round(v, 6) for m, v in sorted(by.items())} | {"total": round(sum(by.values()), 6)}
+
+
+def _ceil_cents(x: float) -> float:
+    return math.ceil(round(x * 100, 6)) / 100
+
+
+def build_baseline_plans(rows: list[dict[str, Any]], split: dict[str, Any], index: viewer.Index, m3: dict[str, Any], *,
+                         descriptor_of: Callable[[dict[str, Any]], Descriptor], holdout_utilities: frozenset[str],
+                         root: Path = paths.ROOT, fallback: bool = False) -> dict[str, dict[str, Any]]:
+    """The two plans, by name (``BASELINE_PLANS``): Qwen's retry baseline on the baselines plan's 74 short dev
+    instances, and the retry baseline of all three models on the dev GT-R instances over the 20k-token limit (passing
+    the dev check). The short plan's ceiling is its worst case rounded up to the cent. The long plan's ceiling is the
+    sub-budget less the probe allowance: what it may really use is min(ceiling, the sub-budget's headroom when it
+    starts, i.e. after the short run's actual spend), which the runner holds its worst case to, dropping models in
+    ``shrink_order`` under --shrink. ``holdout_utilities``: counted per plan
+    (holdout instances are run, once, like the others, and reported as totals)."""
+    qwen = QWEN_FALLBACK if fallback else QWEN_SETTINGS
+    template = prompt_mod.load_template(root / PROMPT_PATH)
+    ro = prompt_mod.retry_overhead_tokens(template)
+    keys = ("label", "eiaid", "doc_sha256", "complexity", "approx_tokens", "n_pages", "prompt_tokens_est")
+    short = sorted(({k: i[k] for k in keys} for i in m3["instances"]), key=lambda i: sha_order(i["label"]))
+    dev = preflight.gtr_on(rows, split, "dev")
+    over = [r for r in dev if (r.get("approx_tokens") or 0) > DOC_TOKEN_LIMIT]
+    probe = {"instances": [{"label": r["label"], "eiaid": r["eiaid"], "doc_sha256": r["doc_sha256"]} for r in over]}
+    refused = {b["label"] for b in check_dev(probe, split, index)}
+    chosen = sorted((r for r in over if r["label"] not in refused), key=lambda r: sha_order(r["label"]))
+    long = [{k: r[k] for k in keys[:-1]} | {"prompt_tokens_est": first_prompt_est(template, r, descriptor_of(r))}
+            for r in chosen]
+    common = {"experiment": DIAGNOSIS, "split_sha256": split["sha256"], "baselines": list(BASELINES),
+              "max_schema_retries": MAX_SCHEMA_RETRIES, "samples": 1, "order": "sha256(label)",
+              "prompt": dict(m3["prompt"]), "versions": dict(m3["versions"]), "v5_source": dict(m3["v5_source"]),
+              "sub_budget_usd": DIAGNOSIS_USD, "settings_rule": SETTINGS_RULE, "failure_rule": FAILURE_RULE,
+              "run_once": True}
+    out: dict[str, dict[str, Any]] = {}
+    # the short plan's ceiling is fixed by the primary settings; under the fallback the plan keeps the longest
+    # sha256-order prefix whose worst case fits that same ceiling, so it never takes more of the sub-budget
+    short_ceiling = _ceil_cents(_worst(short, [QWEN], {QWEN: QWEN_SETTINGS}, ro)["total"])
+    n_all = len(short)
+    while fallback and short and _worst(short, [QWEN], {QWEN: qwen}, ro)["total"] > short_ceiling:
+        short = short[:-1]
+    sw = _worst(short, [QWEN], {QWEN: qwen}, ro)
+    out["qwen-short"] = {
+        "plan": "Qwen retry baseline (B1 and B2) on the baselines plan's short dev instances",
+        "name": "qwen-short", "run_dir": BASELINE_PLANS["qwen-short"][1], **common,
+        "selection": {"rule": "the instances of prereg/m3-dev-plan.json (dev GT-R, document <= doc_token_limit "
+                              "tokens, dev check), in sha256(label) order; under Qwen's fallback settings, the longest "
+                              "prefix of that order whose worst case fits the ceiling set by the primary settings",
+                      "doc_token_limit": DOC_TOKEN_LIMIT, "n": len(short), "of": n_all,
+                      "m3_plan_sha256": sha256_file(root / PLAN_FILE),
+                      "holdout_instances": sum(str(i["eiaid"]) in holdout_utilities for i in short)},
+        "instances": short, "calls_per_instance": [{"model": QWEN, "sample_index": 0, "temperature": 0.0}],
+        "models": {QWEN: dict(qwen)},
+        "probes": [{"model": QWEN, "variant": v, "reasoning": s["reasoning"], "max_tokens": PROBE_MAX_TOKENS[v]}
+                   for v, s in (("primary", QWEN_SETTINGS), ("fallback", QWEN_FALLBACK))],
+        "worst_case_usd": sw, "slice_usd": short_ceiling, "shrink_order": [],
+    }
+    models = [GLM, DEEPSEEK, QWEN]
+    settings = {m: _settings(m, qwen) for m in models}
+    lw = _worst(long, models, settings, ro)
+    out["long"] = {
+        "plan": "Retry baseline (B1 and B2) of GLM, DeepSeek and Qwen on the dev instances over the token limit",
+        "name": "long", "run_dir": BASELINE_PLANS["long"][1], **common,
+        "selection": {"rule": "dev GT-R (status gtr) whose document is over doc_token_limit tokens (the instance "
+                              "table's bytes/4 count), passing the dev check; sha256(label) order",
+                      "doc_token_limit": DOC_TOKEN_LIMIT, "over_doc_token_limit": len(over),
+                      "refused_by_dev_check": len(refused), "n": len(long),
+                      "docs": len({r["doc_sha256"] for r in chosen}),
+                      "utilities": len({str(r["eiaid"]) for r in chosen}),
+                      "approx_tokens_total": sum(int(r["approx_tokens"]) for r in chosen),
+                      "approx_tokens_max": max((int(r["approx_tokens"]) for r in chosen), default=0),
+                      "holdout_instances": sum(str(r["eiaid"]) in holdout_utilities for r in chosen)},
+        "instances": long,
+        "calls_per_instance": [{"model": m, "sample_index": 0, "temperature": 0.0} for m in models],
+        "models": settings, "worst_case_usd": lw,
+        "slice_usd": round(DIAGNOSIS_USD - PROBE_ALLOWANCE_USD, 2),
+        "shrink_order": list(LONG_SHRINK_ORDER), "shrink_rule": SHRINK_RULE,
+    }
+    return out
+
+
+def shrunk(models: list[str], worst: Mapping[str, float], order: list[str], room: float) -> list[str]:
+    """The models dropped, in ``order``, until the rest's summed worst case fits ``room`` (all of ``order`` at most)."""
+    dropped: list[str] = []
+    for m in order:
+        if sum(worst[x] for x in models if x not in dropped) <= room + 1e-9:
+            break
+        dropped.append(m)
+    return dropped
+
+
+def validate_baseline_plan(plan: dict[str, Any], root: Path, split_sha256: str) -> list[str]:
+    """Problems that make a further baseline plan unrunnable (codes only)."""
+    def allowed(m: str, s: dict[str, Any]) -> list[str]:
+        ok = s in (QWEN_SETTINGS, QWEN_FALLBACK) if m == QWEN else s == MODEL_SETTINGS.get(m)
+        return [] if ok else [f"model_settings_not_pinned:{m}"]
+
+    problems = preflight.identity_problems(plan, DIAGNOSIS, split_sha256)
+    models = [c["model"] for c in plan.get("calls_per_instance", [])]
+    problems += preflight.model_problems(models, lambda m: (plan.get("models") or {}).get(m) or {}, allowed)
+    if plan.get("max_schema_retries") != MAX_SCHEMA_RETRIES or plan.get("baselines") != list(BASELINES):
+        problems.append("baselines_or_retries_changed")
+    if any(c.get("sample_index") != 0 or c.get("temperature") != 0.0 for c in plan.get("calls_per_instance", [])):
+        problems.append("calls_not_sample_0_at_temperature_0")
+    labels = [i["label"] for i in plan.get("instances", [])]
+    if labels != sorted(labels, key=sha_order) or len(set(labels)) != len(labels):
+        problems.append("instances_not_in_sha256_order")
+    pr = plan.get("prompt") or {}
+    if bad_prompt := preflight.prompt_problem(pr, root):
+        problems.append(bad_prompt)
+    elif prompt_mod.retry_overhead_tokens(prompt_mod.load_template(root / pr["path"])) != pr.get("retry_overhead_tokens_est"):
+        problems.append("retry_overhead_mismatch")
+    if not (problems and any(p.startswith("model_") for p in problems)):
+        settings = plan.get("models") or {}
+        recomputed = _worst(plan.get("instances", []), models, settings, pr.get("retry_overhead_tokens_est", 0))
+        if recomputed != plan.get("worst_case_usd"):
+            problems.append("worst_case_mismatch")
+        order = list(plan.get("shrink_order") or [])
+        if not set(order) <= set(models) or len(order) >= len(models):
+            problems.append("shrink_order_invalid")
+        elif sum(recomputed[m] for m in models if m not in order) > plan.get("slice_usd", 0):
+            problems.append("worst_case_over_slice_after_shrink")
+    if plan.get("slice_usd", 1e9) > min(DIAGNOSIS_USD, plan.get("sub_budget_usd", 0)):
+        problems.append("slice_over_limit")
+    run_dir = str(plan.get("run_dir", ""))
+    if not run_dir.startswith("runs/") or run_dir in ("runs/m3-dev", "runs/m4-dev") or "/" in run_dir[5:]:
+        problems.append("run_dir_invalid")
+    return problems

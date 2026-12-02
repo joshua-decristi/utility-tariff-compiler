@@ -153,23 +153,33 @@ def call_name(call: dict[str, Any]) -> str:
 
 
 def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
-            validate: lifecycle.Validator = plan_mod.validate_plan) -> dict[str, Any]:
-    """``validate`` is the plan's own validator (the baselines plan's by default; B3 passes its own,
-    ``devrun/b3.py``)."""
+            validate: lifecycle.Validator = plan_mod.validate_plan, shrink: bool = False) -> dict[str, Any]:
+    """``validate`` is the plan's own validator (the baselines plan's by default; B3 and the further baseline plans
+    pass their own). ``shrink``: when the worst case with the real prompts does not fit min(run slice, the
+    sub-budget's headroom), drop the plan's ``shrink_order`` models in order until it does (the dropped models go
+    into the marker); without it such a run is refused ``worst_case_over_headroom`` as before."""
     opened = lifecycle.open_run(deps, Path(deps.out_dir), validate, resume=resume)
     plan = DevPlan.from_json(deps.plan)
+    dropped: list[str] = []
 
     def calls(docs: dict[str, list[str]]) -> lifecycle.Calls[Job]:
         template = prompt_mod.load_template(deps.root / plan.prompt_path)
         jobs: list[Job] = []
-        worst = 0.0
+        by_model: Counter[str] = Counter()
         for inst in plan.instances:
             first, n_hits = _first(deps, template, inst, docs[inst.doc_sha256], {"experiment": plan.experiment})
             est = estimate_prompt_tokens(first)
             for call in plan.calls:
-                worst += plan_mod.call_worst_usd(call.model, est, plan.retry_overhead, plan.max_schema_retries,
-                                                 plan.settings[call.model]["max_tokens"])
+                by_model[call.model] += plan_mod.call_worst_usd(call.model, est, plan.retry_overhead,
+                                                                plan.max_schema_retries,
+                                                                plan.settings[call.model]["max_tokens"])
                 jobs.append((inst, call, first, n_hits))
+        if shrink and plan.shrink_order:
+            t = deps.client.ledger.totals(plan.experiment)
+            room = min(plan.slice_usd, t.headroom_usd)
+            dropped[:] = plan_mod.shrunk([c.model for c in plan.calls], by_model, list(plan.shrink_order), room)
+            jobs = [j for j in jobs if j[1].model not in dropped]
+        worst = sum(v for m, v in by_model.items() if m not in dropped)
         guard = SliceGuard(plan.slice_usd)
         stop = threading.Event()  # a refusal (ledger or slice) stops every job: nothing more is sent
 
@@ -184,7 +194,8 @@ def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
                                send=one, record_name=call_name,
                                summarize=lambda recs: lifecycle.Summary.of(
                                    summarize_run(recs, guard.held_usd, lock=deps.holdout_lock())),
-                               marker_head=lifecycle.plan_pins(deps.plan))
+                               marker_head=lifecycle.plan_pins(deps.plan),
+                               marker_tail={"dropped_models": ",".join(dropped)} if dropped else {})
 
     return lifecycle.execute(deps, opened, calls, workers=workers, now=deps.now)
 
