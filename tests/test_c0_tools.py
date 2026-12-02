@@ -218,7 +218,7 @@ def _mods(killed: list[bool], sha: str = "h") -> dict:
 
 
 def test_mutation_compare_reports_a_fallen_share_and_every_lost_kill_with_a_missing_mutant_counted_as_lost():
-    same = {"m.py": ["m.py"]}
+    same = [(["m.py"], ["m.py"])]
     rep = mutation.compare(_mods([True, True, False]), _mods([True, True, False]), same, {})
     assert rep["share_fell"] == [] and rep["lost_kills"] == []
     rep = mutation.compare(_mods([True, True, False]), _mods([True, False, False]), same, {})
@@ -235,10 +235,21 @@ def test_mutation_compare_reports_a_fallen_share_and_every_lost_kill_with_a_miss
     assert rep["share_fell"] == ["m.py"] and rep["lost_kills"] == ["m.py:f#1"]
     # a paired module is held to the pooled share of the modules it replaces: 3 of 4 killed -> 0.75
     base = {"a.py": _mods([True, True])["m.py"], "b.py": _mods([True, False])["m.py"]}
-    pair = {"n.py": ["a.py", "b.py"]}
+    pair = [(["n.py"], ["a.py", "b.py"])]
     assert mutation.compare(base, {"n.py": _mods([True, True, True, False])["m.py"]}, pair, {})["share_fell"] == []
     assert mutation.compare(base, {"n.py": _mods([True, True, False, False])["m.py"]}, pair, {})["share_fell"] == [
         "n.py"]
+    # a group with two current modules is held as one: a.py stays (1 of 2 killed now), n.py received code (3 of 4);
+    # pooled 4 of 6 < 3 of 4; a.py's killed mutant f#1 counts as kept when n.py kills it
+    group = [(["a.py", "n.py"], ["a.py", "b.py"])]
+    cur = {"a.py": _mods([True, False])["m.py"], "n.py": _mods([True, True, True, False])["m.py"]}
+    rep = mutation.compare(base, cur, group, {})
+    assert rep["share_fell"] == ["a.py+n.py"] and rep["modules"]["a.py+n.py"]["share_now"] == round(4 / 6, 4)
+    assert rep["lost_kills"] == []
+    cur["a.py"] = _mods([True, True])["m.py"]  # 5 of 6 >= 3 of 4
+    assert mutation.compare(base, cur, group, {})["share_fell"] == []
+    del cur["a.py"]  # the run left a.py out
+    assert mutation.compare(base, cur, group, {})["share_fell"] == ["a.py+n.py"]
     # a listed survivor stops counting: 2 of 2 counted is a share of 1.0
     eq = {"m.py": {"f#3": "equivalent: dead branch"}}
     assert mutation.summarize(_mods([True, True, False]), eq)["m.py"]["killed_share"] == 1.0
@@ -937,12 +948,13 @@ def test_gate_coverage_fails_when_uncovered_lines_or_branches_rise_also_through_
     assert not ok and d["rose"] == [f"{MOD}:missing_lines"]
     assert gate.g_coverage({"coverage": {MOD: cov(2, 2)}}, b)[1]["rose"] == [f"{MOD}:missing_branches"]
     # code moved by the rename map to a new module is compared with the module it came from
+    # (mod.py still exists, so it is measured and pooled with mod2.py: review C0-round2-tests F1)
     (grepo / "src/c0gpkg/mod2.py").write_text("def name2():\n    return 1\n")
     rm = grepo / "contraction/rename_map.json"
     rm.write_text(json.dumps({"renames": [{"old": "c0gpkg.mod.name", "new": "c0gpkg.mod2.name2"}]}))
-    assert gate.g_coverage({"coverage": {"src/c0gpkg/mod2.py": cov(2, 1)}}, b)[0]
-    ok, d = gate.g_coverage({"coverage": {"src/c0gpkg/mod2.py": cov(3, 1)}}, b)
-    assert not ok and d["rose"] == ["src/c0gpkg/mod2.py:missing_lines"]
+    assert gate.g_coverage({"coverage": {MOD: cov(0, 0), "src/c0gpkg/mod2.py": cov(2, 1)}}, b)[0]
+    ok, d = gate.g_coverage({"coverage": {MOD: cov(0, 0), "src/c0gpkg/mod2.py": cov(3, 1)}}, b)
+    assert not ok and d["rose"] == [f"{MOD}+src/c0gpkg/mod2.py:missing_lines"]
 
 
 def test_gate_mutation_fails_when_the_killed_share_of_a_touched_module_falls(grepo, monkeypatch):
@@ -1148,6 +1160,82 @@ def test_gate_mutation_and_coverage_fail_when_code_leaves_a_baseline_module_for_
         rm.write_text(json.dumps({"renames": [], "pairs": [{"new": new, "from": [MOD]}, entry]}))
         ok, d = gate.g_mutation(b, b)
         assert not ok and d["pair_problems"] == [[entry["new"], why]]
+
+
+def _cov(lines: int, branches: int) -> dict:
+    return {"missing_lines": lines, "missing_branches": branches}
+
+
+def _stub_runs(monkeypatch, per_module: dict[str, list[bool]], runs: list[list[str]]) -> None:
+    def run(modules):
+        runs.append(modules)
+        return {"modules": {m: _mutants(per_module[m]) for m in modules if m in per_module}}
+    monkeypatch.setattr(gate, "mutation_run", run)
+
+
+def test_gate_holds_code_moved_into_a_module_present_at_the_base_to_the_pooled_baseline_of_both(grepo, monkeypatch):
+    """Review C0-round2-tests F1(a): ``mod.name`` is renamed into ``mod2.py``, which existed at the base with 4 of 4
+    mutants killed and nothing uncovered. The group {mod.py, mod2.py} is held to its pooled baseline: 7 of 8 killed
+    (3/4 + 4/4) and 2 lines / 1 branch uncovered (2/1 + 0/0). Comparing mod2.py with mod.py's baseline alone (3 of 4,
+    2/1) dropped mod2.py's own baseline: 6 of 8 killed and 4/2 uncovered passed."""
+    mod2 = "src/c0gpkg/mod2.py"
+    (grepo / mod2).write_text("def name2():\n    return 2\n")
+    (grepo / "docs/mutation-baseline.json").write_text(json.dumps(
+        {"modules": {MOD: _mutants([True, True, True, False]), mod2: _mutants([True] * 4)}}))
+    (grepo / "docs/coverage-baseline.json").write_text(json.dumps({"modules": {MOD: _cov(2, 1), mod2: _cov(0, 0)}}))
+    _g(grepo, "add", "-A")
+    _g(grepo, "commit", "-qm", "mod2 at the base")
+    _g(grepo, "tag", "base-mod2")
+    b = "base-mod2"
+    (grepo / mod2).write_text("def name2():\n    return 2\n\n\ndef name():\n    return 1\n")
+    (grepo / MOD).write_text("def other():\n    return 3\n")  # mod.py keeps other code
+    (grepo / "contraction/rename_map.json").write_text(json.dumps(
+        {"renames": [{"old": "c0gpkg.mod.name", "new": "c0gpkg.mod2.name"}], "pairs": []}))
+    group = f"{MOD}+{mod2}"
+    ok, d = gate.g_coverage({"coverage": {MOD: _cov(2, 1), mod2: _cov(2, 1)}}, b)
+    assert not ok and d["rose"] == [f"{group}:missing_lines", f"{group}:missing_branches"]
+    assert not gate.g_coverage({"coverage": {MOD: _cov(0, 0), mod2: _cov(2, 2)}}, b)[0]  # mod2.py: 0/0 -> 2/2
+    assert gate.g_coverage({"coverage": {MOD: _cov(0, 0), mod2: _cov(2, 1)}}, b)[0]  # the uncovered lines moved too
+    runs: list[list[str]] = []
+    _stub_runs(monkeypatch, {MOD: [True, True, True, False], mod2: [True, True, True, False]}, runs)
+    ok, d = gate.g_mutation(b, b)  # 6 of 8 < 7 of 8
+    assert not ok and d["fell"] == [group] and runs[-1] == [MOD, mod2]
+    _stub_runs(monkeypatch, {MOD: [True, True, True, False], mod2: [True] * 4}, runs)
+    assert gate.g_mutation(b, b)[0]  # 7 of 8
+    # the group is run and compared whole even when only the receiving module changed
+    (grepo / MOD).write_text("def name():\n    return 1  # type: ignore[no-any-return]\n")
+    _stub_runs(monkeypatch, {MOD: [True, True, True, False], mod2: [True, True, True, False]}, runs)
+    ok, d = gate.g_mutation(b, b)
+    assert not ok and d["fell"] == [group] and runs[-1] == [MOD, mod2]
+
+
+def test_gate_counts_the_allowance_of_a_module_that_code_moved_out_of_once(grepo, monkeypatch):
+    """Review C0-round2-tests F1(b): ``mod.name`` moves to the new module budget.py and mod.py stays. mod.py's
+    baseline (2 lines / 1 branch uncovered) is the allowance of the group {budget.py, mod.py}; comparing each module
+    with it in full let the group's uncovered lines double (2 -> 4). A surviving source with code that the coverage run
+    did not measure fails rather than counting as nothing."""
+    budget = "src/c0gpkg/budget.py"
+    (grepo / budget).write_text("def name():\n    return 1\n")
+    (grepo / MOD).write_text("def other():\n    return 3\n")
+    (grepo / "contraction/rename_map.json").write_text(json.dumps(
+        {"renames": [{"old": "c0gpkg.mod.name", "new": "c0gpkg.budget.name"}], "pairs": []}))
+    b = "contraction-base"
+    group = f"{budget}+{MOD}"
+    ok, d = gate.g_coverage({"coverage": {MOD: _cov(2, 1), budget: _cov(2, 1)}}, b)
+    assert not ok and d["rose"] == [f"{group}:missing_lines", f"{group}:missing_branches"]
+    assert not gate.g_coverage({"coverage": {MOD: _cov(1, 0), budget: _cov(2, 1)}}, b)[0]  # 3 lines > 2
+    assert gate.g_coverage({"coverage": {MOD: _cov(1, 0), budget: _cov(1, 1)}}, b)[0]  # split, same total
+    ok, d = gate.g_coverage({"coverage": {budget: _cov(2, 1)}}, b)
+    assert not ok and d["unmeasured"] == [MOD] and d["rose"] == []
+    runs: list[list[str]] = []
+    _stub_runs(monkeypatch, {MOD: [True, True, True, False], budget: [True, False, False, False]}, runs)
+    ok, d = gate.g_mutation(b, b)  # 4 of 8 < 3 of 4
+    assert not ok and d["fell"] == [group] and runs[-1] == [budget, MOD]
+    _stub_runs(monkeypatch, {MOD: [True] * 4, budget: [True, True, False, False]}, runs)
+    assert gate.g_mutation(b, b)[0]  # 6 of 8 = 3 of 4
+    _stub_runs(monkeypatch, {budget: [True] * 4}, runs)  # the run left mod.py out
+    ok, d = gate.g_mutation(b, b)
+    assert not ok and d["fell"] == [group]
 
 
 def _proc(code: int, out: str = "", err: str = "") -> subprocess.CompletedProcess:

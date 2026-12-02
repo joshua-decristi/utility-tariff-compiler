@@ -34,18 +34,25 @@ recorded in the report; the total is the gate's runtime.
                         golden files are identical to contraction-code-done (in C1/C2 ``test_diff`` holds them)
   frozen_names          every frozen name imports from the same module; the package __init__ files and paths.py are
                         unchanged; every CLI command name still exists
-  mutation              on the modules changed since ``--since`` (default: the base): the share of mutants killed,
+  mutation              on the modules changed since ``--since`` (default: the base) and the groups they are in
+                        (see Pairing): the share of mutants killed,
                         not counting ruled equivalents, does not fall (``docs/mutation-baseline.json``;
                         ``mutation.compare``). Also fails on: an entry of contraction/equivalent-mutants.json with no
                         equivalent ruling in the ledger; a baseline module gone from the tree that no rename or pair
                         entry maps; a new src module with code that the map does not pair; a bad pair entry
-  coverage              uncovered lines and branches per module do not rise (``docs/coverage-baseline.json``); fails
-                        on a baseline module gone and unmapped, and on a new src module with code that is not paired
+  coverage              uncovered lines and branches per module (per group, see Pairing) do not rise
+                        (``docs/coverage-baseline.json``); fails on a baseline module gone and unmapped, on a new src
+                        module with code that is not paired, and on a module of a group with code that was not measured
 
 Pairing (``contraction/rename_map.json``): a module rename pairs the two modules; an attribute rename pairs the
 attribute's new module with its old one; a ``pairs`` entry ``{"new": "src/.../budget.py", "from":
 ["src/.../ledger.py"]}`` pairs a module that received code with the modules the code came from (each ``from`` must
-exist at the base, ``new`` must exist now). A paired module is compared with the pooled baseline of its sources.
+exist at the base, ``new`` must exist now). Pairings join modules into connected groups, and a group is compared whole:
+the pooled baseline of every module of the group that is in the baseline (a receiving module that existed at the base
+included) against the pooled current numbers of every module of the group that exists now (a source that still exists
+included): the killed share for ``mutation`` (every current module of a touched group is run), the sums of uncovered
+lines and of uncovered branches for ``coverage``. A current module of a group that has code and that the coverage run
+did not measure fails ``coverage`` (``unmeasured``). A module the map does not name is a group of its own.
 ``tests`` (C3): the same, except: the test-id gate and the replay check are replaced by ``src_frozen`` (src/ identical
   to ``contraction-code-done``) and ``mutants_still_killed`` (every mutant killed at contraction-code-done is still killed
   on every module a changed test covers); ``test_diff`` does not apply.
@@ -504,6 +511,29 @@ def module_drift(base: str, baseline_modules: set[str], groups: dict[str, list[s
     return {"missing": missing, "unpaired": unpaired}
 
 
+def connected(pairs: dict[str, list[str]]) -> dict[str, frozenset[str]]:
+    """Every module path the rename map names -> its connected group: the paths that renames and ``pairs`` entries join,
+    transitively. A path is one node whether it is read at the base or now, so a module that existed at the base and
+    receives code keeps its own baseline in its group, and a source that still exists keeps its current numbers in it.
+    A path the map does not name is a group of its own."""
+    parent: dict[str, str] = {}
+
+    def find(x: str) -> str:
+        parent.setdefault(x, x)
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for new, olds in pairs.items():
+        for o in olds:
+            parent[find(new)] = find(o)
+    comps: dict[str, set[str]] = {}
+    for x in list(parent):
+        comps.setdefault(find(x), set()).add(x)
+    return {x: frozenset(comps[find(x)]) for x in parent}
+
+
 def mutation_run(modules: list[str]) -> dict[str, Any] | None:
     """``tools/mutation.py run`` on ``modules``: its full output document, or None if the run failed."""
     with tempfile.TemporaryDirectory(prefix="utc-gate-mut-") as d:
@@ -526,17 +556,25 @@ def g_mutation(since: str, base: str) -> tuple[bool, dict[str, Any]]:
     unruled = mutation.unruled(at(LOOP_EQUIVALENT), at(LEDGER))
     changed, untracked = _changed_since(since, ["src"])
     touched = sorted({p for p in changed + untracked if p.endswith(".py") and at(p).is_file()})
-    pairs = {m: [o for o in groups.get(m, [m]) if o in baseline] for m in touched}
-    pairs = {m: olds for m, olds in pairs.items() if olds}
-    detail: dict[str, Any] = {"modules": len(pairs), "unruled_equivalents": unruled, "pair_problems": pair_problems,
-                              "missing_modules": drift["missing"], "unpaired_new_modules": drift["unpaired"]}
+    comp = connected(groups)
+    found: dict[frozenset[str], tuple[list[str], list[str]]] = {}
+    for m in touched:
+        g = comp.get(m, frozenset([m]))
+        olds = sorted(o for o in g if o in baseline)
+        if olds:  # every current module of the group is run, also those the change did not touch
+            found[g] = (sorted(p for p in g if p.endswith(".py") and at(p).is_file()), olds)
+    cmp_groups = sorted(found.values())
+    run = sorted({m for mods, _ in cmp_groups for m in mods})
+    detail: dict[str, Any] = {"modules": len(run), "groups": len(cmp_groups), "unruled_equivalents": unruled,
+                              "pair_problems": pair_problems, "missing_modules": drift["missing"],
+                              "unpaired_new_modules": drift["unpaired"]}
     ok = not (unruled or pair_problems or drift["missing"] or drift["unpaired"])
-    if not pairs:
+    if not cmp_groups:
         return ok, detail
-    doc = mutation_run(sorted(pairs))
+    doc = mutation_run(run)
     if doc is None:
         return False, detail | {"error": "mutation run failed"}
-    cmp = mutation.compare(baseline, doc.get("modules", {}), pairs, _equivalents())
+    cmp = mutation.compare(baseline, doc.get("modules", {}), cmp_groups, _equivalents())
     return ok and not cmp["share_fell"], detail | {"fell": cmp["share_fell"]}
 
 
@@ -545,16 +583,22 @@ def g_coverage(suite: dict[str, Any], base: str) -> tuple[bool, dict[str, Any]]:
     now = suite["coverage"]
     groups, pair_problems = pairing(base)
     drift = module_drift(base, set(baseline), groups)
-    rose = []
-    for mod in sorted(now):
-        olds = [o for o in groups.get(mod, [mod]) if o in baseline]
-        if not olds:  # new and empty (unpaired new modules with code are in ``drift``), or not measured at the base
+    comp = connected(groups)
+    rose: list[str] = []
+    unmeasured: list[str] = []
+    for g in sorted({comp.get(m, frozenset([m])) for m in set(now) | set(baseline)}, key=sorted):
+        olds = sorted(o for o in g if o in baseline)
+        if not olds:  # new and not paired (unpaired new modules with code are in ``drift``)
             continue
+        cur = sorted(p for p in g if p in now or at(p).is_file())
+        unmeasured += [p for p in cur if p not in now and _has_code(at(p))]
+        measured = [p for p in cur if p in now]
+        label = "+".join(measured)
         for k in ("missing_lines", "missing_branches"):
-            if now[mod][k] > sum(baseline[o][k] for o in olds):
-                rose.append(f"{mod}:{k}")
-    ok = not (rose or pair_problems or drift["missing"] or drift["unpaired"])
-    return ok, {"modules": len(now), "rose": rose, "pair_problems": pair_problems,
+            if measured and sum(now[p][k] for p in measured) > sum(baseline[o][k] for o in olds):
+                rose.append(f"{label}:{k}")
+    ok = not (rose or unmeasured or pair_problems or drift["missing"] or drift["unpaired"])
+    return ok, {"modules": len(now), "rose": rose, "unmeasured": sorted(unmeasured), "pair_problems": pair_problems,
                 "missing_modules": drift["missing"], "unpaired_new_modules": drift["unpaired"]}
 
 
@@ -576,7 +620,7 @@ def g_mutants_still_killed(code_done: str) -> tuple[bool, dict[str, Any]]:
     doc = mutation_run(sorted(base))
     if doc is None:
         return False, {"error": "mutation run failed"}
-    cmp = mutation.compare(base, doc.get("modules", {}), {m: [m] for m in base}, {})
+    cmp = mutation.compare(base, doc.get("modules", {}), [([m], [m]) for m in base], {})
     lost = cmp["lost_kills"]
     return not lost, {"modules": len(base), "lost": lost[:50], "lost_count": len(lost)}
 

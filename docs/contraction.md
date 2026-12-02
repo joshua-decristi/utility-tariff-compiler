@@ -98,7 +98,13 @@ as `c0_world.check_golden`, a name that never existed, one that still resolves, 
 attribute's new module with its old one; and `rename_map.json` may hold `"pairs": [{"new": "src/.../budget.py", "from":
 ["src/.../ledger.py"]}]` for a module that received code by a move no rename describes. A baseline module gone from the
 tree with nothing mapping it, a new `src/` module with code that nothing pairs, and a `pairs` entry whose `from` did not
-exist at the base or whose `new` does not exist fail both gates.
+exist at the base or whose `new` does not exist fail both gates. Pairings join modules into connected groups, and each
+group is compared whole (review C0-round2-tests F1): the pooled baseline of every group module in the baseline (a
+receiving module that existed at the base keeps its own baseline) against the pooled current numbers of every group
+module that exists now (a source that still exists counts once, not as each new module's allowance). Mutation compares
+the pooled killed share (every current module of a touched group is run); coverage compares the summed uncovered lines
+and summed uncovered branches, and fails on a group module with code that the coverage run did not measure. Results are
+labelled by the group's current modules joined with `+`.
 
 Append-only, in `contraction/`: `rename_map.json` and `equivalent-mutants.json` (an entry may be added, never changed or
 removed). **Only ruled entries of `equivalent-mutants.json` count** (§12.2): an entry is `"<qualname>#<n>": {"ruling":

@@ -24,9 +24,10 @@ ruling ``M<k>`` for that same module and mutant with the outcome ``equivalent``.
 does not leave the denominator, and the mutation gate fails while it is there.
 
 ``compare`` is the one comparison of a current run with a baseline (the gate's ``mutation`` and
-``mutants_still_killed`` call it): per current module, paired with the baseline modules it replaces, the killed share
-(ruled equivalents not counted) must not fall, and every baseline-killed mutant (qualname#ordinal + function hash) must
-still be killed; a mutant missing from the current run counts as lost.
+``mutants_still_killed`` call it): per module, or per group of modules the rename map connects (every current and every
+baseline module of the group pooled, a module that existed at the base included with its own baseline), the killed
+share (ruled equivalents not counted) must not fall, and every baseline-killed mutant (qualname#ordinal + function hash)
+must still be killed; a mutant missing from the current run counts as lost.
 
     uv run python tools/mutation.py run [--modules a.py,b.py] [--out docs/mutation-baseline.json] [--max-children N]
     uv run python tools/mutation.py agree --module src/tariff_compiler/llm/cache.py   # run twice, compare
@@ -252,28 +253,40 @@ def _configure(copy: Path, modules: list[str]) -> None:
     py.write_text(text)
 
 
-def compare(base: dict[str, Any], cur: dict[str, Any], pairs: dict[str, list[str]],
+def compare(base: dict[str, Any], cur: dict[str, Any], groups: list[tuple[list[str], list[str]]],
             eq: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    """The one comparison of a current run with a baseline. ``pairs``: current module -> the baseline modules it is
-    compared with (itself, or what the rename map pairs it with). Per current module: the pooled baseline share and the
-    current share (ruled equivalents not counted); ``share_fell`` lists the modules whose share fell or that the run
-    left out; ``lost_kills`` lists ``<baseline module>:<id>`` of every baseline-killed mutant that is not killed now
-    (matched by qualname#ordinal and function hash in the paired module; missing now = lost)."""
+    """The one comparison of a current run with a baseline. ``groups``: (current modules, baseline modules) pairs: a
+    module alone is ``([m], [m])``; a group the rename map connects holds every current module and every baseline
+    module of it (a module that existed at the base is in both lists). Per group, labelled by its current modules
+    joined with ``+``: the pooled baseline share and the pooled current share (ruled equivalents not counted);
+    ``share_fell`` lists the groups whose share fell or of which the run left a module out; ``lost_kills`` lists
+    ``<baseline module>:<id>`` of every baseline-killed mutant that is not killed now in any current module of its group
+    (matched by qualname#ordinal and function hash; missing now = lost)."""
     sb = summarize(base, eq)
     report: dict[str, Any] = {"modules": {}, "share_fell": [], "lost_kills": []}
-    for mod, olds in sorted(pairs.items()):
+    for mods, olds in sorted(groups):
+        label = "+".join(mods)
         olds = [o for o in olds if o in base]
         killed = sum(base[o]["killed"] for o in olds)
         counted = sum(base[o]["total"] - sb[o]["equivalent"] for o in olds)
         share_base = round(killed / counted, 4) if counted else 1.0
-        now = {(m["id"], m["function_sha"]): m["killed"] for m in cur.get(mod, {}).get("mutants", [])}
+        present = [m for m in mods if m in cur]
+        now: dict[tuple[str, str], bool] = {}
+        for m in present:
+            for x in cur[m]["mutants"]:
+                now[(x["id"], x["function_sha"])] = now.get((x["id"], x["function_sha"]), False) or x["killed"]
         lost = [f"{o}:{m['id']}" for o in olds for m in base[o]["mutants"]
                 if m["killed"] and now.get((m["id"], m["function_sha"])) is not True]
-        share_now = summarize({mod: cur[mod]}, eq)[mod]["killed_share"] if mod in cur else None
+        share_now = None
+        if mods and len(present) == len(mods):
+            sn = summarize({m: cur[m] for m in mods}, eq)
+            k_now = sum(cur[m]["killed"] for m in mods)
+            c_now = sum(cur[m]["total"] - sn[m]["equivalent"] for m in mods)
+            share_now = round(k_now / c_now, 4) if c_now else 1.0
         fell = share_now is None or share_now < share_base
-        report["modules"][mod] = {"baseline": olds, "share_base": share_base, "share_now": share_now,
-                                  "share_fell": fell, "lost_kills": len(lost)}
-        report["share_fell"] += [mod] if fell else []
+        report["modules"][label] = {"baseline": olds, "share_base": share_base, "share_now": share_now,
+                                    "share_fell": fell, "lost_kills": len(lost)}
+        report["share_fell"] += [label] if fell else []
         report["lost_kills"] += lost
     return report
 
@@ -319,7 +332,7 @@ def main(argv: list[str] | None = None) -> int:
     base = json.loads(a.baseline.read_text())["modules"]
     cur = json.loads(a.current.read_text())["modules"]
     mods = [m for m in a.modules.split(",") if m] or sorted(base)
-    rep = compare(base, cur, {m: [m] for m in mods}, load_equivalent())
+    rep = compare(base, cur, [([m], [m]) for m in mods], load_equivalent())
     rep["unruled_equivalents"] = unruled()
     rep["passed"] = not (rep["share_fell"] or rep["lost_kills"] or rep["unruled_equivalents"])
     rep["lost_kills"] = rep["lost_kills"][:50]
