@@ -64,6 +64,124 @@ def test_replay_comparison_ignores_only_the_listed_volatile_fields(tmp_path):
     assert replay.diff_paths({"0123456789abcdef01": 1}, {"0123456789abcdef01": 2}) == [".<id>"]
 
 
+def test_replay_comparison_sees_a_changed_writer_format_with_equal_content(tmp_path):
+    """§12.1 D/B: indent, key order, non-ASCII escaping, number spelling and the final newline are the file format; only
+    the values of volatile fields may differ."""
+    vol = {"json": {"s.json": ["run.commit"]}}
+    obj = {"b": {"n": 10, "t": "Société"}, "a": [1.5, None], "run": {"commit": "aaa"}}
+    written = json.dumps(obj, indent=2, sort_keys=True) + "\n"
+    committed = tmp_path / "c.json"
+    committed.write_text(written)
+    replay_file = tmp_path / "r.json"
+    same = json.dumps(obj | {"run": {"commit": "bbb"}}, indent=2, sort_keys=True) + "\n"
+    variants = {
+        "indent": json.dumps(obj, indent=1, sort_keys=True) + "\n",
+        "key order": json.dumps(obj, indent=2) + "\n",
+        "escaping": json.dumps(obj, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
+        "number": written.replace("1.5", "1.50"),  # the same float, spelled differently
+        "newline": written[:-1],
+    }
+    replay_file.write_text(same)
+    assert replay.compare_file(committed, replay_file, "s.json", vol) == (True, [])
+    for name, text in variants.items():
+        replay_file.write_text(text)
+        assert replay.compare_file(committed, replay_file, "s.json", vol) == (
+            False,
+            ["<format: bytes as written differ>"],
+        ), name
+    # per-item rows: differing lines are counted, never shown
+    a, b = tmp_path / "a.jsonl", tmp_path / "b.jsonl"
+    a.write_text('{"k": 1}\n{"k": 2}\n')
+    b.write_text('{"k": 1}\n{"k":2}\n')
+    assert replay.compare_items(a, a) == 0 and replay.compare_items(a, b) == 1
+    assert replay.compare_items(a, tmp_path / "missing.jsonl") is None
+
+
+def test_replay_counts_keys_itself_and_a_missing_derivation_is_never_equal():
+    emitted = {
+        "runs": {
+            "p05": {"records": 3, "refused_non_dev": False,
+                    "pairs": [{"saved": ["k1"], "derived": ["k1"]}, {"saved": ["k2"], "derived": ["kX"]},
+                              {"saved": ["k3"], "derived": [None]}]},
+            "m3-dev": {"records": 1, "refused_non_dev": False,
+                       "pairs": [{"saved": [None, "k4", "k5"], "derived": [None, "k4"]}]},
+        }
+    }
+    counted = replay.count_keys(emitted)
+    assert counted["totals"] == {"records": 4, "saved_keys": 5, "equal": 2, "differ": 1, "not_rederived": 2,
+                                 "refused_non_dev": 0}
+    assert replay.key_mismatches(counted, {"keys": 1, "stored_material_rehash_differs": 0}) == 3
+    refused = replay.count_keys({"runs": {"p05": {"records": 0, "refused_non_dev": True, "pairs": []}}})
+    assert replay.key_mismatches(refused, {"keys": 0, "stored_material_rehash_differs": 0}) == 1
+    # nothing emitted (a crash or a refusal) is never a pass
+    assert replay.key_mismatches(replay.count_keys({}), {"keys": 0, "stored_material_rehash_differs": 0}) is None
+    assert replay.key_mismatches(replay.count_keys({"refused": "bench_unpinned"}), {"keys": 0,
+                                 "stored_material_rehash_differs": 0}) is None
+
+
+def test_replay_rehashes_cache_rows_with_its_own_copy_of_the_key_function(tmp_path):
+    """spec §13.1: the key is the sha256 of the request body as canonical JSON (sorted keys, no spaces, UTF-8)."""
+    import hashlib
+    import sqlite3
+
+    body = {"model": "m", "messages": [{"role": "user", "content": "tarifa única"}], "temperature": 0}
+    want = hashlib.sha256(
+        '{"messages":[{"content":"tarifa única","role":"user"}],"model":"m","temperature":0}'.encode()
+    ).hexdigest()
+    assert replay.request_key(body) == want
+    db = tmp_path / "responses.sqlite"
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE responses (key TEXT PRIMARY KEY, request TEXT NOT NULL)")
+    con.execute("INSERT INTO responses VALUES (?, ?)", (want, json.dumps(body)))
+    con.execute("INSERT INTO responses VALUES (?, ?)", ("0" * 64, json.dumps(body | {"temperature": 0.0})))
+    con.commit()
+    con.close()
+    assert replay.cache_rows(db) == {"keys": 2, "stored_material_rehash_differs": 1}
+    assert replay.cache_rows(tmp_path / "none.sqlite") == {"keys": 0, "stored_material_rehash_differs": 0}
+
+
+def test_replay_keys_rederives_from_the_plan_and_document_so_a_changed_prompt_is_seen(tmp_path):
+    """``utc replay-keys`` on an invented world: two P0.5 call records whose saved keys came from the pinned prompt, and
+    one whose call is not in the plan. Unchanged: 2 equal, 1 not re-derived. After one word of the prompt changes:
+    2 differ."""
+    from c0_world import PAGES, ROWS, SPLIT, desc, root_with_prompts, write_bench
+    from tariff_compiler.bench import plan as spike_plan_mod
+    from tariff_compiler.llm.client import CHAT_URL, request_material
+    from tariff_compiler.replay_keys import rederive
+    from tariff_compiler.spike import prompt as spike_prompt
+
+    root = root_with_prompts(tmp_path)
+    write_bench(root, SPLIT, ROWS)
+    prompt_path = root / spike_plan_mod.PROMPT_PATH
+    plan = spike_plan_mod.build_plan(ROWS[:2], json.loads(json.dumps(SPLIT)),
+                                     prompt_sha256=spike_prompt.sha256(prompt_path))
+    (root / "prereg" / "p05-plan.json").write_text(json.dumps(plan))
+    template = spike_prompt.load_template(prompt_path)
+    calls = root / "runs" / "p05" / "calls" / "x"
+    calls.mkdir(parents=True)
+    first, last = plan["calls_per_instance"][0], plan["calls_per_instance"][-1]
+    for i, (row, call) in enumerate(((ROWS[0], first), (ROWS[1], last))):
+        pages = [PAGES[row["doc_sha256"]]] if call["arm"] == "open_book" else []
+        msgs = spike_prompt.build_messages(template, call["arm"], desc(row), *pages)
+        st = plan["models"][call["model"]]
+        _, key = request_material(CHAT_URL, call["model"], msgs, max_tokens=st["max_tokens"],
+                                  temperature=call["temperature"], sample_index=call["sample_index"],
+                                  reasoning=st["reasoning"])
+        rec = {"label": row["label"], "status": "ok", "doc_sha256": row["doc_sha256"], "cache_key": key} | {
+            k: call[k] for k in ("model", "arm", "sample_index")}
+        (calls / f"{i}.json").write_text(json.dumps(rec))
+    off_plan = {"label": "L1", "status": "ok", "doc_sha256": "d1", "cache_key": "f" * 64, "model": "m",
+                "arm": "open_book", "sample_index": 9}
+    (calls / "2.json").write_text(json.dumps(off_plan))
+
+    out = replay.count_keys(rederive(root, load_pages=PAGES.__getitem__))
+    assert out["runs"]["p05"] | {} == {"records": 3, "saved_keys": 3, "equal": 2, "differ": 0, "not_rederived": 1,
+                                       "refused_non_dev": 0}
+    prompt_path.write_text(prompt_path.read_text().replace("JSON", "Json", 1))
+    out = replay.count_keys(rederive(root, load_pages=PAGES.__getitem__))
+    assert (out["totals"]["equal"], out["totals"]["differ"], out["totals"]["not_rederived"]) == (0, 2, 1)
+
+
 def test_replay_check_refuses_a_scratch_root_inside_the_repository():
     assert replay.main(["--scratch", str(replay.REPO / "runs" / "scratch")]) == 2
 
@@ -212,6 +330,16 @@ def test_x(monkeypatch):
     ]
 
 
+ROUND_TRIP = """from hypothesis import given, strategies as st
+from pkg.new import Plan
+
+
+@given(st.dictionaries(st.text(), st.integers()))
+def test_rt(d):
+    assert Plan.to_json(Plan.from_json(d)) == d
+"""
+
+
 def test_check_test_diff_applies_declared_adapters_and_requires_their_round_trip_test(tmp_path):
     rmap = {
         "renames": [],
@@ -226,13 +354,55 @@ def test_check_test_diff_applies_declared_adapters_and_requires_their_round_trip
         ],
     }
     repo = _repo(tmp_path, rmap)
-    rep = ctd.check("contraction-base", repo / "contraction" / "rename_map.json", write=True, repo=repo)
+    mp = repo / "contraction" / "rename_map.json"
+    rep = ctd.check("contraction-base", mp, write=True, repo=repo)
     text = (repo / "tests" / "test_a.py").read_text()
     assert "pkg.keep.v(_rn_0.Plan.from_json(build(2)))" in text and "import pkg.new as _rn_0" in text
     assert "_rn_0.Plan.to_json(alpha())" in text and "_rn_0.Plan.to_json(om.alpha())" in text
-    assert rep["adapter_problems"] == ["pkg.keep.v", "pkg.old.alpha"] and not rep["passed"]  # no round-trip test yet
-    (repo / "tests" / "test_rt.py").write_text("def test_rt():\n    pass\n")
-    assert ctd.check("contraction-base", repo / "contraction" / "rename_map.json", repo=repo)["passed"]
+    missing = "roundtrip_test_missing"
+    assert rep["adapter_problems"] == [["pkg.keep.v", missing], ["pkg.old.alpha", missing]] and not rep["passed"]
+    rt, ok_ids = repo / "tests" / "test_rt.py", {"tests.test_rt::test_rt"}
+    # a test of that name that is not a property test, or does not use both methods, does not count
+    rt.write_text("def test_rt():\n    pass\n")
+    assert ctd.check("contraction-base", mp, repo=repo, passed=ok_ids)["adapter_problems"][0][1] == (
+        "roundtrip_test_not_a_property_test"
+    )
+    rt.write_text(ROUND_TRIP.replace("Plan.to_json(Plan.from_json(d))", "Plan.from_json(d)"))
+    assert ctd.check("contraction-base", mp, repo=repo, passed=ok_ids)["adapter_problems"][0][1] == (
+        "roundtrip_test_does_not_use_both_methods"
+    )
+    # the right test, but it did not pass in the suite run (or the passed ids are unknown)
+    rt.write_text(ROUND_TRIP)
+    assert ctd.check("contraction-base", mp, repo=repo, passed=set())["adapter_problems"][0][1] == (
+        "roundtrip_test_not_passed"
+    )
+    assert not ctd.check("contraction-base", mp, repo=repo)["passed"]
+    assert ctd.check("contraction-base", mp, repo=repo, passed=ok_ids)["passed"]
+
+
+@pytest.mark.parametrize(
+    ("adapter", "problem"),
+    [
+        # §12.3: only the from_json / to_json pair of one record class
+        ({"call": "pkg.old.alpha", "result": "pkg.compat.old_shape"}, "result_not_to_json"),
+        ({"call": "pkg.keep.v", "arg": 0, "wrap": "pkg.compat.coerce"}, "wrap_not_from_json"),
+        ({"call": "pkg.keep.v", "arg": 0, "wrap": "pkg.new.Plan.to_json"}, "wrap_not_from_json"),
+        ({"call": "pkg.keep.v", "arg": 0, "wrap": "pkg.new.make.from_json"}, "not_a_class_method"),
+        ({"call": "pkg.keep.v", "wrap": "pkg.new.Plan.from_json"}, "wrap_needs_integer_arg"),
+        (
+            {"call": "pkg.keep.v", "arg": 0, "wrap": "pkg.new.Plan.from_json", "result": "pkg.new.Plan.to_json"},
+            "needs_exactly_one_of_wrap_or_result",
+        ),
+        # the round-trip test must be the adapter's own class's pair
+        ({"call": "pkg.old.alpha", "result": "pkg.new.Other.to_json"}, "roundtrip_test_does_not_use_both_methods"),
+    ],
+)
+def test_check_test_diff_refuses_any_adapter_but_one_classes_from_json_to_json_pair(tmp_path, adapter, problem):
+    repo = _repo(tmp_path, {"renames": [], "adapters": [adapter | {"roundtrip_test": "tests/test_rt.py::test_rt"}]})
+    (repo / "tests" / "test_rt.py").write_text(ROUND_TRIP)
+    rep = ctd.check("contraction-base", repo / "contraction" / "rename_map.json", repo=repo,
+                    passed={"tests.test_rt::test_rt"})
+    assert rep["adapter_problems"] == [[adapter["call"], problem]] and not rep["passed"]
 
 
 def test_check_test_diff_follows_a_module_renamed_under_a_full_dotted_import():
@@ -420,6 +590,38 @@ def test_a_worse_count_that_comes_back_is_not_progress_and_a_merged_package_star
     assert st["cells"]["pq/1"]["best"] == 5 and st["cells"]["pq/1"]["history"][0] == [4, 5]
 
 
+def test_a_new_low_of_open_structural_findings_is_progress_without_any_new_best_grade():
+    """v10 §12.6: a grade-1 cell going from 4 to 3 structural findings keeps grade 1 (no new best) but is progress."""
+    st = sc.new_state()
+    s = lambda c, n: [nf(c, "structural", i) for i in range(n)]  # noqa: E731
+    sc.ingest(st, 1, [rv("a", {"p/1": 1}, new=s("p/1", 4)), rv("b", {"p/1": 1})], gate_passed=True)  # baseline
+    sc.ingest(st, 2, [rv("c", {"p/1": 1}), rv("d", {"p/1": 1})], gate_passed=True)
+    sc.ingest(st, 3, [rv("e", {"p/1": 1}), rv("f", {"p/1": 1})], gate_passed=True)
+    assert st["no_progress_run"] == 2
+    rec = sc.ingest(st, 4, [rv("g", {"p/1": 1}, {"F1": "fixed"}), rv("h", {"p/1": 1}, {"F1": "fixed"})],
+                    gate_passed=True)
+    assert rec["grades"] == {"p/1": 1} and st["cells"]["p/1"]["best"] == 1 and rec["open_structural"] == 3
+    assert rec["progress"] and st["no_progress_run"] == 0 and st["stop"] is None
+
+
+def test_a_merged_package_graded_between_the_old_bests_starts_from_the_lower_one():
+    """§12.6: a merged package starts from the lowest best grade of the packages it replaced. Old bests 2 and 4: a
+    merged grade of 2 is no new best (best stays 2, no progress); a later 3 is a new best over 2, though below 4."""
+    st = sc.new_state()
+    two = [nf("p/1", "structural", 1), nf("p/1", "structural", 2)]
+    sc.ingest(st, 1, [rv("a", {"p/1": 2, "q/1": 4}, new=[*two, nf("q/1", "small", 3)]), rv("b", {"p/1": 2})],
+              gate_passed=True)
+    assert (st["cells"]["p/1"]["best"], st["cells"]["q/1"]["best"]) == (2, 4)
+    merged = [nf("pq/1", "structural", 11), nf("pq/1", "structural", 12)]
+    rec = sc.ingest(st, 2, [rv("c", {"pq/1": 2}, new=merged), rv("d", {"pq/1": 2})], gate_passed=True,
+                    merge={"pq/1": ["p/1", "q/1"]}, changed={"src/x.py": [11, 12]})
+    assert st["cells"]["pq/1"]["best"] == 2 and rec["grades"]["pq/1"] == 2
+    assert not rec["progress"]  # 2 is not above the lower old best, and 4 open structural findings is no new low (2)
+    rec = sc.ingest(st, 3, [rv("e", {"pq/1": 3}, {"F4": "fixed"}), rv("f", {"pq/1": 3}, {"F4": "fixed"})],
+                    gate_passed=True)
+    assert rec["grades"]["pq/1"] == 3 and st["cells"]["pq/1"]["best"] == 3 and rec["progress"]
+
+
 def test_nothing_left_to_try_when_every_open_finding_is_blocked_or_out_of_reach():
     st = sc.new_state()
     sc.ingest(
@@ -451,3 +653,299 @@ def test_gate_verdict_is_never_overwritten_by_a_gates_counts(tmp_path, monkeypat
     entry = gate.entry(ok, detail)
     assert entry["passed"] is False and entry["lost"] == ["tests.t::b"] and entry["n_passed"] == 1
     assert gate.entry(True, {"n_passed": 3})["passed"] is True
+
+
+# --- gate on a synthetic repository (§12.2, every gate: one passing and one failing case) ---------------------------
+
+CLI = """import argparse
+
+
+def main():
+    p = argparse.ArgumentParser()
+    sub = p.add_subparsers()
+    for name in ("alpha", "beta"):
+        sub.add_parser(name)
+    p.parse_args()
+
+
+if __name__ == "__main__":
+    main()
+"""
+MOD = "src/c0gpkg/mod.py"
+SUITE = {
+    "exit": 0,
+    "passed": ["tests.test_c0_a::test_a", "tests.test_prereg::test_p"],
+    "skipped": [],
+    "failed": [],
+    "coverage": {MOD: {"missing_lines": 2, "missing_branches": 1}},
+}
+
+
+def _g(repo: Path, *args: str) -> None:
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=repo, check=True,
+                   capture_output=True)
+
+
+def _mutants(killed: list[bool]) -> dict:
+    return {"total": len(killed), "killed": sum(killed), "mutants": [
+        {"id": f"name#{i}", "qualname": "name", "ordinal": i, "function_sha": "h", "killed": k}
+        for i, k in enumerate(killed, 1)]}
+
+
+@pytest.fixture
+def grepo(tmp_path, monkeypatch) -> Path:
+    """A throwaway repository shaped like this one, tagged contraction-base; the gate module is pointed at it."""
+    repo = tmp_path / "grepo"
+    files = {
+        ".gitignore": "data/cache/\n__pycache__/\n",
+        "pyproject.toml": '[project]\nname = "x"\n\n[tool.ruff]\nline-length = 120\n\n[tool.mypy]\nstrict = true\n',
+        "src/c0gpkg/__init__.py": "",
+        MOD: "def name():\n    return 1\n",
+        "src/c0gpkg/cli.py": CLI,
+        "tools/x.py": "X = 1\n",
+        "tools/frozen_names.json": json.dumps({"imports": [{"module": "c0gpkg.mod", "name": "name"}],
+                                               "unchanged_files": ["src/c0gpkg/__init__.py"],
+                                               "cli_commands": ["alpha", "beta"], "cli_module": "c0gpkg.cli"}),
+        "docs/test-baseline.json": json.dumps({"passed": SUITE["passed"], "skipped": []}),
+        "docs/coverage-baseline.json": json.dumps({"modules": SUITE["coverage"]}),
+        "docs/static-baseline.json": json.dumps({"mypy_errors": 3, "ruff_findings": 5}),
+        "docs/mutation-baseline.json": json.dumps({"modules": {MOD: _mutants([True, True, True, False])}}),
+        "tests/test_c0_a.py": "def test_a():\n    assert 1 + 1 == 2\n",
+        "tests/conftest.py": "",
+        "tests/test_prereg.py": "def test_p():\n    pass\n",
+        "tests/golden/g.txt": "x\n",
+        "contraction/rename_map.json": json.dumps({"renames": [{"old": "c0gpkg.old.f", "new": "c0gpkg.mod.f"}]}),
+        "contraction/equivalent-mutants.json": json.dumps({"modules": {MOD: {"name#9": "equivalent: r"}}}),
+        "prereg/hashes.json": json.dumps({"sources": {"src/c0gpkg/sealed.py": "h"}}),
+        "data/cache/responses.sqlite": "the paid replies",
+    }
+    for rel, text in files.items():
+        (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        (repo / rel).write_text(text)
+    _g(repo, "init", "-q")
+    _g(repo, "add", "-A")
+    _g(repo, "commit", "-qm", "base")
+    _g(repo, "tag", "contraction-base")
+    monkeypatch.setattr(gate, "REPO", repo)
+    return repo
+
+
+def _edit(repo: Path, rel: str, old: str, new: str) -> str:
+    text = (repo / rel).read_text()
+    assert old in text
+    (repo / rel).write_text(text.replace(old, new))
+    return text
+
+
+def test_gate_protected_paths_fail_on_a_changed_protected_file_setting_or_append_only_entry(grepo):
+    base = "contraction-base"
+    assert gate.g_protected(base)[0]
+    orig = _edit(grepo, "tools/x.py", "X = 1", "X = 2")
+    ok, d = gate.g_protected(base)
+    assert not ok and d["changed"] == ["tools/x.py"]
+    (grepo / "tools/x.py").write_text(orig)
+    (grepo / "tools/new.py").write_text("")
+    ok, d = gate.g_protected(base)
+    assert not ok and d["untracked"] == ["tools/new.py"]
+    (grepo / "tools/new.py").unlink()
+    orig = _edit(grepo, "pyproject.toml", "line-length = 120", "line-length = 100")
+    ok, d = gate.g_protected(base)
+    assert not ok and d["gate_settings_unchanged"] is False
+    (grepo / "pyproject.toml").write_text(orig)
+    # append-only: adding an entry (also inside an existing module) passes; changing or removing one fails
+    rm, eq = grepo / "contraction/rename_map.json", grepo / "contraction/equivalent-mutants.json"
+    rm_orig, eq_orig = rm.read_text(), eq.read_text()
+    rm.write_text(json.dumps({"renames": [{"old": "c0gpkg.old.f", "new": "c0gpkg.mod.f"},
+                                          {"old": "c0gpkg.old.g", "new": "c0gpkg.mod.g"}]}))
+    eq.write_text(json.dumps({"modules": {MOD: {"name#9": "equivalent: r", "name#4": "equivalent: s"}}}))
+    assert gate.g_protected(base)[0]
+    changed_entry = json.dumps({"renames": [{"old": "c0gpkg.old.f", "new": "c0gpkg.mod.f2"}]})
+    for text in (changed_entry, json.dumps({"renames": []})):
+        rm.write_text(text)
+        ok, d = gate.g_protected(base)
+        assert not ok and d["append_only_violations"] == ["contraction/rename_map.json:renames"]
+    rm.write_text(rm_orig)
+    eq.write_text(json.dumps({"modules": {MOD: {"name#9": "equivalent: changed"}}}))
+    ok, d = gate.g_protected(base)
+    assert not ok and d["append_only_violations"] == ["contraction/equivalent-mutants.json:modules"]
+    eq.write_text(eq_orig)
+    # a conftest.py outside tests/ is loaded for every test: none may be added
+    for rel in ("conftest.py", "src/conftest.py"):
+        (grepo / rel).write_text("")
+        ok, d = gate.g_protected(base)
+        assert not ok and d["conftest_outside_tests"] == [rel]
+        (grepo / rel).unlink()
+    assert gate.g_protected(base)[0]
+
+
+def test_gate_tests_loop_refuses_an_edited_c0_test_which_the_code_loop_leaves_to_check_test_diff(grepo):
+    _g(grepo, "tag", "contraction-code-done")
+    assert gate.g_protected("contraction-base", "tests", "contraction-code-done")[0]
+    _edit(grepo, "tests/test_c0_a.py", "assert 1 + 1 == 2", "assert 1 + 1")  # a loosened assertion
+    ok, d = gate.g_protected("contraction-base", "tests", "contraction-code-done")
+    assert not ok and d["c0_tests_changed"] == ["tests/test_c0_a.py"]
+    assert gate.g_protected("contraction-base", "code")[0]  # in C1 the edit is check_test_diff's to refuse:
+    ok, d = gate.g_test_diff("contraction-base", SUITE)
+    assert not ok and d["differ"] == ["tests/test_c0_a.py"]
+    assert not gate.g_protected("contraction-base", "tests", "no-such-ref")[0]
+
+
+def test_gate_frozen_names_fail_on_a_moved_import_a_changed_init_or_a_missing_cli_name(grepo):
+    assert gate.g_frozen("contraction-base")[0]
+    orig = _edit(grepo, MOD, "def name():", "def renamed():")
+    ok, d = gate.g_frozen("contraction-base")
+    assert not ok and "ImportError" in d["import_error"][0]
+    (grepo / MOD).write_text(orig)
+    orig = _edit(grepo, "src/c0gpkg/cli.py", '("alpha", "beta")', '("alpha",)')
+    ok, d = gate.g_frozen("contraction-base")
+    assert not ok and d["missing_cli_commands"] == ["beta"]
+    (grepo / "src/c0gpkg/cli.py").write_text(orig)
+    (grepo / "src/c0gpkg/__init__.py").write_text("import os\n")
+    ok, d = gate.g_frozen("contraction-base")
+    assert not ok and d["changed_files"] == ["src/c0gpkg/__init__.py"]
+
+
+def test_gate_coverage_fails_when_uncovered_lines_or_branches_rise_also_through_a_rename(grepo):
+    cov = lambda lines, branches: {"missing_lines": lines, "missing_branches": branches}  # noqa: E731
+    assert gate.g_coverage({"coverage": {MOD: cov(2, 1)}})[0]
+    assert gate.g_coverage({"coverage": {MOD: cov(1, 0)}})[0]
+    ok, d = gate.g_coverage({"coverage": {MOD: cov(3, 1)}})
+    assert not ok and d["rose"] == [f"{MOD}:missing_lines"]
+    assert gate.g_coverage({"coverage": {MOD: cov(2, 2)}})[1]["rose"] == [f"{MOD}:missing_branches"]
+    # code moved by the rename map to a new module is compared with the module it came from
+    (grepo / "src/c0gpkg/mod2.py").write_text("def name2():\n    return 1\n")
+    rm = grepo / "contraction/rename_map.json"
+    rm.write_text(json.dumps({"renames": [{"old": "c0gpkg.old.f", "new": "c0gpkg.mod.f"},
+                                          {"old": "c0gpkg.mod.name", "new": "c0gpkg.mod2.name2"}]}))
+    assert gate.g_coverage({"coverage": {"src/c0gpkg/mod2.py": cov(2, 1)}})[0]
+    ok, d = gate.g_coverage({"coverage": {"src/c0gpkg/mod2.py": cov(3, 1)}})
+    assert not ok and d["rose"] == ["src/c0gpkg/mod2.py:missing_lines"]
+
+
+def test_gate_mutation_fails_when_the_killed_share_of_a_touched_module_falls(grepo, monkeypatch):
+    runs: list[list[str]] = []
+
+    def stub(share):
+        def run(modules):
+            runs.append(modules)
+            return None if share is None else {"summary": {m: {"killed_share": share} for m in modules}}
+        return run
+
+    monkeypatch.setattr(gate, "mutation_run", stub(0.5))
+    assert gate.g_mutation("contraction-base") == (True, {"modules": 0}) and runs == []  # nothing touched
+    _edit(grepo, MOD, "return 1", "return 2")
+    for share, passed in ((0.75, True), (1.0, True), (0.5, False), (None, False)):  # baseline: 3 of 4 killed
+        monkeypatch.setattr(gate, "mutation_run", stub(share))
+        ok, d = gate.g_mutation("contraction-base")
+        assert ok is passed and runs[-1] == [MOD], share
+    assert d == {"error": "mutation run failed"}
+    monkeypatch.setattr(gate, "mutation_run", stub(0.5))
+    assert gate.g_mutation("contraction-base")[1]["fell"] == [MOD]
+    monkeypatch.setattr(gate, "mutation_run", lambda modules: {"summary": {}})  # the run left the module out
+    assert gate.g_mutation("contraction-base") == (False, {"modules": 1, "fell": [MOD]})
+
+
+def test_gate_mypy_and_ruff_fail_above_their_baselines_and_c2_requires_zero_in_sealed_files(grepo, monkeypatch):
+    monkeypatch.setattr(gate, "sealed", lambda: ["src/c0gpkg/sealed.py"])
+    for counts, sealed_zero, passed in (
+        ({"src/c0gpkg/mod.py": 3}, False, True),
+        ({"src/c0gpkg/mod.py": 4}, False, False),
+        ({"src/c0gpkg/sealed.py": 1}, False, True),
+        ({"src/c0gpkg/sealed.py": 1}, True, False),
+        ({"src/c0gpkg/mod.py": 2}, True, True),
+    ):
+        monkeypatch.setattr(gate, "mypy_counts", lambda c=counts: c)
+        assert gate.g_mypy(sealed_zero)[0] is passed, (counts, sealed_zero)
+    for n, passed in ((5, True), (4, True), (6, False)):
+        monkeypatch.setattr(gate, "ruff_count", lambda n=n: n)
+        assert gate.g_ruff()[0] is passed
+
+
+def test_gate_tests_loop_src_frozen_and_every_mutant_killed_at_code_done_still_killed(grepo, monkeypatch):
+    _g(grepo, "tag", "contraction-code-done")
+    assert gate.g_src_frozen("contraction-code-done")[0]
+    orig = _edit(grepo, MOD, "return 1", "return 2")
+    assert gate.g_src_frozen("contraction-code-done")[1]["changed"] == [MOD]
+    (grepo / MOD).write_text(orig)
+    (grepo / "src/c0gpkg/extra.py").write_text("")
+    ok, d = gate.g_src_frozen("contraction-code-done")
+    assert not ok and d["untracked"] == ["src/c0gpkg/extra.py"]
+    # mutants: none checked while no test changed; a lost kill on a changed test's run fails
+    (grepo / "docs/mutation-code-done.json").write_text(json.dumps({"modules": {MOD: _mutants([True, False])}}))
+    monkeypatch.setattr(gate, "mutation_run", lambda m: {"modules": {MOD: _mutants([False, False])}})
+    assert gate.g_mutants_still_killed("contraction-code-done") == (True, {"modules": 0})
+    _edit(grepo, "tests/test_c0_a.py", "== 2", "== 2  # reorganised")
+    ok, d = gate.g_mutants_still_killed("contraction-code-done")
+    assert not ok and d["lost"] == [f"{MOD}:name#1"] and d["lost_count"] == 1
+    monkeypatch.setattr(gate, "mutation_run", lambda m: {"modules": {MOD: _mutants([True, False])}})
+    assert gate.g_mutants_still_killed("contraction-code-done")[0]
+
+
+def test_gate_record_refuses_a_red_suite_and_writes_no_baseline(grepo, monkeypatch):
+    monkeypatch.setattr(gate, "run_suite", lambda work: SUITE | {"exit": 1, "failed": ["tests.test_c0_a::test_a"]})
+    before = (grepo / "docs/test-baseline.json").read_bytes()
+    assert gate.record() == {"refused": "suite_not_green", "failed": ["tests.test_c0_a::test_a"]}
+    assert (grepo / "docs/test-baseline.json").read_bytes() == before
+
+
+def _stub_gates(monkeypatch, suite_effect=None) -> None:
+    def run_suite(work):
+        if suite_effect:
+            suite_effect()
+        return json.loads(json.dumps(SUITE))
+
+    monkeypatch.setattr(gate, "run_suite", run_suite)
+    monkeypatch.setattr(gate, "g_replay", lambda: (True, {}))
+    monkeypatch.setattr(gate, "mypy_counts", lambda: {})
+    monkeypatch.setattr(gate, "ruff_count", lambda: 0)
+    monkeypatch.setattr(gate, "mutation_run", lambda m: {"modules": {}, "summary": {}})
+
+
+def test_gate_passes_only_when_every_gate_ran_and_passed_and_a_skipped_gate_is_a_failure(grepo, monkeypatch, capsys):
+    _stub_gates(monkeypatch)
+    rep = gate.run_gates("code", "contraction-base", "contraction-base", "contraction-code-done", False, set())
+    assert rep["passed"] and rep["failed"] == [] and rep["skipped"] == []
+    rep = gate.run_gates("code", "contraction-base", "contraction-base", "contraction-code-done", False, {"replay"})
+    assert not rep["passed"] and rep["failed"] == ["replay"] and rep["skipped"] == ["replay"]
+    assert gate.main(["code", "--skip", "replay"]) == 1 and gate.main(["code"]) == 0
+    capsys.readouterr()
+
+
+def test_gate_clean_tree_fails_when_the_suite_writes_git_ignored_data(grepo, monkeypatch):
+    """§12.6: a seam default bound to the real cache would write data/cache/, which git status cannot see."""
+    def write_cache():
+        (grepo / "data/cache/responses.sqlite").write_text("the paid replies, overwritten")
+
+    _stub_gates(monkeypatch, write_cache)
+    rep = gate.run_gates("code", "contraction-base", "contraction-base", "contraction-code-done", False, set())
+    assert rep["failed"] == ["clean_tree"]
+    assert rep["gates"]["clean_tree"]["ignored_data_changed"] == {"data/cache": 1}
+    assert rep["gates"]["clean_tree"]["new_changes"] == []  # git status alone saw nothing
+
+
+def test_gate_tests_loop_fails_on_an_edited_c0_test(grepo, monkeypatch):
+    _g(grepo, "tag", "contraction-code-done")
+    (grepo / "docs/mutation-code-done.json").write_text(json.dumps({"modules": {MOD: _mutants([True])}}))
+    _stub_gates(monkeypatch)
+    monkeypatch.setattr(gate, "mutation_run", lambda m: {"modules": {MOD: _mutants([True])}})
+    args = ("tests", "contraction-base", "contraction-base", "contraction-code-done", False, set())
+    assert gate.run_gates(*args)["passed"]
+    _edit(grepo, "tests/test_c0_a.py", "assert 1 + 1 == 2", "assert True")
+    assert gate.run_gates(*args)["failed"] == ["protected_paths"]
+
+
+def test_golden_files_are_never_rewritten_under_the_gate_or_the_mutation_harness(tmp_path, monkeypatch):
+    """``UTC_WRITE_GOLDEN=1`` (C0 only) rewrites a differing golden file instead of failing; under the gate's suite or
+    a mutant it would turn a failure into a pass."""
+    monkeypatch.setenv("UTC_WRITE_GOLDEN", "1")
+    assert "UTC_WRITE_GOLDEN" not in mutation.harness_env(tmp_path)
+    seen: dict[str, str] = {}
+
+    def fake_sh(*cmd, timeout=3600, env=None):
+        seen.update(env or {})
+        (tmp_path / "junit.xml").write_text("<testsuite/>")
+        return subprocess.CompletedProcess(list(cmd), 0, "", "")
+
+    monkeypatch.setattr(gate, "sh", fake_sh)
+    gate.run_suite(tmp_path)
+    assert seen["UTC_WRITE_GOLDEN"] == "0"

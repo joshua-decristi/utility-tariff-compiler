@@ -255,8 +255,8 @@
    "missing_branches": 0
   },
   "src/tariff_compiler/replay_keys.py": {
-   "missing_lines": 147,
-   "missing_branches": 44
+   "missing_lines": 66,
+   "missing_branches": 21
   },
   "src/tariff_compiler/spike/__init__.py": {
    "missing_lines": 0,

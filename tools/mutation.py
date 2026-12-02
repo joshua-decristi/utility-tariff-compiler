@@ -111,8 +111,8 @@ def build_copy(repo: Path, dest: Path) -> None:
 
 
 def harness_env(copy: Path) -> dict[str, str]:
-    env = {k: v for k, v in os.environ.items() if k not in ("UTC_ALLOW_PAID", "OPENROUTER_API_KEY")}
-    return env | {"UTC_ROOT": str(copy), "PYTHONDONTWRITEBYTECODE": "1"}
+    env = {k: v for k, v in os.environ.items() if k not in ("UTC_ALLOW_PAID", "OPENROUTER_API_KEY", "UTC_WRITE_GOLDEN")}
+    return env | {"UTC_ROOT": str(copy), "PYTHONDONTWRITEBYTECODE": "1"}  # golden files compared, never rewritten
 
 
 def parse_key(key: str) -> dict[str, Any]:

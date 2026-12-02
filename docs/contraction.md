@@ -65,7 +65,15 @@ Identical to `contraction-base` in every loop (gate `protected_paths`): `tools/`
 (`[tool.mypy]`, `[tool.ruff]`, `[tool.mutmut]`, `[tool.pytest]`); the baselines (`docs/test-baseline.json`,
 `docs/coverage-baseline.json`, `docs/static-baseline.json`, `docs/mutation-baseline.json`); the golden files
 (`tests/golden/`); the volatile-field list (`tools/volatile_fields.json`); `tests/test_prereg.py`. The C0 tests
-(`tests/test_c0_*.py`, `tests/c0_world.py`) change only by the rename map, with no adapters.
+(`tests/test_c0_*.py`, `tests/c0_world.py`) and `tests/conftest.py` change only by the rename map in C1 and C2, with no
+adapters (`test_diff`); in C3 (`gate.py tests`) they, the golden files and `tests/test_prereg.py` must be identical to
+`contraction-code-done`. In every loop no `conftest.py` may be added or changed outside `tests/` (pytest would load it
+for every frozen test).
+
+**Adapters (§12.3).** `tools/check_test_diff.py` accepts only `wrap: <module>.<Class>.from_json` (with an integer
+`arg`) or `result: <module>.<Class>.to_json`, one per entry, and only if the entry's `roundtrip_test` is a module-level
+Hypothesis `@given` test that references both `<Class>.from_json` and `<Class>.to_json` and passed in the gate's suite
+run (the gate hands it the passed junit ids). Anything else is an `adapter_problems` entry with a reason code.
 
 Append-only, in `contraction/`: `rename_map.json` and `equivalent-mutants.json` (an entry may be added, never changed or
 removed).
@@ -75,7 +83,7 @@ removed).
 | Item | Where | What it holds |
 | --- | --- | --- |
 | A backup | `backup/c0-paid-replies.tar` (git-ignored) | `data/cache/responses.sqlite` + `runs/{p05,m3-dev,m4-dev/loop,m4-dev/b2n}/calls/`: 717 tar entries (470 call files), sha256 `f468640be9b7ef992e84a4eada8d53778999bb0cfa1921bf4bf73761c0cd8741`; cache **605 keys** (cache file sha256 `44d87afa199b…`) |
-| B replay check | `tools/replay_check.py`, `tools/volatile_fields.json`, `tools/replay_expected.json`, `utc replay-keys` | 15 frozen $0 commands re-run under a scratch `UTC_ROOT` outside the repo; 18 committed outputs compared as canonical JSON (text for the pages) minus the volatile fields; 715 saved cache keys re-derived from plan + document; cache key count; counts only |
+| B replay check | `tools/replay_check.py`, `tools/volatile_fields.json`, `tools/replay_expected.json`, `utc replay-keys` | 15 frozen $0 commands re-run under a scratch `UTC_ROOT` outside the repo; 18 committed outputs compared as canonical JSON (text for the pages) minus the volatile fields, and each JSON output also byte for byte as written with only the volatile values masked (indent, key order, escaping, number spelling); the 3 git-ignored `items.jsonl` files the scoring commands rewrite compared byte for byte with the working tree's (count of differing lines only); `utc replay-keys` only emits the saved and re-derived key of every saved call (715), and the checker in `tools/` counts them (a missing derivation is never equal), re-hashes each cache row's stored request with its own copy of the spec §13.1 key function, and checks the key counts; counts only |
 | C cache keys | `tests/test_c0_cache_keys.py` | 11 tests: every P0.5 call, M3 B1/B2 + retry, B2-n, the H1 loop's V2 repair, both models; one key derived by hand from spec §13.1 |
 | D golden files | `tests/test_c0_golden.py`, `tests/golden/plans/`, `tests/golden/scores/` | plans (P0.5, M3, M4, B3), M3 score rows/summary/report, M4 summary/report/items; int-in-float, insertion order, `None`, infinity (`"worst"`), non-ASCII |
 | E fake-transport runs | `tests/test_c0_e2e.py`, `tests/golden/e2e_*` | spike, M3 + B3, M4 loop + B2-n, orchestrator with escalation: refusal ladder, guard refusals, outage, resume, markers, hard limit ($ per instance), escalation refused by the guard |
@@ -83,7 +91,7 @@ removed).
 | G mutation | `tools/mutation.py`, `[tool.mutmut]`, `docs/mutation-baseline.json`, `tools/mutation_equivalent.json`, `tests/test_c0_survivors_*.py` | mutmut 3.9 over 33 load-bearing modules on a tree copy (no `.env`, no cache, `UTC_ROOT` = the copy), `tests/test_prereg.py` excluded; per mutant: qualified name, ordinal, function hash, killed; a mutant whose worker failed outside the tests (exit 35) is re-run before it is recorded; survivors that no test should kill are listed with a class and reason (see below) |
 | H coverage | `docs/coverage-baseline.json` | uncovered lines and branches per module (coverage.py, default suite) |
 | I static checks | `pyproject.toml` `[tool.mypy]`, `[tool.ruff]`; `.github/workflows/ci.yml` | `mypy --strict` on src/; ruff (E, W, F, B, UP, SIM, I, C90, PLR0911-0915) on src/ and tests/, sealed files ignored; CI = suite + "does not rise" checks; committed, never pushed |
-| K loop scripts | `tools/check_test_diff.py`, `tools/annotations_only.py`, `tools/scorecard.py`, `tools/gate.py` | tested in `tests/test_c0_tools.py` on synthetic inputs |
+| K loop scripts | `tools/check_test_diff.py`, `tools/annotations_only.py`, `tools/scorecard.py`, `tools/gate.py` | tested in `tests/test_c0_tools.py` on synthetic inputs; every gate of `gate.py` has a passing and a failing case on a throwaway git repository (protected file, gate setting, append-only entry, conftest, edited C0 test in C3, frozen import / `__init__` / CLI name, coverage with and without a rename pairing, mutation share, mypy and `--sealed-zero`, ruff, `src/` after code-done, a lost kill in C3, a red suite at `record`, a skipped gate, ignored data written by the suite) |
 
 ## Mutation baseline: survivors (§12.1 G)
 
@@ -162,8 +170,12 @@ in the module docstring). Commands: `ingest`, `revert`, `rule`, `status`.
 `uv run python tools/gate.py code` runs, in order: the default suite once with test ids and line/branch coverage, then
 the gates `clean_tree`, `suite_green`, `tests_pass_and_skip`, `replay`, `test_diff`, `mutation` (modules changed since
 `--since`), `protected_tests`, `prereg`, `mypy`, `ruff`, `protected_paths`, `frozen_names`, `coverage`.
-`tools/gate.py tests` swaps the test-id, replay and test-diff gates for `src_frozen` and `mutants_still_killed`.
-`--sealed-zero` adds C2's "no type errors in the sealed files". Runtime: recorded by the orchestrator's two runs at the
+`tools/gate.py tests` swaps the test-id, replay and test-diff gates for `src_frozen` and `mutants_still_killed`, and its
+`protected_paths` also holds the C0 tests to `contraction-code-done`. `--sealed-zero` adds C2's "no type errors in the
+sealed files". `clean_tree` compares `git status` before and after the suite and also fingerprints the git-ignored data
+no test may write (`data/cache`, `data/spans`, `data/work`, `runs/`, `backup/` by sha256 and size, `data/raw` by size
+and mtime); it reports counts per data root only. `--skip GATE` is a diagnostic: a skipped gate is reported as not
+passed and the exit code is 1. The gate's suite runs with `UTC_WRITE_GOLDEN=0`. Runtime: recorded by the orchestrator's two runs at the
 tag (progress log); on the untouched tree the suite with coverage takes about 50 s and the replay check about 60 s.
 
 ## Baselines and metrics (§12.10), measured at C0
@@ -177,8 +189,8 @@ tag (progress log); on the untouched tree the suite with coverage takes about 50
 | Source lines in `src/` | 10,312 | **11,942** in 77 files |
 | Lint findings (ruff, src/ + tests/) | 60 complexity | **474** total; complexity (C901, PLR0911-0915) **82** |
 | `monkeypatch.` uses in tests | 101 | **144** (121 outside the C0 tests) |
-| Tests | — | 602 passed, 0 skipped, 1 deselected (`docs/test-baseline.json`; 544 before the C0 fix run) |
-| Uncovered lines / branches | — | 860 / 377 over 77 modules (`docs/coverage-baseline.json`, C0 fix run; 871 / 381 before it) |
+| Tests | — | 627 passed, 0 skipped, 1 deselected (`docs/test-baseline.json`; 602 before C0 fix run 4, 544 before the first fix run) |
+| Uncovered lines / branches | — | 779 / 354 over 77 modules (`docs/coverage-baseline.json`, C0 fix run 4; 860 / 377 before it, 871 / 381 before the first fix run) |
 | Mutation | — | see `docs/mutation-baseline.json` and the summary below |
 
 The runbook's e607b25 counts used narrower definitions in places (mypy without the project config; complexity only);

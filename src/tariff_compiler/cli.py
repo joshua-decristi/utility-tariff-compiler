@@ -302,8 +302,8 @@ def cmd_replay_keys(args: argparse.Namespace) -> None:
     from tariff_compiler.replay_keys import rederive
 
     out = rederive()
-    print(json.dumps(out, indent=2, sort_keys=True))
-    if not out.get("passed"):
+    print(json.dumps(out, sort_keys=True))  # saved and derived keys only; tools/replay_check.py counts and judges
+    if "refused" in out:
         sys.exit(1)
 
 
@@ -397,8 +397,8 @@ def main(argv: list[str] | None = None) -> None:
                    "op per instance) and print totals by op and validator outcome; blobs and the item manifest stay "
                    "git-ignored").set_defaults(fn=cmd_gtp_e5_dry_run)
     sub.add_parser("replay-keys", help="C0 ($0): re-derive the cache key of every saved call from its plan and document "
-                   "and count matches; count the response cache's keys (counts only; exit 1 on any mismatch)"
-                   ).set_defaults(fn=cmd_replay_keys)
+                   "and print the saved and derived keys per record (no IDs or text); tools/replay_check.py counts "
+                   "and judges them (exit 1 only on a refusal)").set_defaults(fn=cmd_replay_keys)
     args = p.parse_args(argv)
     args.fn(args)
 

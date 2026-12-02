@@ -10,9 +10,16 @@ cannot change the checker. It:
    and ``UTC_ALLOW_PAID`` / ``OPENROUTER_API_KEY`` are removed from the environment;
 2. runs each command there, so outputs land under the scratch root, never in ``runs/`` or ``docs/``;
 3. compares each output, as canonical JSON (or text) after removing the fields in ``tools/volatile_fields.json``, with
-   the committed file of the same path;
-4. runs ``utc replay-keys``: every saved call's cache key re-derived from its plan and document must equal the saved
-   key, and the cache's key count must equal ``tools/replay_expected.json``.
+   the committed file of the same path; and, for JSON, the bytes as written (indent, key order, escaping, number
+   spelling, final newline) with the value of every volatile field replaced by a placeholder (``mask_raw``), so a
+   changed writer format is a mismatch even when the canonical content is equal;
+4. compares the git-ignored per-item rows that the scoring commands rewrite (``ITEM_OUTPUTS``) byte for byte with the
+   ones in the working tree; only the count of differing lines is reported, never a path or value (R1, holdout lock);
+5. runs ``utc replay-keys``, which only emits, per run and record, the saved and the re-derived cache keys; this script
+   counts them (``count_keys``: a saved key with no derived key is ``not_rederived``, never equal) and requires 0
+   ``differ``, 0 ``not_rederived`` and no run refused by the dev check; it re-hashes every response-cache row's stored
+   request material with its own copy of the key function (``request_key``) and requires the row's key; and the
+   cache's key count and the number of saved keys must equal ``tools/replay_expected.json``.
 
 Output is counts only (file paths of committed results are named on a mismatch; values never). Exit 0 only if every
 command succeeded, every comparison matched, and there are 0 cache-key mismatches.
@@ -26,10 +33,12 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import hashlib
 import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -67,6 +76,10 @@ COMMANDS: list[tuple[str, list[str], list[str]]] = [
 # compared file is the scratch copy. The removal below makes them write it afresh, so the comparison means something.
 REWRITE_FRESH = {"prereg/p05-plan.json", "prereg/m3-dev-plan.json", "prereg/m4-dev-plan.json", "bench-v0/books.json",
                  "docs/ir/rate-program-v0.schema.json"}
+
+# git-ignored per-item rows each scoring command rewrites, compared byte for byte with the working tree's copy (counts only)
+ITEM_OUTPUTS = {"spike-score": ["runs/p06/items.jsonl"], "dev-score": ["runs/m3-dev/items.jsonl"],
+                "m4-dev-score": ["runs/m4-dev/items.jsonl"]}
 
 IGNORED_INPUTS = ["data/cache/responses.sqlite", "data/work/pages", "data/work/panels", "data/work/eia861_prices.json",
                   "data/spans"]
@@ -165,6 +178,69 @@ def diff_paths(a: Any, b: Any, path: str = "") -> list[str]:
     return [] if canonical(a) == canonical(b) else [path or "<root>"]
 
 
+_WS = " \t\n\r"
+_DECODER = json.JSONDecoder()
+
+
+def mask_raw(text: str, patterns: list[str]) -> str:
+    """The JSON ``text`` exactly as written, with the value of every node whose path matches a pattern replaced by
+    ``"<volatile>"``. Whitespace, key order, escapes and number spelling are kept, so two writers that produce equal
+    content in a different format give different results."""
+    pats = [p.split(".") for p in patterns]
+    out: list[str] = []
+    i = 0
+
+    def ws() -> None:
+        nonlocal i
+        j = i
+        while i < len(text) and text[i] in _WS:
+            i += 1
+        out.append(text[j:i])
+
+    def value(path: list[str]) -> None:
+        nonlocal i
+        ws()
+        if path and any(_match(p, path) for p in pats):
+            _, i = _DECODER.raw_decode(text, i)
+            out.append('"<volatile>"')
+            return
+        c = text[i]
+        if c in "{[":
+            close = "}" if c == "{" else "]"
+            out.append(c)
+            i += 1
+            ws()
+            n = 0
+            while text[i] != close:
+                if c == "{":
+                    key, end = _DECODER.raw_decode(text, i)
+                    out.append(text[i:end])
+                    i = end
+                    ws()
+                    out.append(text[i])  # ':'
+                    i += 1
+                    value([*path, str(key)])
+                else:
+                    value([*path, str(n)])
+                n += 1
+                ws()
+                if text[i] == ",":
+                    out.append(",")
+                    i += 1
+                    ws()
+            out.append(close)
+            i += 1
+            return
+        _, end = _DECODER.raw_decode(text, i)
+        out.append(text[i:end])
+        i = end
+
+    value([])
+    ws()
+    out.append(text[i:])
+    return "".join(out)
+
+
 def compare_file(committed: Path, replayed: Path, rel: str, volatile: dict[str, Any]) -> tuple[bool, list[str]]:
     if not replayed.exists():
         return False, ["<not written>"]
@@ -172,9 +248,14 @@ def compare_file(committed: Path, replayed: Path, rel: str, volatile: dict[str, 
         return False, ["<no committed file>"]
     if rel.endswith(".json"):
         pats = rules_for(volatile, "json", rel)
-        a = drop_volatile(json.loads(committed.read_text()), pats)
-        b = drop_volatile(json.loads(replayed.read_text()), pats)
-        return canonical(a) == canonical(b), diff_paths(a, b)
+        ctext, rtext = committed.read_text(), replayed.read_text()
+        a = drop_volatile(json.loads(ctext), pats)
+        b = drop_volatile(json.loads(rtext), pats)
+        if canonical(a) != canonical(b):
+            return False, diff_paths(a, b)
+        if mask_raw(ctext, pats) != mask_raw(rtext, pats):
+            return False, ["<format: bytes as written differ>"]
+        return True, []
     pats = rules_for(volatile, "text", rel)
     a, b = scrub_text(committed.read_text(), pats), scrub_text(replayed.read_text(), pats)
     if a == b:
@@ -188,6 +269,67 @@ def last_audit(log: Path) -> dict[str, Any] | None:
     lines = [json.loads(x) for x in log.read_text().splitlines() if x.strip()] if log.exists() else []
     audits = [x for x in lines if x.get("kind") == "audit"]
     return audits[-1] if audits else None
+
+
+def compare_items(reference: Path, replayed: Path) -> int | None:
+    """Lines that differ between two per-item row files (None if either is missing). Never their content."""
+    if not reference.is_file() or not replayed.is_file():
+        return None
+    a, b = reference.read_bytes().split(b"\n"), replayed.read_bytes().split(b"\n")
+    return sum(1 for i in range(max(len(a), len(b))) if (a[i] if i < len(a) else None) != (b[i] if i < len(b) else None))
+
+
+# --- cache keys ------------------------------------------------------------------------------------------------------
+
+def request_key(request: Any) -> str:
+    """The cache key of a request body (spec §13.1), kept here so a change to the key function in ``src/`` is seen."""
+    canon = json.dumps(request, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(canon.encode()).hexdigest()
+
+
+def count_keys(emitted: dict[str, Any]) -> dict[str, Any]:
+    """Totals over ``utc replay-keys`` output: each saved key (attempt ``i`` of a record) is ``equal`` to, ``differ``s
+    from, or is ``not_rederived`` by derived key ``i``; runs the dev check refused are counted."""
+    keys = ("records", "saved_keys", "equal", "differ", "not_rederived", "refused_non_dev")
+    runs: dict[str, dict[str, int]] = {}
+    for run, r in emitted.get("runs", {}).items():
+        c = dict.fromkeys(keys, 0)
+        c["records"] = int(r.get("records", 0))
+        c["refused_non_dev"] = int(bool(r.get("refused_non_dev")))
+        for pair in r.get("pairs", []):
+            saved, derived = pair.get("saved", []), pair.get("derived", [])
+            for i, key in enumerate(saved):
+                if key is None:
+                    continue
+                c["saved_keys"] += 1
+                if i >= len(derived) or derived[i] is None:
+                    c["not_rederived"] += 1
+                elif derived[i] == key:
+                    c["equal"] += 1
+                else:
+                    c["differ"] += 1
+        runs[run] = c
+    totals = {k: sum(c[k] for c in runs.values()) for k in keys}
+    return {"runs": runs, "totals": totals, "refused": emitted.get("refused")}
+
+
+def cache_rows(db: Path) -> dict[str, int]:
+    """Rows in the response cache, and rows whose stored request material does not hash to the row's key."""
+    if not db.exists():
+        return {"keys": 0, "stored_material_rehash_differs": 0}
+    con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    try:
+        rows = con.execute("SELECT key, request FROM responses").fetchall()
+    finally:
+        con.close()
+    return {"keys": len(rows), "stored_material_rehash_differs": sum(request_key(json.loads(r)) != k for k, r in rows)}
+
+
+def key_mismatches(counted: dict[str, Any], cache: dict[str, int]) -> int | None:
+    if counted.get("refused") or not counted["runs"]:
+        return None
+    t = counted["totals"]
+    return t["differ"] + t["not_rederived"] + t["refused_non_dev"] + cache["stored_material_rehash_differs"]
 
 
 # --- main -----------------------------------------------------------------------------------------------------------------
@@ -230,28 +372,35 @@ def check(scratch: Path, only: set[str] | None, explain: bool) -> dict[str, Any]
                 report["mismatches"] += 1
                 report["failed"].append({"command": name, "file": rel, "differing": len(paths),
                                          **({"paths": paths[:40]} if explain else {})})
+        for rel in ITEM_OUTPUTS.get(name, []):
+            report["item_files_compared"] = report.get("item_files_compared", 0) + 1
+            differing = compare_items(REPO / rel, scratch / rel)
+            if differing != 0:
+                report["mismatches"] += 1
+                report["failed"].append({"command": name, "file": rel, "differing_lines": differing})
     if not only or "replay-keys" in only:
         t0 = time.monotonic()
         p = run_cli(scratch, "replay-keys", [])
         report["seconds"]["replay-keys"] = round(time.monotonic() - t0, 1)
         report["commands"] += 1
         try:
-            keys = json.loads(p.stdout)
+            emitted = json.loads(p.stdout)
         except ValueError:
-            keys = {}
-        tot = keys.get("totals", {})
-        report["cache_key_mismatches"] = (tot.get("differ", 0) + tot.get("not_rederived", 0) + tot.get("refused_non_dev", 0)
-                                          + keys.get("cache", {}).get("stored_material_rehash_differs", 0)) if keys else None
-        report["saved_keys_rederived"] = tot.get("equal")
-        report["cache_keys"] = keys.get("cache", {}).get("keys")
+            emitted = {}
+        counted = count_keys(emitted)
+        cache = cache_rows(scratch / "data" / "cache" / "responses.sqlite")
+        tot = counted["totals"]
+        report["cache_key_mismatches"] = key_mismatches(counted, cache)
+        report["saved_keys_rederived"] = tot["equal"]
+        report["cache_keys"] = cache["keys"]
         report["cache_keys_expected"] = expected["cache_keys"]
         report["saved_keys_expected"] = expected["saved_keys"]
         if p.returncode != 0 or report["cache_key_mismatches"] != 0:
             report["command_failures"] += int(p.returncode != 0)
             report["failed"].append({"command": "replay-keys", "exit": p.returncode})
-        if report["cache_keys"] != expected["cache_keys"] or tot.get("saved_keys") != expected["saved_keys"]:
+        if report["cache_keys"] != expected["cache_keys"] or tot["saved_keys"] != expected["saved_keys"]:
             report["failed"].append({"check": "cache_key_count", "found": report["cache_keys"],
-                                     "saved_keys": tot.get("saved_keys")})
+                                     "saved_keys": tot["saved_keys"]})
     report["seconds"]["total"] = round(time.monotonic() - t_all, 1)
     report["passed"] = not report["failed"]
     return report

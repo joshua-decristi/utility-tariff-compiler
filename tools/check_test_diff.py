@@ -31,10 +31,16 @@ old names may map to one new one. The rewrite is syntactic and deterministic, on
   ``getattr(b, "attr"...)``, ``hasattr(b, "attr")`` follow the same rule; ``monkeypatch.setattr("M.attr", ...)``
   strings are renamed as qualified names.
 * adapters (not in the C0 tests, ``PROTECTED_NO_ADAPTERS``): every call of ``call`` (through any binding) gets its
-  ``arg``-th positional argument wrapped in ``wrap(...)``, or the whole call wrapped in ``result(...)``. Each adapter
-  must name a ``roundtrip_test`` that exists in the tree (a property test showing the round trip returns its input).
+  ``arg``-th positional argument wrapped in ``wrap(...)``, or the whole call wrapped in ``result(...)``. Only the pair
+  of §12.3 is allowed: ``wrap`` must be ``<module>.<Class>.from_json`` (with an integer ``arg``) and ``result`` must be
+  ``<module>.<Class>.to_json``; an entry has exactly one of them. Each adapter names a ``roundtrip_test``
+  (``tests/<file>.py::<test>``) that must be a module-level Hypothesis test (decorated ``@given(...)``) whose body
+  references both ``<Class>.from_json`` and ``<Class>.to_json`` of the adapter's class, and whose id is among the passed
+  test ids of the suite run (``--passed``, a JSON list of junit ids ``tests.<file>::<test>``; the gate passes them). An
+  adapter that breaks any of these is listed in ``adapter_problems`` with a reason code, and the check fails.
 
     uv run python tools/check_test_diff.py [--base contraction-base] [--map contraction/rename_map.json] [--write]
+                                           [--repo DIR] [--passed passed_ids.json]
 
 ``--write`` writes the generated tests into the tree (that is how a refactor updates them). Output: counts and file
 names only. Exit 0 iff every file matches.
@@ -330,16 +336,78 @@ def known_modules(rmap: RenameMap, base_mods: set[str], repo: Path = REPO) -> se
     return mods
 
 
-def check(base: str, map_path: Path, write: bool = False, repo: Path = REPO) -> dict[str, Any]:
+def _adapter_class(ad: dict[str, Any]) -> tuple[str | None, str | None]:
+    """(qualified class, None) for an allowed adapter entry, or (None, reason code)."""
+    has_wrap, has_result = "wrap" in ad, "result" in ad
+    if has_wrap == has_result:
+        return None, "needs_exactly_one_of_wrap_or_result"
+    if has_wrap:
+        if not isinstance(ad.get("arg"), int) or isinstance(ad.get("arg"), bool):
+            return None, "wrap_needs_integer_arg"
+        qual, suffix = str(ad["wrap"]), ".from_json"
+    else:
+        qual, suffix = str(ad["result"]), ".to_json"
+    if not qual.endswith(suffix):
+        return None, "wrap_not_from_json" if has_wrap else "result_not_to_json"
+    cls = qual[: -len(suffix)]
+    if cls.count(".") < 1 or not cls.rpartition(".")[2][:1].isupper():
+        return None, "not_a_class_method"
+    return cls, None
+
+
+def _given(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
+    for d in fn.decorator_list:
+        f = d.func if isinstance(d, ast.Call) else None
+        if isinstance(f, ast.Name) and f.id == "given" or isinstance(f, ast.Attribute) and f.attr == "given":
+            return True
+    return False
+
+
+def _references(fn: ast.AST, cls_name: str, method: str) -> bool:
+    """``fn`` contains ``<...>.<cls_name>.<method>`` or ``<cls_name>.<method>``."""
+    for node in ast.walk(fn):
+        if isinstance(node, ast.Attribute) and node.attr == method:
+            v = node.value
+            if (isinstance(v, ast.Name) and v.id == cls_name) or (isinstance(v, ast.Attribute) and v.attr == cls_name):
+                return True
+    return False
+
+
+def adapter_problem(ad: dict[str, Any], repo: Path, passed: set[str] | None) -> str | None:
+    """None if the adapter entry is allowed and its round-trip property test exists and passed; else a reason code."""
+    cls, why = _adapter_class(ad)
+    if cls is None:
+        return why
+    test_file, _, test_name = str(ad.get("roundtrip_test", "")).partition("::")
+    tf = repo / test_file
+    if not test_name or not test_file.endswith(".py") or not tf.is_file():
+        return "roundtrip_test_missing"
+    fn = next((n for n in ast.parse(tf.read_text()).body
+               if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == test_name), None)
+    if fn is None:
+        return "roundtrip_test_missing"
+    if not _given(fn):
+        return "roundtrip_test_not_a_property_test"
+    name = cls.rpartition(".")[2]
+    if not (_references(fn, name, "from_json") and _references(fn, name, "to_json")):
+        return "roundtrip_test_does_not_use_both_methods"
+    if passed is None or f"{test_file[:-3].replace('/', '.')}::{test_name}" not in passed:
+        return "roundtrip_test_not_passed"
+    return None
+
+
+def check(base: str, map_path: Path, write: bool = False, repo: Path = REPO,
+          passed: set[str] | None = None) -> dict[str, Any]:
+    """``passed``: the junit ids (``tests.<file>::<test>``) that passed in the suite run; None = not known, so no
+    adapter's round-trip test counts as passed."""
     rmap = RenameMap.load(map_path)
     modules = known_modules(rmap, _base_modules(base, repo), repo)
     report: dict[str, Any] = {"base": base, "files": 0, "matched": 0, "differ": [], "missing": [],
                               "adapter_problems": []}
     for ad in rmap.adapters:
-        test_file, _, test_name = ad.get("roundtrip_test", "").partition("::")
-        tf = repo / test_file
-        if not test_name or not tf.exists() or f"def {test_name}(" not in tf.read_text():
-            report["adapter_problems"].append(ad.get("call"))
+        why = adapter_problem(ad, repo, passed)
+        if why is not None:
+            report["adapter_problems"].append([ad.get("call"), why])
     for rel in base_files(base, repo):
         report["files"] += 1
         old = _git("show", f"{base}:{rel}", repo=repo)
@@ -376,8 +444,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--base", default="contraction-base")
     ap.add_argument("--map", type=Path, default=DEFAULT_MAP)
     ap.add_argument("--write", action="store_true")
+    ap.add_argument("--repo", type=Path, default=REPO)
+    ap.add_argument("--passed", type=Path, default=None, help="JSON list of the suite's passed junit ids")
     a = ap.parse_args(argv)
-    rep = check(a.base, a.map, a.write)
+    passed = set(json.loads(a.passed.read_text())) if a.passed else None
+    rep = check(a.base, a.map, a.write, repo=a.repo, passed=passed)
     print(json.dumps(rep, indent=1))
     return 0 if rep["passed"] else 1
 
