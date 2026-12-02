@@ -43,7 +43,7 @@ recorded in the report; the total is the gate's runtime.
                         Pairing); and ``lost_functions``: a qualname holding a baseline-killed mutant that no current
                         module of its group holds any more (moved into a module outside the baseline, or deleted),
                         unless an accepted rename names it and its new name gained at least the base mutants of
-                        every name renamed into it
+                        every name renamed into it (its base size summed over every baseline module of its group)
   coverage              uncovered lines and branches per module (per group, see Pairing) do not rise
                         (``docs/coverage-baseline.json``); fails on a baseline module gone and unmapped, on a new src
                         module with code that is not paired, and on a module of a group with code that was not measured
@@ -616,13 +616,17 @@ def _equivalents() -> dict[str, dict[str, Any]]:
 
 
 def _renamed_into(lost: str, renamed: dict[tuple[str, str], tuple[str, str]], base: dict[str, Any],
-                  now: dict[str, Any]) -> bool:
+                  now: dict[str, Any], comp: dict[str, frozenset[str]]) -> bool:
     """Review C0-round2-code F2: a function with a killed mutant that no current module of its group holds any more
     (``<module>:<qualname>``) left the measured set, or was deleted, unless an accepted rename names it (its module and
     top-level name) and code of that size arrived at its destination. Review C0-round3-tests F1: the destination name's
     mutant count in its module must have grown since the base by at least the base mutant count of every name the map
     renames into it (the lost one included). A call site to a helper that went to a module outside the measured set adds
-    a mutant or two to the caller; an inlined helper brings its own mutants."""
+    a mutant or two to the caller; an inlined helper brings its own mutants. Review C0-round3-code F1: the destination's
+    base size is its name's base mutants summed over every baseline module of the destination module's connected group
+    (``comp``), not looked up under its current path, so a destination whose module was renamed (or that moved under its
+    own name through a ``pairs`` entry) does not count its whole current size as growth. This fails closed when the
+    name also exists in another baseline module of the group: choose a name no group module had at the base."""
     mod, _, qual = lost.rpartition(":")
     dest = renamed.get((mod, qual.split(".")[0]))
     if dest is None:
@@ -632,7 +636,8 @@ def _renamed_into(lost: str, renamed: dict[tuple[str, str], tuple[str, str]], ba
         return sum(x["qualname"].split(".")[0] == name for x in doc.get(module, {}).get("mutants", []))
 
     need = sum(count(base, m, n) for (m, n), d in renamed.items() if d == dest)
-    return count(now, *dest) - count(base, *dest) >= need
+    had = sum(count(base, m, dest[1]) for m in comp.get(dest[0], frozenset([dest[0]])))
+    return count(now, *dest) - had >= need
 
 
 def g_mutation(since: str, base: str) -> tuple[bool, dict[str, Any]]:
@@ -662,7 +667,7 @@ def g_mutation(since: str, base: str) -> tuple[bool, dict[str, Any]]:
         return False, detail | {"error": "mutation run failed"}
     cmp = mutation.compare(baseline, doc.get("modules", {}), cmp_groups, _equivalents())
     lost_functions = [x for x in cmp["lost_functions"]
-                      if not _renamed_into(x, renamed, baseline, doc.get("modules", {}))]
+                      if not _renamed_into(x, renamed, baseline, doc.get("modules", {}), comp)]
     return (ok and not cmp["share_fell"] and not lost_functions,
             detail | {"fell": cmp["share_fell"], "lost_functions": lost_functions})
 

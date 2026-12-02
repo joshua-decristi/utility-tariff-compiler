@@ -109,7 +109,12 @@ mutation gate fails with `lost_functions` on a qualname that holds a baseline-ki
 of its group holds any more (moved into a module outside the mutation baseline, deleted, or renamed), unless an
 accepted rename names it (`old` = that module's name, or the class that holds the method) and code of that size
 arrived at the rename's new name: its mutant count in its module grew since the base by at least the base mutant count
-of every name the map renames into it (review C0-round3-tests F1). Inlining a helper into its caller is declared as a
+of every name the map renames into it (review C0-round3-tests F1). Its base size is the name's base mutants summed
+over every baseline module of the destination module's connected group, not looked up under its current path (review
+C0-round3-code F1), so a destination whose module was renamed in the same map, or that moved under its own name through
+a `pairs` entry, does not count its whole current size as growth. This fails closed when the destination name also
+existed in another baseline module of its group (e.g. two `main` functions): rename into a name no group module had at
+the base. Inlining a helper into its caller is declared as a
 rename within the module (`pkg.mod._helper` -> `pkg.mod.caller`); the caller grew by the helper's mutants, so it is
 excused, while the same entry does not excuse a helper that went to another module (its call site adds a mutant or
 two, not the helper's count). Killed shares are compared

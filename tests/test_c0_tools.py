@@ -1374,6 +1374,58 @@ def test_gate_needs_the_code_of_every_name_renamed_into_a_caller_to_arrive_there
         assert d["lost_functions"] == ([] if passed else [f"{MOD}:name", f"{MOD}:name2"]), grown
 
 
+def test_gate_counts_a_renamed_destinations_base_mutants_under_its_old_module(grepo, monkeypatch):
+    """Review C0-round3-code F1 (probe P1): mod.py is renamed to modr.py and ``name`` (2 mutants at the base) is mapped
+    into ``keep``, which had 4 mutants at the base under mod.py. ``name``'s code went to wiring.py (outside the
+    baseline). ``keep`` still has 4 mutants under modr.py: it did not grow, so ``name`` stays lost. Read under its new
+    path only, keep's base size would be 0 and all 4 would count as growth. When keep grows to 6, name was inlined."""
+    wiring, modr = "src/c0gpkg/wiring.py", "src/c0gpkg/modr.py"
+    b = _base_with(grepo, "base-renamed-dest",
+                   {MOD: "def name():\n    return 1\n\n\ndef keep():\n    return 0\n",
+                    wiring: "def wire():\n    return 9\n"},
+                   {MOD: _qmods({"name": [True, False], "keep": [True, True, True, False]})})
+    (grepo / MOD).unlink()
+    (grepo / modr).write_text("from c0gpkg.wiring import helper\n\n\ndef keep():\n    return helper()\n")
+    (grepo / wiring).write_text("def wire():\n    return 9\n\n\ndef helper():\n    return 1\n")
+    docs = {wiring: _qmods({"helper": [True, False], "wire": [False]})}
+    monkeypatch.setattr(gate, "mutation_run", lambda m: {"modules": {x: docs[x] for x in m if x in docs}})
+    (grepo / "contraction/rename_map.json").write_text(json.dumps({"renames": [
+        {"old": "c0gpkg.mod", "new": "c0gpkg.modr"}, {"old": "c0gpkg.mod.name", "new": "c0gpkg.modr.keep"}],
+        "pairs": []}))
+    for grown, passed in ((4, False), (6, True)):
+        docs[modr] = _qmods({"keep": [True] * grown})
+        ok, d = gate.g_mutation(b, b)
+        assert ok is passed and d["fell"] == [] and d["pair_problems"] == [] and d["missing_modules"] == [], grown
+        assert d["lost_functions"] == ([] if passed else [f"{MOD}:name"]), grown
+
+
+def test_gate_sums_the_destinations_base_mutants_over_every_module_of_its_group(grepo, monkeypatch):
+    """Review C0-round3-code F1: mod.py and mod2.py each defined ``keep`` (4 mutants) at the base and are both renamed
+    into merged.py; ``name`` (2 mutants, mod.py) is mapped into merged.keep. keep's base size is 4 + 4 = 8, so a merged
+    keep of 6 did not take in name's code (it is smaller than the two keeps it replaces) and name stays lost; at 10 it
+    did. Counting the largest base keep alone (4) would excuse name at 6."""
+    wiring, mod2, merged = "src/c0gpkg/wiring.py", "src/c0gpkg/mod2.py", "src/c0gpkg/merged.py"
+    b = _base_with(grepo, "base-two-keeps",
+                   {MOD: "def name():\n    return 1\n\n\ndef keep():\n    return 0\n",
+                    mod2: "def keep():\n    return 2\n", wiring: "def wire():\n    return 9\n"},
+                   {MOD: _qmods({"name": [True, False], "keep": [True, True, True, False]}),
+                    mod2: _qmods({"keep": [True, True, True, False]})})
+    (grepo / MOD).unlink()
+    (grepo / mod2).unlink()
+    (grepo / merged).write_text("from c0gpkg.wiring import helper\n\n\ndef keep():\n    return helper()\n")
+    (grepo / wiring).write_text("def wire():\n    return 9\n\n\ndef helper():\n    return 1\n")
+    docs = {wiring: _qmods({"helper": [True, False], "wire": [False]})}
+    monkeypatch.setattr(gate, "mutation_run", lambda m: {"modules": {x: docs[x] for x in m if x in docs}})
+    (grepo / "contraction/rename_map.json").write_text(json.dumps({"renames": [
+        {"old": "c0gpkg.mod", "new": "c0gpkg.merged"}, {"old": "c0gpkg.mod2", "new": "c0gpkg.merged"},
+        {"old": "c0gpkg.mod.name", "new": "c0gpkg.merged.keep"}], "pairs": []}))
+    for grown, passed in ((6, False), (10, True)):
+        docs[merged] = _qmods({"keep": [True] * grown})
+        ok, d = gate.g_mutation(b, b)
+        assert ok is passed and d["fell"] == [] and d["pair_problems"] == [] and d["missing_modules"] == [], grown
+        assert d["lost_functions"] == ([] if passed else [f"{MOD}:name"]), grown
+
+
 def test_mutation_compare_does_not_round_a_lost_kill_away_in_a_large_group():
     """Review C0-round2-code N4: 20,000 of 40,000 killed at the base, 19,999 of 40,000 now. Rounded to 4 decimals both
     shares are 0.5; compared exactly, the share fell."""
