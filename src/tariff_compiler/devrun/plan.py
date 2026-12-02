@@ -471,9 +471,13 @@ SETTINGS_RULE = (f"Qwen runs with {json.dumps(QWEN_SETTINGS, sort_keys=True)} (D
                  "(the lowest reasoning effort, max_tokens raised to cover reasoning), written as the plan files "
                  f"with the suffix '{FALLBACK_SUFFIX}' by `utc plan-baselines --qwen-fallback` and recorded as an "
                  "amendment. GLM and DeepSeek keep amendment 1's settings.")
-FAILURE_RULE = ("Run once, never resumed and never retried shorter: a call that fails (for length, time or any "
-                "provider error) leaves its output missing and is scored compile_failed, a hard fail; the run is "
-                "scored with --allow-incomplete and the failed calls are counted in its summary.")
+FAILURE_RULE = ("Never retried shorter. A reply cut off at max_tokens (finish_reason length) is scored as it parses "
+                "(a hard fail if it does not, after B2's one schema retry). A call that fails for time (the client's "
+                "deadline) or any error other than a provider outage leaves its output missing: compile_failed, a hard "
+                "fail. A provider outage (an HTTP 5xx or no-endpoint error) is retried later, as for the existing "
+                "arms: the run is resumed once with --resume (finished calls replay at $0) only if every failed call "
+                "in its summary is an outage, since a resume re-sends every failed call. Whatever is still failed is "
+                "scored with --allow-incomplete and counted in the summary.")
 SHRINK_RULE = ("If the plan's worst case does not fit min(ceiling, the diagnosis sub-budget's headroom), the "
                "orchestrator runs it with --shrink: its models are dropped in shrink_order (Qwen first, then "
                "DeepSeek) until it fits; the dropped models are written into the run marker and reported as not run.")

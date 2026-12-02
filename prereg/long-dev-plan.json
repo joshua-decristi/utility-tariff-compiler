@@ -27,7 +27,7 @@
   },
   "sub_budget_usd": 0.8,
   "settings_rule": "Qwen runs with {\"max_tokens\": 4096, \"reasoning\": {\"enabled\": false}} (DeepSeek's settings). Only if its probe with these settings is refused does the fallback apply: {\"max_tokens\": 16384, \"reasoning\": {\"effort\": \"low\"}} (the lowest reasoning effort, max_tokens raised to cover reasoning), written as the plan files with the suffix '-fallback' by `utc plan-baselines --qwen-fallback` and recorded as an amendment. GLM and DeepSeek keep amendment 1's settings.",
-  "failure_rule": "Run once, never resumed and never retried shorter: a call that fails (for length, time or any provider error) leaves its output missing and is scored compile_failed, a hard fail; the run is scored with --allow-incomplete and the failed calls are counted in its summary.",
+  "failure_rule": "Never retried shorter. A reply cut off at max_tokens (finish_reason length) is scored as it parses (a hard fail if it does not, after B2's one schema retry). A call that fails for time (the client's deadline) or any error other than a provider outage leaves its output missing: compile_failed, a hard fail. A provider outage (an HTTP 5xx or no-endpoint error) is retried later, as for the existing arms: the run is resumed once with --resume (finished calls replay at $0) only if every failed call in its summary is an outage, since a resume re-sends every failed call. Whatever is still failed is scored with --allow-incomplete and counted in the summary.",
   "run_once": true,
   "selection": {
     "rule": "dev GT-R (status gtr) whose document is over doc_token_limit tokens (the instance table's bytes/4 count), passing the dev check; sha256(label) order",
