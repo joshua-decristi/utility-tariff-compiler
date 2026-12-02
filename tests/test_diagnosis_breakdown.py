@@ -23,7 +23,7 @@ from tariff_compiler import holdout
 from tariff_compiler.compiler import prompt as prompt_mod
 from tariff_compiler.devrun import m4score
 from tariff_compiler.devrun.run import run_b2n, run_dev, run_loop
-from tariff_compiler.diagnosis import breakdown, outputs
+from tariff_compiler.diagnosis import breakdown, misses, outputs
 from tariff_compiler.engine.engine import BillEngine
 
 GLM, DS = "z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash"
@@ -59,6 +59,12 @@ def test_wrong_outputs_get_hand_derived_codes_and_layers_and_holdout_items_are_c
         assert r["layers"] == (["v2"] if r["config"] == "B2-n" else ["v2", "v4"])
     assert wrong[("L1", f"B1|{GLM}")]["run"] == "m3-dev" and wrong[("L2", "B2-n")]["run"] == "m4-dev"
     assert all(r["codes"] == [] and r["primary"] is None for r in rows if r["status"] == "correct")
+    # V2 failed on every wrong output: no V2 miss. B2-n's V4 is 0 against DeepSeek's equally wrong reply: a V4 miss
+    # where both families agree on the same wrong answer
+    assert all(r["v2_miss"] is None for r in rows)
+    assert {k: r["v4_miss"] for k, r in wrong.items() if r["v4_miss"]} == {
+        ("L2", "B2-n"): {"class": "behaves_as_pinned", "detail": "families_agree_on_wrong"}}
+    assert all(r["v4_miss"] is None for r in rows if r["status"] == "correct")
     assert wrong[("L1", f"B1|{GLM}")]["cache_key"] == wrong[("L1", f"B2|{GLM}")]["cache_key"]  # no retry: one reply
 
     no_lock = holdout.Lock(frozenset(), False)
@@ -78,6 +84,12 @@ def test_wrong_outputs_get_hand_derived_codes_and_layers_and_holdout_items_are_c
     assert locked["wrong"]["k"] == 5 and locked["holdout_withheld"] == 3
     assert {i["label"] for i in locked["items"]} == {"L1"} and [q["label"] for q in locked["model_read_queue"]] == ["L1"]
     assert '"L2"' not in json.dumps(locked)
+    m = misses.summarize(rows, no_lock)
+    assert (m["incorrect_outputs"], m["v2"]["misses"], m["v4"]["misses"]) == (5, 0, 1)
+    assert m["v4"]["by_class"] == {"behaves_as_pinned": {"k": 1, "n": 1, "rate": 1.0, "wilson95": [0.2065, 1.0]}}
+    assert m["v4"]["items"] == [{"label": "L2", "config": "B2-n", "class": "behaves_as_pinned",
+                                 "detail": "families_agree_on_wrong"}]
+    assert misses.summarize(rows, holdout.Lock(frozenset({"2"}), True))["v4"]["items"] == []
     # the saved-output index round-trips one row with its reply read back from the cache
     outputs.write(rows, tmp_path / "items.jsonl")
     shown = outputs.load("m3-dev", "L1", f"B2|{GLM}", index=tmp_path / "items.jsonl", cache=deps.client.cache)

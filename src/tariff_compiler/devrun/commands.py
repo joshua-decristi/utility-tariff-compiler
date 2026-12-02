@@ -289,14 +289,17 @@ def _withhold_ids(der: m4score.Derivation, insts: list[m4score.Inst], lock: hold
 # --- error breakdown --------------------------------------------------------------------------------------------------
 
 BREAKDOWN = paths.ROOT / "runs" / "dev-diagnosis" / "error-breakdown.json"
+MISSES = paths.ROOT / "runs" / "dev-diagnosis" / "verifier-misses.json"
 
 
-def error_breakdown(out: Path | None = None, index: Path | None = None) -> dict[str, Any]:
+def error_breakdown(out: Path | None = None, index: Path | None = None, misses_out: Path | None = None
+                    ) -> dict[str, Any]:
     """$0: the error breakdown of the baselines run and the loop plan's runs (``diagnosis/breakdown.py``), at the
     parameters the committed loop score holds (R_max, n, tau_v4). Refuses ``differs_from_committed_score`` if the
-    re-scored outputs do not give that score's correct counts. Writes the committed result to ``out`` (default
-    ``BREAKDOWN``) and the git-ignored saved-output index to ``index`` (default ``diagnosis.outputs.INDEX``)."""
-    from tariff_compiler.diagnosis import breakdown, outputs
+    re-scored outputs do not give that score's correct counts. Writes the committed results to ``out`` (default
+    ``BREAKDOWN``) and ``misses_out`` (the verifier misses, ``diagnosis/misses.py``; default ``MISSES``), and the
+    git-ignored saved-output index to ``index`` (default ``diagnosis.outputs.INDEX``)."""
+    from tariff_compiler.diagnosis import breakdown, misses, outputs
 
     committed = json.loads(SCORE.read_text())
     r_max, tau = committed["derivation"]["r_max"], committed["tau"]["tau_v4"]
@@ -319,10 +322,13 @@ def error_breakdown(out: Path | None = None, index: Path | None = None) -> dict[
     sources = {"m3-dev": {"commit": m3_marker.get("commit"), "status": m3_marker.get("status")},
                "m4-dev": {"loop_commit": loop_marker.get("commit"), "b2n_commit": b2n.get("commit"), "r_max": r_max,
                           "n": n, "tau_v4": tau}, "loop_score": "runs/m4-dev/score.json"}
-    summary = breakdown.summarize(rows, holdout.load(), sources)
+    lock = holdout.load()
+    summary = breakdown.summarize(rows, lock, sources)
     out = BREAKDOWN if out is None else out
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
+    (MISSES if misses_out is None else misses_out).write_text(
+        json.dumps(misses.summarize(rows, lock), indent=2, sort_keys=True) + "\n")
     outputs.write(rows, index)
     return summary
 

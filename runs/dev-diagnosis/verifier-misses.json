@@ -1,0 +1,25 @@
+{
+  "about": "Dev verifier misses of the existing dev runs, from `utc error-breakdown` ($0): each incorrect output that the citation check (V2) or two-family cross-model agreement (V4) let through, sorted by the rules in diagnosis/misses.py. IDs, codes and counts only; tune items listed, holdout counted. Shares are dev, Wilson 95% on output counts, not clustered by utility.",
+  "for_owner": {
+    "departs_from_pinned": [],
+    "departs_from_pinned_holdout_withheld": 0
+  },
+  "incorrect_outputs": 0,
+  "label": "dev",
+  "v2": {
+    "by_class": {},
+    "by_config": {},
+    "by_detail": {},
+    "holdout_withheld": 0,
+    "items": [],
+    "misses": 0
+  },
+  "v4": {
+    "by_class": {},
+    "by_config": {},
+    "by_detail": {},
+    "holdout_withheld": 0,
+    "items": [],
+    "misses": 0
+  }
+}

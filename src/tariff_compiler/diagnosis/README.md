@@ -13,6 +13,9 @@ Why dev outputs are wrong, worked out by code from results that already exist ($
   and the full-system proxy) with its codes, the verifier layers that fired, model and config; `summarize` gives
   the committed result (`utc error-breakdown` -> `runs/dev-diagnosis/error-breakdown.json`): cross-tabs with Wilson
   intervals, tune items by ID, holdout counted, and the queue of tune outputs awaiting a model-read cause.
+- `misses.py`: every wrong output the citation check (V2) or two-family agreement (V4) let through, sorted by
+  fixed rules into departs from its pinned text (a bug), malformed model citation (a prompt matter), or behaves as
+  pinned (a finding); written by the same command to `runs/dev-diagnosis/verifier-misses.json`.
 - `outputs.py`: the git-ignored saved-output index (`runs/dev-diagnosis/items.jsonl`): per (run, label, config)
   the reply's cache key, verifier findings and codes. `utc inspect output <run> <label> --config C` reads one row
   through `load`, after the viewer's dev, document and holdout checks, and logs the request.
@@ -20,7 +23,8 @@ Why dev outputs are wrong, worked out by code from results that already exist ($
 ## Public interface
 
 `reasons.assign`, `reasons.for_unrunnable`, `reasons.failing_families`, `reasons.program_codes`, `reasons.CODES`;
-`breakdown.diagnose`, `breakdown.summarize`; `outputs.write`, `outputs.load`.
+`breakdown.diagnose`, `breakdown.summarize`;
+`misses.v2_miss`, `misses.v4_miss`, `misses.summarize`; `outputs.write`, `outputs.load`.
 
 ## What it does not do
 

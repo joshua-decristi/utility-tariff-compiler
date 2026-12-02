@@ -25,7 +25,7 @@ from typing import Any
 from tariff_compiler import holdout
 from tariff_compiler.bench.plan import DEEPSEEK, GLM
 from tariff_compiler.devrun import m4score
-from tariff_compiler.diagnosis import reasons
+from tariff_compiler.diagnosis import misses, reasons
 from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.runs import stats
 from tariff_compiler.spike.score import convention_mismatch
@@ -48,7 +48,7 @@ def layers(row: Mapping[str, Any]) -> list[str]:
 
 def diagnose(inst: m4score.Inst, io: m4score.InstanceOutputs, engine: BillEngine) -> list[Row]:
     """One row per scored configuration of the instance: its IDs, verifier findings and layers, the reply's cache
-    key, and (when wrong) its reason codes."""
+    key, (when wrong) its reason codes, and (when a V2 or V4 miss) its class (``misses.py``)."""
     out: list[Row] = []
     for r in io.item["rows"]:
         if r["status"] not in ("correct", *WRONG):
@@ -69,6 +69,13 @@ def diagnose(inst: m4score.Inst, io: m4score.InstanceOutputs, engine: BillEngine
             row |= reasons.assign(inst.gt, canon, fams,
                                   convention_explained=convention_mismatch(inst.gt, canon, inst.pages)).to_json()
         out.append(row)
+    b2 = {m: (io.scores[f"B2|{m}"].canon, st) for m in (GLM, DEEPSEEK)
+          if (st := next((x["status"] for x in out if x["config"] == f"B2|{m}"), None)) is not None}
+    for row in out:
+        config = row["config"]
+        row["v2_miss"] = misses.v2_miss(row, io.outputs.get(config), inst.meta, inst.pages)
+        row["v4_miss"] = misses.v4_miss(row, io.scores[config].canon, misses.comparators_for(row["model"], b2),
+                                        inst.ctx, engine)
     return out
 
 

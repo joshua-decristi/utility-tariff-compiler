@@ -427,8 +427,9 @@ def main(argv: list[str] | None = None) -> None:
                    "op + rotated format op per instance) and print totals by op and validator outcome; blobs and the item "
                    "manifest stay git-ignored").set_defaults(fn=cmd_gtp_e5_dry_run)
     sub.add_parser("error-breakdown", help="($0) reason codes, verifier layers, model and config of every wrong final "
-                   "output of the existing dev runs; writes runs/dev-diagnosis/error-breakdown.json (IDs, codes, counts; "
-                   "tune items listed, holdout counted) and the git-ignored saved-output index `utc inspect output` reads"
+                   "output of the existing dev runs, and why V2 and V4 missed the ones they missed; writes "
+                   "runs/dev-diagnosis/error-breakdown.json and verifier-misses.json (IDs, codes, counts; tune items "
+                   "listed, holdout counted) and the git-ignored saved-output index `utc inspect output` reads"
                    ).set_defaults(fn=cmd_error_breakdown)
     sub.add_parser("replay-keys", help="($0) re-derive the cache key of every saved call from its plan and document "
                    "and print the saved and derived keys per record (no IDs or text); tools/replay_check.py counts "
