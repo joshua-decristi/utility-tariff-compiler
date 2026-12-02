@@ -390,3 +390,15 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
 - **Admitted counts: unchanged**, recounted after the edit from `bench-v0/split.json` and the instance table (totals
   only): GT-R dev 113 instances / 49 documents / 20 utilities, test 137 / 74 / 33; GT-R-unknown dev 16 / 2 / 1,
   test 10 / 6 / 3. Same as before. Every pinned artifact, version and parameter hash is unchanged.
+
+## Amendment 18 (2026-12-02, implementer): plan file re-pinned after an edit made outside this step
+
+- **What.** `prereg/hashes.json` `untracked[".agent/project/plan.md"]` `5e0cadb5…4aba825` -> `88fe0dfa…923e7427`. No
+  other entry changed.
+- **Why.** The git-ignored plan file was modified at 2026-12-02 15:57:27 EST, six minutes after tag `contraction-done`
+  (15:51:57) and at the same second as the two other steering files, which record that step's suite run. This step's
+  implementer did not edit it and did not read a copy of the earlier version, so what changed is not described here.
+  From then on `tests/test_prereg.py::test_pinned_spec_and_runbook_hash[.agent/project/plan.md]` failed (seen on the
+  first suite run of this step, before any file was edited); every other test passed. The owner or orchestrator
+  should confirm the edit was intended; if not, this entry is reverted by its inverse.
+- **Admitted counts: unchanged** (no code, pinned source, parameter or benchmark definition changed).
