@@ -1,9 +1,9 @@
 """Prompt template files (``prereg/*-prompt.md``): named sections behind ``<<<name>>>`` marker lines, ``{{name}}``
 placeholders, and the instance document rendered page by page. Every prompt the project sends is filled here.
 
-Placeholders are ``{{name}}`` so JSON braces in a prompt's instructions need no escaping. The document is data, never instructions: it
-is pasted where ``{{document}}`` stands, after every other placeholder is filled, so a ``{{...}}`` inside it is left as
-text rather than read as a placeholder.
+Placeholders are ``{{name}}`` so JSON braces in a prompt's instructions need no escaping. The document is data, never
+instructions: it is pasted where ``{{document}}`` stands, after every other placeholder is filled, so a ``{{...}}``
+inside it is left as text rather than read as a placeholder.
 """
 
 from __future__ import annotations

@@ -1,11 +1,11 @@
-"""Spike plan: the first, small paid run on dev. Which dev instances, which calls,
-and the worst-case cost at the pinned prices. Written once to ``prereg/p05-plan.json`` before any paid call.
+"""Spike plan: the first, small paid run on dev. Which dev instances, which calls, and the worst-case cost at the
+pinned prices. Written once to ``prereg/p05-plan.json`` before any paid call.
 
-Selection is mechanical and uses no model output (a model never decides what is measured): dev GT-R instances (status ``gtr``) whose document is
-at most ``DOC_TOKEN_LIMIT`` tokens (the instance table's bytes/4 count), stratified by complexity with
-largest-remainder allocation (every non-empty stratum gets at least one), ordered inside a stratum by a
-seeded hash of the label, with at most ``PER_UTILITY`` instances per utility and ``PER_DOC`` per document
-(relaxed only if a stratum cannot be filled otherwise).
+Selection is mechanical and uses no model output (a model never decides what is measured): dev GT-R instances (status
+``gtr``) whose document is at most ``DOC_TOKEN_LIMIT`` tokens (the instance table's bytes/4 count), stratified by
+complexity with largest-remainder allocation (every non-empty stratum gets at least one), ordered inside a stratum by a
+seeded hash of the label, with at most ``PER_UTILITY`` instances per utility and ``PER_DOC`` per document (relaxed only
+if a stratum cannot be filled otherwise).
 """
 
 from __future__ import annotations
@@ -26,10 +26,10 @@ DOC_TOKEN_LIMIT = 20_000
 PER_UTILITY = 3
 PER_DOC = 2
 GLM, DEEPSEEK = "z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash"
-# Per-model request settings: reasoning is disabled or capped, and max_tokens covers reasoning, so the worst case
-# the guard reserves is a real bound. Amendment 1 (prereg/AMENDMENTS.md): GLM 5.3 Flash lists reasoning as mandatory
-# and rejects a disable (HTTP 400 at its first probe), so GLM runs at the lowest listed effort, "low", with
-# max_tokens 16384 = the 4096-token output budget plus 12288 for reasoning (3x the output budget). DeepSeek is unchanged: reasoning off,
+# Per-model request settings: reasoning is disabled or capped, and max_tokens covers reasoning, so the worst case the
+# guard reserves is a real bound. Amendment 1 (prereg/AMENDMENTS.md): GLM 5.3 Flash lists reasoning as mandatory and
+# rejects a disable (HTTP 400 at its first probe), so GLM runs at the lowest listed effort, "low", with max_tokens 16384
+# = the 4096-token output budget plus 12288 for reasoning (3x the output budget). DeepSeek is unchanged: reasoning off,
 # 4096 tokens.
 MODEL_SETTINGS: dict[str, dict[str, Any]] = {
     GLM: {"reasoning": {"effort": "low"}, "max_tokens": 16384},
@@ -45,8 +45,9 @@ CALLS = (
     {"model": DEEPSEEK, "arm": "open_book", "sample_index": 0, "temperature": 0.0},
     {"model": GLM, "arm": "closed_book", "sample_index": 0, "temperature": 0.0},
 )
-# The first call to each model (a small probe before any paid run) uses that model's spike reasoning setting. GLM's probe gets
-# 1024 tokens so a one-word reply fits after low-effort reasoning; DeepSeek's probe is the one already run (256).
+# The first call to each model (a small probe before any paid run) uses that model's spike reasoning setting. GLM's
+# probe gets 1024 tokens so a one-word reply fits after low-effort reasoning; DeepSeek's probe is the one already run
+# (256).
 PROBES = (
     {"model": GLM, "reasoning": MODEL_SETTINGS[GLM]["reasoning"], "max_tokens": 1024},
     {"model": DEEPSEEK, "reasoning": MODEL_SETTINGS[DEEPSEEK]["reasoning"], "max_tokens": PROBE_MAX_TOKENS},

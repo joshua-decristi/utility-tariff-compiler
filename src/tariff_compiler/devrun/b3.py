@@ -1,17 +1,17 @@
 """B3: frontier single-shot + schema retry, the frontier upper bound. Built and tested on the fake transport only.
 
-The frontier model (``anthropic/claude-opus-5.5:batch``, fallback ``anthropic/claude-opus-5.5``) is not
-one of the models the owner allows, so the guard refuses it: ``run_b3``
-checks every planned model against the guard's allow-list (``llm.models.price_for``) first and refuses
-``model_not_allowed`` before the bench, the plan, any document, the marker or the client is touched. No B3 plan is
-committed and none is run: the code is built and tested on the fake transport only, so it is ready if the owner
-ever allows the model.
+The frontier model (``anthropic/claude-opus-5.5:batch``, fallback ``anthropic/claude-opus-5.5``) is not one of the
+models the owner allows, so the guard refuses it: ``run_b3`` checks every planned model against the guard's allow-list
+(``llm.models.price_for``) first and refuses ``model_not_allowed`` before the bench, the plan, any document, the marker
+or the client is touched. No B3 plan is committed and none is run: the code is built and tested on the fake transport
+only, so it is ready if the owner ever allows the model.
 
-If the owner ever allows the model, the run is the baselines runner (``devrun/run.run_dev``) with B3's plan and validator:
-the same pinned IR prompt, B2 semantics (attempt 0 = single shot, one V0/V1 schema retry), the same refusals,
-marker, slice guard and cache. The plan takes at most ``MAX_INSTANCES`` dev instances (the frontier model is the most expensive, so
-it gets <= 5 dev instances with documents <= 20k tokens) from the baselines plan, in ``sha256(label)`` order, and charges its own
-sub-budget ``EXPERIMENT``, which the ledger does not hold today (so the ledger would refuse it too).
+If the owner ever allows the model, the run is the baselines runner (``devrun/run.run_dev``) with B3's plan and
+validator: the same pinned IR prompt, B2 semantics (attempt 0 = single shot, one V0/V1 schema retry), the same refusals,
+marker, slice guard and cache. The plan takes at most ``MAX_INSTANCES`` dev instances (the frontier model is the most
+expensive, so it gets <= 5 dev instances with documents <= 20k tokens) from the baselines plan, in ``sha256(label)``
+order, and charges its own sub-budget ``EXPERIMENT``, which the ledger does not hold today (so the ledger would refuse
+it too).
 """
 
 from __future__ import annotations

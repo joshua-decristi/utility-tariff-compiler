@@ -13,7 +13,8 @@ Shape (JSON field names as the compiler emits them):
   no entry has no flat demand charge;
 * ``fixed_charges`` / ``minimum_charges``: lists of ``Constant`` (several lines, e.g. a base charge and a rider);
 * a tier is ``{max: Constant | null, prices: [Constant]}``: ``max`` is the cumulative upper bound (kWh or kW per
-  month), null on the last tier; ``prices`` are summed over ``charge_class == "base"`` by P (only base charges are scored);
+  month), null on the last tier; ``prices`` are summed over ``charge_class == "base"`` by P (only base charges are
+  scored);
 * every number is a ``Constant(value, unit, charge_class, provenance)``; ``provenance`` is ``{spans: [{page, quote,
   char_start?, char_end?}], op: identity | sum | unit_conversion, source?}``;
 * ``assumptions`` (recorded, never adjudicated) and ``unsupported`` (features IR v0 cannot hold).

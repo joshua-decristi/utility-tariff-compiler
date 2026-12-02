@@ -1,8 +1,8 @@
 """Scoring of the spike's replies ($0: replies come from the response cache, bills from PySAM).
 
 Per reply: parse (reason-coded) -> ``canonicalize`` (``unscorable:<reason>``) -> ``contract.score`` against the GT
-record (the scoring contract; bill-immaterial errors are correct and counted) -> ``correct`` / ``incorrect``. Anything that does
-not reach a verdict is ``compile_failed`` and counts as incorrect at full coverage.
+record (the scoring contract; bill-immaterial errors are correct and counted) -> ``correct`` / ``incorrect``. Anything
+that does not reach a verdict is ``compile_failed`` and counts as incorrect at full coverage.
 
 Signals (with two model families):
 - **V2 (citation check):** every scored number needs a citation whose quote is on the cited page (whitespace
@@ -12,14 +12,15 @@ Signals (with two model families):
 - **Two-family V4:** GLM sample 0 vs DeepSeek sample 0, ``compare`` with symmetric sizing, quantized to integer
   tolerance units (0 = within tolerance, else floor of the ratio); no valid comparator = worst (``inf``). It is
   the same value for both items. A GLM sample-1 comparison is reported beside it as a same-model proxy only.
-- **Closed-book recall** (contamination control): the share of GT's nonzero scored constants (rates, tier maxima, fixed and
-  minimum charges, after unit canonicalization) whose value the closed-book reply puts in the same field: the same
+- **Closed-book recall** (contamination control): the share of GT's nonzero scored constants (rates, tier maxima, fixed
+  and minimum charges, after unit canonicalization) whose value the closed-book reply puts in the same field: the same
   component and tier index at some hour (month for flat demand) where GT's period uses it. It needs no bill: it is
   computed from the canonical reply whether or not PySAM runs. A parsed reply that does not canonicalize (e.g. a
-  malformed schedule) is scored on its fixed and minimum charges only (``scalar_charges``; its rates and maxima
-  count as missed), and the number of such replies is reported beside the rate (``parsed_not_canonicalizable``).
-- **convention_mismatch** (a base-convention error, e.g. a rider added into a price): an incorrect runnable reply whose structure matches GT (same tier maxima at
-  every hour) and whose every differing price exceeds GT's by a sum of one or two numbers printed in the document.
+  malformed schedule) is scored on its fixed and minimum charges only (``scalar_charges``; its rates and maxima count as
+  missed), and the number of such replies is reported beside the rate (``parsed_not_canonicalizable``).
+- **convention_mismatch** (a base-convention error, e.g. a rider added into a price): an incorrect runnable reply whose
+  structure matches GT (same tier maxima at every hour) and whose every differing price exceeds GT's by a sum of one or
+  two numbers printed in the document.
 """
 
 from __future__ import annotations

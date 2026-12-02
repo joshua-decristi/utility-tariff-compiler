@@ -5,10 +5,10 @@
 
 **The baselines plan**: B1 and B2 for both models.
 
-Selection is mechanical and uses no model output (a model never decides what is measured): every dev GT-R instance (status ``gtr``, dev in
-``split.json``) whose document is at most ``DOC_TOKEN_LIMIT`` tokens (the instance table's bytes/4 count; the
-spike's 20k limit, ``bench/plan.py``, which keeps dev documents cheap) and that passes the runner's dev
-check (label, utility and every utility citing the document are dev), in label order. Instances over the limit are
+Selection is mechanical and uses no model output (a model never decides what is measured): every dev GT-R instance
+(status ``gtr``, dev in ``split.json``) whose document is at most ``DOC_TOKEN_LIMIT`` tokens (the instance table's
+bytes/4 count; the spike's 20k limit, ``bench/plan.py``, which keeps dev documents cheap) and that passes the runner's
+dev check (label, utility and every utility citing the document are dev), in label order. Instances over the limit are
 counted.
 
 Calls: each model once per instance (sample 0, temperature 0.0), with the per-model reasoning and ``max_tokens`` of
@@ -34,10 +34,10 @@ Pre-registered dev parameters (the procedures are also written into the plan fil
 * **R_max** in ``R_MAX_GRID``: the loop with R_max = r is the prefix of the R_MAX_RUN run that stops after r repairs
   (replayed from the cache, $0). The chosen R_max has the most dev instances correct at full coverage; a tie goes
   to the smaller R_max.
-* **n**, so that B2-n spends at least what the loop spends: the smallest odd n >= 3 whose B2-n mean $ per instance >= the loop's dev mean $ at the chosen
-  R_max. Both are list-price $ from reported usage, cached calls counted (``baselines.list_usd``). B2-n's mean $
-  before it runs is estimated as n x the mean $ of the baselines run's GLM B2 (sample 0, all its attempts). If n > N_MAX,
-  B2-n is not run (refused ``n_over_plan_max``) and the owner decides.
+* **n**, so that B2-n spends at least what the loop spends: the smallest odd n >= 3 whose B2-n mean $ per instance >=
+  the loop's dev mean $ at the chosen R_max. Both are list-price $ from reported usage, cached calls counted
+  (``baselines.list_usd``). B2-n's mean $ before it runs is estimated as n x the mean $ of the baselines run's GLM B2
+  (sample 0, all its attempts). If n > N_MAX, B2-n is not run (refused ``n_over_plan_max``) and the owner decides.
 * **tau_v4** in ``TAU_GRID`` (None = no bound): the full system on dev (GLM loop at the chosen R_max with V5 on,
   two-family reference set, selection, no escalation) is replayed from the cache once with no bound; coverage(tau)
   = share of dev instances that reach Select with V4 <= tau, over the instances whose replay did not end with

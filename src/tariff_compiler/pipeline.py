@@ -188,8 +188,8 @@ def sensitivity(split_name: str = "dev", limit: int = 0, budget_hours: float = 8
     test_n = sp["counts"]["test"]["gtr"]["instances"]
     summary["split"] = split_name
     dev = {lab for lab, side in sp["instances"].items() if side == "dev"}
-    # Per-item examples: a non-dev item keeps its ID + reason code only (no agent sees a test item); while the dev-holdout lock is on, an
-    # example about a holdout utility (or an unknown one) is withheld and counted.
+    # Per-item examples: a non-dev item keeps its ID + reason code only (no agent sees a test item); while the
+    # dev-holdout lock is on, an example about a holdout utility (or an unknown one) is withheld and counted.
     lock = holdout.load()
     eiaid = {r["label"]: r.get("eiaid") for r in inst}
     for k in ("missed_material_examples", "identity_failures"):

@@ -6,9 +6,9 @@ document's pages)) -> ``contract.score`` against the GT program (the scoring con
 
 * GT side: the record through the importer -> IR -> P -> canonicalize, the same path the candidate
   takes. ``gt_legs_identical`` records whether it equals the raw URDB leg (the round-trip test says it must).
-* ``status``: ``correct`` / ``incorrect`` (a runnable candidate with a scoring-contract verdict) or ``compile_failed`` (no reply,
-  a format or V0 failure, a program P or canonicalization refuses, or an engine error). Full coverage: everything
-  but ``correct`` counts as wrong.
+* ``status``: ``correct`` / ``incorrect`` (a runnable candidate with a scoring-contract verdict) or ``compile_failed``
+  (no reply, a format or V0 failure, a program P or canonicalization refuses, or an engine error). Full coverage:
+  everything but ``correct`` counts as wrong.
 * ``hard_fail`` (the hard-fail rate): not runnable, or a V0 or V1 failure (so not clean).
 * The verifier score without V4 (the loop runs add it): ``S = (hard_fail, V2 failures, V5 flag)``.
 """
@@ -241,8 +241,8 @@ def summarize(rows: list[ScoreRow], records: list[dict[str, Any]] | None = None)
         "instances": len({r["label"] for r in rows}), "utilities": len({r["eiaid"] for r in rows}),
         "rows": len(rows), "gt_legs_identical": sum(bool(r.get("gt_legs_identical")) for r in rows),
         "table": table,
-        "note": "Wilson 95% on the item count, not clustered by utility (dev, descriptive). V4 comes with the loop runs; "
-                "S here is (hard_fail, V2 failures, V5 flag). Two models only.",
+        "note": "Wilson 95% on the item count, not clustered by utility (dev, descriptive). V4 comes with the loop "
+                "runs; S here is (hard_fail, V2 failures, V5 flag). Two models only.",
     }
     if records is not None:
         cost: dict[str, float] = {}

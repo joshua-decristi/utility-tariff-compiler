@@ -1,15 +1,15 @@
 """The GT-P perturbed-document set and its $0 dry run (``utc gtp-e5-dry-run``).
 
-Set rule (pinned here, before any paid call on the set): the documents of the baselines plan's instances (``prereg/m3-dev-plan.json``,
-74 dev GT-R instances). Instances are taken in ``sha256(label)`` order; the i-th gets one value-op variant
-(``value_price``) and one format-op variant, format ops 1-4 in rotation (``FORMAT_OPS[i % 4]``). At most
-``MAX_ITEMS`` items, in that order. Every random choice is seeded by ``ops.SEED`` and the label. An item that fails
+Set rule (pinned here, before any paid call on the set): the documents of the baselines plan's instances
+(``prereg/m3-dev-plan.json``, 74 dev GT-R instances). Instances are taken in ``sha256(label)`` order; the i-th gets one
+value-op variant (``value_price``) and one format-op variant, format ops 1-4 in rotation (``FORMAT_OPS[i % 4]``). At
+most ``MAX_ITEMS`` items, in that order. Every random choice is seeded by ``ops.SEED`` and the label. An item that fails
 its op's validator is skipped and counted; nothing is retried with another op.
 
 Refusals: ``non_dev_instance`` (an instance whose label, utility or any utility citing its document is not dev) before
 any document is loaded; ``gt_unavailable`` items are counted. Holdout utilities are built like tune ones (a paid
-run on the set would come after the lock ends), but while the dev-holdout lock is on nothing per-item about them is printed: the
-summary holds totals by op and validator outcome, split into tune and holdout totals.
+run on the set would come after the lock ends), but while the dev-holdout lock is on nothing per-item about them is
+printed: the summary holds totals by op and validator outcome, split into tune and holdout totals.
 
 Outputs (git-ignored, never committed): perturbed documents and GT programs as content-addressed blobs under
 ``data/work/gtp/blobs/`` (sha256 of the JSON bytes), and the per-item manifest ``data/work/gtp/e5-items.jsonl``

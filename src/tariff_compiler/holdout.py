@@ -3,7 +3,8 @@
 The holdout is ``prereg/dev-holdout.json`` (tag ``dev-holdout-v1``, never redrawn). The lock runs from that commit
 until the owner ends it, which happens only by writing the end marker ``prereg/dev-holdout-unlocked.json``
 (``end_marker``/``write_end_marker``); nothing else turns it off. The marker names the holdout file's sha256 and the
-commit that ended the lock (``e3_end_commit``), so a marker for another holdout file, or a malformed one, leaves the lock ON (fail closed).
+commit that ended the lock (``e3_end_commit``), so a marker for another holdout file, or a malformed one, leaves the
+lock ON (fail closed).
 
 While the lock is on:
 - ``utc inspect`` refuses a record or document tied to a holdout utility (reason code ``holdout_locked``, logged);

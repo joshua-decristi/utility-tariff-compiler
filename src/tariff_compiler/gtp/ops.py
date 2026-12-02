@@ -26,8 +26,8 @@ occurrence outside its op's pattern is skipped (``occurrence_not_recognized``) b
 4. ``format_held_out``: the number is split across a line break (one of the benchmark's held-out formats), a form
    the pinned V2 does not recognize; only where every occurrence has a "$" before it or a unit after it
    (``_UNIT_AFTER``), the same adjacency gate as ops 1-3 (amendment 11). The other two held-out examples are
-   recognized by the pinned code and so are not held out: the lexicon reads "1,000" as 1000, and V2's ``unit_conversion`` reads "$9.12 per 100 kWh"
-   as 9.12 x 0.01.
+   recognized by the pinned code and so are not held out: the lexicon reads "1,000" as 1000, and V2's
+   ``unit_conversion`` reads "$9.12 per 100 kWh" as 9.12 x 0.01.
 Validators: the format-aware value check (op 1: the new printed amount is the value in the other denomination; op 2:
 the new amount converts back to the printed one; op 3: the two parts sum exactly to the printed amount; op 4:
 removing the inserted line breaks restores the original text), the old form absent, the new form present as often as

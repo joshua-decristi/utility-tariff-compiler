@@ -5,10 +5,10 @@ instances; utilities with only GT-R-unknown instances form their own stratum so 
 instances follow the split too. Inside a stratum, utilities are ordered by a seeded hash and
 assigned by systematic sampling with a seeded offset, so every stratum is ~30% dev.
 
-Overlay: utilities an agent has inspected individually move from test to dev, since what was seen can no
-longer be a blind test item; never the other way. ``apply_overlay`` takes the frozen stratified split and a {eiaid: reason} map (from
-``bench-v0/preinspected.json``) and returns a new split that records its base split's hash and every move.
-The base is kept as ``split-v0.json``; ``split.json`` is the overlaid split that everything else reads.
+Overlay: utilities an agent has inspected individually move from test to dev, since what was seen can no longer be a
+blind test item; never the other way. ``apply_overlay`` takes the frozen stratified split and a {eiaid: reason} map
+(from ``bench-v0/preinspected.json``) and returns a new split that records its base split's hash and every move. The
+base is kept as ``split-v0.json``; ``split.json`` is the overlaid split that everything else reads.
 """
 
 from __future__ import annotations

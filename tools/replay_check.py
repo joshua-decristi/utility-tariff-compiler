@@ -14,7 +14,8 @@ cannot change the checker. It:
    spelling, final newline) with the value of every volatile field replaced by a placeholder (``mask_raw``), so a
    changed writer format is a mismatch even when the canonical content is equal;
 4. compares the git-ignored per-item rows that the scoring commands rewrite (``ITEM_OUTPUTS``) byte for byte with the
-   ones in the working tree; only the count of differing lines is reported, never a path or value (no single item is shown; holdout lock);
+   ones in the working tree; only the count of differing lines is reported, never a path or value (no single item is
+   shown; holdout lock);
 5. runs ``utc replay-keys``, which only emits, per run and record, the saved and the re-derived cache keys; this script
    counts them (``count_keys``: a saved key with no derived key is ``not_rederived``, never equal) and requires 0
    ``differ``, 0 ``not_rederived`` and no run refused by the dev check; it re-hashes every response-cache row's stored

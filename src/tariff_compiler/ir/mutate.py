@@ -27,9 +27,9 @@ Provenance-breaking (reported separately):
 change >= 4%, or a fixed/minimum change >= $0.50/month): immaterial mutants are excluded from the denominator and
 counted, as are mutants P or canonicalization cannot run (``unscorable:<reason>``).
 
-The URDB-JSON operators of the label sensitivity test (``engine/mutate.py``) stay as they are: they are pinned with the label sensitivity
-test (prereg/hashes.json) and run in URDB-JSON space; this library is the IR-space one the
-compiler's verifiers are measured with.
+The URDB-JSON operators of the label sensitivity test (``engine/mutate.py``) stay as they are: they are pinned with the
+label sensitivity test (prereg/hashes.json) and run in URDB-JSON space; this library is the IR-space one the compiler's
+verifiers are measured with.
 """
 
 from __future__ import annotations

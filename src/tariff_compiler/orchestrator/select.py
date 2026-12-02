@@ -70,7 +70,8 @@ Verdict = Callable[[dict[str, Any], dict[str, Any]], tuple[bool, float]]  # (a_c
 
 
 class Comparator:
-    """Scoring-contract equivalence and tolerance-unit disagreement between candidates, memoized per unordered pair of ids.
+    """Scoring-contract equivalence and tolerance-unit disagreement between candidates, memoized per unordered pair of
+    ids.
 
     ``verdict(a_canon, b_canon) -> (equivalent, ratio)``; the real one is ``contract_verdict``; tests pass a table."""
 

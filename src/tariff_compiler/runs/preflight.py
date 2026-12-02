@@ -6,7 +6,8 @@ Each failed check is a ``RunRefused`` with a reason code and IDs only, never con
   $0 command): the split and instance table are the bytes whose sha256 ``prereg/hashes.json`` pins, so the dev check
   below cannot run on an edited file whose own ``sha256`` field is stale;
 - ``non_dev_instance`` (``check_dev``): every instance's label and utility are dev in ``split.json``, and so is every
-  utility citing its document, so no paid call sees a test document. It runs before any document is loaded or any prompt is built;
+  utility citing its document, so no paid call sees a test document. It runs before any document is loaded or any prompt
+  is built;
 - ``document_unavailable`` (``load_documents``): every plan document loads with text; an extraction error or a
   document with no text is never sent as an empty document.
 

@@ -154,7 +154,8 @@ def call_name(call: dict[str, Any]) -> str:
 
 def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
             validate: lifecycle.Validator = plan_mod.validate_plan) -> dict[str, Any]:
-    """``validate`` is the plan's own validator (the baselines plan's by default; B3 passes its own, ``devrun/b3.py``)."""
+    """``validate`` is the plan's own validator (the baselines plan's by default; B3 passes its own,
+    ``devrun/b3.py``)."""
     opened = lifecycle.open_run(deps, Path(deps.out_dir), validate, resume=resume)
     plan = DevPlan.from_json(deps.plan)
 

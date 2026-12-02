@@ -47,8 +47,8 @@ markers = [
 ]
 
 [tool.mypy]
-# hillclimb v10 §12.1 I / §12.2: `uv run mypy` = mypy --strict on src/. The gate requires the error count not to rise
-# (C1) and zero errors in the 15 sealed files after C2. Third-party packages without stubs are not checked.
+# `uv run mypy` = mypy --strict on src/. The static gate (tools/gate.py static) requires the error count not to rise
+# above docs/static-baseline.json. Third-party packages without stubs are not checked.
 python_version = "3.13"
 files = ["src"]
 strict = true
@@ -64,14 +64,13 @@ src = ["src", "tests"]
 extend-exclude = ["mutants"]
 
 [tool.ruff.lint]
-# hillclimb v10 §12.1 I: pyflakes/pycodestyle/bugbear/pyupgrade/simplify/isort plus complexity (C901, mccabe 10) and
-# the pylint size rules (arguments > 5, branches > 12, returns > 6, statements > 50). The gate requires the total
-# count not to rise.
+# pyflakes/pycodestyle/bugbear/pyupgrade/simplify/isort plus complexity (C901, mccabe 10) and the pylint size rules
+# (arguments > 5, branches > 12, returns > 6, statements > 50). The static gate requires the total count not to rise.
 select = ["E", "W", "F", "B", "UP", "SIM", "I", "C90", "PLR0911", "PLR0912", "PLR0913", "PLR0915"]
 
 [tool.ruff.lint.per-file-ignores]
-# The 15 sealed files (prereg/hashes.json "sources"): only annotations may change in them (§12.7), so nothing a lint
-# rule asks for can be fixed there.
+# The 15 hash-pinned files (prereg/hashes.json "sources"): any edit is an amendment, so lint findings there are not
+# fixed.
 "src/tariff_compiler/bench/lexicon.py" = ["ALL"]
 "src/tariff_compiler/bench/gtr.py" = ["ALL"]
 "src/tariff_compiler/bench/build.py" = ["ALL"]
@@ -89,7 +88,7 @@ select = ["E", "W", "F", "B", "UP", "SIM", "I", "C90", "PLR0911", "PLR0912", "PL
 "src/tariff_compiler/engine/sensitivity.py" = ["ALL"]
 
 [tool.mutmut]
-# hillclimb v10 §12.1 G. tools/mutation.py copies the tree and rewrites only_mutate in the copy for each run; it never
+# For the retired mutation harness: tools/mutation.py copies the tree and rewrites only_mutate in the copy for each run; it never
 # runs mutmut in the working tree. tests/test_prereg.py is not in the copy (hash pins kill every sealed-file mutant).
 source_paths = ["src"]
 only_mutate = ["src/tariff_compiler/llm/cache.py"]

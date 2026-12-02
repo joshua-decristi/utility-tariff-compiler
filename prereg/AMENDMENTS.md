@@ -371,19 +371,21 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
   docstrings removed, against the same file at tag `contraction-done` (5f11263); all 15 are equal. Nothing in `src/`
   reads a module's `__doc__`. The test fails on any changed code line (checked by changing one constant in
   `bench/split.py` and undoing it).
-- **Hashes** (`prereg/hashes.json` `sources`, `src/tariff_compiler/` omitted):
+- **Hashes** (`prereg/hashes.json` `sources`, `src/tariff_compiler/` omitted). A second, same-day commit rewrapped
+  over-long reworded lines in five of these files (`bench/split.py`, `bench/plan.py`, `data/extract.py`,
+  `engine/canon.py`, `engine/mutate.py`); the hashes below are the final ones, and the tree check above still holds:
   - `bench/gtr.py` `f25b5d8d…14b2c277` -> `dbc8a3ed…c9838f64`
   - `bench/build.py` `976e8459…67652729` -> `02b7fb65…84a6c771`
-  - `bench/split.py` `2fdcadbf…97a19f3f` -> `c11cfdac…67068eac`
-  - `bench/plan.py` `bb8a9ec0…2639ced9` -> `a158e5fe…33c0594d`
-  - `data/extract.py` `1e8d5344…abd6be1c` -> `e1258797…d649fc23`
+  - `bench/split.py` `2fdcadbf…97a19f3f` -> `6b1b9626…94d8253b`
+  - `bench/plan.py` `bb8a9ec0…2639ced9` -> `f9ed8ac8…940ecbf5`
+  - `data/extract.py` `1e8d5344…abd6be1c` -> `485887a9…03952b5d`
   - `data/urdb.py` `bbbe93bc…3e76456f` -> `d8c6f17d…83c2dd86`
   - `data/corpus.py` `646dd0b0…e613ba1e` -> `60d749ba…c092ab55`
-  - `engine/canon.py` `a89e117c…cf04834d` -> `531d96d4…5c0e763f`
+  - `engine/canon.py` `a89e117c…cf04834d` -> `1e4e1333…fb1a95a9`
   - `engine/contract.py` `bf4322bd…766851a6` -> `a0409793…ce88f490`
   - `engine/engine.py` `7060ffff…a92dd476` -> `e8fa6433…40fef9f8`
   - `engine/panels.py` `55f680c3…163a8959` -> `b47d3ac9…c25a3f47`
-  - `engine/mutate.py` `014ff5a6…7fe78f29` -> `8098fec2…7af95e7b`
+  - `engine/mutate.py` `014ff5a6…7fe78f29` -> `f3c15716…9d1eec1b`
   - `engine/sensitivity.py` `7b68276b…4bda0dda` -> `291270ec…872460c0`
 - **Admitted counts: unchanged**, recounted after the edit from `bench-v0/split.json` and the instance table (totals
   only): GT-R dev 113 instances / 49 documents / 20 utilities, test 137 / 74 / 33; GT-R-unknown dev 16 / 2 / 1,

@@ -40,8 +40,8 @@ def panel_jobs(ctx: ProbeContext) -> list[Job]:
 
 
 def ir_leg(record: dict[str, Any]) -> dict[str, Any]:
-    """The GT side of the round trip: importer -> IR -> P -> canonicalize. Raises ``ImportFailed``, ``ProjectionError`` or
-    ``NotScorable``; a lossy record raises ``NotScorable("lossy")`` (its drop report is not empty)."""
+    """The GT side of the round trip: importer -> IR -> P -> canonicalize. Raises ``ImportFailed``, ``ProjectionError``
+    or ``NotScorable``; a lossy record raises ``NotScorable("lossy")`` (its drop report is not empty)."""
     imp = import_record(record)
     if imp.dropped:
         raise NotScorable("lossy", ",".join(imp.dropped))
@@ -84,7 +84,8 @@ def roundtrip(record: dict[str, Any], engine: BillEngine | None = None, ctx: Pro
 
 
 def drop_agreement(record: dict[str, Any]) -> tuple[bool, list[str], list[str]]:
-    """(agree, importer drop report, benchmark-build lossy detector) for one record; a malformed record still has a report."""
+    """(agree, importer drop report, benchmark-build lossy detector) for one record; a malformed record still has a
+    report."""
     try:
         dropped = import_record(record).dropped
     except ImportFailed as e:

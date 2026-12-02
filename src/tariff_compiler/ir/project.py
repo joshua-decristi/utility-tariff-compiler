@@ -103,5 +103,6 @@ def to_urdb(program: RateProgram) -> dict[str, Any]:
 
 
 def canonical(program: RateProgram) -> dict[str, Any]:
-    """P + unit canonicalization + padding: the IR leg of the round trip (``canon.NotScorable`` or ``ProjectionError``)."""
+    """P + unit canonicalization + padding: the IR leg of the round trip (``canon.NotScorable`` or
+    ``ProjectionError``)."""
     return canonicalize(to_urdb(program))

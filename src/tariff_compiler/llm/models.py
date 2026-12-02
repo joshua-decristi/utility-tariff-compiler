@@ -73,7 +73,8 @@ ROSTER: dict[str, ModelPrice] = {
         # /api/v1/models: reasoning {"mandatory": true, "supported_efforts": ["max", "high", "low"], "default_effort": "max"}.
         ModelPrice("z-ai/glm-5.3-flash", "Zhipu", "reference-1 / default compiler", "relace/fp4", "Relace", 0.0356, 0.0815,
                    reasoning_mandatory=True),
-        # Listing: model level 0.051 / 0.567 (as planned) = endpoint wafer/us. Reasoning: mandatory false, "none" listed.
+        # Listing: model level 0.051 / 0.567 (as planned) = endpoint wafer/us. Reasoning: mandatory false, "none"
+        # listed.
         ModelPrice("deepseek/deepseek-v4.1-flash", "DeepSeek", "reference-2", "wafer/us", "Wafer", 0.051, 0.567),
     ]
 }

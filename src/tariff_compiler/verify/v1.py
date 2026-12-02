@@ -10,9 +10,9 @@ The five invariants, each with its finding codes:
    component; ``flat_season_overlap`` for a season in two flat-demand entries.
 3. **Tiers monotone**: ``tier_max_missing`` (a tier other than the last has no maximum), ``tier_not_increasing``
    (maxima not strictly increasing).
-4. **Non-negative**: ``negative_value`` for a base constant below zero. Interpretation (an owner-reviewed default): constants of
-   another charge class are not part of the scored program (P drops them) and may be credits; URDB's ``adj``
-   values, imported as ``adjustment`` constants, are negative on 3 of 113 dev GT-R records.
+4. **Non-negative**: ``negative_value`` for a base constant below zero. Interpretation (an owner-reviewed default):
+   constants of another charge class are not part of the scored program (P drops them) and may be credits; URDB's
+   ``adj`` values, imported as ``adjustment`` constants, are negative on 3 of 113 dev GT-R records.
 5. **Valid units**: ``invalid_unit`` when a constant's unit does not fit its field (energy price $/kWh or ¢/kWh;
    demand price $/kW or ¢/kW; energy maximum kWh; demand maximum kW; fixed charge and minimum charge from the
    canonicalization lists in ``engine/canon.py``), ``mixed_units`` when the base constants one number is summed

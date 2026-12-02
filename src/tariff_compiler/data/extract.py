@@ -54,7 +54,8 @@ class Doc:
         return instruction_hits(self.pages)
 
 
-# Instruction-like passages addressed to a model: documents are data, so these are reported, never obeyed. Linear patterns only (no nested quantifiers).
+# Instruction-like passages addressed to a model: documents are data, so these are reported, never obeyed. Linear
+# patterns only (no nested quantifiers).
 _INSTRUCTION_PATTERNS = (
     ("ignore_instructions", re.compile(r"\bignore\s+(?:all\s+|any\s+)?(?:the\s+)?(?:previous|prior|above|earlier)\s+instructions\b", re.I)),
     ("disregard_instructions", re.compile(r"\bdisregard\s+(?:all\s+|any\s+)?(?:the\s+)?(?:previous|prior|above|earlier)\b", re.I)),

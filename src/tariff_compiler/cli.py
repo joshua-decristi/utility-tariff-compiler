@@ -148,7 +148,8 @@ def cmd_ledger(args: argparse.Namespace) -> None:
 
 
 def _legacy_ledger(path: Path) -> dict[str, object] | None:
-    """The earlier OpenCode ledger (before the move to OpenRouter), kept as it was and reported separately (read-only)."""
+    """The earlier OpenCode ledger (before the move to OpenRouter), kept as it was and reported separately
+    (read-only)."""
     import sqlite3
 
     if not path.exists():
@@ -314,7 +315,8 @@ def main(argv: list[str] | None = None) -> None:
     ps = sub.add_parser("plan-spike", help="write prereg/p05-plan.json (the spike: 20 stratified dev instances)")
     ps.add_argument("--amend", action="store_true", help="rewrite settings for an amendment logged in prereg/AMENDMENTS.md")
     ps.set_defaults(fn=cmd_plan_spike)
-    sr = sub.add_parser("spike-run", help="run the spike plan prereg/p05-plan.json once (needs UTC_ALLOW_PAID=1; exit 2 = refused)")
+    sr = sub.add_parser("spike-run", help="run the spike plan prereg/p05-plan.json once (needs UTC_ALLOW_PAID=1; "
+                        "exit 2 = refused)")
     sr.add_argument("--resume", action="store_true", help="finish a started run (same commit and plan); done calls replay at $0")
     sr.add_argument("--workers", type=int, default=4)
     sr.set_defaults(fn=cmd_spike_run)
@@ -359,12 +361,13 @@ def main(argv: list[str] | None = None) -> None:
     ea.set_defaults(fn=cmd_eia861)
     sub.add_parser("plan-dev-run", help="write prereg/m3-dev-plan.json (B1/B2, both models, dev GT-R <= 20k tokens)"
                    ).set_defaults(fn=cmd_plan_dev_run)
-    dr = sub.add_parser("dev-run", help="run the single-call baselines plan prereg/m3-dev-plan.json once (needs UTC_ALLOW_PAID=1; exit 2 = refused)")
+    dr = sub.add_parser("dev-run", help="run the single-call baselines plan prereg/m3-dev-plan.json once (needs "
+                        "UTC_ALLOW_PAID=1; exit 2 = refused)")
     dr.add_argument("--resume", action="store_true", help="finish a started run (same commit and plan); done calls replay at $0")
     dr.add_argument("--workers", type=int, default=4)
     dr.set_defaults(fn=cmd_dev_run)
-    ds = sub.add_parser("dev-score", help="score the single-call baselines run from the cache ($0); writes runs/m3-dev/score.json and "
-                        "docs/m3-dev-results.md")
+    ds = sub.add_parser("dev-score", help="score the single-call baselines run from the cache ($0); writes "
+                        "runs/m3-dev/score.json and docs/m3-dev-results.md")
     ds.add_argument("--allow-incomplete", action="store_true", help="score a run whose marker is not completed")
     ds.set_defaults(fn=cmd_dev_score)
     sub.add_parser("plan-m4", help="write prereg/m4-dev-plan.json (repair loop + B2-n on GLM, worst cases, R_max/n/tau "
@@ -383,9 +386,9 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("m4-traces", help="($0) static HTML traces (repair that fixed an error, correct abstain, fake "
                    "escalation) in runs/m4-dev/traces/; tune utilities only while the dev-holdout lock is on"
                    ).set_defaults(fn=cmd_m4_traces)
-    sub.add_parser("gtp-e5-dry-run", help="($0) build the GT-P perturbed-document set (baselines plan documents, value op + rotated format "
-                   "op per instance) and print totals by op and validator outcome; blobs and the item manifest stay "
-                   "git-ignored").set_defaults(fn=cmd_gtp_e5_dry_run)
+    sub.add_parser("gtp-e5-dry-run", help="($0) build the GT-P perturbed-document set (baselines plan documents, value "
+                   "op + rotated format op per instance) and print totals by op and validator outcome; blobs and the item "
+                   "manifest stay git-ignored").set_defaults(fn=cmd_gtp_e5_dry_run)
     sub.add_parser("replay-keys", help="($0) re-derive the cache key of every saved call from its plan and document "
                    "and print the saved and derived keys per record (no IDs or text); tools/replay_check.py counts "
                    "and judges them (exit 1 only on a refusal)").set_defaults(fn=cmd_replay_keys)

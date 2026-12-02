@@ -3,8 +3,8 @@
 ``import_record`` turns a URDB v8 record (as ``data/urdb.row_to_urdb_json`` builds it) into a ``RateProgram`` and
 reports every feature IR v0 cannot hold (``ImportResult.dropped``). A record with a non-empty drop report is
 *lossy*: excluded from primary results and counted. The drop report is built here, field by field, as the importer
-meets each feature, and must equal the benchmark build's detector ``canon.lossy_reasons`` on every record; a disagreement is a
-bug in one of them, never a reason to re-exclude anything, since the benchmark is frozen.
+meets each feature, and must equal the benchmark build's detector ``canon.lossy_reasons`` on every record; a
+disagreement is a bug in one of them, never a reason to re-exclude anything, since the benchmark is frozen.
 
 Drop codes (the detector's vocabulary): ``ratchet`` (lookback demand), ``coincident_demand``, ``reactive_power``,
 ``energy_unit:<unit>`` (an energy tier not in kWh per month), ``demand_unit:<unit>`` (a demand tier not in kW),

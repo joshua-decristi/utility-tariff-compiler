@@ -8,7 +8,8 @@ equal the saved ones:
 * ``p05`` (``runs/p05/calls/``): the spike prompt for the call's arm, the plan's per-model settings;
 * ``m3-dev`` and ``m4-b2n``: B2 (``compile_b2``) replayed through ``CacheSender``, so a retry prompt is rebuilt from the
   replayed reply and its V0/V1 problems;
-* ``m4-loop``: the repair-loop orchestrator replayed through ``CacheSender`` at the run's R_max (repair prompts with V2 lines).
+* ``m4-loop``: the repair-loop orchestrator replayed through ``CacheSender`` at the run's R_max (repair prompts with V2
+  lines).
 
 It only derives: per run, the number of call records, whether the dev check refused the run, and per record the list of
 saved keys (one per attempt; ``None`` where an attempt saved none) beside the list of derived keys (``None`` where no
