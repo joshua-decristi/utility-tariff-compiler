@@ -1,0 +1,24 @@
+<!doctype html><html lang=en><head><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>Repair that fixed a real error</title><style>
+:root{--bg:#fff;--fg:#1d1d1f;--muted:#6b6b70;--line:#d9d9de;--accent:#0a58ca;--warn:#9a3412;--ok:#166534}
+@media (prefers-color-scheme: dark){:root{--bg:#141416;--fg:#ececf0;--muted:#a0a0a8;--line:#34343a;--accent:#7ab0ff;
+--warn:#fdba74;--ok:#86efac}}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,sans-serif;margin:0 auto;max-width:1100px;padding:16px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 6px}.muted{color:var(--muted)}
+.banner{border:1px solid var(--warn);color:var(--warn);padding:8px 10px;border-radius:6px;margin:10px 0}
+.path{font-family:ui-monospace,monospace;overflow-wrap:anywhere}table{border-collapse:collapse;width:100%;margin:4px 0}
+.wrap{overflow-x:auto}th,td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}code{font-family:ui-monospace,monospace;font-size:12px}
+.accept{color:var(--ok);font-weight:600}.abstain{color:var(--warn);font-weight:600}
+</style></head><body>
+<h1>Repair that fixed a real error</h1><div class=muted>instance <code>67c240bdd4cc66e93e045d3b</code> · B1 GLM (attempt 0) was not correct; the loop&#x27;s output is correct</div>
+<h2>Decision</h2><p><span class="accept">accept</span> (<code>clean</code>), tier reached <code>cheap</code>, best guess <code>system:cheap:1</code>; 2 calls, list $0.000304</p>
+<p class="path">Compile → Verify1 <span class="muted">(reply)</span> → Repair <span class="muted">(hard_fail)</span> → Compile <span class="muted">(feedback)</span> → Verify1 <span class="muted">(reply)</span> → Accept <span class="muted">(clean)</span></p>
+<h2>Transitions</h2>
+<div class="wrap"><table><thead><tr><th>#</th><th>tier</th><th>from</th><th>to</th><th>reason</th><th>detail</th></tr></thead><tbody><tr><td>0</td><td>cheap</td><td>Compile</td><td>Verify1</td><td><code>reply</code></td><td><code>{}</code></td></tr><tr><td>1</td><td>cheap</td><td>Verify1</td><td>Repair</td><td><code>hard_fail</code></td><td><code>{}</code></td></tr><tr><td>2</td><td>cheap</td><td>Repair</td><td>Compile</td><td><code>feedback</code></td><td><code>{&#x27;repair&#x27;: 1}</code></td></tr><tr><td>3</td><td>cheap</td><td>Compile</td><td>Verify1</td><td><code>reply</code></td><td><code>{}</code></td></tr><tr><td>4</td><td>cheap</td><td>Verify1</td><td>Accept</td><td><code>clean</code></td><td><code>{}</code></td></tr></tbody></table></div>
+<h2>Calls and verification</h2>
+<div class="wrap"><table><thead><tr><th>tier</th><th>model</th><th>kind</th><th>attempt</th><th>status</th><th>source</th><th>list $</th><th>verification</th></tr></thead><tbody><tr><td>cheap</td><td>z-ai/glm-5.3-flash</td><td>compile</td><td>0</td><td>ok</td><td>cache</td><td>0.000144</td><td><code>{&#x27;clean&#x27;: False, &#x27;parse_reason&#x27;: &#x27;ok&#x27;, &#x27;runnable&#x27;: True, &#x27;runnable_reason&#x27;: &#x27;&#x27;, &#x27;v1&#x27;: {&#x27;duplicate_name&#x27;: 1}, &#x27;v2_codes&#x27;: {&#x27;ok&#x27;: 3}, &#x27;v2_failures&#x27;: 0, &#x27;v5&#x27;: &#x27;off&#x27;}</code></td></tr><tr><td>cheap</td><td>z-ai/glm-5.3-flash</td><td>compile</td><td>1</td><td>ok</td><td>cache</td><td>0.000160</td><td><code>{&#x27;clean&#x27;: True, &#x27;parse_reason&#x27;: &#x27;ok&#x27;, &#x27;runnable&#x27;: True, &#x27;runnable_reason&#x27;: &#x27;&#x27;, &#x27;v1&#x27;: {}, &#x27;v2_codes&#x27;: {&#x27;ok&#x27;: 3}, &#x27;v2_failures&#x27;: 0, &#x27;v5&#x27;: &#x27;off&#x27;}</code></td></tr></tbody></table></div>
+<h2>Scored against GT (§13.0)</h2>
+<p><code>{&#x27;status&#x27;: &#x27;correct&#x27;, &#x27;reason&#x27;: &#x27;ok&#x27;, &#x27;disagreement_vs_gt&#x27;: 0.0, &#x27;v4&#x27;: 0.0, &#x27;S&#x27;: [0, 0, 0.0, 0], &#x27;S_prime&#x27;: [0, 0.0, 0]}</code></p>
+<p class=muted>IDs, reason codes and numbers only: no document or reply text.</p></body></html>
