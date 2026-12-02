@@ -1,10 +1,10 @@
-"""B1 and B2 (spec §13.2) on one instance and one model.
+"""B1 and B2, the single-call baselines, on one instance and one model.
 
 * **B1**: cheap single-shot structured output, no retry: attempt 0.
 * **B2**: B1 + V0/V1 schema retry: attempt 0, then while the reply is not clean (a format failure, a V0 schema
   failure or any V1 finding) and retries remain, one more call with the previous reply and the failed checks
   (codes and locations only). B2's attempt 0 is B1's call itself, so the response cache serves it once.
-  B2's output is its latest attempt that got a reply (spec §8.1 "the latest compile").
+  B2's output is its latest attempt that got a reply: the latest compile is the one scored.
 
 Calls go through a ``send(messages, attempt_index) -> Attempt`` callable; ``ClientSender`` is the real one (the
 budget guard, the response cache and the ledger, via ``OpenRouterClient.chat``), tests pass a fake transport.
@@ -140,7 +140,7 @@ class ClientSender:
             return Attempt(k, "not_sent", error="run_stopped")
         try:
             worst = price_for(self.model).worst_case_usd(estimate_prompt_tokens(messages), self.settings["max_tokens"])
-        except ModelNotAllowed:  # the guard's allow-list (hillclimb §2.1 rule 1): nothing reserved, nothing sent
+        except ModelNotAllowed:  # the guard's allow-list of models: nothing reserved, nothing sent
             return Attempt(k, "refused", error="ModelNotAllowed")
         try:
             self.guard.hold(worst)
@@ -205,7 +205,7 @@ class CacheSender:
 
 def list_usd(price: ListPrice, attempt: Attempt) -> float:
     """What a call costs at list price from its reported usage, whether it was paid now or replayed from the cache
-    (spec §4 H1: cached reference calls are counted in compute matching). Not the ledger's charge."""
+    (cached reference calls count when arms are compared at matched cost). Not the ledger's charge."""
     if attempt.status != "ok":
         return 0.0
     return price.usage_usd(attempt.prompt_tokens, attempt.completion_tokens)

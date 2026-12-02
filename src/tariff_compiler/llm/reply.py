@@ -1,5 +1,5 @@
 """The one JSON object a model's reply must hold, or the format reason code it does not. Every parser of a reply
-(the P0.5 program parser, the IR parser) starts here, so the codes and their order are the same for all of them.
+(the spike's program parser, the IR parser) starts here, so the codes and their order are the same for all of them.
 
 Format reason codes, in the order they are checked:
 - ``empty_output``: no text at all;

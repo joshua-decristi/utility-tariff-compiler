@@ -1,14 +1,14 @@
-"""The E5 GT-P set (hillclimb v7.1 §11.4 E5) and its $0 dry run (``utc gtp-e5-dry-run``).
+"""The GT-P perturbed-document set and its $0 dry run (``utc gtp-e5-dry-run``).
 
-Set rule (pinned here, before any E5 paid call): the documents of the M3 plan's instances (``prereg/m3-dev-plan.json``,
+Set rule (pinned here, before any paid call on the set): the documents of the baselines plan's instances (``prereg/m3-dev-plan.json``,
 74 dev GT-R instances). Instances are taken in ``sha256(label)`` order; the i-th gets one value-op variant
 (``value_price``) and one format-op variant, format ops 1-4 in rotation (``FORMAT_OPS[i % 4]``). At most
 ``MAX_ITEMS`` items, in that order. Every random choice is seeded by ``ops.SEED`` and the label. An item that fails
 its op's validator is skipped and counted; nothing is retried with another op.
 
 Refusals: ``non_dev_instance`` (an instance whose label, utility or any utility citing its document is not dev) before
-any document is loaded; ``gt_unavailable`` items are counted. Holdout utilities are built like tune ones (E5 runs
-after E3, when the lock is over), but while the dev-holdout lock is on nothing per-item about them is printed: the
+any document is loaded; ``gt_unavailable`` items are counted. Holdout utilities are built like tune ones (a paid
+run on the set would come after the lock ends), but while the dev-holdout lock is on nothing per-item about them is printed: the
 summary holds totals by op and validator outcome, split into tune and holdout totals.
 
 Outputs (git-ignored, never committed): perturbed documents and GT programs as content-addressed blobs under
@@ -63,7 +63,7 @@ def _put_json(obj: Any, root: Path) -> str:
 def build_set(plan: dict[str, Any], split: dict[str, Any], index: viewer.Index,
               gt_for: Callable[[str], RateProgram | None], pages_for: Callable[[str], list[str]],
               lock: holdout.Lock, blob_root: Path | None = None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """The E5 items (manifest rows, no text or values) and the totals-only summary."""
+    """The set's items (manifest rows, no text or values) and the totals-only summary."""
     if bad := check_dev(plan, split, index):
         raise GTPRefused("non_dev_instance", bad)
     blob_root = blob_root or BLOBS
@@ -121,7 +121,7 @@ def summarize(rows: list[dict[str, Any]], over_cap: int, instances: int) -> dict
 
 
 def dry_run() -> dict[str, Any]:
-    """``utc gtp-e5-dry-run`` ($0): build the E5 set over the M3 plan's dev documents; write blobs and the per-item
+    """``utc gtp-e5-dry-run`` ($0): build the set over the baselines plan's dev documents; write blobs and the per-item
     manifest (git-ignored) and the totals-only summary."""
     from tariff_compiler.data import urdb
     from tariff_compiler.devrun.plan import PLAN_PATH
@@ -145,7 +145,7 @@ def dry_run() -> dict[str, Any]:
     ITEMS.parent.mkdir(parents=True, exist_ok=True)
     manifest = "".join(json.dumps(r, sort_keys=True) + "\n" for r in rows)
     ITEMS.write_text(manifest)
-    # items_sha256 (added in C0): the manifest names each built item's document and GT blob by content hash, so this one
+    # items_sha256: the manifest names each built item's document and GT blob by content hash, so this one
     # hash covers the built items' content, not only their count
     summary |= {"plan": "prereg/m3-dev-plan.json", "plan_sha256": hashlib.sha256(PLAN_PATH.read_bytes()).hexdigest(),
                 "items_sha256": hashlib.sha256(manifest.encode()).hexdigest()}

@@ -1,26 +1,26 @@
-"""$0 derivation and scoring of the M4 dev runs: replies come from the response cache, bills from PySAM.
+"""$0 derivation and scoring of the loop dev runs (repair loop and B2-n): replies come from the response cache, bills from PySAM.
 
 Every configuration is re-run from the cache by the same code that made the calls (``CacheSender``: a request the
 run never made is a counted ``cache_miss``, never a call):
 
-* **B1 / B2, both models**: the M3 run's records (``devrun.score``'s rules).
-* **Repair loop** at R_max = r: the orchestrator with the H1 config replayed with R_max = r (a prefix of the paid
+* **B1 / B2, both models**: the baselines run's records (``devrun.score``'s rules).
+* **Repair loop** at R_max = r: the orchestrator with the repair-loop configuration replayed with R_max = r (a prefix of the paid
   R_MAX_RUN run). ``derive`` applies the plan's rules: R_max (most correct, tie -> smaller) and then n for B2-n.
-* **B2-n**: GLM B2 samples 0..n-1 (sample 0 = the M3 run's), behavioural-majority selection with the fewest-V2-
+* **B2-n**: GLM B2 samples 0..n-1 (sample 0 = the baselines run's), behavioural-majority selection with the fewest-V2-
   failures tie-break (``orchestrator.select``).
-* **Full system, dev proxy** (two families, no escalation: mid is not allowed, hillclimb §2.3): the GLM loop at the
-  chosen R_max with V5 on, fan-out to the DeepSeek reference (the M3 DeepSeek B2, cache), selection, V4 against
-  tau_v4. It is a replay of calls made by the H1 loop run (V5 off), so a V5-driven repair (or any request) that run
+* **Full system, dev proxy** (two families, no escalation: the mid model is not allowed): the GLM loop at the
+  chosen R_max with V5 on, fan-out to the DeepSeek reference (the baselines run's DeepSeek B2, cache), selection, V4 against
+  tau_v4. It is a replay of calls made by the repair loop run (V5 off), so a V5-driven repair (or any request) that run
   never made is not sent: the instance ends ``Abstain(replay_cache_miss)`` with its best guess so far (plan procedure
   ``full_system``). Misses are counted per row, left out of tau_v4's coverage and never picked as a trace.
   tau_v4 follows the plan's rule from a replay with no bound; the reported row is the replay at the chosen tau.
 
-Per item (instance x configuration), against the GT program (importer -> IR -> P, §7.3): ``status`` (§13.0, full
-coverage: everything but ``correct`` is wrong), hard fail, V2 failures, two-family V4 (vs the other family's M3 B2
+Per item (instance x configuration), against the GT program (importer -> IR -> P): ``status`` (the scoring contract, full
+coverage: everything but ``correct`` is wrong), hard fail, V2 failures, two-family V4 (vs the other family's baseline B2
 sample 0; worst when that member is not runnable), V5 flag, ``S = (hard_fail, V2 failures, V4, V5)`` and
-``S' = (hard_fail, V4, V5)`` (spec §10.2), list-price $ (cached calls counted). Selective accuracy at 80% coverage
+``S' = (hard_fail, V4, V5)``, list-price $ (cached calls counted). Selective accuracy at 80% coverage
 ranks items by a score (lower first) and accepts the strictest threshold reaching 80% (ties enter together; the
-achieved coverage is reported). AUROCs are over runnable items (§10.3 "runnable only"), errors = incorrect. Dev,
+achieved coverage is reported). AUROCs are over runnable items only, errors = incorrect. Dev,
 descriptive, Wilson intervals on item counts, not clustered by utility.
 """
 
@@ -103,7 +103,7 @@ class RunInfo(TypedDict, total=False):
 
 class _ScoredConfig(_ConfigKeys, ScoreFields, RunInfo):
     """A configuration's output scored against the GT program, with its $, two-family V4 and the scores
-    ``S = (hard_fail, V2 failures, V4, V5)`` and ``S' = (hard_fail, V4, V5)`` (spec §10.2)."""
+    ``S = (hard_fail, V2 failures, V4, V5)`` and ``S' = (hard_fail, V4, V5)``."""
 
     model: str
     usd: float
@@ -200,14 +200,14 @@ class Sources:
     parsed views below, each parsed once."""
 
     cache: ResponseCache
-    m3: dict[tuple[str, str], dict[str, Any]]  # (label, model) -> M3 record (sample 0), reply text replayed
+    m3: dict[tuple[str, str], dict[str, Any]]  # (label, model) -> baselines-run record (sample 0), reply text replayed
     loop: dict[str, dict[str, Any]]  # label -> loop record
     b2n: dict[tuple[str, int], dict[str, Any]] = field(default_factory=dict)  # (label, sample) -> B2-n record
     misses: Counter[str] = field(default_factory=Counter)
 
     @cached_property
     def m3_attempts(self) -> dict[tuple[str, str], list[Attempt]]:
-        """(label, model) -> the attempts of the M3 run's B2 job (sample 0)."""
+        """(label, model) -> the attempts of the baselines run's B2 job (sample 0)."""
         return {k: saved_attempts(r) for k, r in self.m3.items()}
 
     @cached_property
@@ -372,7 +372,7 @@ def score_instance(inst: Inst, src: Sources, plan: LoopPlan, m3plan: DevPlan, te
                                "v4_at_select": full.v4, REPLAY_CACHE_MISS: full.reason == REPLAY_CACHE_MISS})
     scores = {c: score_one(outputs[c][1], gt=inst.gt, ctx=inst.ctx, pages=inst.pages, meta=inst.meta, engine=engine,
                            eia_price=inst.eia) for c in CONFIGS if c in outputs}
-    # the reference set: each family's M3 B2 output (sample 0), as its B2 row scored it
+    # the reference set: each family's baseline B2 output (sample 0), as its B2 row scored it
     refs = [Candidate(f"ref:{FAMILIES[m]}", m, FAMILIES[m], scores[f"B2|{m}"].canon, 0, order=k, reference=True)
             for k, m in enumerate((GLM, DEEPSEEK))]
     rows: list[Row] = []
@@ -520,14 +520,14 @@ LABELS = {f"B1|{GLM}": "B1 GLM", f"B1|{DEEPSEEK}": "B1 DeepSeek", f"B2|{GLM}": "
 def render(summary: dict[str, Any], derivation: Derivation, tau: TauChoice, meta: dict[str, Any]) -> str:
     t = summary["table"]
     lines = [
-        "# M4 dev results: repair loop, B2-n and the full system on dev GT-R (generated by `utc m4-dev-score`, $0)",
+        "# Loop dev results: repair loop, B2-n and the full system on dev GT-R (generated by `utc m4-dev-score`, $0)",
         "",
-        f"Instances {summary['instances']} in {summary['utilities']} utilities (the M3 dev instances). Runs: "
+        f"Instances {summary['instances']} in {summary['utilities']} utilities (the single-call baselines' dev instances). Runs: "
         f"{meta.get('runs')}. Cache misses during replay: {meta.get('cache_misses')}.",
         "",
-        "Dev only, descriptive: Wilson 95% on item counts, not clustered by utility. Two models only (hillclimb §2.3): "
-        "**two-family V4** (one cross-family comparator, not the spec's two); no Qwen; no escalation to mid (the "
-        "guard refuses it), so the full system abstains where the spec would escalate. $ = list price from reported "
+        "Dev only, descriptive: Wilson 95% on item counts, not clustered by utility. Two models only: "
+        "**two-family V4** (one cross-family comparator, not the design's two); no Qwen; no escalation to mid (the "
+        "guard refuses it), so the full system abstains where the design would escalate. $ = list price from reported "
         "usage, cached calls counted. Selective accuracy at 80%: items ranked by the score, the strictest threshold "
         "covering >= 80% (achieved coverage shown). AUROC over runnable items (errors/items).",
         "",
@@ -538,13 +538,13 @@ def render(summary: dict[str, Any], derivation: Derivation, tau: TauChoice, meta
         f"{tau.get('coverage_by_tau')} over {tau.get('instances_in_coverage')} instances; "
         f"{tau.get(REPLAY_CACHE_MISS)} replay cache misses left out).",
         "",
-        "**Full system = dev proxy** (plan procedure `full_system`): a $0 replay of the H1 loop run's calls with V5 on. "
+        "**Full system = dev proxy** (plan procedure `full_system`): a $0 replay of the repair loop run's calls with V5 on. "
         "A repair V5 would ask for (or any request) that run never made is not sent: the instance abstains with "
         f"`{REPLAY_CACHE_MISS}` and outputs its best guess so far. Those instances are counted in the "
         "\"Replay misses\" column, left out of tau_v4's coverage and never picked as a trace. Selection at the cheap "
         "tier with two families: the system candidate reaches Select only when clean (0 V2 failures) and GLM is the "
         "cheaper model, so every two-way disagreement is a tie the system candidate wins; the DeepSeek reference is "
-        "never the full system's output on dev and selection does not change it (hillclimb §2.3).",
+        "never the full system's output on dev and selection does not change it.",
         "",
         "| Config | n | Correct @ full coverage | Hard-fail | $ / instance | Sel. acc. @80% (S) | Sel. acc. @80% (S') "
         "| AUROC S | AUROC S' | AUROC two-family V4 | Replay misses |",

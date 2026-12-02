@@ -1,4 +1,4 @@
-"""OpenRouter chat client (OpenAI-compatible Chat Completions) behind the budget guard (spec §14, ADR-009).
+"""OpenRouter chat client (OpenAI-compatible Chat Completions) behind the budget guard (ADR-009).
 
 Order of operations for every call: allow-list -> cache lookup ($0) -> live transport (needs the paid
 switch) -> reservation (may refuse) -> send -> commit from provider usage | mark errored (reservation
@@ -205,8 +205,8 @@ def estimate_prompt_tokens(messages: list[dict[str, Any]]) -> int:
 def request_material(url: str, model: str, messages: list[dict[str, Any]], *, max_tokens: int, temperature: float,
                      sample_index: int, reasoning: Reasoning | None = None,
                      response_format: dict[str, Any] | None = None) -> tuple[dict[str, Any], str]:
-    """(cache key material, cache key) of one request: the body as sent (pinned route included) and the sample index
-    (spec §13.1). ``chat`` and the cache-only replay sender (``compiler.baselines.CacheSender``) share it, so a replay
+    """(cache key material, cache key) of one request: the body as sent (pinned route included) and the sample index.
+    ``chat`` and the cache-only replay sender (``compiler.baselines.CacheSender``) share it, so a replay
     finds exactly the calls a run made."""
     body: dict[str, Any] = {
         "model": model, "messages": messages, "max_tokens": max_tokens, "temperature": temperature,

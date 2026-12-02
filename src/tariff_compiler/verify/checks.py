@@ -3,7 +3,7 @@ no engine) and V2 (provenance against the document's pages). ``check`` runs them
 ``InstanceVerifier`` adds feedback lines and V5, and the scorers add the contract verdict and V5.
 
 ``Verification`` is what the orchestrator acts on and records: codes and counts, the problem lines a repair sends, and
-the V5 status when it ran. "Clean" (spec §8.1) is no hard fail (V0, V1, not runnable), no V2 failure and no V5 flag.
+the V5 status when it ran. "Clean" is no hard fail (V0, V1, not runnable), no V2 failure and no V5 flag.
 """
 
 from __future__ import annotations
@@ -92,7 +92,7 @@ class Verification:
 
     @property
     def hard_fail(self) -> bool:
-        """V0 or V1 failure, or not runnable (spec §8.1 'clean', §10.3 hard-fail rate)."""
+        """V0 or V1 failure, or not runnable: not clean, and counted in the hard-fail rate."""
         return not self.v0_ok or bool(self.v1) or self.canon is None
 
     @property

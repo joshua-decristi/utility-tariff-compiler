@@ -1,10 +1,10 @@
-"""V5 coarse plausibility (spec §10.1): one sector-typical panel load; the candidate's bill per kWh against the
+"""V5 coarse plausibility: one sector-typical panel load; the candidate's bill per kWh against the
 utility's EIA-861 total average price for the sector; flag if the ratio is outside [0.1, 3.0].
 
 The load is the sector panel's first profile (the probe base of ``engine/contract.py``) with the record's
 applicability scaling, simulated through the one scoring path (``canonical`` program -> PySAM). Bill per kWh =
 annual bill / annual kWh of that scaled profile. No per-utility judgment: the price comes from
-``data/eia861.py`` (bundled rows, Q18). V5 abstains (``flag = False``, ``status = "abstain"``) when the utility
+``data/eia861.py`` (bundled rows). V5 abstains (``flag = False``, ``status = "abstain"``) when the utility
 and sector have no EIA price or the candidate has no runnable program.
 """
 

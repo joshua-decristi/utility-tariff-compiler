@@ -148,7 +148,7 @@ def cmd_ledger(args: argparse.Namespace) -> None:
 
 
 def _legacy_ledger(path: Path) -> dict[str, object] | None:
-    """M1's OpenCode ledger, kept as it was and reported separately (read-only)."""
+    """The earlier OpenCode ledger (before the move to OpenRouter), kept as it was and reported separately (read-only)."""
     import sqlite3
 
     if not path.exists():
@@ -306,24 +306,24 @@ def main(argv: list[str] | None = None) -> None:
     f.add_argument("--workers", type=int, default=6)
     f.add_argument("--retry-failed", action="store_true", help="re-fetch URLs that have no stored blob")
     f.set_defaults(fn=cmd_fetch_docs)
-    b = sub.add_parser("build-bench", help="P0.2: GT-R filter, exclusions, yield, split")
+    b = sub.add_parser("build-bench", help="build the benchmark: GT-R filter, exclusions, yield, split")
     b.add_argument("--freeze-split", action="store_true", help="write bench-v0/split.json (refuses to change a frozen split)")
     b.set_defaults(fn=cmd_build_bench)
     sub.add_parser("split-overlay", help="move preinspected test utilities to dev: split-v0.json -> split.json").set_defaults(
         fn=cmd_split_overlay)
-    ps = sub.add_parser("plan-spike", help="write prereg/p05-plan.json (P0.5: 20 stratified dev instances)")
+    ps = sub.add_parser("plan-spike", help="write prereg/p05-plan.json (the spike: 20 stratified dev instances)")
     ps.add_argument("--amend", action="store_true", help="rewrite settings for an amendment logged in prereg/AMENDMENTS.md")
     ps.set_defaults(fn=cmd_plan_spike)
-    sr = sub.add_parser("spike-run", help="P0.5: run prereg/p05-plan.json once (needs UTC_ALLOW_PAID=1; exit 2 = refused)")
+    sr = sub.add_parser("spike-run", help="run the spike plan prereg/p05-plan.json once (needs UTC_ALLOW_PAID=1; exit 2 = refused)")
     sr.add_argument("--resume", action="store_true", help="finish a started run (same commit and plan); done calls replay at $0")
     sr.add_argument("--workers", type=int, default=4)
     sr.set_defaults(fn=cmd_spike_run)
-    ss = sub.add_parser("spike-score", help="P0.6: score the spike from the cache ($0); writes runs/p06/score.json")
+    ss = sub.add_parser("spike-score", help="score the spike from the cache ($0); writes runs/p06/score.json")
     ss.add_argument("--allow-incomplete", action="store_true", help="score a run whose marker is not completed")
     ss.set_defaults(fn=cmd_spike_score)
     sub.add_parser("go-no-go", help="write docs/phase0-go-no-go.md from the committed artifacts").set_defaults(fn=cmd_go_no_go)
-    sub.add_parser("count-books", help="P0.3: count tariff books and GT-L candidates").set_defaults(fn=cmd_count_books)
-    s = sub.add_parser("sensitivity", help="P0.4: label sensitivity test + compute gate (exit 1 on fail)")
+    sub.add_parser("count-books", help="count tariff books and GT-L candidates").set_defaults(fn=cmd_count_books)
+    s = sub.add_parser("sensitivity", help="label sensitivity test + compute gate (exit 1 on fail)")
     s.add_argument("--split", default="dev")
     s.add_argument("--limit", type=int, default=0)
     s.add_argument("--budget-hours", type=float, default=8.0, help="compute-gate wall-clock budget (one night)")
@@ -351,7 +351,7 @@ def main(argv: list[str] | None = None) -> None:
     ir = sub.add_parser("ir-schema", help="print the RateProgram IR v0 JSON Schema (--write: docs/ir/rate-program-v0.schema.json)")
     ir.add_argument("--write", action="store_true")
     ir.set_defaults(fn=cmd_ir_schema)
-    sub.add_parser("roundtrip", help="M3: importer round trip (dev GT-R bills; all working records canonical) and "
+    sub.add_parser("roundtrip", help="importer round trip (dev GT-R bills; all working records canonical) and "
                    "drop-report agreement; writes runs/m3/roundtrip.json (exit 1 on any unexplained failure)"
                    ).set_defaults(fn=cmd_roundtrip)
     ea = sub.add_parser("eia861", help="build the V5 EIA-861 price table (data/work/eia861_prices.json); counts only")
@@ -359,34 +359,34 @@ def main(argv: list[str] | None = None) -> None:
     ea.set_defaults(fn=cmd_eia861)
     sub.add_parser("plan-dev-run", help="write prereg/m3-dev-plan.json (B1/B2, both models, dev GT-R <= 20k tokens)"
                    ).set_defaults(fn=cmd_plan_dev_run)
-    dr = sub.add_parser("dev-run", help="M3: run prereg/m3-dev-plan.json once (needs UTC_ALLOW_PAID=1; exit 2 = refused)")
+    dr = sub.add_parser("dev-run", help="run the single-call baselines plan prereg/m3-dev-plan.json once (needs UTC_ALLOW_PAID=1; exit 2 = refused)")
     dr.add_argument("--resume", action="store_true", help="finish a started run (same commit and plan); done calls replay at $0")
     dr.add_argument("--workers", type=int, default=4)
     dr.set_defaults(fn=cmd_dev_run)
-    ds = sub.add_parser("dev-score", help="M3: score the dev run from the cache ($0); writes runs/m3-dev/score.json and "
+    ds = sub.add_parser("dev-score", help="score the single-call baselines run from the cache ($0); writes runs/m3-dev/score.json and "
                         "docs/m3-dev-results.md")
     ds.add_argument("--allow-incomplete", action="store_true", help="score a run whose marker is not completed")
     ds.set_defaults(fn=cmd_dev_score)
     sub.add_parser("plan-m4", help="write prereg/m4-dev-plan.json (repair loop + B2-n on GLM, worst cases, R_max/n/tau "
                    "rules)").set_defaults(fn=cmd_plan_m4)
-    for name, fn, what in (("m4-loop-run", cmd_m4_loop_run, "the repair loop (H1 config, GLM)"),
+    for name, fn, what in (("m4-loop-run", cmd_m4_loop_run, "the repair loop (GLM, V0-V2 feedback)"),
                            ("m4-b2n-run", cmd_m4_b2n_run, "B2-n on GLM (n from `utc m4-derive-n`)")):
-        r = sub.add_parser(name, help=f"M4: run {what} from prereg/m4-dev-plan.json once (needs UTC_ALLOW_PAID=1; exit 2 = "
+        r = sub.add_parser(name, help=f"run {what} from prereg/m4-dev-plan.json once (needs UTC_ALLOW_PAID=1; exit 2 = "
                            "refused)")
         r.add_argument("--resume", action="store_true", help="finish a started run (same commit and plan); done calls replay at $0")
         r.add_argument("--workers", type=int, default=4)
         r.set_defaults(fn=fn)
-    sub.add_parser("m4-derive-n", help="M4 ($0): R_max and B2-n's n by the plan's rules; writes runs/m4-dev/derivation.json "
+    sub.add_parser("m4-derive-n", help="($0) R_max and B2-n's n by the plan's rules; writes runs/m4-dev/derivation.json "
                    "(exit 1 if n is over the plan's maximum)").set_defaults(fn=cmd_m4_derive_n)
-    sub.add_parser("m4-dev-score", help="M4 ($0): score loop, B2-n and the full system from the cache; writes "
+    sub.add_parser("m4-dev-score", help="($0) score loop, B2-n and the full system from the cache; writes "
                    "runs/m4-dev/score.json and docs/m4-dev-results.md").set_defaults(fn=cmd_m4_dev_score)
-    sub.add_parser("m4-traces", help="M4 ($0): static HTML traces (repair that fixed an error, correct abstain, fake "
+    sub.add_parser("m4-traces", help="($0) static HTML traces (repair that fixed an error, correct abstain, fake "
                    "escalation) in runs/m4-dev/traces/; tune utilities only while the dev-holdout lock is on"
                    ).set_defaults(fn=cmd_m4_traces)
-    sub.add_parser("gtp-e5-dry-run", help="M5 ($0): build the E5 GT-P set (M3 plan documents, value op + rotated format "
+    sub.add_parser("gtp-e5-dry-run", help="($0) build the GT-P perturbed-document set (baselines plan documents, value op + rotated format "
                    "op per instance) and print totals by op and validator outcome; blobs and the item manifest stay "
                    "git-ignored").set_defaults(fn=cmd_gtp_e5_dry_run)
-    sub.add_parser("replay-keys", help="C0 ($0): re-derive the cache key of every saved call from its plan and document "
+    sub.add_parser("replay-keys", help="($0) re-derive the cache key of every saved call from its plan and document "
                    "and print the saved and derived keys per record (no IDs or text); tools/replay_check.py counts "
                    "and judges them (exit 1 only on a refusal)").set_defaults(fn=cmd_replay_keys)
     args = p.parse_args(argv)

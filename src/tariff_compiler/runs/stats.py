@@ -1,4 +1,4 @@
-"""The statistics the run reports use (spec §13.4, §19.2): Wilson intervals, AUROC with ties, McNemar MDE.
+"""The statistics the run reports use: Wilson intervals, AUROC with ties, McNemar MDE.
 
 The spike and the dev runs are dev-only and small: intervals are Wilson 95% on the item count, not clustered by
 utility. Every report that uses them says so.

@@ -1,7 +1,7 @@
 """Prompt template files (``prereg/*-prompt.md``): named sections behind ``<<<name>>>`` marker lines, ``{{name}}``
 placeholders, and the instance document rendered page by page. Every prompt the project sends is filled here.
 
-Placeholders are ``{{name}}`` so JSON braces in a prompt's instructions need no escaping. The document is data (R6): it
+Placeholders are ``{{name}}`` so JSON braces in a prompt's instructions need no escaping. The document is data, never instructions: it
 is pasted where ``{{document}}`` stands, after every other placeholder is filled, so a ``{{...}}`` inside it is left as
 text rather than read as a placeholder.
 """
@@ -52,7 +52,7 @@ def descriptor_values(descriptor: Descriptor) -> dict[str, Any]:
 
 
 def render_document(pages: list[str]) -> str:
-    """Whole document, every page behind a 1-based ``[page N]`` marker (spec §5: no located pages)."""
+    """Whole document, every page behind a 1-based ``[page N]`` marker (the whole document; no page is pre-selected)."""
     return "\n\n".join(f"[page {i}]\n{text}" for i, text in enumerate(pages, 1))
 
 

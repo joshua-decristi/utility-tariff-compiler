@@ -1,4 +1,4 @@
-"""JSONL spans (spec §16): one JSON object per line; DuckDB reads them with read_json_auto.
+"""JSONL spans: one JSON object per line; DuckDB reads them with read_json_auto.
 
 Secrets never enter span fields by construction (no headers, no env values are passed in).
 As defence in depth, every span line, every cached response and every client error message is

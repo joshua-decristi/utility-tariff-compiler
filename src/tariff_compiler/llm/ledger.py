@@ -1,4 +1,4 @@
-"""Persisted spend ledger with transactional reservations (spec §14.3).
+"""Persisted spend ledger with transactional reservations.
 
 One SQLite file is the global source of truth across processes and agents. Every paid call:
 
@@ -11,7 +11,7 @@ One SQLite file is the global source of truth across processes and agents. Every
 3. ``mark_errored``: the call failed after it may have reached the provider. The reservation
    stays held (counts against the cap) until ``reconcile_errored`` records the real charge.
 
-Run limits (hillclimb v6 §2.1, owner change of 2026-12-01): a $5.00 ceiling for the whole run, an in-code
+Run limits (the owner's, set 2026-12-01): a $5.00 ceiling for the whole run, an in-code
 soft cap of $4.75, and three sub-budgets (spike $1.00, dev_runs $3.25, unallocated $0.50) seeded into every
 new ledger file. Only the models in ``models.ALLOWED_MODELS`` can be reserved. A ledger may be built with a
 *lower* soft cap (tests), never a higher one, and the sub-budgets can never sum above the soft cap.
@@ -150,7 +150,7 @@ class Ledger:
             )
 
     def stop(self, reason: str) -> None:
-        """Stop all paid work (spec §14.3 probe rule); every later reservation is refused."""
+        """Stop all paid work (a probe found the cost bound broken); every later reservation is refused."""
         with self._tx() as con:
             con.execute("INSERT INTO meta VALUES ('paid_stop', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
                         (f"{_now()} {reason[:300]}",))

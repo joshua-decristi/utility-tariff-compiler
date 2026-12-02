@@ -6,7 +6,7 @@
   },
   "gt_legs_identical": 296,
   "instances": 74,
-  "note": "Wilson 95% on the item count, not clustered by utility (dev, descriptive). V4 is M4; S here is (hard_fail, V2 failures, V5 flag). Two models only (hillclimb \u00a72.3).",
+  "note": "Wilson 95% on the item count, not clustered by utility (dev, descriptive). V4 comes with the loop runs; S here is (hard_fail, V2 failures, V5 flag). Two models only.",
   "rows": 296,
   "run": {
     "cache_replay": {

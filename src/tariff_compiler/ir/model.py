@@ -1,4 +1,4 @@
-"""``RateProgram`` IR v0 (spec §7.1, ADR-001): the URDB-expressible subset, typed, with provenance on every number.
+"""``RateProgram`` IR v0 (ADR-001): the URDB-expressible subset, typed, with provenance on every number.
 
 Shape (JSON field names as the compiler emits them):
 
@@ -13,12 +13,12 @@ Shape (JSON field names as the compiler emits them):
   no entry has no flat demand charge;
 * ``fixed_charges`` / ``minimum_charges``: lists of ``Constant`` (several lines, e.g. a base charge and a rider);
 * a tier is ``{max: Constant | null, prices: [Constant]}``: ``max`` is the cumulative upper bound (kWh or kW per
-  month), null on the last tier; ``prices`` are summed over ``charge_class == "base"`` by P (spec §7.2);
+  month), null on the last tier; ``prices`` are summed over ``charge_class == "base"`` by P (only base charges are scored);
 * every number is a ``Constant(value, unit, charge_class, provenance)``; ``provenance`` is ``{spans: [{page, quote,
   char_start?, char_end?}], op: identity | sum | unit_conversion, source?}``;
 * ``assumptions`` (recorded, never adjudicated) and ``unsupported`` (features IR v0 cannot hold).
 
-V0 (spec §10.1) is ``RateProgram.model_validate``: unknown fields are refused, numbers must be finite JSON numbers
+V0 (the schema check) is ``RateProgram.model_validate``: unknown fields are refused, numbers must be finite JSON numbers
 (no strings, booleans, NaN or infinity) and every list has a size cap. Everything semantic (seasons partition the
 year, one period per cell, monotone tiers, non-negative values, units that fit their field) is V1
 (``verify/v1.py``), so a V0-valid program can still be impossible.

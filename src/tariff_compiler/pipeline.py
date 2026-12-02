@@ -1,4 +1,4 @@
-"""Phase 0 bench steps wired to the real data (P0.2-P0.4: build, split overlay, book count, label sensitivity, bench
+"""Benchmark steps wired to the real data (build, split overlay, book count, label sensitivity, bench
 manifest) and the bench files as every command reads them: the instance table, the document kinds of the docs
 manifest, the sector panels and the write-once plan writer. Also ``utc inspect`` over the bench (viewer.py does the
 refusing), the IR round-trip check over the working records and the EIA-861 price table V5 reads. All $0: no model
@@ -56,7 +56,7 @@ def sector_panels(load: Callable[[str, Path], list[Profile]]) -> dict[str, list[
 
 def write_plan_once(out: Path, plan: Mapping[str, Any], amend: bool = False) -> tuple[str | None, str]:
     """Write ``plan`` to ``out`` once; (the text it replaced or None, the text written). A different plan already there
-    is refused unless ``amend`` (an amendment logged in prereg/AMENDMENTS.md, R3), and an amendment may change
+    is refused unless ``amend`` (an amendment logged in prereg/AMENDMENTS.md), and an amendment may change
     settings, never the selected instances."""
     text = json.dumps(plan, indent=2) + "\n"
     old = out.read_text() if out.exists() else None
@@ -129,7 +129,7 @@ def _splits(inst: list[dict[str, Any]]) -> tuple[dict[str, Any], dict[str, Any]]
 
 def overlay_split() -> dict[str, Any]:
     """Recompute the stratified split from the committed instance table, check it reproduces the frozen base
-    byte-for-byte, then freeze ``split-v0.json`` and the overlaid ``split.json`` (hillclimb v6 §3 step 2)."""
+    byte-for-byte, then freeze ``split-v0.json`` and the overlaid ``split.json``."""
     keys = ("label", "eiaid", "status", "complexity", "doc_sha256")
     inst = [{k: r[k] for k in keys} for r in instance_rows() if r["status"] in ("gtr", "gtr_unknown")]
     base, final = _splits(inst)
@@ -159,7 +159,7 @@ def count_books() -> dict[str, Any]:
 
 def sensitivity(split_name: str = "dev", limit: int = 0, budget_hours: float = 8.0,
                 out: Path | None = None) -> dict[str, Any]:
-    """Run the P0.4 label sensitivity test and compute gate; write the summary to ``out`` (default ``SENSITIVITY``,
+    """Run the label sensitivity test and compute gate; write the summary to ``out`` (default ``SENSITIVITY``,
     read when called). Only a run
     written to the committed ``bench-v0/sensitivity.json`` refreshes the bench manifest and the git-ignored
     per-row file ``data/work/sensitivity_rows.jsonl``."""
@@ -188,8 +188,8 @@ def sensitivity(split_name: str = "dev", limit: int = 0, budget_hours: float = 8
     test_n = sp["counts"]["test"]["gtr"]["instances"]
     summary["split"] = split_name
     dev = {lab for lab, side in sp["instances"].items() if side == "dev"}
-    # Per-item examples: a non-dev item keeps its ID + reason code only (R1); while the dev-holdout lock is on, an
-    # example about a holdout utility (or an unknown one) is withheld and counted (hillclimb v7.1 §11.3).
+    # Per-item examples: a non-dev item keeps its ID + reason code only (no agent sees a test item); while the dev-holdout lock is on, an
+    # example about a holdout utility (or an unknown one) is withheld and counted.
     lock = holdout.load()
     eiaid = {r["label"]: r.get("eiaid") for r in inst}
     for k in ("missed_material_examples", "identity_failures"):
@@ -211,7 +211,7 @@ def sensitivity(split_name: str = "dev", limit: int = 0, budget_hours: float = 8
 
 
 def _viewer_index() -> viewer.Index:
-    """The viewer's index with the dev-holdout lock in force (hillclimb v7.1 §11.3)."""
+    """The viewer's index with the dev-holdout lock in force."""
     return viewer.Index.build(json.loads(split.SPLIT_PATH.read_text()), instance_rows(), lock=holdout.load())
 
 
@@ -309,7 +309,8 @@ def roundtrip_check(out: Path | None = None) -> dict[str, Any]:
 
 
 def eia861_table(download: bool = False) -> dict[str, Any]:
-    """Once the dev-run plan pins the zip's sha256, other bytes are neither written nor parsed (review F2)."""
+    """Once the dev-run plan pins the zip's sha256, other bytes are neither written nor parsed, since a
+    network-sourced file is untrusted."""
     from tariff_compiler.devrun import plan as dev_plan
 
     pinned = None

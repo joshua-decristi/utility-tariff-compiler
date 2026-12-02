@@ -38,7 +38,7 @@ class ParsedIR:
 
     @property
     def clean(self) -> bool:
-        """No V0/V1 hard fail (spec §8.1)."""
+        """No V0/V1 hard fail."""
         return self.v0_ok and not self.v1
 
     def problems(self) -> list[str]:

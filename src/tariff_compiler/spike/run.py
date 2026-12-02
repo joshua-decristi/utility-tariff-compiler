@@ -1,4 +1,4 @@
-"""P0.5 runner: executes ``prereg/p05-plan.json`` exactly once (spec §19.2 P0.5, hillclimb v6 §2.1-2.2), in
+"""Spike runner: executes ``prereg/p05-plan.json`` exactly once, in
 ``runs/p05/`` through the run lifecycle (``runs/lifecycle.py``: its refusals, marker, call records and summary).
 
 The spike's own parts:
@@ -272,7 +272,7 @@ def run_spike(deps: SpikeDeps, *, resume: bool = False, workers: int = 4) -> dic
         for inst in plan.instances:
             desc = deps.descriptor_of(inst.label)
             pages = docs[inst.doc_sha256]
-            hits = [[p + 1, name] for p, name in instruction_hits(pages)]  # data, never obeyed (R6); IDs + pattern only
+            hits = [[p + 1, name] for p, name in instruction_hits(pages)]  # data, never obeyed; IDs + pattern only
             hits_total += len(hits)
             deps.client.spans.write("prompt_instruction_hits", experiment=EXPERIMENT, label=inst.label,
                                     doc_sha256=inst.doc_sha256, hits=hits)

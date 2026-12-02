@@ -1,5 +1,5 @@
 {
-  "about": "hillclimb v10 §12.1 B: the only fields tools/replay_check.py ignores when it compares a replayed result with the committed one. JSON rules are dotted paths ('*' = any one key or list index), by committed file glob; text rules are regular expressions whose matches are blanked, by file glob. Protected after contraction-base (§12.2): adding a rule needs the owner. Charged and cached counters in these results are read from the saved call records, so they do not vary between replays and are compared, not ignored.",
+  "about": "The only fields tools/replay_check.py ignores when it compares a replayed result with the committed one. JSON rules are dotted paths ('*' = any one key or list index), by committed file glob; text rules are regular expressions whose matches are blanked, by file glob. Adding a rule loosens the replay check, so it needs the owner. Charged and cached counters in these results are read from the saved call records, so they do not vary between replays and are compared, not ignored.",
   "json": {
     "runs/p06/score.json": [
       "run.commit",

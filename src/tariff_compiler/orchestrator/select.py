@@ -1,21 +1,21 @@
-"""Selection among candidates and V4 disagreement (spec §8.1 selection rule, §10.2 V4), two families only.
+"""Selection among candidates and V4 disagreement, two families only.
 
-* **Equivalence** = the §13.0 scoring contract between two candidates (``contract.score`` with symmetric sizing:
+* **Equivalence** = the scoring contract between two candidates (``contract.score`` with symmetric sizing:
   panel bills within eps, probe differentials within eps_d, bill-immaterial differences equivalent by design).
 * **Behavioural clusters** = connected components of that relation among the *runnable* candidates (a candidate
   that fails V0 or does not project to a runnable program has no bills and joins no cluster). Known limitation
-  (pre-registered, spec §8.1): components can chain (A~B, B~C, A!~C).
+  (pre-registered): components can chain (A~B, B~C, A!~C).
 * **Selection**: the largest cluster wins; ties go to the fewest V2 failures (the cluster's best member), then the
   cheapest model, then candidate order. Inside the winning cluster the representative is chosen by the same keys
-  (V2 failures, cheapest model, order). With two candidates that disagree the result is always a tie (hillclimb
-  §2.3), so the tie-break decides. Reason codes: ``single``, ``majority``, ``tie:v2_failures``,
+  (V2 failures, cheapest model, order). With two candidates that disagree the result is always a tie (neither
+  cluster is larger), so the tie-break decides. Reason codes: ``single``, ``majority``, ``tie:v2_failures``,
   ``tie:cheapest_model``, ``tie:order``, ``no_runnable_candidate``.
-* **V4** in integer tolerance units (spec §10.2): ``d(a, b) = 0`` if equivalent, else ``max(1, floor(ratio))`` where
+* **V4** in integer tolerance units: ``d(a, b) = 0`` if equivalent, else ``max(1, floor(ratio))`` where
   ratio = max(panel |Δbill|/ε, probe |Δdiff|/ε_d); no runnable program on either side or an engine error = worst
   (``inf``). A reference-family item is compared with the members of the *other* families: ``V4 = max d``. Any other
   item (an escalated output) gets the mean over leave-one-family-out groups of the group's max d. Invalid members
-  are excluded; no valid comparator = worst. With GLM and DeepSeek only this is **two-family V4**: one comparator
-  (hillclimb §2.3). A same-model second sample is a proxy reported beside it, never mixed in.
+  are excluded; no valid comparator = worst. With GLM and DeepSeek only this is **two-family V4**: one comparator.
+  A same-model second sample is a proxy reported beside it, never mixed in.
 """
 
 from __future__ import annotations
@@ -33,9 +33,8 @@ if TYPE_CHECKING:
 
 WORST = math.inf
 
-# Ordering only ("cheapest model", spec §8.1), never a reservation: the guard's roster for the two allowed models,
-# the spec §14.2 list ((in, out) $ per 1M tokens; ranked by in + out) for the others, which are never called
-# (hillclimb §2.1).
+# Ordering only (the "cheapest model" tie-break), never a reservation: the guard's roster for the allowed models,
+# the planned list prices ((in, out) $ per 1M tokens; ranked by in + out) for the others, which the guard refuses.
 SPEC_PRICES = {"qwen/qwen3.8-flash": (0.15, 0.47), "openai/gpt-6.1-terra": (1.00, 5.00),
                "openai/gpt-6.1-terra:batch": (0.50, 2.50), "anthropic/claude-opus-5.5": (4.00, 20.00)}
 SPEC_LIST_PRICE = {m: usd_in + usd_out for m, (usd_in, usd_out) in SPEC_PRICES.items()}
@@ -71,7 +70,7 @@ Verdict = Callable[[dict[str, Any], dict[str, Any]], tuple[bool, float]]  # (a_c
 
 
 class Comparator:
-    """§13.0 equivalence and tolerance-unit disagreement between candidates, memoized per unordered pair of ids.
+    """Scoring-contract equivalence and tolerance-unit disagreement between candidates, memoized per unordered pair of ids.
 
     ``verdict(a_canon, b_canon) -> (equivalent, ratio)``; the real one is ``contract_verdict``; tests pass a table."""
 
@@ -95,7 +94,7 @@ class Comparator:
 
 
 def tolerance_units(equivalent: bool, ratio: float) -> float:
-    """V4's quantization of one comparison (spec §10.2): 0 if equivalent, worst for an infinite ratio, else
+    """V4's quantization of one comparison: 0 if equivalent, worst for an infinite ratio, else
     ``max(1, floor(ratio))``. A caller with no equivalence of its own passes ``ratio <= 1``."""
     if equivalent:
         return 0.0

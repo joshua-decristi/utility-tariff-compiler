@@ -1,4 +1,4 @@
-"""Hardened HTTP fetcher (spec §15): SSRF-safe, size-capped, redirect-capped.
+"""Hardened HTTP fetcher: SSRF-safe, size-capped, redirect-capped.
 
 Every hop: resolve the host, require every resolved address to be public, then connect to
 the *validated IP* (Host header + TLS SNI carry the name, so certificates are still checked

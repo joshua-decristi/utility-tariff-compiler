@@ -1,10 +1,10 @@
-"""The mutation library on the IR (spec §10.3 "Mutation corpus"; hillclimb §8 item 2), applied to importer GT programs.
+"""The mutation library on the IR (the mutation corpus the verifiers are measured on), applied to importer GT programs.
 
 Every operator is deterministic, takes a ``RateProgram`` and returns ``Mutant``s. It edits the program as a JSON tree
 (``model_dump``) and re-validates it (V0), so a mutant is always a V0-valid program; an edit V0 refuses yields no
 mutant. No operator ever builds a ``Provenance``: preserving operators keep the importer's provenance exactly, moving
-it with the value it belongs to; breaking operators leave it where it was, now stale (spec: "mutants carry the
-importer's exact provenance").
+it with the value it belongs to; breaking operators leave it where it was, now stale (mutants carry the
+importer's exact provenance, so a provenance check sees only what the edit did).
 
 Provenance-preserving (the headline mutation result):
 - ``tou_shift``: a TOU window edge moves +-1..3 h (every rule of the component's periods in that season that starts
@@ -23,12 +23,13 @@ Provenance-breaking (reported separately):
 - ``per_day_month``: a fixed or minimum charge's period flips (``/day`` <-> ``/month``), the value stays;
 - ``drop_component``: one component is removed (energy or TOU demand with the rules only it used).
 
-``classify`` scores materiality against the original with the pinned contract (spec §10.4: largest relative price
+``classify`` scores materiality against the original with the pinned contract (material means: largest relative price
 change >= 4%, or a fixed/minimum change >= $0.50/month): immaterial mutants are excluded from the denominator and
 counted, as are mutants P or canonicalization cannot run (``unscorable:<reason>``).
 
-The URDB-JSON operators of P0.4 (``engine/mutate.py``) stay as they are: they are pinned with the label sensitivity
-test (prereg/hashes.json) and run in URDB-JSON space; this library is the IR-space one the MVP needs (spec §7.3, §10.3).
+The URDB-JSON operators of the label sensitivity test (``engine/mutate.py``) stay as they are: they are pinned with the label sensitivity
+test (prereg/hashes.json) and run in URDB-JSON space; this library is the IR-space one the
+compiler's verifiers are measured with.
 """
 
 from __future__ import annotations
@@ -56,7 +57,7 @@ BreakingOp = Literal["scale", "cents_dollars", "per_day_month", "drop_component"
 MutationOp = PreservingOp | BreakingOp
 PRESERVING_OPS: tuple[PreservingOp, ...] = get_args(PreservingOp)
 BREAKING_OPS: tuple[BreakingOp, ...] = get_args(BreakingOp)
-TOU_DELTAS = (1, 2, 3)  # spec §10.3 "TOU window +-1-3 h"
+TOU_DELTAS = (1, 2, 3)  # a TOU window edge moves by 1 to 3 hours
 MAX_BOUNDARIES = 2  # boundaries per TOU component (first in season order, then hour)
 
 Tree = dict[str, Any]

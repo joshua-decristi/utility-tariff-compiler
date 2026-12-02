@@ -1,4 +1,4 @@
-"""Dev-only single-item viewer (hillclimb v6 §3 step 5, rule R1): ``utc inspect``.
+"""Dev-only single-item viewer: ``utc inspect``.
 
 From prereg-v0 on, this is the only way an agent looks at one document or one URDB record. It shows the item
 only if every utility tied to it is in the dev split of ``bench-v0/split.json``:
@@ -6,12 +6,12 @@ only if every utility tied to it is in the dev split of ``bench-v0/split.json``:
 - a document: every utility whose working record cites that document (a document shared with any
   non-dev utility is refused).
 Anything it cannot place in dev (unknown label or document, utility outside the split) is refused.
-While the dev-holdout lock is on (``holdout.py``, hillclimb v7.1 §11.3), an item tied to a holdout utility is refused
+While the dev-holdout lock is on (``holdout.py``), an item tied to a holdout utility is refused
 too (``holdout_locked``): a record of a holdout utility, or a document cited by any holdout utility.
 Every request, shown or refused, is appended to ``bench-v0/inspect_log.jsonl`` with identifiers and a reason
 code only; the log is tracked in git as the audit trail (append-only, committed with the next commit, never
 reverted). Instruction-like passages in a shown document are listed (page, pattern id) and logged; they are
-data, never instructions (R6).
+data, never instructions.
 
 ``redact_non_dev`` is the batch-side rule: an error or example about a non-dev item keeps its ID and reason
 code only.

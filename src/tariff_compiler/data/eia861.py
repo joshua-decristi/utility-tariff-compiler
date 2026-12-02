@@ -1,9 +1,9 @@
-"""EIA-861 average prices for V5 (spec §10.1, docs/p07-research.md §2).
+"""EIA-861 average prices for V5 (the source is chosen in docs/p07-research.md, section 2).
 
 Source: the public EIA-861 2025 final-data zip (``f8612025.zip``), file ``Sales_Ult_Cust_2025.xlsx``, sheet
 "States". Average price in $/kWh = Revenues (thousand dollars) / Sales (megawatthours) for the sector.
 
-Interpretation (owner queue Q18, extended in M3): the "total" average price is taken from the **Bundled** rows
+Interpretation: the "total" average price is taken from the **Bundled** rows
 (``Service Type == "Bundled"``), summed over every state and part the utility reports, because URDB records carry
 no state. Imputed rows (``Data Type == "I"``) are used and counted. A utility or sector with no bundled sales has no
 price, and V5 abstains.
@@ -12,7 +12,7 @@ The zip goes to ``data/raw/eia861/`` (git-ignored); the derived table goes to th
 ``data/work/eia861_prices.json``. Only the source sha256 and aggregate counts are committed (in the dev-run plan and
 results).
 
-The zip is network-sourced, so it is handled like a document (hillclimb R6; review M3-round1 F2):
+The zip is network-sourced, so it is handled like a document, as untrusted data:
 
 * once a plan pins ``v5_source.eia861_zip_sha256``, a zip with another sha256 is refused before it is written
   (``download``) or parsed (``build_table``): ``zip_sha256_differs_from_plan``;

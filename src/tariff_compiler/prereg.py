@@ -1,4 +1,4 @@
-"""The prereg-v0 pin (hillclimb v6 §3 step 3): what is hashed, and how the hashes are recomputed.
+"""The prereg-v0 pin: what is hashed, and how the hashes are recomputed.
 
 ``prereg/hashes.json`` is written once at the pin. ``tests/test_prereg.py`` recomputes every entry, so any later
 change to a pinned artifact, version, parameter or filter/scoring source fails the default suite until it is
@@ -22,7 +22,7 @@ ARTIFACTS = (
     "prereg/openrouter_prices.json", "prereg/p05-prompt.md",
 )
 UNTRACKED = (".agent/project/spec.md", ".agent/project/plan.md")  # git-ignored; hashed where present
-SOURCES = (  # filter, extractor, split, scoring and sensitivity code (R3: changes are amendments)
+SOURCES = (  # filter, extractor, split, scoring and sensitivity code (a change is an amendment)
     "src/tariff_compiler/bench/lexicon.py", "src/tariff_compiler/bench/gtr.py", "src/tariff_compiler/bench/build.py",
     "src/tariff_compiler/bench/split.py", "src/tariff_compiler/bench/plan.py", "src/tariff_compiler/data/extract.py",
     "src/tariff_compiler/data/urdb.py", "src/tariff_compiler/data/corpus.py", "src/tariff_compiler/engine/canon.py",

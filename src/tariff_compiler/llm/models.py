@@ -1,9 +1,9 @@
 """Model roster, pinned OpenRouter routes and prices (ADR-007, ADR-009). Prices are USD per 1M tokens.
 
-Only the two models the owner allows for this run (hillclimb v6 §2) are in the roster; the guard refuses
+Only the models the owner allows are in the roster; the guard refuses
 every other id (``ALLOWED_MODELS``). Each model has one pinned endpoint: the request sends
 ``provider.order = [endpoint]`` with ``allow_fallbacks = false``, and the reservation uses that endpoint's
-price (spec §14.3). Prices were re-read from the public listings on ``PRICES_READ_AT``:
+price. Prices were re-read from the public listings on ``PRICES_READ_AT``:
 ``https://openrouter.ai/api/v1/models`` (model level) and ``/api/v1/models/<id>/endpoints`` (per endpoint).
 """
 
@@ -58,7 +58,7 @@ class ModelPrice(ListPrice):
     reasoning_mandatory: bool = False
 
     def worst_case_usd(self, prompt_tokens: int, max_tokens: int) -> float:
-        """What the ledger reserves for one call on this model's pinned endpoint (spec §14.3)."""
+        """What the ledger reserves for one call on this model's pinned endpoint."""
         return super().worst_case_usd(prompt_tokens, max_tokens)
 
     def route(self) -> dict[str, object]:
@@ -69,11 +69,11 @@ class ModelPrice(ListPrice):
 ROSTER: dict[str, ModelPrice] = {
     m.model: m
     for m in [
-        # Listing: model level 0.0356 / 0.0815 (spec §14.2 rounded: 0.036 / 0.081) = endpoint relace/fp4.
+        # Listing: model level 0.0356 / 0.0815 (planned as 0.036 / 0.081, rounded) = endpoint relace/fp4.
         # /api/v1/models: reasoning {"mandatory": true, "supported_efforts": ["max", "high", "low"], "default_effort": "max"}.
         ModelPrice("z-ai/glm-5.3-flash", "Zhipu", "reference-1 / default compiler", "relace/fp4", "Relace", 0.0356, 0.0815,
                    reasoning_mandatory=True),
-        # Listing: model level 0.051 / 0.567 (as in spec §14.2) = endpoint wafer/us. Reasoning: mandatory false, "none" listed.
+        # Listing: model level 0.051 / 0.567 (as planned) = endpoint wafer/us. Reasoning: mandatory false, "none" listed.
         ModelPrice("deepseek/deepseek-v4.1-flash", "DeepSeek", "reference-2", "wafer/us", "Wafer", 0.051, 0.567),
     ]
 }

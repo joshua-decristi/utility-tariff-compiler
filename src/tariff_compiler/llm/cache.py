@@ -1,4 +1,4 @@
-"""Response cache keyed by the full request (spec §13.1).
+"""Response cache keyed by the full request, so a replay finds exactly the calls a run made.
 
 The key is the sha256 of the canonical JSON of everything that can change the response:
 endpoint, model, messages, temperature, max_tokens, reasoning settings, response format and

@@ -1,6 +1,6 @@
-"""The deterministic compile orchestrator: spec §8.1's state machine, one instance at a time.
+"""The deterministic compile orchestrator: the compile state machine, one instance at a time.
 
-States and guards, in the spec's priority order (each transition records a reason code):
+States and guards, in priority order (each transition records a reason code):
 
 * ``Compile`` -> ``CompileFailed`` when the call returned no reply (``api_error``, ``refused:<guard>``,
   ``not_sent:<why>``) or the reply fails V0 and no repair is left (``schema_retries_exhausted``); else -> ``Verify1``
@@ -64,8 +64,8 @@ if TYPE_CHECKING:
     from tariff_compiler.verify.checks import Verification, VerificationSummary
 
 REPLAY_CACHE_MISS: Final = "replay_cache_miss"  # reason code: a cache replay needed a request the run never made
-# Escalation context (spec §8.1 "fresh context + verifier report"). Not part of a pinned prompt: no paid call may use
-# it before a prompt section for it is pinned (mid is never called in this run, hillclimb §2.1).
+# Escalation context: the escalated model starts fresh and gets the verifier report. Not part of a pinned prompt: no
+# paid call may use it before a prompt section for it is pinned (the guard refuses the mid model today).
 ESCALATION_NOTE = ("A first attempt at this conversion did not pass these checks:\n{problems}\n\n"
                    "Convert the schedule again from the document, as one JSON object in the format above.")
 
@@ -436,7 +436,7 @@ class Orchestrator:
         return self._go(st, "CompileFailed", "Abstain", "compile_failed")
 
     def _verify1(self, st: RunState) -> State:
-        """The guards in the spec's priority order (module docstring); ``why`` keeps the limit that blocked a step."""
+        """The guards in priority order (module docstring); ``why`` keeps the limit that blocked a step."""
         assert st.last is not None
         tier, cfg = self._tier(st), self.cfg
         a, ver = st.last

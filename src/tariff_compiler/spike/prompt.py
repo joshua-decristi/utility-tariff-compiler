@@ -1,8 +1,8 @@
-"""The P0.5 prompt (``prereg/p05-prompt.md``): one system section and two user templates, open-book (the whole
-document, page-marked) and closed-book (no document, spec §12 contamination control). The file's sha256 is pinned
+"""The spike prompt (``prereg/p05-prompt.md``): one system section and two user templates, open-book (the whole
+document, page-marked) and closed-book (no document: it measures what the model recalls without one). The file's sha256 is pinned
 in ``prereg/p05-plan.json``; the runner refuses a plan whose recorded hash differs from the file.
 
-The file format, placeholders and document rendering are ``llm/template.py``'s. The document is data (R6): it is
+The file format, placeholders and document rendering are ``llm/template.py``'s. The document is data, never instructions: it is
 pasted between ``<document>`` tags, never interpreted, and its instruction-like passages are logged by the runner
 before the call.
 """

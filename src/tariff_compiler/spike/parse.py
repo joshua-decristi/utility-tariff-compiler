@@ -1,4 +1,4 @@
-"""Parse a spike reply into a URDB-shaped program plus citations, or a reason code (spec §10.1 V0 in spirit).
+"""Parse a spike reply into a URDB-shaped program plus citations, or a reason code (a schema check in the spirit of V0).
 
 Reason codes, in the order they are checked:
 - the format codes of ``llm/reply.py`` (``empty_output``, ``truncated``, ``no_json_object``, ``json_invalid``,

@@ -1,4 +1,4 @@
-"""Round-trip test (spec §7.3) and drop-report agreement (hillclimb §8 item 1).
+"""Round-trip test and drop-report agreement (the importer and the lossy detector must agree).
 
 Two legs from one URDB record, both through the one scoring path:
   raw leg: record -> ``canonicalize`` (unit canonicalization + padding) -> PySAM
@@ -40,7 +40,7 @@ def panel_jobs(ctx: ProbeContext) -> list[Job]:
 
 
 def ir_leg(record: dict[str, Any]) -> dict[str, Any]:
-    """The GT side of §7.3: importer -> IR -> P -> canonicalize. Raises ``ImportFailed``, ``ProjectionError`` or
+    """The GT side of the round trip: importer -> IR -> P -> canonicalize. Raises ``ImportFailed``, ``ProjectionError`` or
     ``NotScorable``; a lossy record raises ``NotScorable("lossy")`` (its drop report is not empty)."""
     imp = import_record(record)
     if imp.dropped:
@@ -84,7 +84,7 @@ def roundtrip(record: dict[str, Any], engine: BillEngine | None = None, ctx: Pro
 
 
 def drop_agreement(record: dict[str, Any]) -> tuple[bool, list[str], list[str]]:
-    """(agree, importer drop report, P0.2 lossy detector) for one record; a malformed record still has a report."""
+    """(agree, importer drop report, benchmark-build lossy detector) for one record; a malformed record still has a report."""
     try:
         dropped = import_record(record).dropped
     except ImportFailed as e:

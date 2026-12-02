@@ -1,12 +1,12 @@
-"""First call to each model (hillclimb v6 §2.1 rule 5, spec §14.3): one small live call through the guard.
+"""First call to each model, before any paid run uses it: one small live call through the guard.
 
 It checks what the ledger relies on:
 - the call was served by the pinned endpoint (response ``provider`` = the roster's ``provider_name``);
 - ``usage.prompt_tokens``, ``usage.completion_tokens`` and ``usage.cost`` are present and numeric;
 - the provider's cost does not exceed the worst case the ledger reserved;
 - the real prompt tokens do not exceed the client's estimate (otherwise every reservation under-counts).
-- the completion tokens do not exceed ``max_tokens`` (spec §14.3: it covers reasoning; the worst case assumes it).
-The request uses the model's reasoning setting from the P0.5 plan (``prereg/p05-plan.json`` ``probes``; ``utc probe``
+- the completion tokens do not exceed ``max_tokens`` (it must cover reasoning; the worst case assumes it).
+The request uses the model's reasoning setting from the spike plan (``prereg/p05-plan.json`` ``probes``; ``utc probe``
 reads it there), so the probe checks the same setting the spike sends.
 Any failure, including a failed call or a missing key under the switch, stops all paid work (``Ledger.stop``)
 until the owner clears it. Without the switch the probe reports ``paid_calls_disabled`` and stops nothing.
@@ -68,7 +68,7 @@ def probe(client: OpenRouterClient, model: str, *, reasoning: Reasoning | None,
     if _num(usage.get("prompt_tokens")) and usage["prompt_tokens"] > r.prompt_tokens_est:
         problems.append(f"prompt_tokens_over_estimate:{usage['prompt_tokens']}>{r.prompt_tokens_est}")
     if _num(usage.get("completion_tokens")) and usage["completion_tokens"] > max_tokens:
-        # Spec §14.3: max_tokens covers reasoning. If the provider bills more, every reservation under-counts,
+        # max_tokens must cover reasoning. If the provider bills more, every reservation under-counts,
         # even when a discounted provider cost still fits under this call's reservation.
         problems.append(f"completion_tokens_over_max_tokens:{usage['completion_tokens']}>{max_tokens}")
     computed = None

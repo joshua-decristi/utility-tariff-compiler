@@ -1,4 +1,4 @@
-"""P0.3: count tariff books and GT-L candidates (cheap heuristic count only; GT-L itself is runway).
+"""Count tariff books and GT-L candidates (cheap heuristic count only; GT-L itself is runway).
 
 * Book: a fetched document with >= 20 pages, or cited by >= 10 distinct URDB schedules.
 * GT-L candidate: a record on a book whose distinctive numbers all occur within one window of

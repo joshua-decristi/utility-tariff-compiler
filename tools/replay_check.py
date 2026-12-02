@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Replay check (hillclimb v10 §12.1 B): every $0 command that produces a committed result, re-run on a scratch copy.
+"""Replay check: every $0 command that produces a committed result, re-run on a scratch copy.
 
 It drives only the frozen CLI command names (``python -m tariff_compiler.cli <name>``), so a refactor of ``src/``
 cannot change the checker. It:
@@ -14,7 +14,7 @@ cannot change the checker. It:
    spelling, final newline) with the value of every volatile field replaced by a placeholder (``mask_raw``), so a
    changed writer format is a mismatch even when the canonical content is equal;
 4. compares the git-ignored per-item rows that the scoring commands rewrite (``ITEM_OUTPUTS``) byte for byte with the
-   ones in the working tree; only the count of differing lines is reported, never a path or value (R1, holdout lock);
+   ones in the working tree; only the count of differing lines is reported, never a path or value (no single item is shown; holdout lock);
 5. runs ``utc replay-keys``, which only emits, per run and record, the saved and the re-derived cache keys; this script
    counts them (``count_keys``: a saved key with no derived key is ``not_rederived``, never equal) and requires 0
    ``differ``, 0 ``not_rederived`` and no run refused by the dev check; it re-hashes every response-cache row's stored
@@ -69,7 +69,7 @@ COMMANDS: list[tuple[str, list[str], list[str]]] = [
     ("gtp-e5-dry-run", [], ["runs/gtp-e5/dry-run.json"]),
     ("inspect-audit", [], []),  # its appended audit line compared with the last committed one
 ]
-# Not re-run: ``sensitivity`` (P0.4). Each run of the label sensitivity test is an event counted in
+# Not re-run: ``sensitivity``. Each run of the label sensitivity test is an event counted in
 # prereg/order-of-events.md, so a gate must not repeat it; its committed outputs are pinned by tests/test_prereg.py
 # (bench-v0/sensitivity.json) or read as inputs here (runs/p06/sensitivity-dev.json, so spike-score does not re-run it).
 # The plan commands refuse to overwrite a committed plan with different content: their exit code is the check, and the
@@ -163,7 +163,7 @@ _ID = re.compile(r"^[0-9a-f]{16,}$|^\d{3,}$")
 
 
 def diff_paths(a: Any, b: Any, path: str = "") -> list[str]:
-    """Dotted paths where ``a`` and ``b`` differ; keys that look like IDs are masked (R1: no per-item names)."""
+    """Dotted paths where ``a`` and ``b`` differ; keys that look like IDs are masked (no per-item names)."""
     if isinstance(a, dict) and isinstance(b, dict):
         out = []
         for k in sorted(set(a) | set(b), key=str):
@@ -282,7 +282,7 @@ def compare_items(reference: Path, replayed: Path) -> int | None:
 # --- cache keys ------------------------------------------------------------------------------------------------------
 
 def request_key(request: Any) -> str:
-    """The cache key of a request body (spec §13.1), kept here so a change to the key function in ``src/`` is seen."""
+    """The cache key of a request body, kept here so a change to the key function in ``src/`` is seen."""
     canon = json.dumps(request, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(canon.encode()).hexdigest()
 

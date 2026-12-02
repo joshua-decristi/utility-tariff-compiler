@@ -1,4 +1,4 @@
-"""The dev runners. Each executes its plan exactly once (hillclimb §2.1-2.2) through the run lifecycle
+"""The dev runners. Each executes its plan exactly once through the run lifecycle
 (``runs/lifecycle.py``: its refusals, marker, call records and summary), in a run directory of its own; every call
 goes through the guard, the response cache and the run's ``SliceGuard``, so a run cut short (an outage, a refusal)
 stays ``started`` and resumes on the same commit, replaying finished calls at $0. Per-call records (reply text
@@ -154,7 +154,7 @@ def call_name(call: dict[str, Any]) -> str:
 
 def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
             validate: lifecycle.Validator = plan_mod.validate_plan) -> dict[str, Any]:
-    """``validate`` is the plan's own validator (M3's by default; B3 passes its own, ``devrun/b3.py``)."""
+    """``validate`` is the plan's own validator (the baselines plan's by default; B3 passes its own, ``devrun/b3.py``)."""
     opened = lifecycle.open_run(deps, Path(deps.out_dir), validate, resume=resume)
     plan = DevPlan.from_json(deps.plan)
 
@@ -226,7 +226,7 @@ def glm_tier(send: Send, settings: Settings) -> Tier:
 
 
 def loop_config(r_max: int, max_usd: float, *, name: str = "loop-h1") -> Config:
-    """Spec §4 H1: one model, V0-V2 feedback, V5 disabled, V4 disabled (so no escalation)."""
+    """The repair-loop configuration: one model, V0-V2 feedback, V5 disabled, V4 disabled (so no escalation)."""
     return Config(name, r_max, v4=False, v5=False, tau_v4=None,
                   limits=Limits(1 + r_max, max_usd, plan_mod.WALL_CLOCK_S))
 
@@ -234,7 +234,7 @@ def loop_config(r_max: int, max_usd: float, *, name: str = "loop-h1") -> Config:
 def _first(deps: RunDeps, template: dict[str, str], inst: Instance, pages: list[str], tags: dict[str, str]
            ) -> tuple[list[dict[str, str]], int]:
     """The first prompt and how many instruction-like passages the document holds; those are logged under ``tags``
-    (the experiment, and the run when a plan has several) by IDs and pattern names, and never obeyed (R6)."""
+    (the experiment, and the run when a plan has several) by IDs and pattern names, and never obeyed."""
     hits = [[p + 1, name] for p, name in instruction_hits(pages)]
     deps.client.spans.write("prompt_instruction_hits", **tags, label=inst.label, doc_sha256=inst.doc_sha256, hits=hits)
     return prompt_mod.build_messages(template, deps.descriptor_of(inst.label), pages), len(hits)

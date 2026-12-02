@@ -1,4 +1,4 @@
-"""Deterministic expansion of period RULES to 12x24 weekday/weekend matrices (spec §7.1, §10.1 V1).
+"""Deterministic expansion of period RULES to 12x24 weekday/weekend matrices (used by P and by V1).
 
 The model emits rules; this code alone decides which period applies at every (daytype, month, hour) cell. A
 component (energy, TOU demand) owns a list of period names; its matrices hold, per cell, the index of the one name

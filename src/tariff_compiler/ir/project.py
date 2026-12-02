@@ -1,12 +1,12 @@
-"""Projection P: ``RateProgram`` IR -> URDB-JSON (spec §7.3), feeding the one scoring path both sides share.
+"""Projection P: ``RateProgram`` IR -> URDB-JSON, feeding the one scoring path both sides share.
 
 P only re-shapes. Unit canonicalization (per-day/per-year -> per-month, cents -> dollars), the lossy-unit rule,
-tier padding and PySAM are M1's ``engine/canon.py`` and ``engine/engine.py``: ``canonical(ir)`` is
+tier padding and PySAM are the pinned ``engine/canon.py`` and ``engine/engine.py``: ``canonical(ir)`` is
 ``canon.canonicalize(to_urdb(ir))``, the same call the raw URDB leg makes. P emits each value in the unit the IR
 states, in the URDB fields ``canonicalize`` reads (``fixedchargeunits``, ``minchargeunits``, a tier's
 ``"currency": "¢"``), and never converts a number itself.
 
-Base convention (spec §7.2): a tier price, the fixed charge and the minimum charge are each the sum of their
+Base convention: a tier price, the fixed charge and the minimum charge are each the sum of their
 ``charge_class == "base"`` constants; other classes are dropped here, as URDB's ``adj`` is dropped by
 ``canonicalize``. The constants summed must share one unit (no conversion in P).
 
@@ -103,5 +103,5 @@ def to_urdb(program: RateProgram) -> dict[str, Any]:
 
 
 def canonical(program: RateProgram) -> dict[str, Any]:
-    """P + unit canonicalization + padding: the IR leg of §7.3 (``canon.NotScorable`` or ``ProjectionError``)."""
+    """P + unit canonicalization + padding: the IR leg of the round trip (``canon.NotScorable`` or ``ProjectionError``)."""
     return canonicalize(to_urdb(program))

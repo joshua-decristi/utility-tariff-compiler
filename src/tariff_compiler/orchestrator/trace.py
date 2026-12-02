@@ -1,4 +1,4 @@
-"""Observability for the orchestrator (spec §16): JSON-safe span values, JSONL spans -> DuckDB, static HTML traces.
+"""Observability for the orchestrator: JSON-safe span values, JSONL spans -> DuckDB, static HTML traces.
 
 Spans are what ``Orchestrator`` emits (``transition``, ``verify``, ``select``, ``outcome``) plus the client's
 ``llm_call`` / ``llm_error`` / ``llm_refused``. ``load_spans`` reads any number of JSONL files into one DuckDB table
@@ -102,6 +102,6 @@ def render_trace(outcome: Mapping[str, Any], *, title: str, label: str, why: str
     if o.get("selection"):
         parts += ["<h2>Selection and V4</h2>", f"<p><code>{_e(o['selection'])}</code></p>"]
     if verdict is not None:
-        parts += ["<h2>Scored against GT (§13.0)</h2>", f"<p><code>{_e(verdict)}</code></p>"]
+        parts += ["<h2>Scored against GT (scoring contract)</h2>", f"<p><code>{_e(verdict)}</code></p>"]
     parts.append("<p class=muted>IDs, reason codes and numbers only: no document or reply text.</p></body></html>")
     return "\n".join(p for p in parts if p)

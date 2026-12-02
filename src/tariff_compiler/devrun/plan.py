@@ -3,11 +3,11 @@
 (``prereg/m4-dev-plan.json``: ``build_loop_plan``, ``validate_loop_plan``), with the loop plan's pre-registered rules
 (``choose_r_max``, ``derive_n``, ``choose_tau``). Every call of both is charged to experiment ``dev_runs``.
 
-**The baselines plan** (hillclimb §2.2: "B1 and B2 for both models"; spec §13.2).
+**The baselines plan**: B1 and B2 for both models.
 
-Selection is mechanical and uses no model output (R5): every dev GT-R instance (status ``gtr``, dev in
-``split.json``) whose document is at most ``DOC_TOKEN_LIMIT`` tokens (the instance table's bytes/4 count; the P0.5
-spike's 20k limit, ``bench/plan.py``, which spec §14.3(5) uses for dev documents) and that passes the runner's dev
+Selection is mechanical and uses no model output (a model never decides what is measured): every dev GT-R instance (status ``gtr``, dev in
+``split.json``) whose document is at most ``DOC_TOKEN_LIMIT`` tokens (the instance table's bytes/4 count; the
+spike's 20k limit, ``bench/plan.py``, which keeps dev documents cheap) and that passes the runner's dev
 check (label, utility and every utility citing the document are dev), in label order. Instances over the limit are
 counted.
 
@@ -21,22 +21,22 @@ retry prompt adds the previous reply (at most ``max_tokens`` tokens, counted at 
 tokens each, i.e. 4 bytes per token) and the retry template. Each call reserves ``max_tokens`` at the output price.
 The runner re-checks the real prompts before the run and holds every call's worst case against the slice.
 
-**The loop plan.** Two paid runs, each run once (hillclimb §2.2: "the repair loop and B2-n on GLM"), on the
+**The loop plan.** Two paid runs on GLM, each run once, the repair loop and B2-n, on the
 baselines plan's dev instances (the 74 of ``prereg/m3-dev-plan.json``):
 
-(a) **Repair loop**, spec §4 H1 config: GLM only, V0-V2 feedback, V5 disabled, V4 disabled, no escalation, run once
-    at ``R_MAX_RUN`` repairs. Attempt 0 and any V0/V1-only repair are the M3 run's own requests (cache, $0).
-(b) **B2-n** on GLM: samples 1..n-1 of the B2 config (one V0/V1 retry) at ``B2N_TEMPERATURE``; sample 0 is the M3
+(a) **Repair loop**: GLM only, V0-V2 feedback, V5 disabled, V4 disabled, no escalation, run once
+    at ``R_MAX_RUN`` repairs. Attempt 0 and any V0/V1-only repair are the baselines run's own requests (cache, $0).
+(b) **B2-n** on GLM: samples 1..n-1 of the B2 config (one V0/V1 retry) at ``B2N_TEMPERATURE``; sample 0 is the baselines
     run's GLM B2 (cache, counted). n comes from the rule below and must be <= ``N_MAX``.
 
-Pre-registered dev parameters (spec §8.1, §13.4; the procedures are also written into the plan file):
+Pre-registered dev parameters (the procedures are also written into the plan file):
 
 * **R_max** in ``R_MAX_GRID``: the loop with R_max = r is the prefix of the R_MAX_RUN run that stops after r repairs
   (replayed from the cache, $0). The chosen R_max has the most dev instances correct at full coverage; a tie goes
   to the smaller R_max.
-* **n** (spec H1): the smallest odd n >= 3 whose B2-n mean $ per instance >= the loop's dev mean $ at the chosen
+* **n**, so that B2-n spends at least what the loop spends: the smallest odd n >= 3 whose B2-n mean $ per instance >= the loop's dev mean $ at the chosen
   R_max. Both are list-price $ from reported usage, cached calls counted (``baselines.list_usd``). B2-n's mean $
-  before it runs is estimated as n x the mean $ of the M3 GLM B2 (sample 0, all its attempts). If n > N_MAX,
+  before it runs is estimated as n x the mean $ of the baselines run's GLM B2 (sample 0, all its attempts). If n > N_MAX,
   B2-n is not run (refused ``n_over_plan_max``) and the owner decides.
 * **tau_v4** in ``TAU_GRID`` (None = no bound): the full system on dev (GLM loop at the chosen R_max with V5 on,
   two-family reference set, selection, no escalation) is replayed from the cache once with no bound; coverage(tau)
@@ -76,8 +76,8 @@ from tariff_compiler.runs import preflight
 from tariff_compiler.runs.preflight import Instance, check_dev
 
 EXPERIMENT = "dev_runs"
-SUB_BUDGET_USD = RUN_BUDGETS[EXPERIMENT]  # hillclimb §2.1(3)
-SLICE_USD = 1.00  # this run's share of dev_runs (hillclimb M3 scope: worst case <= $1.00)
+SUB_BUDGET_USD = RUN_BUDGETS[EXPERIMENT]  # the guard holds every call of both plans against it
+SLICE_USD = 1.00  # this run's share of dev_runs: its worst case may not pass $1.00
 MAX_SCHEMA_RETRIES = 1
 PROMPT_PATH = "prereg/m3-ir-prompt.md"
 PLAN_FILE = "prereg/m3-dev-plan.json"
@@ -301,8 +301,8 @@ LOOP_PLAN_PATH = paths.ROOT / "prereg" / "m4-dev-plan.json"
 R_MAX_RUN = 3
 R_MAX_GRID = (1, 2, 3)
 N_MAX = 3
-B2N_TEMPERATURE = 0.7  # as the P0.5 spike's GLM samples 1-2 (prereg/owner-ratification.md P6)
-B2N_RETRIES = 1  # B2's one V0/V1 retry (M3, Q25)
+B2N_TEMPERATURE = 0.7  # as the spike's GLM samples 1-2 (prereg/owner-ratification.md P6)
+B2N_RETRIES = 1  # B2's one V0/V1 retry, as in the baselines run
 TAU_GRID: tuple[float | None, ...] = (0, 1, 2, 3, 5, 10, None)
 TAU_TARGET_COVERAGE = 0.80
 LOOP_SLICE_USD = 0.75
@@ -347,7 +347,7 @@ def loop_worst(instances: list[dict[str, Any]], retry_overhead: int, r_max: int 
 
 
 def b2n_worst(instances: list[dict[str, Any]], retry_overhead: int, n: int) -> float:
-    """Samples 1..n-1 of GLM B2 (attempt 0 + one retry each); sample 0 is the M3 run's."""
+    """Samples 1..n-1 of GLM B2 (attempt 0 + one retry each); sample 0 is the baselines run's."""
     per = sum(call_worst_usd(GLM, i["prompt_tokens_est"], retry_overhead, B2N_RETRIES) for i in instances)
     return (n - 1) * per
 

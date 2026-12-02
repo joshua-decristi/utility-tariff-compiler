@@ -1,4 +1,4 @@
-"""The lifecycle of a paid run (hillclimb §2.1-2.2): a plan is run once, in a run directory of its own.
+"""The lifecycle of a paid run: a plan is run once, in a run directory of its own.
 
 ``open_run``, in order, each a ``RunRefused`` before anything is sent or written:
 ``bench_unpinned``; ``plan_invalid`` (the run's own validator); ``non_dev_instance``; ``uncommitted_changes``
@@ -11,7 +11,7 @@ A run's own refusals (B2-n's derivation) come between ``open_run`` and ``execute
 ``execute``, in order: ``document_unavailable``; ``paid_calls_disabled`` / ``key_not_found`` (the paid switch and
 key, before the marker or any prompt); the run builds its calls from the documents; ``worst_case_over_headroom``:
 their summed worst case with the real prompts against min(run slice, the sub-budget's headroom in the ledger); a run
-without a slice (the P0.5 spike) is held to the sub-budget's headroom alone and refuses
+without a slice (the spike) is held to the sub-budget's headroom alone and refuses
 ``worst_case_over_sub_budget_headroom``. Then the ``started`` marker (commit, plan sha256, preflight worst case; a
 resume keeps ``started_at`` and counts ``resumes``), every call on a worker pool through the guard and the response
 cache, the call records (``records.py``), the marker ``completed`` once every call is, and ``summary.json`` (aggregates

@@ -1,16 +1,16 @@
-"""B3 (spec §13.2): frontier single-shot + schema retry, the H3 upper bound. Built and tested on the fake transport only.
+"""B3: frontier single-shot + schema retry, the frontier upper bound. Built and tested on the fake transport only.
 
-The frontier model (spec §14.2: ``anthropic/claude-opus-5.5:batch``, fallback ``anthropic/claude-opus-5.5``) is not
-one of the two models the owner allows for this run (hillclimb §2.1 rule 1), so the guard refuses it: ``run_b3``
+The frontier model (``anthropic/claude-opus-5.5:batch``, fallback ``anthropic/claude-opus-5.5``) is not
+one of the models the owner allows, so the guard refuses it: ``run_b3``
 checks every planned model against the guard's allow-list (``llm.models.price_for``) first and refuses
 ``model_not_allowed`` before the bench, the plan, any document, the marker or the client is touched. No B3 plan is
-committed and none is run (hillclimb §2.3: "Escalation to mid, B3 frontier, H3: code built and tested with the fake
-transport. Not run").
+committed and none is run: the code is built and tested on the fake transport only, so it is ready if the owner
+ever allows the model.
 
-If the owner ever allows the model, the run is M3's runner (``devrun/run.run_dev``) with B3's plan and validator:
+If the owner ever allows the model, the run is the baselines runner (``devrun/run.run_dev``) with B3's plan and validator:
 the same pinned IR prompt, B2 semantics (attempt 0 = single shot, one V0/V1 schema retry), the same refusals,
-marker, slice guard and cache. The plan takes at most ``MAX_INSTANCES`` dev instances (spec §14.3(5): Opus last, on
-<= 5 dev instances with documents <= 20k tokens) from the M3 plan, in ``sha256(label)`` order, and charges its own
+marker, slice guard and cache. The plan takes at most ``MAX_INSTANCES`` dev instances (the frontier model is the most expensive, so
+it gets <= 5 dev instances with documents <= 20k tokens) from the baselines plan, in ``sha256(label)`` order, and charges its own
 sub-budget ``EXPERIMENT``, which the ledger does not hold today (so the ledger would refuse it too).
 """
 
@@ -35,7 +35,7 @@ BASELINES = ("B3",)
 
 
 def build_plan(m3_plan: dict[str, Any], model: str = FRONTIER, n: int = MAX_INSTANCES, slice_usd: float = 0.0) -> dict[str, Any]:
-    """A B3 plan over the first ``n`` M3-plan instances in sha256(label) order (never written or run here)."""
+    """A B3 plan over the first ``n`` baselines-plan instances in sha256(label) order (never written or run here)."""
     chosen = sorted(m3_plan["instances"], key=lambda i: hashlib.sha256(i["label"].encode()).hexdigest())[:n]
     return {"plan": "B3: frontier single-shot + schema retry (spec §13.2); built, not run (hillclimb §2.3)",
             "experiment": EXPERIMENT, "split_sha256": m3_plan["split_sha256"],
@@ -73,7 +73,7 @@ def validate_plan(plan: dict[str, Any], root: Path, split_sha256: str) -> list[s
 
 
 def run_b3(deps: RunDeps, *, resume: bool = False, workers: int = 4) -> dict[str, Any]:
-    """Refuses ``model_not_allowed`` (the guard) before anything else; otherwise M3's runner on B3's plan."""
+    """Refuses ``model_not_allowed`` (the guard) before anything else; otherwise the baselines runner on B3's plan."""
     if refused := not_allowed(deps.plan):
         raise RunRefused("model_not_allowed", refused)
     return run_dev(deps, resume=resume, workers=workers, validate=validate_plan)

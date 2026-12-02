@@ -13,7 +13,7 @@ th{color:var(--muted);font-weight:600}code{font-family:ui-monospace,monospace;fo
 .accept{color:var(--ok);font-weight:600}.abstain{color:var(--warn);font-weight:600}
 </style></head><body>
 <h1>Escalation (fake transport)</h1><div class=muted>instance <code>synthetic</code> · cheap V4 over tau, escalation to mid, mid output agrees with a reference</div>
-<div class="banner">FAKE TRANSPORT: synthetic replies and a fake comparator. Escalation to mid is never run in this project&#x27;s paid runs (hillclimb §2.1, §2.3); the guard refuses the mid model.</div>
+<div class="banner">FAKE TRANSPORT: synthetic replies and a fake comparator. Escalation to mid is never run in this project&#x27;s paid runs; the guard refuses the mid model.</div>
 <h2>Decision</h2><p><span class="accept">accept</span> (<code>cluster_has_reference</code>), tier reached <code>mid</code>, best guess <code>system:mid:0</code>; 5 calls, list $0.020885</p>
 <p class="path">Compile → Verify1 <span class="muted">(reply)</span> → Repair <span class="muted">(v2_failures)</span> → Compile <span class="muted">(feedback)</span> → Verify1 <span class="muted">(reply)</span> → FanOut <span class="muted">(clean)</span> → Select <span class="muted">(references)</span> → Escalate <span class="muted">(v4_over_tau)</span> → Compile <span class="muted">(next_tier)</span> → Verify1 <span class="muted">(reply)</span> → FanOut <span class="muted">(clean)</span> → Select <span class="muted">(references)</span> → Accept <span class="muted">(cluster_has_reference)</span></p>
 <h2>Transitions</h2>

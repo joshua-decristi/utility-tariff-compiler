@@ -2,7 +2,7 @@
 the modules behind these (``run``, ``score``, ``gonogo``) with synthetic inputs; this file only loads the committed
 artifacts.
 
-R1: documents are loaded only for plan instances that passed ``run.check_dev``; outputs printed by the CLI are
+Dev only: documents are loaded only for plan instances that passed ``run.check_dev``; outputs printed by the CLI are
 aggregates and identifiers.
 """
 
@@ -75,10 +75,10 @@ def pages_loader() -> Callable[[str], list[str]]:
 
 
 def plan_spike(out: Path | None = None, amend: bool = False) -> dict[str, Any]:
-    """Write the P0.5 plan once to ``out`` (default ``SPIKE_PLAN``, read when called): identifiers and aggregate sizes
+    """Write the spike plan once to ``out`` (default ``SPIKE_PLAN``, read when called): identifiers and aggregate sizes
     only; refuse to change a written plan.
 
-    ``amend`` rewrites it for an amendment logged in prereg/AMENDMENTS.md (R3): only settings may change, never the
+    ``amend`` rewrites it for an amendment logged in prereg/AMENDMENTS.md: only settings may change, never the
     selected instances; the old and new sha256 are returned for the log."""
     from tariff_compiler.bench import plan
 

@@ -1,6 +1,6 @@
-"""V1 invariants (spec §10.1): impossible programs. Every finding is a hard fail (spec §8.1 "clean").
+"""V1 invariants: impossible programs. Every finding is a hard fail, so the program is not clean.
 
-The five invariants of the spec, each with its finding codes:
+The five invariants, each with its finding codes:
 
 1. **Seasons partition the 12 months**: ``season_month_missing`` (a month in no season), ``season_month_duplicate``
    (a month in two seasons or twice in one), plus ``duplicate_name`` for two seasons with one name and
@@ -10,7 +10,7 @@ The five invariants of the spec, each with its finding codes:
    component; ``flat_season_overlap`` for a season in two flat-demand entries.
 3. **Tiers monotone**: ``tier_max_missing`` (a tier other than the last has no maximum), ``tier_not_increasing``
    (maxima not strictly increasing).
-4. **Non-negative**: ``negative_value`` for a base constant below zero. Interpretation (owner queue): constants of
+4. **Non-negative**: ``negative_value`` for a base constant below zero. Interpretation (an owner-reviewed default): constants of
    another charge class are not part of the scored program (P drops them) and may be credits; URDB's ``adj``
    values, imported as ``adjustment`` constants, are negative on 3 of 113 dev GT-R records.
 5. **Valid units**: ``invalid_unit`` when a constant's unit does not fit its field (energy price $/kWh or ¢/kWh;

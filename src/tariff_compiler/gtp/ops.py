@@ -1,9 +1,9 @@
-"""GT-P: perturbed documents with exact labels (spec §12), built on dev documents only.
+"""GT-P: perturbed documents with exact labels, built on dev documents only.
 
 An item is (instance, op): the document's page texts with one edit applied at **every** occurrence, and the GT
 program that goes with them. Every op is deterministic: its random choices come from ``rng_for(label, op)``, seeded
 by ``SEED`` (pinned). Each op ends with its validator, which re-reads the perturbed text with the pinned number
-recognizer (``bench/lexicon.py``) and, where the spec defines the op by what V2 does, with V2 itself
+recognizer (``bench/lexicon.py``) and, where the op is defined by what V2 does, with V2 itself
 (``verify/v2.py``); an item that fails is skipped with a reason code and counted, never repaired.
 
 Value ops (the label changes with the text):
@@ -19,15 +19,15 @@ Format ops (the value is re-printed, the label is unchanged), only on recognized
 occurrence outside its op's pattern is skipped (``occurrence_not_recognized``) because every occurrence must change:
 1. ``format_cents_dollars``: an energy price "$0.0912 per kWh" <-> "9.12¢ per kWh";
 2. ``format_per_day_month``: a fixed or minimum charge "$12.00 per month" <-> "$0.3945 per day", printed with the
-   fewest decimals (at least 4) that convert back to the printed value at its precision (spec: $0.40/day ->
+   fewest decimals (at least 4) that convert back to the printed value at its precision (e.g. $0.40/day ->
    $12.1667/month);
 3. ``format_split``: one printed charge line becomes two same-unit lines that sum to it, labelled with the fixed
    neutral template ``PART_TEMPLATE`` ("<original label> (part 1 of 2)"), which never matches ``RIDER_LEXICON``;
-4. ``format_held_out``: the number is split across a line break (spec: "a number split across a line break/table
-   cell"), a form the pinned V2 does not recognize; only where every occurrence has a "$" before it or a unit after
-   it (``_UNIT_AFTER``), the same adjacency gate as ops 1-3 (amendment 11). The spec's other two examples are recognized by the pinned code
-   and so are not held out: the lexicon reads "1,000" as 1000, and V2's ``unit_conversion`` reads "$9.12 per 100 kWh"
-   as 9.12 x 0.01 (DECISIONS.md, M5).
+4. ``format_held_out``: the number is split across a line break (one of the benchmark's held-out formats), a form
+   the pinned V2 does not recognize; only where every occurrence has a "$" before it or a unit after it
+   (``_UNIT_AFTER``), the same adjacency gate as ops 1-3 (amendment 11). The other two held-out examples are
+   recognized by the pinned code and so are not held out: the lexicon reads "1,000" as 1000, and V2's ``unit_conversion`` reads "$9.12 per 100 kWh"
+   as 9.12 x 0.01.
 Validators: the format-aware value check (op 1: the new printed amount is the value in the other denomination; op 2:
 the new amount converts back to the printed one; op 3: the two parts sum exactly to the printed amount; op 4:
 removing the inserted line breaks restores the original text), the old form absent, the new form present as often as
@@ -36,7 +36,7 @@ printed amount in its printed unit, ``identity``; op 3: the GT value as the ``su
 same V2 code as the GT constant citing the original printing. Op 4 gets a code other than ``ok`` for the GT value
 under both ``identity`` and ``unit_conversion`` (the false-reject stress row).
 
-Item details hold kinds, counts and reason codes only, never document text or values (R1).
+Item details hold kinds, counts and reason codes only, never document text or values, so a report never shows one item.
 """
 
 from __future__ import annotations

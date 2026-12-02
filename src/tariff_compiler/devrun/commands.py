@@ -3,9 +3,9 @@ plan-dev-run``, ``utc dev-run``, ``utc dev-score``) and the loop plan's runs (``
 ``utc m4-derive-n``, ``utc m4-b2n-run``, ``utc m4-dev-score``, ``utc m4-traces``). Tests drive the modules behind
 them with synthetic inputs.
 
-R1: dev instances only (every scorer re-checks the split before any document is loaded); outputs are counts, IDs and
+Dev instances only (every scorer re-checks the split before any document is loaded); outputs are counts, IDs and
 reason codes; per-item rows go to the git-ignored ``items.jsonl`` of each run directory.
-Dev-holdout lock (hillclimb v7.1 §11.3, ``holdout.py``): every per-item ID or trace the loop plan's commands print or
+Dev-holdout lock (``holdout.py``): every per-item ID or trace the loop plan's commands print or
 write is for a tune utility; holdout items are counted (``holdout_withheld``), never named.
 """
 
@@ -330,7 +330,7 @@ class _Script:
 
 def fake_escalation() -> OutcomeRecord:
     """An escalation path on fake senders and a fake comparator (no client, no transport, no money): the mid model is
-    never called in this run (hillclimb §2.1); this shows the machine's path only."""
+    never called by the paid runs; this shows the machine's path only."""
     def verify(a: Attempt, v5_on: bool) -> Verification:
         v = Verification("ok", canon={"id": a.content})
         if a.content.startswith("v2"):
@@ -387,6 +387,6 @@ def m4_traces(lock: holdout.Lock | None = None, items_path: Path | None = None, 
         fake_escalation(), title="Escalation (fake transport)", label="synthetic",
         why="cheap V4 over tau, escalation to mid, mid output agrees with a reference",
         banner="FAKE TRANSPORT: synthetic replies and a fake comparator. Escalation to mid is never run in this "
-               "project's paid runs (hillclimb §2.1, §2.3); the guard refuses the mid model."))
+               "project's paid runs; the guard refuses the mid model."))
     out["escalation_fake"] = "synthetic"
     return out

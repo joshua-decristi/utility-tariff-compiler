@@ -2,7 +2,7 @@
 reply text included), and what is read back from them: reply texts replayed from the response cache ($0), and token
 and charge totals per model.
 
-A record is either one call (the P0.5 spike: ``status``, ``cache_key``, ``content`` and usage at its top level) or a
+A record is either one call (the spike: ``status``, ``cache_key``, ``content`` and usage at its top level) or a
 job of several attempts (B2, B2-n: the same fields per attempt under ``attempts``); ``attempts_of`` says which.
 """
 
@@ -70,6 +70,6 @@ def token_totals(calls: Iterable[tuple[str, Mapping[str, Any]]]) -> dict[str, di
         t["completion_tokens"] += c["completion_tokens"]
         t["reasoning_tokens"] += c.get("reasoning_tokens") or 0
         t["charged_usd"] = round(t["charged_usd"] + c["charged_usd"], 9)
-        # Q16: the estimator (bytes/2 + 16 per message) must bound the real prompt tokens on tariff text
+        # the estimator (bytes/2 + 16 per message) must bound the real prompt tokens on tariff text
         t["prompt_tokens_over_estimate"] += int(not c["cached"] and c["prompt_tokens"] > c["prompt_tokens_est"])
     return dict(sorted(tokens.items()))

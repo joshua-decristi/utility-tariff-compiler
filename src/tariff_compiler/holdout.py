@@ -1,9 +1,9 @@
-"""The dev-holdout lock (hillclimb v7.1 §11.3): which dev utilities are holdout, and whether the lock is on.
+"""The dev-holdout lock: which dev utilities are holdout, and whether the lock is on.
 
 The holdout is ``prereg/dev-holdout.json`` (tag ``dev-holdout-v1``, never redrawn). The lock runs from that commit
-until E3 ends. It ends only when E3's end writes the end marker ``prereg/dev-holdout-unlocked.json``
+until the owner ends it, which happens only by writing the end marker ``prereg/dev-holdout-unlocked.json``
 (``end_marker``/``write_end_marker``); nothing else turns it off. The marker names the holdout file's sha256 and the
-E3 end commit, so a marker for another holdout file, or a malformed one, leaves the lock ON (fail closed).
+commit that ended the lock (``e3_end_commit``), so a marker for another holdout file, or a malformed one, leaves the lock ON (fail closed).
 
 While the lock is on:
 - ``utc inspect`` refuses a record or document tied to a holdout utility (reason code ``holdout_locked``, logged);
@@ -80,13 +80,13 @@ def holdout_utilities(root: Path) -> frozenset[str]:
 
 
 def end_marker(root: Path, e3_end_commit: str, note: str = "") -> dict[str, Any]:
-    """The end marker's content. Only E3's end writes it (``write_end_marker``)."""
+    """The end marker's content, written only by ``write_end_marker`` when the owner ends the lock."""
     return {"version": VERSION, "reason": END_REASON, "holdout_sha256": _sha(root / HOLDOUT_FILE),
             "e3_end_commit": e3_end_commit, "note": note}
 
 
 def write_end_marker(root: Path, e3_end_commit: str, note: str = "") -> Path:
-    """Ends the lock (E3's end only; hillclimb §11.3). Refuses to overwrite an existing marker."""
+    """Ends the lock (the owner's decision only). Refuses to overwrite an existing marker."""
     if len(e3_end_commit) < 7 or not all(c in "0123456789abcdef" for c in e3_end_commit):
         raise ValueError("e3_end_commit must be a git commit hash")
     out = root / END_MARKER_FILE

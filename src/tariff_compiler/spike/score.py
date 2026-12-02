@@ -1,24 +1,24 @@
-"""P0.6 scoring of the spike's replies ($0: replies come from the response cache, bills from PySAM).
+"""Scoring of the spike's replies ($0: replies come from the response cache, bills from PySAM).
 
 Per reply: parse (reason-coded) -> ``canonicalize`` (``unscorable:<reason>``) -> ``contract.score`` against the GT
-record (§13.0; bill-immaterial errors are correct and counted) -> ``correct`` / ``incorrect``. Anything that does
-not reach a verdict is ``compile_failed`` and counts as incorrect at full coverage (spec §13.0).
+record (the scoring contract; bill-immaterial errors are correct and counted) -> ``correct`` / ``incorrect``. Anything that does
+not reach a verdict is ``compile_failed`` and counts as incorrect at full coverage.
 
-Signals, per spec §19.2 P0.6 under hillclimb §2.3:
+Signals (with two model families):
 - **V2 (citation check):** every scored number needs a citation whose quote is on the cited page (whitespace
   collapsed) and contains the value in a recognized form (as printed, or cents printed for a dollar value); with a
   declared ``"op": "sum"`` 2-3 numbers in the quote may sum to it (V2's arithmetic path). ``V2 failures`` = scored
-  numbers without a passing citation. The keyword-neighbourhood clause of V2 (spec §10.1) is not checked here.
+  numbers without a passing citation. The keyword-neighbourhood clause of V2 is not checked here.
 - **Two-family V4:** GLM sample 0 vs DeepSeek sample 0, ``compare`` with symmetric sizing, quantized to integer
   tolerance units (0 = within tolerance, else floor of the ratio); no valid comparator = worst (``inf``). It is
   the same value for both items. A GLM sample-1 comparison is reported beside it as a same-model proxy only.
-- **Closed-book recall (spec §12):** the share of GT's nonzero scored constants (rates, tier maxima, fixed and
+- **Closed-book recall** (contamination control): the share of GT's nonzero scored constants (rates, tier maxima, fixed and
   minimum charges, after unit canonicalization) whose value the closed-book reply puts in the same field: the same
   component and tier index at some hour (month for flat demand) where GT's period uses it. It needs no bill: it is
   computed from the canonical reply whether or not PySAM runs. A parsed reply that does not canonicalize (e.g. a
   malformed schedule) is scored on its fixed and minimum charges only (``scalar_charges``; its rates and maxima
   count as missed), and the number of such replies is reported beside the rate (``parsed_not_canonicalizable``).
-- **convention_mismatch (spec §7.2):** an incorrect runnable reply whose structure matches GT (same tier maxima at
+- **convention_mismatch** (a base-convention error, e.g. a rider added into a price): an incorrect runnable reply whose structure matches GT (same tier maxima at
   every hour) and whose every differing price exceeds GT's by a sum of one or two numbers printed in the document.
 """
 
@@ -211,7 +211,7 @@ def convention_mismatch(gt: dict[str, Any], cand: dict[str, Any], pages: list[st
 # --- V4 ------------------------------------------------------------------------------------------------------
 
 def v4(engine: BillEngine, a: dict[str, Any] | None, b: dict[str, Any] | None, ctx: ProbeContext) -> float:
-    """Disagreement in integer tolerance units (spec §10.2): 0 within tolerance, else floor(ratio); worst if either
+    """Disagreement in integer tolerance units: 0 within tolerance, else floor(ratio); worst if either
     side has no runnable program."""
     if a is None or b is None:
         return WORST
@@ -278,7 +278,7 @@ def _verdict(arm: Arm, saved: SavedCall | None, gt: dict[str, Any], ctx: ProbeCo
         if arm == "closed_book":
             recall_cand, out["recall_scalars_only"] = scalar_charges(program), True
     else:
-        recall_cand = cand  # recall needs no bill (spec §12)
+        recall_cand = cand  # recall needs no bill
         try:
             v = score(engine, gt, cand, ctx)
         except EngineError as e:
@@ -364,7 +364,7 @@ def summarize(rows: list[ScoreRow], *, test_instances: int, test_utilities: int)
     out["v2"] = _signal(rows, lambda r: r["v2"]["failures"] if "v2" in r else None) | {
         "citation_codes": dict(sorted(sum((Counter(r["v2"]["codes"]) for r in rows if "v2" in r), Counter()).items()))}
     out["v4_two_family"] = _signal(rows, lambda r: r.get("v4_two_family")) | {
-        "label": "two-family V4 (GLM vs DeepSeek): one cross-family comparator, not the spec's two (hillclimb §2.3)"}
+        "label": "two-family V4 (GLM vs DeepSeek): one cross-family comparator, not the design's two"}
     out["v4_same_model_proxy"] = _signal(rows, lambda r: r.get("v4_same_model_proxy")) | {
         "label": "same-model proxy (GLM sample 0 vs sample 1); never mixed into two-family V4"}
     cb = [r for r in rows if r["arm"] == "closed_book"]

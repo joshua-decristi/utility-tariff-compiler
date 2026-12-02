@@ -1,5 +1,5 @@
 """The IR prompt (``prereg/m3-ir-prompt.md``): a system section, the open-book user template (the whole document,
-page-marked, spec §5) and the retry template B2 sends after a V0/V1 failure. Its sha256 is pinned in the dev-run
+page-marked) and the retry template B2 sends after a V0/V1 failure. Its sha256 is pinned in the dev-run
 plan; the runner refuses a plan whose recorded hash differs from the file.
 
 The file format, placeholders and document rendering are ``llm/template.py``'s (the document is filled last, so a

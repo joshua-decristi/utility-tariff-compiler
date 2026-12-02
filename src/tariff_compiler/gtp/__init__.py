@@ -1,1 +1,1 @@
-"""GT-P: perturbed documents with exact labels (spec §12), dev only."""
+"""GT-P: perturbed documents with exact labels, dev only."""

@@ -1,4 +1,4 @@
-"""V2 provenance (spec §10.1): each constant's spans contain its value in a recognized form, or the declared op
+"""V2 provenance: each constant's spans contain its value in a recognized form, or the declared op
 reproduces it, and the span's neighbourhood carries the field's keyword class.
 
 Per constant (``ir.model.constants``), with ``pages`` the document's page texts (1-based in spans):
@@ -10,7 +10,7 @@ Per constant (``ir.model.constants``), with ``pages`` the document's page texts 
 2. The value, by the declared ``provenance.op``:
    * ``identity``: an occurrence equals the value as printed, or in dollars (a number printed with ``¢`` or
      "cents" for a dollar constant; a dollar number for a ``¢`` constant);
-   * ``sum`` (spec §10.1 "sum of <=3 same-page same-unit spans"; prereg/AMENDMENTS.md amendment 3): the spans are
+   * ``sum`` (a sum of <=3 same-page same-unit spans; prereg/AMENDMENTS.md amendment 3): the spans are
      the summands. At most ``MAX_SUM_SPANS`` spans (``sum_too_many_spans``), all on one page (``sum_pages_differ``),
      each located (else its code); one number from each span, distinct numbers, the same cents mark, sum exactly
      to the value (as printed, or in dollars). A span holding more than ``MAX_SUM_SPAN_NUMBERS`` numbers cannot be
@@ -49,7 +49,7 @@ V2Code = Literal["ok", "zero_exempt", "no_span", "sum_too_many_spans", "sum_page
 FIELD_CLASS = {"energy_price": "energy", "demand_price": "demand", "flat_price": "demand", "fixed": "customer",
                "minimum": "minimum"}
 FACTORS = (DAYS_PER_MONTH, 1 / 12, 0.01, 100.0, 0.01 * DAYS_PER_MONTH, 0.01 / 12)
-MAX_SUM_SPANS = 3  # spec §10.1
+MAX_SUM_SPANS = 3  # a summed value may cite at most 3 spans
 MAX_SUM_SPAN_NUMBERS = 8  # numbers a summand span may hold (amendment 3)
 CODE_RANK: tuple[V2Code, ...] = ("ok", "keyword_class_missing", "value_not_in_quote", "quote_not_on_page", "no_quote",
                                  "bad_page")
