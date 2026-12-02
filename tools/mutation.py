@@ -12,7 +12,9 @@ A module's run is complete (every mutant mutmut generates for it), never sampled
 qualified name of the function or class method that contains it (mutmut's mangled key ``x_func`` /
 ``xǁClassǁmethod``), its mutmut ordinal inside that function, the 12-character hash of the function's source, and its
 status. ``killed`` covers mutmut's killed and timeout outcomes; every other outcome (survived, no tests, suspicious)
-counts as not killed.
+counts as not killed. A mutant whose worker failed outside the tests (exit 35, a harness error under load) is re-run by
+name, up to three rounds, before it is recorded, so two runs of one tree agree (``agree``); the rounds' sizes are
+reported as ``worker_error_retries`` and any left at 35 as ``worker_errors_left``.
 
 Survivors that no test could kill are listed with a reason in ``tools/mutation_equivalent.json`` (C0) or, during the
 loops, ``contraction/equivalent-mutants.json`` (ruled entries only, §12.2); both are keyed by module path and
@@ -83,6 +85,11 @@ LOAD_BEARING = [
 ]
 
 KILLED = {1, 3, 36, 24, -24, 152, 255}  # mutmut: killed, pytest internal error, timeouts
+# mutmut's worker exits 35 ("suspicious") when it fails outside the tests (e.g. a fork or import error under load): a
+# harness error, not a verdict on the mutant. Those mutants are re-run by name, up to WORKER_ERROR_RETRIES rounds, so
+# two runs of the same tree record the same verdicts; any still at 35 afterwards count as not killed and are reported.
+WORKER_ERROR = 35
+WORKER_ERROR_RETRIES = 3
 _KEY = re.compile(r"^(?P<mod>.+)\.x(?:ǁ(?P<cls>[^ǁ]+)ǁ|_)(?P<fn>.+?)__mutmut_(?P<n>\d+)$")
 
 
@@ -156,20 +163,48 @@ def summarize(result: dict[str, Any], eq: dict[str, dict[str, str]]) -> dict[str
     return mods
 
 
-def run(modules: list[str], max_children: int | None, keep: Path | None = None) -> tuple[dict[str, Any], float]:
+def worker_errors(copy: Path, modules: list[str]) -> list[str]:
+    """mutmut keys of the mutants whose last run ended in a worker error (exit 35), not a test verdict."""
+    keys: list[str] = []
+    for mod in modules:
+        meta_path = copy / "mutants" / (mod + ".meta")
+        if meta_path.exists():
+            codes = json.loads(meta_path.read_text())["exit_code_by_key"]
+            keys += [k for k, c in codes.items() if c == WORKER_ERROR]
+    return sorted(keys)
+
+
+def _mutmut(copy: Path, args: list[str]) -> None:
+    p = subprocess.run([sys.executable, "-m", "mutmut", "run", *args], cwd=copy, env=harness_env(copy),
+                       capture_output=True, text=True, timeout=6 * 3600)
+    if p.returncode != 0:
+        tail = "\n".join((p.stdout + p.stderr).splitlines()[-30:])
+        raise RuntimeError(f"mutmut exited {p.returncode}:\n{tail}")
+
+
+def run(modules: list[str], max_children: int | None,
+        keep: Path | None = None) -> tuple[dict[str, Any], float, list[int]]:
+    """Per-module results, seconds, and the number of worker-error mutants re-run in each retry round."""
     work = keep or Path(tempfile.mkdtemp(prefix="utc-mutation-"))
     copy = work / "tree"
     try:
         build_copy(REPO, copy)
         _configure(copy, modules)
-        cmd = [sys.executable, "-m", "mutmut", "run"] + ([f"--max-children={max_children}"] if max_children else [])
+        opts = [f"--max-children={max_children}"] if max_children else []
         t0 = time.monotonic()
-        p = subprocess.run(cmd, cwd=copy, env=harness_env(copy), capture_output=True, text=True, timeout=6 * 3600)
+        _mutmut(copy, opts)
+        retried = []
+        for _ in range(WORKER_ERROR_RETRIES):
+            again = worker_errors(copy, modules)
+            if not again:
+                break
+            retried.append(len(again))
+            _mutmut(copy, opts + again)
         took = time.monotonic() - t0
-        if p.returncode != 0:
-            tail = "\n".join((p.stdout + p.stderr).splitlines()[-30:])
-            raise RuntimeError(f"mutmut exited {p.returncode}:\n{tail}")
-        return collect(copy, modules), took
+        result = collect(copy, modules)
+        for mod in modules:
+            result[mod]["worker_errors_left"] = sum(m["exit_code"] == WORKER_ERROR for m in result[mod]["mutants"])
+        return result, took, retried
     finally:
         if keep is None:
             shutil.rmtree(work, ignore_errors=True)
@@ -224,16 +259,18 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     if a.cmd == "run":
         modules = [m for m in a.modules.split(",") if m] or LOAD_BEARING
-        result, took = run(modules, a.max_children, a.keep)
+        result, took, retried = run(modules, a.max_children, a.keep)
         doc = {"tool": "mutmut", "excluded_tests": EXCLUDED_TESTS, "seconds": round(took, 1),
+               "worker_error_retries": retried,
                "summary": summarize(result, load_equivalent()), "modules": result}
         if a.out:
             a.out.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
-        print(json.dumps({"seconds": doc["seconds"], "summary": doc["summary"]}, indent=1, sort_keys=True))
+        print(json.dumps({"seconds": doc["seconds"], "worker_error_retries": retried, "summary": doc["summary"]},
+                         indent=1, sort_keys=True))
         return 0
     if a.cmd == "agree":
-        first, t1 = run([a.module], a.max_children)
-        second, t2 = run([a.module], a.max_children)
+        first, t1, _ = run([a.module], a.max_children)
+        second, t2, _ = run([a.module], a.max_children)
         k1 = {m["id"]: m["killed"] for m in first[a.module]["mutants"]}
         k2 = {m["id"]: m["killed"] for m in second[a.module]["mutants"]}
         out = {"module": a.module, "mutants": [len(k1), len(k2)], "killed": [sum(k1.values()), sum(k2.values())],

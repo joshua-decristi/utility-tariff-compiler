@@ -2711,7 +2711,8 @@
      "qualname": "small_quantities"
     }
    ],
-   "total": 338
+   "total": 338,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/bench/lexicon.py": {
    "killed": 153,
@@ -4333,7 +4334,8 @@
      "qualname": "to_decimal"
     }
    ],
-   "total": 202
+   "total": 202,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/bench/plan.py": {
    "killed": 284,
@@ -6755,7 +6757,8 @@
      "qualname": "worst_case_usd"
     }
    ],
-   "total": 302
+   "total": 302,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/bench/split.py": {
    "killed": 250,
@@ -9193,7 +9196,7 @@
      "qualname": "make_split"
     },
     {
-     "exit_code": 35,
+     "exit_code": 0,
      "function_sha": "94fe6abe1b8a",
      "id": "make_split#59",
      "killed": false,
@@ -9497,10 +9500,11 @@
      "qualname": "make_split"
     }
    ],
-   "total": 342
+   "total": 342,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/compiler/baselines.py": {
-   "killed": 254,
+   "killed": 255,
    "mutants": [
     {
      "exit_code": 1,
@@ -9927,10 +9931,10 @@
      "qualname": "CacheSender.__call__"
     },
     {
-     "exit_code": 35,
+     "exit_code": 1,
      "function_sha": "1c1f51243410",
      "id": "CacheSender.__call__#53",
-     "killed": false,
+     "killed": true,
      "ordinal": 53,
      "qualname": "CacheSender.__call__"
     },
@@ -11927,7 +11931,8 @@
      "qualname": "list_usd"
     }
    ],
-   "total": 303
+   "total": 303,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/compiler/prompt.py": {
    "killed": 104,
@@ -12989,7 +12994,8 @@
      "qualname": "retry_overhead_tokens"
     }
    ],
-   "total": 132
+   "total": 132,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/devrun/b3.py": {
    "killed": 145,
@@ -14315,7 +14321,8 @@
      "qualname": "validate_plan"
     }
    ],
-   "total": 165
+   "total": 165,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/devrun/m4plan.py": {
    "killed": 384,
@@ -17897,7 +17904,8 @@
      "qualname": "validate_plan"
     }
    ],
-   "total": 447
+   "total": 447,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/devrun/m4run.py": {
    "killed": 855,
@@ -20031,7 +20039,7 @@
      "qualname": "_start"
     },
     {
-     "exit_code": 35,
+     "exit_code": 0,
      "function_sha": "74481ae2c949",
      "id": "_start#10",
      "killed": false,
@@ -25359,10 +25367,11 @@
      "qualname": "summarize_loop"
     }
    ],
-   "total": 932
+   "total": 932,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/devrun/plan.py": {
-   "killed": 431,
+   "killed": 433,
    "mutants": [
     {
      "exit_code": 1,
@@ -25821,10 +25830,10 @@
      "qualname": "build_plan"
     },
     {
-     "exit_code": 35,
+     "exit_code": 1,
      "function_sha": "70b5075516a0",
      "id": "build_plan#58",
-     "killed": false,
+     "killed": true,
      "ordinal": 58,
      "qualname": "build_plan"
     },
@@ -26901,10 +26910,10 @@
      "qualname": "select"
     },
     {
-     "exit_code": 35,
+     "exit_code": 1,
      "function_sha": "ce4f71e0f3ca",
      "id": "select#15",
-     "killed": false,
+     "killed": true,
      "ordinal": 15,
      "qualname": "select"
     },
@@ -29189,7 +29198,8 @@
      "qualname": "worst_case_usd"
     }
    ],
-   "total": 478
+   "total": 478,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/devrun/run.py": {
    "killed": 647,
@@ -34795,7 +34805,8 @@
      "qualname": "summarize_run"
     }
    ],
-   "total": 700
+   "total": 700,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/engine/canon.py": {
    "killed": 521,
@@ -40033,7 +40044,8 @@
      "qualname": "to_pysam_rates"
     }
    ],
-   "total": 654
+   "total": 654,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/engine/contract.py": {
    "killed": 570,
@@ -46063,10 +46075,11 @@
      "qualname": "score"
     }
    ],
-   "total": 753
+   "total": 753,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/gtp/e5.py": {
-   "killed": 193,
+   "killed": 194,
    "mutants": [
     {
      "exit_code": 1,
@@ -48645,10 +48658,10 @@
      "qualname": "summarize"
     },
     {
-     "exit_code": 35,
+     "exit_code": 1,
      "function_sha": "7a9380155e5c",
      "id": "summarize#64",
-     "killed": false,
+     "killed": true,
      "ordinal": 64,
      "qualname": "summarize"
     },
@@ -49077,7 +49090,8 @@
      "qualname": "summarize"
     }
    ],
-   "total": 376
+   "total": 376,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/gtp/ops.py": {
    "killed": 1566,
@@ -64947,10 +64961,11 @@
      "qualname": "value_time"
     }
    ],
-   "total": 1983
+   "total": 1983,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/holdout.py": {
-   "killed": 129,
+   "killed": 141,
    "mutants": [
     {
      "exit_code": 1,
@@ -65457,10 +65472,10 @@
      "qualname": "_marker_problem"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "f4cf1a2b5c9b",
      "id": "_marker_problem#40",
-     "killed": false,
+     "killed": true,
      "ordinal": 40,
      "qualname": "_marker_problem"
     },
@@ -65497,10 +65512,10 @@
      "qualname": "_sha"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "87fd3b09af70",
      "id": "end_marker#1",
-     "killed": false,
+     "killed": true,
      "ordinal": 1,
      "qualname": "end_marker"
     },
@@ -65585,18 +65600,18 @@
      "qualname": "end_marker"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "87fd3b09af70",
      "id": "end_marker#12",
-     "killed": false,
+     "killed": true,
      "ordinal": 12,
      "qualname": "end_marker"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "87fd3b09af70",
      "id": "end_marker#13",
-     "killed": false,
+     "killed": true,
      "ordinal": 13,
      "qualname": "end_marker"
     },
@@ -65849,10 +65864,10 @@
      "qualname": "load"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9cdc01692657",
      "id": "load#12",
-     "killed": false,
+     "killed": true,
      "ordinal": 12,
      "qualname": "load"
     },
@@ -65905,10 +65920,10 @@
      "qualname": "load"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "2471016042b8",
      "id": "write_end_marker#1",
-     "killed": false,
+     "killed": true,
      "ordinal": 1,
      "qualname": "write_end_marker"
     },
@@ -65961,10 +65976,10 @@
      "qualname": "write_end_marker"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "2471016042b8",
      "id": "write_end_marker#8",
-     "killed": false,
+     "killed": true,
      "ordinal": 8,
      "qualname": "write_end_marker"
     },
@@ -66049,10 +66064,10 @@
      "qualname": "write_end_marker"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "2471016042b8",
      "id": "write_end_marker#19",
-     "killed": false,
+     "killed": true,
      "ordinal": 19,
      "qualname": "write_end_marker"
     },
@@ -66065,10 +66080,10 @@
      "qualname": "write_end_marker"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "2471016042b8",
      "id": "write_end_marker#21",
-     "killed": false,
+     "killed": true,
      "ordinal": 21,
      "qualname": "write_end_marker"
     },
@@ -66089,10 +66104,10 @@
      "qualname": "write_end_marker"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "2471016042b8",
      "id": "write_end_marker#24",
-     "killed": false,
+     "killed": true,
      "ordinal": 24,
      "qualname": "write_end_marker"
     },
@@ -66113,18 +66128,18 @@
      "qualname": "write_end_marker"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "2471016042b8",
      "id": "write_end_marker#27",
-     "killed": false,
+     "killed": true,
      "ordinal": 27,
      "qualname": "write_end_marker"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "2471016042b8",
      "id": "write_end_marker#28",
-     "killed": false,
+     "killed": true,
      "ordinal": 28,
      "qualname": "write_end_marker"
     },
@@ -66137,10 +66152,11 @@
      "qualname": "write_end_marker"
     }
    ],
-   "total": 148
+   "total": 148,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/ir/expand.py": {
-   "killed": 79,
+   "killed": 82,
    "mutants": [
     {
      "exit_code": 1,
@@ -66263,10 +66279,10 @@
      "qualname": "coverage"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bb387c1cd228",
      "id": "coverage#16",
-     "killed": false,
+     "killed": true,
      "ordinal": 16,
      "qualname": "coverage"
     },
@@ -66391,10 +66407,10 @@
      "qualname": "expand"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "20a05933256a",
      "id": "expand#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "expand"
     },
@@ -66655,10 +66671,10 @@
      "qualname": "rule_hours"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e97bf3b8dcee",
      "id": "rule_hours#8",
-     "killed": false,
+     "killed": true,
      "ordinal": 8,
      "qualname": "rule_hours"
     },
@@ -66799,7 +66815,8 @@
      "qualname": "season_months"
     }
    ],
-   "total": 82
+   "total": 82,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/ir/importer.py": {
    "killed": 490,
@@ -72093,7 +72110,8 @@
      "qualname": "seasons_from"
     }
    ],
-   "total": 661
+   "total": 661,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/ir/model.py": {
    "killed": 45,
@@ -72475,7 +72493,8 @@
      "qualname": "schema_text"
     }
    ],
-   "total": 47
+   "total": 47,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/ir/mutate.py": {
    "killed": 701,
@@ -78697,7 +78716,8 @@
      "qualname": "tou_shift"
     }
    ],
-   "total": 777
+   "total": 777,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/ir/project.py": {
    "killed": 157,
@@ -80407,10 +80427,11 @@
      "qualname": "to_urdb"
     }
    ],
-   "total": 213
+   "total": 213,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/llm/cache.py": {
-   "killed": 47,
+   "killed": 58,
    "mutants": [
     {
      "exit_code": 1,
@@ -80429,10 +80450,10 @@
      "qualname": "ResponseCache.__init__"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "b4f52ea1646c",
      "id": "ResponseCache.__init__#3",
-     "killed": false,
+     "killed": true,
      "ordinal": 3,
      "qualname": "ResponseCache.__init__"
     },
@@ -80445,10 +80466,10 @@
      "qualname": "ResponseCache.__init__"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "b4f52ea1646c",
      "id": "ResponseCache.__init__#5",
-     "killed": false,
+     "killed": true,
      "ordinal": 5,
      "qualname": "ResponseCache.__init__"
     },
@@ -80461,10 +80482,10 @@
      "qualname": "ResponseCache.__init__"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "b4f52ea1646c",
      "id": "ResponseCache.__init__#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "ResponseCache.__init__"
     },
@@ -80757,18 +80778,18 @@
      "qualname": "ResponseCache.put"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "d2d84968d901",
      "id": "ResponseCache.put#10",
-     "killed": false,
+     "killed": true,
      "ordinal": 10,
      "qualname": "ResponseCache.put"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "d2d84968d901",
      "id": "ResponseCache.put#11",
-     "killed": false,
+     "killed": true,
      "ordinal": 11,
      "qualname": "ResponseCache.put"
     },
@@ -80781,18 +80802,18 @@
      "qualname": "ResponseCache.put"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "d2d84968d901",
      "id": "ResponseCache.put#13",
-     "killed": false,
+     "killed": true,
      "ordinal": 13,
      "qualname": "ResponseCache.put"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "d2d84968d901",
      "id": "ResponseCache.put#14",
-     "killed": false,
+     "killed": true,
      "ordinal": 14,
      "qualname": "ResponseCache.put"
     },
@@ -80813,10 +80834,10 @@
      "qualname": "ResponseCache.put"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "d2d84968d901",
      "id": "ResponseCache.put#17",
-     "killed": false,
+     "killed": true,
      "ordinal": 17,
      "qualname": "ResponseCache.put"
     },
@@ -80829,26 +80850,26 @@
      "qualname": "ResponseCache.put"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "d2d84968d901",
      "id": "ResponseCache.put#19",
-     "killed": false,
+     "killed": true,
      "ordinal": 19,
      "qualname": "ResponseCache.put"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "d2d84968d901",
      "id": "ResponseCache.put#20",
-     "killed": false,
+     "killed": true,
      "ordinal": 20,
      "qualname": "ResponseCache.put"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "d2d84968d901",
      "id": "ResponseCache.put#21",
-     "killed": false,
+     "killed": true,
      "ordinal": 21,
      "qualname": "ResponseCache.put"
     },
@@ -80965,10 +80986,11 @@
      "qualname": "request_key"
     }
    ],
-   "total": 69
+   "total": 69,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/llm/client.py": {
-   "killed": 480,
+   "killed": 583,
    "mutants": [
     {
      "exit_code": 1,
@@ -80979,10 +81001,10 @@
      "qualname": "HttpxTransport.__init__"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c8d04bfa9882",
      "id": "HttpxTransport.__init__#2",
-     "killed": false,
+     "killed": true,
      "ordinal": 2,
      "qualname": "HttpxTransport.__init__"
     },
@@ -81107,18 +81129,18 @@
      "qualname": "HttpxTransport.post_json"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "017d3b538696",
      "id": "HttpxTransport.post_json#12",
-     "killed": false,
+     "killed": true,
      "ordinal": 12,
      "qualname": "HttpxTransport.post_json"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "017d3b538696",
      "id": "HttpxTransport.post_json#13",
-     "killed": false,
+     "killed": true,
      "ordinal": 13,
      "qualname": "HttpxTransport.post_json"
     },
@@ -81259,18 +81281,18 @@
      "qualname": "HttpxTransport.post_json"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "017d3b538696",
      "id": "HttpxTransport.post_json#31",
-     "killed": false,
+     "killed": true,
      "ordinal": 31,
      "qualname": "HttpxTransport.post_json"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "017d3b538696",
      "id": "HttpxTransport.post_json#32",
-     "killed": false,
+     "killed": true,
      "ordinal": 32,
      "qualname": "HttpxTransport.post_json"
     },
@@ -81363,10 +81385,10 @@
      "qualname": "HttpxTransport.post_json"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "017d3b538696",
      "id": "HttpxTransport.post_json#44",
-     "killed": false,
+     "killed": true,
      "ordinal": 44,
      "qualname": "HttpxTransport.post_json"
     },
@@ -81491,10 +81513,10 @@
      "qualname": "HttpxTransport.post_json"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "017d3b538696",
      "id": "HttpxTransport.post_json#60",
-     "killed": false,
+     "killed": true,
      "ordinal": 60,
      "qualname": "HttpxTransport.post_json"
     },
@@ -81531,10 +81553,10 @@
      "qualname": "HttpxTransport.post_json"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "017d3b538696",
      "id": "HttpxTransport.post_json#65",
-     "killed": false,
+     "killed": true,
      "ordinal": 65,
      "qualname": "HttpxTransport.post_json"
     },
@@ -81563,18 +81585,18 @@
      "qualname": "HttpxTransport.post_json"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "017d3b538696",
      "id": "HttpxTransport.post_json#69",
-     "killed": false,
+     "killed": true,
      "ordinal": 69,
      "qualname": "HttpxTransport.post_json"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "017d3b538696",
      "id": "HttpxTransport.post_json#70",
-     "killed": false,
+     "killed": true,
      "ordinal": 70,
      "qualname": "HttpxTransport.post_json"
     },
@@ -81683,10 +81705,10 @@
      "qualname": "OpenRouterClient._settle"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c67ab2b3dfc3",
      "id": "OpenRouterClient._settle#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "OpenRouterClient._settle"
     },
@@ -81867,18 +81889,18 @@
      "qualname": "OpenRouterClient._settle"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c67ab2b3dfc3",
      "id": "OpenRouterClient._settle#30",
-     "killed": false,
+     "killed": true,
      "ordinal": 30,
      "qualname": "OpenRouterClient._settle"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c67ab2b3dfc3",
      "id": "OpenRouterClient._settle#31",
-     "killed": false,
+     "killed": true,
      "ordinal": 31,
      "qualname": "OpenRouterClient._settle"
     },
@@ -81963,18 +81985,18 @@
      "qualname": "OpenRouterClient._settle"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c67ab2b3dfc3",
      "id": "OpenRouterClient._settle#42",
-     "killed": false,
+     "killed": true,
      "ordinal": 42,
      "qualname": "OpenRouterClient._settle"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#1",
-     "killed": false,
+     "killed": true,
      "ordinal": 1,
      "qualname": "OpenRouterClient.chat"
     },
@@ -82107,10 +82129,10 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#18",
-     "killed": false,
+     "killed": true,
      "ordinal": 18,
      "qualname": "OpenRouterClient.chat"
     },
@@ -82171,10 +82193,10 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#26",
-     "killed": false,
+     "killed": true,
      "ordinal": 26,
      "qualname": "OpenRouterClient.chat"
     },
@@ -82347,10 +82369,10 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#48",
-     "killed": false,
+     "killed": true,
      "ordinal": 48,
      "qualname": "OpenRouterClient.chat"
     },
@@ -82363,10 +82385,10 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#50",
-     "killed": false,
+     "killed": true,
      "ordinal": 50,
      "qualname": "OpenRouterClient.chat"
     },
@@ -82651,10 +82673,10 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#86",
-     "killed": false,
+     "killed": true,
      "ordinal": 86,
      "qualname": "OpenRouterClient.chat"
     },
@@ -82715,10 +82737,10 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#94",
-     "killed": false,
+     "killed": true,
      "ordinal": 94,
      "qualname": "OpenRouterClient.chat"
     },
@@ -82739,10 +82761,10 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#97",
-     "killed": false,
+     "killed": true,
      "ordinal": 97,
      "qualname": "OpenRouterClient.chat"
     },
@@ -82755,10 +82777,10 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#99",
-     "killed": false,
+     "killed": true,
      "ordinal": 99,
      "qualname": "OpenRouterClient.chat"
     },
@@ -82779,10 +82801,10 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#102",
-     "killed": false,
+     "killed": true,
      "ordinal": 102,
      "qualname": "OpenRouterClient.chat"
     },
@@ -82795,10 +82817,10 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#104",
-     "killed": false,
+     "killed": true,
      "ordinal": 104,
      "qualname": "OpenRouterClient.chat"
     },
@@ -82811,10 +82833,10 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#106",
-     "killed": false,
+     "killed": true,
      "ordinal": 106,
      "qualname": "OpenRouterClient.chat"
     },
@@ -82835,10 +82857,10 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#109",
-     "killed": false,
+     "killed": true,
      "ordinal": 109,
      "qualname": "OpenRouterClient.chat"
     },
@@ -83035,10 +83057,10 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#134",
-     "killed": false,
+     "killed": true,
      "ordinal": 134,
      "qualname": "OpenRouterClient.chat"
     },
@@ -83051,42 +83073,42 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#136",
-     "killed": false,
+     "killed": true,
      "ordinal": 136,
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#137",
-     "killed": false,
+     "killed": true,
      "ordinal": 137,
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#138",
-     "killed": false,
+     "killed": true,
      "ordinal": 138,
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#139",
-     "killed": false,
+     "killed": true,
      "ordinal": 139,
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#140",
-     "killed": false,
+     "killed": true,
      "ordinal": 140,
      "qualname": "OpenRouterClient.chat"
     },
@@ -83099,50 +83121,50 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#142",
-     "killed": false,
+     "killed": true,
      "ordinal": 142,
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#143",
-     "killed": false,
+     "killed": true,
      "ordinal": 143,
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#144",
-     "killed": false,
+     "killed": true,
      "ordinal": 144,
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#145",
-     "killed": false,
+     "killed": true,
      "ordinal": 145,
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#146",
-     "killed": false,
+     "killed": true,
      "ordinal": 146,
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#147",
-     "killed": false,
+     "killed": true,
      "ordinal": 147,
      "qualname": "OpenRouterClient.chat"
     },
@@ -83259,34 +83281,34 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#162",
-     "killed": false,
+     "killed": true,
      "ordinal": 162,
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#163",
-     "killed": false,
+     "killed": true,
      "ordinal": 163,
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#164",
-     "killed": false,
+     "killed": true,
      "ordinal": 164,
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#165",
-     "killed": false,
+     "killed": true,
      "ordinal": 165,
      "qualname": "OpenRouterClient.chat"
     },
@@ -83299,50 +83321,50 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#167",
-     "killed": false,
+     "killed": true,
      "ordinal": 167,
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#168",
-     "killed": false,
+     "killed": true,
      "ordinal": 168,
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#169",
-     "killed": false,
+     "killed": true,
      "ordinal": 169,
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#170",
-     "killed": false,
+     "killed": true,
      "ordinal": 170,
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#171",
-     "killed": false,
+     "killed": true,
      "ordinal": 171,
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#172",
-     "killed": false,
+     "killed": true,
      "ordinal": 172,
      "qualname": "OpenRouterClient.chat"
     },
@@ -83363,10 +83385,10 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#175",
-     "killed": false,
+     "killed": true,
      "ordinal": 175,
      "qualname": "OpenRouterClient.chat"
     },
@@ -83387,10 +83409,10 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#178",
-     "killed": false,
+     "killed": true,
      "ordinal": 178,
      "qualname": "OpenRouterClient.chat"
     },
@@ -83459,10 +83481,10 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#187",
-     "killed": false,
+     "killed": true,
      "ordinal": 187,
      "qualname": "OpenRouterClient.chat"
     },
@@ -83571,10 +83593,10 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#201",
-     "killed": false,
+     "killed": true,
      "ordinal": 201,
      "qualname": "OpenRouterClient.chat"
     },
@@ -83587,10 +83609,10 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#203",
-     "killed": false,
+     "killed": true,
      "ordinal": 203,
      "qualname": "OpenRouterClient.chat"
     },
@@ -83659,10 +83681,10 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#212",
-     "killed": false,
+     "killed": true,
      "ordinal": 212,
      "qualname": "OpenRouterClient.chat"
     },
@@ -83763,10 +83785,10 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#225",
-     "killed": false,
+     "killed": true,
      "ordinal": 225,
      "qualname": "OpenRouterClient.chat"
     },
@@ -83843,34 +83865,34 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#235",
-     "killed": false,
+     "killed": true,
      "ordinal": 235,
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#236",
-     "killed": false,
+     "killed": true,
      "ordinal": 236,
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#237",
-     "killed": false,
+     "killed": true,
      "ordinal": 237,
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#238",
-     "killed": false,
+     "killed": true,
      "ordinal": 238,
      "qualname": "OpenRouterClient.chat"
     },
@@ -83963,10 +83985,10 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#250",
-     "killed": false,
+     "killed": true,
      "ordinal": 250,
      "qualname": "OpenRouterClient.chat"
     },
@@ -84067,10 +84089,10 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#263",
-     "killed": false,
+     "killed": true,
      "ordinal": 263,
      "qualname": "OpenRouterClient.chat"
     },
@@ -84259,26 +84281,26 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#287",
-     "killed": false,
+     "killed": true,
      "ordinal": 287,
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#288",
-     "killed": false,
+     "killed": true,
      "ordinal": 288,
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#289",
-     "killed": false,
+     "killed": true,
      "ordinal": 289,
      "qualname": "OpenRouterClient.chat"
     },
@@ -84291,34 +84313,34 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#291",
-     "killed": false,
+     "killed": true,
      "ordinal": 291,
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#292",
-     "killed": false,
+     "killed": true,
      "ordinal": 292,
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#293",
-     "killed": false,
+     "killed": true,
      "ordinal": 293,
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#294",
-     "killed": false,
+     "killed": true,
      "ordinal": 294,
      "qualname": "OpenRouterClient.chat"
     },
@@ -84395,10 +84417,10 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#304",
-     "killed": false,
+     "killed": true,
      "ordinal": 304,
      "qualname": "OpenRouterClient.chat"
     },
@@ -84475,10 +84497,10 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#314",
-     "killed": false,
+     "killed": true,
      "ordinal": 314,
      "qualname": "OpenRouterClient.chat"
     },
@@ -84531,10 +84553,10 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#321",
-     "killed": false,
+     "killed": true,
      "ordinal": 321,
      "qualname": "OpenRouterClient.chat"
     },
@@ -84579,10 +84601,10 @@
      "qualname": "OpenRouterClient.chat"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "386ab4bdb726",
      "id": "OpenRouterClient.chat#327",
-     "killed": false,
+     "killed": true,
      "ordinal": 327,
      "qualname": "OpenRouterClient.chat"
     },
@@ -84675,122 +84697,122 @@
      "qualname": "_content"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "32d62ecb0a60",
      "id": "_content#10",
-     "killed": false,
+     "killed": true,
      "ordinal": 10,
      "qualname": "_content"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "32d62ecb0a60",
      "id": "_content#11",
-     "killed": false,
+     "killed": true,
      "ordinal": 11,
      "qualname": "_content"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "84f74f672a60",
      "id": "default_client#1",
-     "killed": false,
+     "killed": true,
      "ordinal": 1,
      "qualname": "default_client"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "84f74f672a60",
      "id": "default_client#2",
-     "killed": false,
+     "killed": true,
      "ordinal": 2,
      "qualname": "default_client"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "84f74f672a60",
      "id": "default_client#3",
-     "killed": false,
+     "killed": true,
      "ordinal": 3,
      "qualname": "default_client"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "84f74f672a60",
      "id": "default_client#4",
-     "killed": false,
+     "killed": true,
      "ordinal": 4,
      "qualname": "default_client"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "84f74f672a60",
      "id": "default_client#5",
-     "killed": false,
+     "killed": true,
      "ordinal": 5,
      "qualname": "default_client"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "84f74f672a60",
      "id": "default_client#6",
-     "killed": false,
+     "killed": true,
      "ordinal": 6,
      "qualname": "default_client"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "84f74f672a60",
      "id": "default_client#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "default_client"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "84f74f672a60",
      "id": "default_client#8",
-     "killed": false,
+     "killed": true,
      "ordinal": 8,
      "qualname": "default_client"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "84f74f672a60",
      "id": "default_client#9",
-     "killed": false,
+     "killed": true,
      "ordinal": 9,
      "qualname": "default_client"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "84f74f672a60",
      "id": "default_client#10",
-     "killed": false,
+     "killed": true,
      "ordinal": 10,
      "qualname": "default_client"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "84f74f672a60",
      "id": "default_client#11",
-     "killed": false,
+     "killed": true,
      "ordinal": 11,
      "qualname": "default_client"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "84f74f672a60",
      "id": "default_client#12",
-     "killed": false,
+     "killed": true,
      "ordinal": 12,
      "qualname": "default_client"
     },
     {
-     "exit_code": 33,
+     "exit_code": 1,
      "function_sha": "84f74f672a60",
      "id": "default_client#13",
-     "killed": false,
+     "killed": true,
      "ordinal": 13,
      "qualname": "default_client"
     },
@@ -84995,10 +85017,10 @@
      "qualname": "error_detail"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6275c3d88763",
      "id": "error_detail#12",
-     "killed": false,
+     "killed": true,
      "ordinal": 12,
      "qualname": "error_detail"
     },
@@ -85099,10 +85121,10 @@
      "qualname": "error_detail"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6275c3d88763",
      "id": "error_detail#25",
-     "killed": false,
+     "killed": true,
      "ordinal": 25,
      "qualname": "error_detail"
     },
@@ -85147,26 +85169,26 @@
      "qualname": "error_detail"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6275c3d88763",
      "id": "error_detail#31",
-     "killed": false,
+     "killed": true,
      "ordinal": 31,
      "qualname": "error_detail"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6275c3d88763",
      "id": "error_detail#32",
-     "killed": false,
+     "killed": true,
      "ordinal": 32,
      "qualname": "error_detail"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "6275c3d88763",
      "id": "error_detail#33",
-     "killed": false,
+     "killed": true,
      "ordinal": 33,
      "qualname": "error_detail"
     },
@@ -85267,10 +85289,10 @@
      "qualname": "estimate_prompt_tokens"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "868376da6f4c",
      "id": "estimate_prompt_tokens#5",
-     "killed": false,
+     "killed": true,
      "ordinal": 5,
      "qualname": "estimate_prompt_tokens"
     },
@@ -85283,10 +85305,10 @@
      "qualname": "estimate_prompt_tokens"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "868376da6f4c",
      "id": "estimate_prompt_tokens#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "estimate_prompt_tokens"
     },
@@ -85307,10 +85329,10 @@
      "qualname": "estimate_prompt_tokens"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "868376da6f4c",
      "id": "estimate_prompt_tokens#10",
-     "killed": false,
+     "killed": true,
      "ordinal": 10,
      "qualname": "estimate_prompt_tokens"
     },
@@ -85331,18 +85353,18 @@
      "qualname": "estimate_prompt_tokens"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "868376da6f4c",
      "id": "estimate_prompt_tokens#13",
-     "killed": false,
+     "killed": true,
      "ordinal": 13,
      "qualname": "estimate_prompt_tokens"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "868376da6f4c",
      "id": "estimate_prompt_tokens#14",
-     "killed": false,
+     "killed": true,
      "ordinal": 14,
      "qualname": "estimate_prompt_tokens"
     },
@@ -85483,10 +85505,10 @@
      "qualname": "live_transport"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9efd3eabe1d4",
      "id": "load_key#1",
-     "killed": false,
+     "killed": true,
      "ordinal": 1,
      "qualname": "load_key"
     },
@@ -85499,10 +85521,10 @@
      "qualname": "load_key"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9efd3eabe1d4",
      "id": "load_key#3",
-     "killed": false,
+     "killed": true,
      "ordinal": 3,
      "qualname": "load_key"
     },
@@ -85739,26 +85761,26 @@
      "qualname": "request_material"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "3fe958d8916e",
      "id": "request_material#23",
-     "killed": false,
+     "killed": true,
      "ordinal": 23,
      "qualname": "request_material"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "3fe958d8916e",
      "id": "request_material#24",
-     "killed": false,
+     "killed": true,
      "ordinal": 24,
      "qualname": "request_material"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "3fe958d8916e",
      "id": "request_material#25",
-     "killed": false,
+     "killed": true,
      "ordinal": 25,
      "qualname": "request_material"
     },
@@ -85827,10 +85849,11 @@
      "qualname": "request_material"
     }
    ],
-   "total": 607
+   "total": 607,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/llm/ledger.py": {
-   "killed": 233,
+   "killed": 261,
    "mutants": [
     {
      "exit_code": 0,
@@ -85857,10 +85880,10 @@
      "qualname": "Ledger.__init__"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "5ee393401793",
      "id": "Ledger.__init__#4",
-     "killed": false,
+     "killed": true,
      "ordinal": 4,
      "qualname": "Ledger.__init__"
     },
@@ -85905,10 +85928,10 @@
      "qualname": "Ledger.__init__"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "5ee393401793",
      "id": "Ledger.__init__#10",
-     "killed": false,
+     "killed": true,
      "ordinal": 10,
      "qualname": "Ledger.__init__"
     },
@@ -85921,10 +85944,10 @@
      "qualname": "Ledger.__init__"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "5ee393401793",
      "id": "Ledger.__init__#12",
-     "killed": false,
+     "killed": true,
      "ordinal": 12,
      "qualname": "Ledger.__init__"
     },
@@ -85937,10 +85960,10 @@
      "qualname": "Ledger.__init__"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "5ee393401793",
      "id": "Ledger.__init__#14",
-     "killed": false,
+     "killed": true,
      "ordinal": 14,
      "qualname": "Ledger.__init__"
     },
@@ -86585,10 +86608,10 @@
      "qualname": "Ledger.by_model"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "691d2c3d87ad",
      "id": "Ledger.by_model#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "Ledger.by_model"
     },
@@ -86617,34 +86640,34 @@
      "qualname": "Ledger.by_model"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "691d2c3d87ad",
      "id": "Ledger.by_model#11",
-     "killed": false,
+     "killed": true,
      "ordinal": 11,
      "qualname": "Ledger.by_model"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "691d2c3d87ad",
      "id": "Ledger.by_model#12",
-     "killed": false,
+     "killed": true,
      "ordinal": 12,
      "qualname": "Ledger.by_model"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "691d2c3d87ad",
      "id": "Ledger.by_model#13",
-     "killed": false,
+     "killed": true,
      "ordinal": 13,
      "qualname": "Ledger.by_model"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "691d2c3d87ad",
      "id": "Ledger.by_model#14",
-     "killed": false,
+     "killed": true,
      "ordinal": 14,
      "qualname": "Ledger.by_model"
     },
@@ -86657,34 +86680,34 @@
      "qualname": "Ledger.by_model"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "691d2c3d87ad",
      "id": "Ledger.by_model#16",
-     "killed": false,
+     "killed": true,
      "ordinal": 16,
      "qualname": "Ledger.by_model"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "691d2c3d87ad",
      "id": "Ledger.by_model#17",
-     "killed": false,
+     "killed": true,
      "ordinal": 17,
      "qualname": "Ledger.by_model"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "691d2c3d87ad",
      "id": "Ledger.by_model#18",
-     "killed": false,
+     "killed": true,
      "ordinal": 18,
      "qualname": "Ledger.by_model"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "691d2c3d87ad",
      "id": "Ledger.by_model#19",
-     "killed": false,
+     "killed": true,
      "ordinal": 19,
      "qualname": "Ledger.by_model"
     },
@@ -86769,18 +86792,18 @@
      "qualname": "Ledger.clear_stop"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "95cb062a8f73",
      "id": "Ledger.clear_stop#11",
-     "killed": false,
+     "killed": true,
      "ordinal": 11,
      "qualname": "Ledger.clear_stop"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "95cb062a8f73",
      "id": "Ledger.clear_stop#12",
-     "killed": false,
+     "killed": true,
      "ordinal": 12,
      "qualname": "Ledger.clear_stop"
     },
@@ -87209,10 +87232,10 @@
      "qualname": "Ledger.reconcile_errored"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "3c47b03cd961",
      "id": "Ledger.reconcile_errored#17",
-     "killed": false,
+     "killed": true,
      "ordinal": 17,
      "qualname": "Ledger.reconcile_errored"
     },
@@ -87241,18 +87264,18 @@
      "qualname": "Ledger.reconcile_errored"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "95a21ea2c8b6",
      "id": "Ledger.reserve#1",
-     "killed": false,
+     "killed": true,
      "ordinal": 1,
      "qualname": "Ledger.reserve"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "95a21ea2c8b6",
      "id": "Ledger.reserve#2",
-     "killed": false,
+     "killed": true,
      "ordinal": 2,
      "qualname": "Ledger.reserve"
     },
@@ -87273,26 +87296,26 @@
      "qualname": "Ledger.reserve"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "95a21ea2c8b6",
      "id": "Ledger.reserve#5",
-     "killed": false,
+     "killed": true,
      "ordinal": 5,
      "qualname": "Ledger.reserve"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "95a21ea2c8b6",
      "id": "Ledger.reserve#6",
-     "killed": false,
+     "killed": true,
      "ordinal": 6,
      "qualname": "Ledger.reserve"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "95a21ea2c8b6",
      "id": "Ledger.reserve#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "Ledger.reserve"
     },
@@ -88017,10 +88040,10 @@
      "qualname": "Ledger.stop"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "b2078c855403",
      "id": "Ledger.stop#8",
-     "killed": false,
+     "killed": true,
      "ordinal": 8,
      "qualname": "Ledger.stop"
     },
@@ -88161,10 +88184,10 @@
      "qualname": "Ledger.totals"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0ee8c77315cf",
      "id": "Ledger.totals#8",
-     "killed": false,
+     "killed": true,
      "ordinal": 8,
      "qualname": "Ledger.totals"
     },
@@ -88225,26 +88248,26 @@
      "qualname": "Ledger.totals"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0ee8c77315cf",
      "id": "Ledger.totals#16",
-     "killed": false,
+     "killed": true,
      "ordinal": 16,
      "qualname": "Ledger.totals"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0ee8c77315cf",
      "id": "Ledger.totals#17",
-     "killed": false,
+     "killed": true,
      "ordinal": 17,
      "qualname": "Ledger.totals"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0ee8c77315cf",
      "id": "Ledger.totals#18",
-     "killed": false,
+     "killed": true,
      "ordinal": 18,
      "qualname": "Ledger.totals"
     },
@@ -88265,10 +88288,10 @@
      "qualname": "Ledger.totals"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0ee8c77315cf",
      "id": "Ledger.totals#21",
-     "killed": false,
+     "killed": true,
      "ordinal": 21,
      "qualname": "Ledger.totals"
     },
@@ -88329,10 +88352,10 @@
      "qualname": "_now"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "51c998374f5e",
      "id": "_now#2",
-     "killed": false,
+     "killed": true,
      "ordinal": 2,
      "qualname": "_now"
     },
@@ -88353,7 +88376,8 @@
      "qualname": "_now"
     }
    ],
-   "total": 315
+   "total": 315,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/llm/models.py": {
    "killed": 11,
@@ -88455,10 +88479,11 @@
      "qualname": "price_for"
     }
    ],
-   "total": 12
+   "total": 12,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/obs.py": {
-   "killed": 44,
+   "killed": 55,
    "mutants": [
     {
      "exit_code": 1,
@@ -88477,10 +88502,10 @@
      "qualname": "SpanWriter.__init__"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "767e04eeb2a5",
      "id": "SpanWriter.__init__#3",
-     "killed": false,
+     "killed": true,
      "ordinal": 3,
      "qualname": "SpanWriter.__init__"
     },
@@ -88493,10 +88518,10 @@
      "qualname": "SpanWriter.__init__"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "767e04eeb2a5",
      "id": "SpanWriter.__init__#5",
-     "killed": false,
+     "killed": true,
      "ordinal": 5,
      "qualname": "SpanWriter.__init__"
     },
@@ -88509,10 +88534,10 @@
      "qualname": "SpanWriter.__init__"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "767e04eeb2a5",
      "id": "SpanWriter.__init__#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "SpanWriter.__init__"
     },
@@ -88565,10 +88590,10 @@
      "qualname": "SpanWriter.write"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "eb3fb9e23694",
      "id": "SpanWriter.write#5",
-     "killed": false,
+     "killed": true,
      "ordinal": 5,
      "qualname": "SpanWriter.write"
     },
@@ -88637,10 +88662,10 @@
      "qualname": "SpanWriter.write"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "eb3fb9e23694",
      "id": "SpanWriter.write#14",
-     "killed": false,
+     "killed": true,
      "ordinal": 14,
      "qualname": "SpanWriter.write"
     },
@@ -88661,10 +88686,10 @@
      "qualname": "SpanWriter.write"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "eb3fb9e23694",
      "id": "SpanWriter.write#17",
-     "killed": false,
+     "killed": true,
      "ordinal": 17,
      "qualname": "SpanWriter.write"
     },
@@ -88757,18 +88782,18 @@
      "qualname": "register_secret"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "cdf91e4563fd",
      "id": "register_secret#2",
-     "killed": false,
+     "killed": true,
      "ordinal": 2,
      "qualname": "register_secret"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "cdf91e4563fd",
      "id": "register_secret#3",
-     "killed": false,
+     "killed": true,
      "ordinal": 3,
      "qualname": "register_secret"
     },
@@ -88829,26 +88854,26 @@
      "qualname": "scrub"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9083eb00334d",
      "id": "scrub#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "scrub"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9083eb00334d",
      "id": "scrub#8",
-     "killed": false,
+     "killed": true,
      "ordinal": 8,
      "qualname": "scrub"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9083eb00334d",
      "id": "scrub#9",
-     "killed": false,
+     "killed": true,
      "ordinal": 9,
      "qualname": "scrub"
     },
@@ -88917,10 +88942,11 @@
      "qualname": "scrub"
     }
    ],
-   "total": 57
+   "total": 57,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/orchestrator/machine.py": {
-   "killed": 934,
+   "killed": 986,
    "mutants": [
     {
      "exit_code": 1,
@@ -89531,10 +89557,10 @@
      "qualname": "Orchestrator.__init__"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e04e1ee7e48e",
      "id": "Orchestrator.__init__#3",
-     "killed": false,
+     "killed": true,
      "ordinal": 3,
      "qualname": "Orchestrator.__init__"
     },
@@ -89771,10 +89797,10 @@
      "qualname": "Orchestrator._budget"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "91bee05f906a",
      "id": "Orchestrator._budget#15",
-     "killed": false,
+     "killed": true,
      "ordinal": 15,
      "qualname": "Orchestrator._budget"
     },
@@ -90251,10 +90277,10 @@
      "qualname": "Orchestrator._record"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "857a4839c99e",
      "id": "Orchestrator._record#32",
-     "killed": false,
+     "killed": true,
      "ordinal": 32,
      "qualname": "Orchestrator._record"
     },
@@ -90323,10 +90349,10 @@
      "qualname": "Orchestrator._record"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "857a4839c99e",
      "id": "Orchestrator._record#41",
-     "killed": false,
+     "killed": true,
      "ordinal": 41,
      "qualname": "Orchestrator._record"
     },
@@ -90387,10 +90413,10 @@
      "qualname": "Orchestrator._record"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "857a4839c99e",
      "id": "Orchestrator._record#49",
-     "killed": false,
+     "killed": true,
      "ordinal": 49,
      "qualname": "Orchestrator._record"
     },
@@ -90731,10 +90757,10 @@
      "qualname": "Orchestrator.run"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "8df0cf89b295",
      "id": "Orchestrator.run#32",
-     "killed": false,
+     "killed": true,
      "ordinal": 32,
      "qualname": "Orchestrator.run"
     },
@@ -91107,18 +91133,18 @@
      "qualname": "Orchestrator.run"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "8df0cf89b295",
      "id": "Orchestrator.run#79",
-     "killed": false,
+     "killed": true,
      "ordinal": 79,
      "qualname": "Orchestrator.run"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "8df0cf89b295",
      "id": "Orchestrator.run#80",
-     "killed": false,
+     "killed": true,
      "ordinal": 80,
      "qualname": "Orchestrator.run"
     },
@@ -91939,7 +91965,7 @@
      "qualname": "Orchestrator.run"
     },
     {
-     "exit_code": 1,
+     "exit_code": -24,
      "function_sha": "8df0cf89b295",
      "id": "Orchestrator.run#183",
      "killed": true,
@@ -93291,7 +93317,7 @@
      "qualname": "Orchestrator.run"
     },
     {
-     "exit_code": -24,
+     "exit_code": 1,
      "function_sha": "8df0cf89b295",
      "id": "Orchestrator.run#352",
      "killed": true,
@@ -96211,10 +96237,10 @@
      "qualname": "Outcome.as_dict"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "2fd6a494d53b",
      "id": "Outcome.as_dict#36",
-     "killed": false,
+     "killed": true,
      "ordinal": 36,
      "qualname": "Outcome.as_dict"
     },
@@ -96443,10 +96469,10 @@
      "qualname": "ReferenceSet.compile"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bb0814cd66ae",
      "id": "ReferenceSet.compile#6",
-     "killed": false,
+     "killed": true,
      "ordinal": 6,
      "qualname": "ReferenceSet.compile"
     },
@@ -96603,10 +96629,10 @@
      "qualname": "ReferenceSet.compile"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bb0814cd66ae",
      "id": "ReferenceSet.compile#26",
-     "killed": false,
+     "killed": true,
      "ordinal": 26,
      "qualname": "ReferenceSet.compile"
     },
@@ -96643,18 +96669,18 @@
      "qualname": "ReferenceSet.compile"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bb0814cd66ae",
      "id": "ReferenceSet.compile#31",
-     "killed": false,
+     "killed": true,
      "ordinal": 31,
      "qualname": "ReferenceSet.compile"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bb0814cd66ae",
      "id": "ReferenceSet.compile#32",
-     "killed": false,
+     "killed": true,
      "ordinal": 32,
      "qualname": "ReferenceSet.compile"
     },
@@ -96707,18 +96733,18 @@
      "qualname": "ReferenceSet.compile"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bb0814cd66ae",
      "id": "ReferenceSet.compile#39",
-     "killed": false,
+     "killed": true,
      "ordinal": 39,
      "qualname": "ReferenceSet.compile"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bb0814cd66ae",
      "id": "ReferenceSet.compile#40",
-     "killed": false,
+     "killed": true,
      "ordinal": 40,
      "qualname": "ReferenceSet.compile"
     },
@@ -96739,10 +96765,10 @@
      "qualname": "ReferenceSet.compile"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bb0814cd66ae",
      "id": "ReferenceSet.compile#43",
-     "killed": false,
+     "killed": true,
      "ordinal": 43,
      "qualname": "ReferenceSet.compile"
     },
@@ -96755,10 +96781,10 @@
      "qualname": "ReferenceSet.compile"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bb0814cd66ae",
      "id": "ReferenceSet.compile#45",
-     "killed": false,
+     "killed": true,
      "ordinal": 45,
      "qualname": "ReferenceSet.compile"
     },
@@ -96771,10 +96797,10 @@
      "qualname": "ReferenceSet.compile"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bb0814cd66ae",
      "id": "ReferenceSet.compile#47",
-     "killed": false,
+     "killed": true,
      "ordinal": 47,
      "qualname": "ReferenceSet.compile"
     },
@@ -96803,66 +96829,66 @@
      "qualname": "ReferenceSet.compile"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bb0814cd66ae",
      "id": "ReferenceSet.compile#51",
-     "killed": false,
+     "killed": true,
      "ordinal": 51,
      "qualname": "ReferenceSet.compile"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bb0814cd66ae",
      "id": "ReferenceSet.compile#52",
-     "killed": false,
+     "killed": true,
      "ordinal": 52,
      "qualname": "ReferenceSet.compile"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bb0814cd66ae",
      "id": "ReferenceSet.compile#53",
-     "killed": false,
+     "killed": true,
      "ordinal": 53,
      "qualname": "ReferenceSet.compile"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bb0814cd66ae",
      "id": "ReferenceSet.compile#54",
-     "killed": false,
+     "killed": true,
      "ordinal": 54,
      "qualname": "ReferenceSet.compile"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bb0814cd66ae",
      "id": "ReferenceSet.compile#55",
-     "killed": false,
+     "killed": true,
      "ordinal": 55,
      "qualname": "ReferenceSet.compile"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bb0814cd66ae",
      "id": "ReferenceSet.compile#56",
-     "killed": false,
+     "killed": true,
      "ordinal": 56,
      "qualname": "ReferenceSet.compile"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "bb0814cd66ae",
      "id": "ReferenceSet.compile#57",
-     "killed": false,
+     "killed": true,
      "ordinal": 57,
      "qualname": "ReferenceSet.compile"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "aef0ba1a786b",
      "id": "ReferenceSet.todo#1",
-     "killed": false,
+     "killed": true,
      "ordinal": 1,
      "qualname": "ReferenceSet.todo"
     },
@@ -96891,10 +96917,10 @@
      "qualname": "ReferenceSet.worst"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7e9a05ff115f",
      "id": "ReferenceSet.worst#2",
-     "killed": false,
+     "killed": true,
      "ordinal": 2,
      "qualname": "ReferenceSet.worst"
     },
@@ -96947,34 +96973,34 @@
      "qualname": "ReferenceSet.worst"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7e9a05ff115f",
      "id": "ReferenceSet.worst#9",
-     "killed": false,
+     "killed": true,
      "ordinal": 9,
      "qualname": "ReferenceSet.worst"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7e9a05ff115f",
      "id": "ReferenceSet.worst#10",
-     "killed": false,
+     "killed": true,
      "ordinal": 10,
      "qualname": "ReferenceSet.worst"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7e9a05ff115f",
      "id": "ReferenceSet.worst#11",
-     "killed": false,
+     "killed": true,
      "ordinal": 11,
      "qualname": "ReferenceSet.worst"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7e9a05ff115f",
      "id": "ReferenceSet.worst#12",
-     "killed": false,
+     "killed": true,
      "ordinal": 12,
      "qualname": "ReferenceSet.worst"
     },
@@ -96995,26 +97021,26 @@
      "qualname": "ReferenceSet.worst"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7e9a05ff115f",
      "id": "ReferenceSet.worst#15",
-     "killed": false,
+     "killed": true,
      "ordinal": 15,
      "qualname": "ReferenceSet.worst"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7e9a05ff115f",
      "id": "ReferenceSet.worst#16",
-     "killed": false,
+     "killed": true,
      "ordinal": 16,
      "qualname": "ReferenceSet.worst"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7e9a05ff115f",
      "id": "ReferenceSet.worst#17",
-     "killed": false,
+     "killed": true,
      "ordinal": 17,
      "qualname": "ReferenceSet.worst"
     },
@@ -97027,50 +97053,50 @@
      "qualname": "ReferenceSet.worst"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7e9a05ff115f",
      "id": "ReferenceSet.worst#19",
-     "killed": false,
+     "killed": true,
      "ordinal": 19,
      "qualname": "ReferenceSet.worst"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7e9a05ff115f",
      "id": "ReferenceSet.worst#20",
-     "killed": false,
+     "killed": true,
      "ordinal": 20,
      "qualname": "ReferenceSet.worst"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7e9a05ff115f",
      "id": "ReferenceSet.worst#21",
-     "killed": false,
+     "killed": true,
      "ordinal": 21,
      "qualname": "ReferenceSet.worst"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7e9a05ff115f",
      "id": "ReferenceSet.worst#22",
-     "killed": false,
+     "killed": true,
      "ordinal": 22,
      "qualname": "ReferenceSet.worst"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7e9a05ff115f",
      "id": "ReferenceSet.worst#23",
-     "killed": false,
+     "killed": true,
      "ordinal": 23,
      "qualname": "ReferenceSet.worst"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7e9a05ff115f",
      "id": "ReferenceSet.worst#24",
-     "killed": false,
+     "killed": true,
      "ordinal": 24,
      "qualname": "ReferenceSet.worst"
     },
@@ -97083,42 +97109,42 @@
      "qualname": "ReferenceSet.worst"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7e9a05ff115f",
      "id": "ReferenceSet.worst#26",
-     "killed": false,
+     "killed": true,
      "ordinal": 26,
      "qualname": "ReferenceSet.worst"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7e9a05ff115f",
      "id": "ReferenceSet.worst#27",
-     "killed": false,
+     "killed": true,
      "ordinal": 27,
      "qualname": "ReferenceSet.worst"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7e9a05ff115f",
      "id": "ReferenceSet.worst#28",
-     "killed": false,
+     "killed": true,
      "ordinal": 28,
      "qualname": "ReferenceSet.worst"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7e9a05ff115f",
      "id": "ReferenceSet.worst#29",
-     "killed": false,
+     "killed": true,
      "ordinal": 29,
      "qualname": "ReferenceSet.worst"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "7e9a05ff115f",
      "id": "ReferenceSet.worst#30",
-     "killed": false,
+     "killed": true,
      "ordinal": 30,
      "qualname": "ReferenceSet.worst"
     },
@@ -97195,10 +97221,10 @@
      "qualname": "Tier.worst_usd"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0dd388acd58b",
      "id": "Tier.worst_usd#6",
-     "killed": false,
+     "killed": true,
      "ordinal": 6,
      "qualname": "Tier.worst_usd"
     },
@@ -97427,34 +97453,34 @@
      "qualname": "Verification.summary"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "b69c0ed38bc9",
      "id": "escalation_messages#1",
-     "killed": false,
+     "killed": true,
      "ordinal": 1,
      "qualname": "escalation_messages"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "b69c0ed38bc9",
      "id": "escalation_messages#2",
-     "killed": false,
+     "killed": true,
      "ordinal": 2,
      "qualname": "escalation_messages"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "b69c0ed38bc9",
      "id": "escalation_messages#3",
-     "killed": false,
+     "killed": true,
      "ordinal": 3,
      "qualname": "escalation_messages"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "b69c0ed38bc9",
      "id": "escalation_messages#4",
-     "killed": false,
+     "killed": true,
      "ordinal": 4,
      "qualname": "escalation_messages"
     },
@@ -97499,26 +97525,27 @@
      "qualname": "escalation_messages"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "b69c0ed38bc9",
      "id": "escalation_messages#10",
-     "killed": false,
+     "killed": true,
      "ordinal": 10,
      "qualname": "escalation_messages"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "b69c0ed38bc9",
      "id": "escalation_messages#11",
-     "killed": false,
+     "killed": true,
      "ordinal": 11,
      "qualname": "escalation_messages"
     }
    ],
-   "total": 1074
+   "total": 1074,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/orchestrator/select.py": {
-   "killed": 178,
+   "killed": 196,
    "mutants": [
     {
      "exit_code": 1,
@@ -97561,10 +97588,10 @@
      "qualname": "Comparator._pair"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "1eee652ea36b",
      "id": "Comparator._pair#4",
-     "killed": false,
+     "killed": true,
      "ordinal": 4,
      "qualname": "Comparator._pair"
     },
@@ -97793,10 +97820,10 @@
      "qualname": "Selection.cluster_of"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e05193290105",
      "id": "Selection.cluster_of#2",
-     "killed": false,
+     "killed": true,
      "ordinal": 2,
      "qualname": "Selection.cluster_of"
     },
@@ -97809,10 +97836,10 @@
      "qualname": "Selection.cluster_of"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e05193290105",
      "id": "Selection.cluster_of#4",
-     "killed": false,
+     "killed": true,
      "ordinal": 4,
      "qualname": "Selection.cluster_of"
     },
@@ -98009,26 +98036,26 @@
      "qualname": "clusters"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "50891ac666bb",
      "id": "clusters#16",
-     "killed": false,
+     "killed": true,
      "ordinal": 16,
      "qualname": "clusters"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "50891ac666bb",
      "id": "clusters#17",
-     "killed": false,
+     "killed": true,
      "ordinal": 17,
      "qualname": "clusters"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "50891ac666bb",
      "id": "clusters#18",
-     "killed": false,
+     "killed": true,
      "ordinal": 18,
      "qualname": "clusters"
     },
@@ -98209,10 +98236,10 @@
      "qualname": "contract_verdict"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c99f12e8f8ba",
      "id": "contract_verdict#6",
-     "killed": false,
+     "killed": true,
      "ordinal": 6,
      "qualname": "contract_verdict"
     },
@@ -98249,26 +98276,26 @@
      "qualname": "contract_verdict"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c99f12e8f8ba",
      "id": "contract_verdict#11",
-     "killed": false,
+     "killed": true,
      "ordinal": 11,
      "qualname": "contract_verdict"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c99f12e8f8ba",
      "id": "contract_verdict#12",
-     "killed": false,
+     "killed": true,
      "ordinal": 12,
      "qualname": "contract_verdict"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c99f12e8f8ba",
      "id": "contract_verdict#13",
-     "killed": false,
+     "killed": true,
      "ordinal": 13,
      "qualname": "contract_verdict"
     },
@@ -98297,18 +98324,18 @@
      "qualname": "price_rank"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9630d129ad86",
      "id": "price_rank#4",
-     "killed": false,
+     "killed": true,
      "ordinal": 4,
      "qualname": "price_rank"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9630d129ad86",
      "id": "price_rank#5",
-     "killed": false,
+     "killed": true,
      "ordinal": 5,
      "qualname": "price_rank"
     },
@@ -98321,10 +98348,10 @@
      "qualname": "price_rank"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "9630d129ad86",
      "id": "price_rank#7",
-     "killed": false,
+     "killed": true,
      "ordinal": 7,
      "qualname": "price_rank"
     },
@@ -98537,10 +98564,10 @@
      "qualname": "select"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "43150ed15681",
      "id": "select#27",
-     "killed": false,
+     "killed": true,
      "ordinal": 27,
      "qualname": "select"
     },
@@ -98561,10 +98588,10 @@
      "qualname": "select"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "43150ed15681",
      "id": "select#30",
-     "killed": false,
+     "killed": true,
      "ordinal": 30,
      "qualname": "select"
     },
@@ -98865,18 +98892,18 @@
      "qualname": "v4"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a12ca662da2b",
      "id": "v4#2",
-     "killed": false,
+     "killed": true,
      "ordinal": 2,
      "qualname": "v4"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a12ca662da2b",
      "id": "v4#3",
-     "killed": false,
+     "killed": true,
      "ordinal": 3,
      "qualname": "v4"
     },
@@ -99009,10 +99036,10 @@
      "qualname": "v4"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "a12ca662da2b",
      "id": "v4#20",
-     "killed": false,
+     "killed": true,
      "ordinal": 20,
      "qualname": "v4"
     },
@@ -99089,10 +99116,11 @@
      "qualname": "v4"
     }
    ],
-   "total": 196
+   "total": 196,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/spike/run.py": {
-   "killed": 992,
+   "killed": 993,
    "mutants": [
     {
      "exit_code": 0,
@@ -99815,10 +99843,10 @@
      "qualname": "check_dev"
     },
     {
-     "exit_code": 35,
+     "exit_code": 1,
      "function_sha": "a248ecd9a278",
      "id": "git_commit#1",
-     "killed": false,
+     "killed": true,
      "ordinal": 1,
      "qualname": "git_commit"
     },
@@ -108447,10 +108475,11 @@
      "qualname": "validate_plan"
     }
    ],
-   "total": 1169
+   "total": 1169,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/verify/v1.py": {
-   "killed": 218,
+   "killed": 227,
    "mutants": [
     {
      "exit_code": 1,
@@ -109037,10 +109066,10 @@
      "qualname": "v1"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "35a7c197d9b6",
      "id": "v1#28",
-     "killed": false,
+     "killed": true,
      "ordinal": 28,
      "qualname": "v1"
     },
@@ -109165,10 +109194,10 @@
      "qualname": "v1"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "35a7c197d9b6",
      "id": "v1#44",
-     "killed": false,
+     "killed": true,
      "ordinal": 44,
      "qualname": "v1"
     },
@@ -109357,10 +109386,10 @@
      "qualname": "v1"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "35a7c197d9b6",
      "id": "v1#68",
-     "killed": false,
+     "killed": true,
      "ordinal": 68,
      "qualname": "v1"
     },
@@ -110021,10 +110050,10 @@
      "qualname": "v1"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "35a7c197d9b6",
      "id": "v1#151",
-     "killed": false,
+     "killed": true,
      "ordinal": 151,
      "qualname": "v1"
     },
@@ -110053,26 +110082,26 @@
      "qualname": "v1"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "35a7c197d9b6",
      "id": "v1#155",
-     "killed": false,
+     "killed": true,
      "ordinal": 155,
      "qualname": "v1"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "35a7c197d9b6",
      "id": "v1#156",
-     "killed": false,
+     "killed": true,
      "ordinal": 156,
      "qualname": "v1"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "35a7c197d9b6",
      "id": "v1#157",
-     "killed": false,
+     "killed": true,
      "ordinal": 157,
      "qualname": "v1"
     },
@@ -110101,18 +110130,18 @@
      "qualname": "v1"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "35a7c197d9b6",
      "id": "v1#161",
-     "killed": false,
+     "killed": true,
      "ordinal": 161,
      "qualname": "v1"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "35a7c197d9b6",
      "id": "v1#162",
-     "killed": false,
+     "killed": true,
      "ordinal": 162,
      "qualname": "v1"
     },
@@ -110293,7 +110322,8 @@
      "qualname": "v1"
     }
    ],
-   "total": 230
+   "total": 230,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/verify/v2.py": {
    "killed": 248,
@@ -112427,10 +112457,11 @@
      "qualname": "v2"
     }
    ],
-   "total": 266
+   "total": 266,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/verify/v5.py": {
-   "killed": 84,
+   "killed": 100,
    "mutants": [
     {
      "exit_code": 1,
@@ -112745,10 +112776,10 @@
      "qualname": "v5"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "37eb49af08f9",
      "id": "v5#14",
-     "killed": false,
+     "killed": true,
      "ordinal": 14,
      "qualname": "v5"
     },
@@ -112761,10 +112792,10 @@
      "qualname": "v5"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "37eb49af08f9",
      "id": "v5#16",
-     "killed": false,
+     "killed": true,
      "ordinal": 16,
      "qualname": "v5"
     },
@@ -112785,26 +112816,26 @@
      "qualname": "v5"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "37eb49af08f9",
      "id": "v5#19",
-     "killed": false,
+     "killed": true,
      "ordinal": 19,
      "qualname": "v5"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "37eb49af08f9",
      "id": "v5#20",
-     "killed": false,
+     "killed": true,
      "ordinal": 20,
      "qualname": "v5"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "37eb49af08f9",
      "id": "v5#21",
-     "killed": false,
+     "killed": true,
      "ordinal": 21,
      "qualname": "v5"
     },
@@ -112937,10 +112968,10 @@
      "qualname": "v5"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "37eb49af08f9",
      "id": "v5#38",
-     "killed": false,
+     "killed": true,
      "ordinal": 38,
      "qualname": "v5"
     },
@@ -112953,66 +112984,66 @@
      "qualname": "v5"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "37eb49af08f9",
      "id": "v5#40",
-     "killed": false,
+     "killed": true,
      "ordinal": 40,
      "qualname": "v5"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "37eb49af08f9",
      "id": "v5#41",
-     "killed": false,
+     "killed": true,
      "ordinal": 41,
      "qualname": "v5"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "37eb49af08f9",
      "id": "v5#42",
-     "killed": false,
+     "killed": true,
      "ordinal": 42,
      "qualname": "v5"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "37eb49af08f9",
      "id": "v5#43",
-     "killed": false,
+     "killed": true,
      "ordinal": 43,
      "qualname": "v5"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "37eb49af08f9",
      "id": "v5#44",
-     "killed": false,
+     "killed": true,
      "ordinal": 44,
      "qualname": "v5"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "37eb49af08f9",
      "id": "v5#45",
-     "killed": false,
+     "killed": true,
      "ordinal": 45,
      "qualname": "v5"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "37eb49af08f9",
      "id": "v5#46",
-     "killed": false,
+     "killed": true,
      "ordinal": 46,
      "qualname": "v5"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "37eb49af08f9",
      "id": "v5#47",
-     "killed": false,
+     "killed": true,
      "ordinal": 47,
      "qualname": "v5"
     },
@@ -113193,18 +113224,18 @@
      "qualname": "v5"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "37eb49af08f9",
      "id": "v5#70",
-     "killed": false,
+     "killed": true,
      "ordinal": 70,
      "qualname": "v5"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "37eb49af08f9",
      "id": "v5#71",
-     "killed": false,
+     "killed": true,
      "ordinal": 71,
      "qualname": "v5"
     },
@@ -113233,10 +113264,11 @@
      "qualname": "v5"
     }
    ],
-   "total": 100
+   "total": 100,
+   "worker_errors_left": 0
   },
   "src/tariff_compiler/viewer.py": {
-   "killed": 479,
+   "killed": 554,
    "mutants": [
     {
      "exit_code": 1,
@@ -113615,18 +113647,18 @@
      "qualname": "_log"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0051a28d80fa",
      "id": "_log#2",
-     "killed": false,
+     "killed": true,
      "ordinal": 2,
      "qualname": "_log"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0051a28d80fa",
      "id": "_log#3",
-     "killed": false,
+     "killed": true,
      "ordinal": 3,
      "qualname": "_log"
     },
@@ -113639,10 +113671,10 @@
      "qualname": "_log"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0051a28d80fa",
      "id": "_log#5",
-     "killed": false,
+     "killed": true,
      "ordinal": 5,
      "qualname": "_log"
     },
@@ -113663,18 +113695,18 @@
      "qualname": "_log"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0051a28d80fa",
      "id": "_log#8",
-     "killed": false,
+     "killed": true,
      "ordinal": 8,
      "qualname": "_log"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0051a28d80fa",
      "id": "_log#9",
-     "killed": false,
+     "killed": true,
      "ordinal": 9,
      "qualname": "_log"
     },
@@ -113687,66 +113719,66 @@
      "qualname": "_log"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0051a28d80fa",
      "id": "_log#11",
-     "killed": false,
+     "killed": true,
      "ordinal": 11,
      "qualname": "_log"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0051a28d80fa",
      "id": "_log#12",
-     "killed": false,
+     "killed": true,
      "ordinal": 12,
      "qualname": "_log"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0051a28d80fa",
      "id": "_log#13",
-     "killed": false,
+     "killed": true,
      "ordinal": 13,
      "qualname": "_log"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0051a28d80fa",
      "id": "_log#14",
-     "killed": false,
+     "killed": true,
      "ordinal": 14,
      "qualname": "_log"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0051a28d80fa",
      "id": "_log#15",
-     "killed": false,
+     "killed": true,
      "ordinal": 15,
      "qualname": "_log"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0051a28d80fa",
      "id": "_log#16",
-     "killed": false,
+     "killed": true,
      "ordinal": 16,
      "qualname": "_log"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0051a28d80fa",
      "id": "_log#17",
-     "killed": false,
+     "killed": true,
      "ordinal": 17,
      "qualname": "_log"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0051a28d80fa",
      "id": "_log#18",
-     "killed": false,
+     "killed": true,
      "ordinal": 18,
      "qualname": "_log"
     },
@@ -113759,10 +113791,10 @@
      "qualname": "_log"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0051a28d80fa",
      "id": "_log#20",
-     "killed": false,
+     "killed": true,
      "ordinal": 20,
      "qualname": "_log"
     },
@@ -113775,10 +113807,10 @@
      "qualname": "_log"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0051a28d80fa",
      "id": "_log#22",
-     "killed": false,
+     "killed": true,
      "ordinal": 22,
      "qualname": "_log"
     },
@@ -113863,10 +113895,10 @@
      "qualname": "_log"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0051a28d80fa",
      "id": "_log#33",
-     "killed": false,
+     "killed": true,
      "ordinal": 33,
      "qualname": "_log"
     },
@@ -113879,18 +113911,18 @@
      "qualname": "_log"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0051a28d80fa",
      "id": "_log#35",
-     "killed": false,
+     "killed": true,
      "ordinal": 35,
      "qualname": "_log"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "0051a28d80fa",
      "id": "_log#36",
-     "killed": false,
+     "killed": true,
      "ordinal": 36,
      "qualname": "_log"
     },
@@ -115799,34 +115831,34 @@
      "qualname": "audit_non_dev"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e6abe94b15a3",
      "id": "audit_non_dev#218",
-     "killed": false,
+     "killed": true,
      "ordinal": 218,
      "qualname": "audit_non_dev"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e6abe94b15a3",
      "id": "audit_non_dev#219",
-     "killed": false,
+     "killed": true,
      "ordinal": 219,
      "qualname": "audit_non_dev"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e6abe94b15a3",
      "id": "audit_non_dev#220",
-     "killed": false,
+     "killed": true,
      "ordinal": 220,
      "qualname": "audit_non_dev"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e6abe94b15a3",
      "id": "audit_non_dev#221",
-     "killed": false,
+     "killed": true,
      "ordinal": 221,
      "qualname": "audit_non_dev"
     },
@@ -115847,18 +115879,18 @@
      "qualname": "audit_non_dev"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e6abe94b15a3",
      "id": "audit_non_dev#224",
-     "killed": false,
+     "killed": true,
      "ordinal": 224,
      "qualname": "audit_non_dev"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e6abe94b15a3",
      "id": "audit_non_dev#225",
-     "killed": false,
+     "killed": true,
      "ordinal": 225,
      "qualname": "audit_non_dev"
     },
@@ -115911,50 +115943,50 @@
      "qualname": "audit_non_dev"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e6abe94b15a3",
      "id": "audit_non_dev#232",
-     "killed": false,
+     "killed": true,
      "ordinal": 232,
      "qualname": "audit_non_dev"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e6abe94b15a3",
      "id": "audit_non_dev#233",
-     "killed": false,
+     "killed": true,
      "ordinal": 233,
      "qualname": "audit_non_dev"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e6abe94b15a3",
      "id": "audit_non_dev#234",
-     "killed": false,
+     "killed": true,
      "ordinal": 234,
      "qualname": "audit_non_dev"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e6abe94b15a3",
      "id": "audit_non_dev#235",
-     "killed": false,
+     "killed": true,
      "ordinal": 235,
      "qualname": "audit_non_dev"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e6abe94b15a3",
      "id": "audit_non_dev#236",
-     "killed": false,
+     "killed": true,
      "ordinal": 236,
      "qualname": "audit_non_dev"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e6abe94b15a3",
      "id": "audit_non_dev#237",
-     "killed": false,
+     "killed": true,
      "ordinal": 237,
      "qualname": "audit_non_dev"
     },
@@ -116007,34 +116039,34 @@
      "qualname": "audit_non_dev"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e6abe94b15a3",
      "id": "audit_non_dev#244",
-     "killed": false,
+     "killed": true,
      "ordinal": 244,
      "qualname": "audit_non_dev"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e6abe94b15a3",
      "id": "audit_non_dev#245",
-     "killed": false,
+     "killed": true,
      "ordinal": 245,
      "qualname": "audit_non_dev"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e6abe94b15a3",
      "id": "audit_non_dev#246",
-     "killed": false,
+     "killed": true,
      "ordinal": 246,
      "qualname": "audit_non_dev"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "e6abe94b15a3",
      "id": "audit_non_dev#247",
-     "killed": false,
+     "killed": true,
      "ordinal": 247,
      "qualname": "audit_non_dev"
     },
@@ -116199,10 +116231,10 @@
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#10",
-     "killed": false,
+     "killed": true,
      "ordinal": 10,
      "qualname": "view_doc"
     },
@@ -116527,138 +116559,138 @@
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#51",
-     "killed": false,
+     "killed": true,
      "ordinal": 51,
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#52",
-     "killed": false,
+     "killed": true,
      "ordinal": 52,
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#53",
-     "killed": false,
+     "killed": true,
      "ordinal": 53,
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#54",
-     "killed": false,
+     "killed": true,
      "ordinal": 54,
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#55",
-     "killed": false,
+     "killed": true,
      "ordinal": 55,
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#56",
-     "killed": false,
+     "killed": true,
      "ordinal": 56,
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#57",
-     "killed": false,
+     "killed": true,
      "ordinal": 57,
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#58",
-     "killed": false,
+     "killed": true,
      "ordinal": 58,
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#59",
-     "killed": false,
+     "killed": true,
      "ordinal": 59,
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#60",
-     "killed": false,
+     "killed": true,
      "ordinal": 60,
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#61",
-     "killed": false,
+     "killed": true,
      "ordinal": 61,
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#62",
-     "killed": false,
+     "killed": true,
      "ordinal": 62,
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#63",
-     "killed": false,
+     "killed": true,
      "ordinal": 63,
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#64",
-     "killed": false,
+     "killed": true,
      "ordinal": 64,
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#65",
-     "killed": false,
+     "killed": true,
      "ordinal": 65,
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#66",
-     "killed": false,
+     "killed": true,
      "ordinal": 66,
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#67",
-     "killed": false,
+     "killed": true,
      "ordinal": 67,
      "qualname": "view_doc"
     },
@@ -116687,18 +116719,18 @@
      "qualname": "view_doc"
     },
     {
-     "exit_code": 35,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#71",
-     "killed": false,
+     "killed": true,
      "ordinal": 71,
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#72",
-     "killed": false,
+     "killed": true,
      "ordinal": 72,
      "qualname": "view_doc"
     },
@@ -116719,18 +116751,18 @@
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#75",
-     "killed": false,
+     "killed": true,
      "ordinal": 75,
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#76",
-     "killed": false,
+     "killed": true,
      "ordinal": 76,
      "qualname": "view_doc"
     },
@@ -116743,10 +116775,10 @@
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#78",
-     "killed": false,
+     "killed": true,
      "ordinal": 78,
      "qualname": "view_doc"
     },
@@ -116791,18 +116823,18 @@
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#84",
-     "killed": false,
+     "killed": true,
      "ordinal": 84,
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#85",
-     "killed": false,
+     "killed": true,
      "ordinal": 85,
      "qualname": "view_doc"
     },
@@ -116919,18 +116951,18 @@
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#100",
-     "killed": false,
+     "killed": true,
      "ordinal": 100,
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#101",
-     "killed": false,
+     "killed": true,
      "ordinal": 101,
      "qualname": "view_doc"
     },
@@ -116967,34 +116999,34 @@
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#106",
-     "killed": false,
+     "killed": true,
      "ordinal": 106,
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#107",
-     "killed": false,
+     "killed": true,
      "ordinal": 107,
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#108",
-     "killed": false,
+     "killed": true,
      "ordinal": 108,
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#109",
-     "killed": false,
+     "killed": true,
      "ordinal": 109,
      "qualname": "view_doc"
     },
@@ -117079,10 +117111,10 @@
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#120",
-     "killed": false,
+     "killed": true,
      "ordinal": 120,
      "qualname": "view_doc"
     },
@@ -117143,10 +117175,10 @@
      "qualname": "view_doc"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "c9df3ecf9a21",
      "id": "view_doc#128",
-     "killed": false,
+     "killed": true,
      "ordinal": 128,
      "qualname": "view_doc"
     },
@@ -117615,18 +117647,18 @@
      "qualname": "view_record"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "351a1c0b9fdf",
      "id": "view_record#56",
-     "killed": false,
+     "killed": true,
      "ordinal": 56,
      "qualname": "view_record"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "351a1c0b9fdf",
      "id": "view_record#57",
-     "killed": false,
+     "killed": true,
      "ordinal": 57,
      "qualname": "view_record"
     },
@@ -117735,18 +117767,18 @@
      "qualname": "view_record"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "351a1c0b9fdf",
      "id": "view_record#71",
-     "killed": false,
+     "killed": true,
      "ordinal": 71,
      "qualname": "view_record"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "351a1c0b9fdf",
      "id": "view_record#72",
-     "killed": false,
+     "killed": true,
      "ordinal": 72,
      "qualname": "view_record"
     },
@@ -117759,42 +117791,43 @@
      "qualname": "view_record"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "351a1c0b9fdf",
      "id": "view_record#74",
-     "killed": false,
+     "killed": true,
      "ordinal": 74,
      "qualname": "view_record"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "351a1c0b9fdf",
      "id": "view_record#75",
-     "killed": false,
+     "killed": true,
      "ordinal": 75,
      "qualname": "view_record"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "351a1c0b9fdf",
      "id": "view_record#76",
-     "killed": false,
+     "killed": true,
      "ordinal": 76,
      "qualname": "view_record"
     },
     {
-     "exit_code": 0,
+     "exit_code": 1,
      "function_sha": "351a1c0b9fdf",
      "id": "view_record#77",
-     "killed": false,
+     "killed": true,
      "ordinal": 77,
      "qualname": "view_record"
     }
    ],
-   "total": 569
+   "total": 569,
+   "worker_errors_left": 0
   }
  },
- "seconds": 691.6,
+ "seconds": 673.6,
  "summary": {
   "src/tariff_compiler/bench/gtr.py": {
    "equivalent": 0,
@@ -117826,10 +117859,10 @@
   },
   "src/tariff_compiler/compiler/baselines.py": {
    "equivalent": 0,
-   "killed": 254,
-   "killed_share": 0.8383,
+   "killed": 255,
+   "killed_share": 0.8416,
    "total": 303,
-   "unresolved_survivors": 49
+   "unresolved_survivors": 48
   },
   "src/tariff_compiler/compiler/prompt.py": {
    "equivalent": 0,
@@ -117861,10 +117894,10 @@
   },
   "src/tariff_compiler/devrun/plan.py": {
    "equivalent": 0,
-   "killed": 431,
-   "killed_share": 0.9017,
+   "killed": 433,
+   "killed_share": 0.9059,
    "total": 478,
-   "unresolved_survivors": 47
+   "unresolved_survivors": 45
   },
   "src/tariff_compiler/devrun/run.py": {
    "equivalent": 0,
@@ -117889,10 +117922,10 @@
   },
   "src/tariff_compiler/gtp/e5.py": {
    "equivalent": 0,
-   "killed": 193,
-   "killed_share": 0.5133,
+   "killed": 194,
+   "killed_share": 0.516,
    "total": 376,
-   "unresolved_survivors": 183
+   "unresolved_survivors": 182
   },
   "src/tariff_compiler/gtp/ops.py": {
    "equivalent": 0,
@@ -117902,18 +117935,18 @@
    "unresolved_survivors": 417
   },
   "src/tariff_compiler/holdout.py": {
-   "equivalent": 0,
-   "killed": 129,
-   "killed_share": 0.8716,
+   "equivalent": 7,
+   "killed": 141,
+   "killed_share": 1.0,
    "total": 148,
-   "unresolved_survivors": 19
+   "unresolved_survivors": 0
   },
   "src/tariff_compiler/ir/expand.py": {
    "equivalent": 0,
-   "killed": 79,
-   "killed_share": 0.9634,
+   "killed": 82,
+   "killed_share": 1.0,
    "total": 82,
-   "unresolved_survivors": 3
+   "unresolved_survivors": 0
   },
   "src/tariff_compiler/ir/importer.py": {
    "equivalent": 0,
@@ -117923,11 +117956,11 @@
    "unresolved_survivors": 171
   },
   "src/tariff_compiler/ir/model.py": {
-   "equivalent": 0,
+   "equivalent": 2,
    "killed": 45,
-   "killed_share": 0.9574,
+   "killed_share": 1.0,
    "total": 47,
-   "unresolved_survivors": 2
+   "unresolved_survivors": 0
   },
   "src/tariff_compiler/ir/mutate.py": {
    "equivalent": 0,
@@ -117944,67 +117977,67 @@
    "unresolved_survivors": 56
   },
   "src/tariff_compiler/llm/cache.py": {
-   "equivalent": 0,
-   "killed": 47,
-   "killed_share": 0.6812,
+   "equivalent": 11,
+   "killed": 58,
+   "killed_share": 1.0,
    "total": 69,
-   "unresolved_survivors": 22
+   "unresolved_survivors": 0
   },
   "src/tariff_compiler/llm/client.py": {
-   "equivalent": 0,
-   "killed": 480,
-   "killed_share": 0.7908,
+   "equivalent": 24,
+   "killed": 583,
+   "killed_share": 1.0,
    "total": 607,
-   "unresolved_survivors": 127
+   "unresolved_survivors": 0
   },
   "src/tariff_compiler/llm/ledger.py": {
-   "equivalent": 0,
-   "killed": 233,
-   "killed_share": 0.7397,
+   "equivalent": 54,
+   "killed": 261,
+   "killed_share": 1.0,
    "total": 315,
-   "unresolved_survivors": 82
+   "unresolved_survivors": 0
   },
   "src/tariff_compiler/llm/models.py": {
-   "equivalent": 0,
+   "equivalent": 1,
    "killed": 11,
-   "killed_share": 0.9167,
+   "killed_share": 1.0,
    "total": 12,
-   "unresolved_survivors": 1
+   "unresolved_survivors": 0
   },
   "src/tariff_compiler/obs.py": {
-   "equivalent": 0,
-   "killed": 44,
-   "killed_share": 0.7719,
+   "equivalent": 2,
+   "killed": 55,
+   "killed_share": 1.0,
    "total": 57,
-   "unresolved_survivors": 13
+   "unresolved_survivors": 0
   },
   "src/tariff_compiler/orchestrator/machine.py": {
    "equivalent": 0,
-   "killed": 934,
-   "killed_share": 0.8696,
+   "killed": 986,
+   "killed_share": 0.9181,
    "total": 1074,
-   "unresolved_survivors": 140
+   "unresolved_survivors": 88
   },
   "src/tariff_compiler/orchestrator/select.py": {
    "equivalent": 0,
-   "killed": 178,
-   "killed_share": 0.9082,
+   "killed": 196,
+   "killed_share": 1.0,
    "total": 196,
-   "unresolved_survivors": 18
+   "unresolved_survivors": 0
   },
   "src/tariff_compiler/spike/run.py": {
    "equivalent": 0,
-   "killed": 992,
-   "killed_share": 0.8486,
+   "killed": 993,
+   "killed_share": 0.8494,
    "total": 1169,
-   "unresolved_survivors": 177
+   "unresolved_survivors": 176
   },
   "src/tariff_compiler/verify/v1.py": {
-   "equivalent": 0,
-   "killed": 218,
-   "killed_share": 0.9478,
+   "equivalent": 3,
+   "killed": 227,
+   "killed_share": 1.0,
    "total": 230,
-   "unresolved_survivors": 12
+   "unresolved_survivors": 0
   },
   "src/tariff_compiler/verify/v2.py": {
    "equivalent": 0,
@@ -118015,18 +118048,21 @@
   },
   "src/tariff_compiler/verify/v5.py": {
    "equivalent": 0,
-   "killed": 84,
-   "killed_share": 0.84,
+   "killed": 100,
+   "killed_share": 1.0,
    "total": 100,
-   "unresolved_survivors": 16
+   "unresolved_survivors": 0
   },
   "src/tariff_compiler/viewer.py": {
-   "equivalent": 0,
-   "killed": 479,
-   "killed_share": 0.8418,
+   "equivalent": 15,
+   "killed": 554,
+   "killed_share": 1.0,
    "total": 569,
-   "unresolved_survivors": 90
+   "unresolved_survivors": 0
   }
  },
- "tool": "mutmut"
+ "tool": "mutmut",
+ "worker_error_retries": [
+  9
+ ]
 }

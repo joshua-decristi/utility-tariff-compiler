@@ -29,6 +29,7 @@
       3
     ],
     "replay_differs_from_run": [],
+    "replay_differs_from_run_holdout_withheld": 0,
     "rule": "Run the loop once at R_max = 3. For each r in [1, 2, 3], the loop with R_max = r is the cache replay that stops after r repairs (a deterministic prefix, $0). Choose the r with the most dev instances correct at full coverage (spec \u00a713.0); a tie goes to the smaller r. n = the smallest odd n >= 3 with n x mean$(M3 GLM B2, sample 0, all attempts) >= mean$(loop at the chosen R_max); $ = list price from reported usage, cached calls counted (spec \u00a74 H1). Run B2-n only if n <= 3; otherwise refuse (n_over_plan_max) and leave it to the owner. The realized B2-n mean $ is reported beside the estimate."
   },
   "instances": 74,

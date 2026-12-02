@@ -207,12 +207,12 @@
    "missing_branches": 0
   },
   "src/tariff_compiler/llm/client.py": {
-   "missing_lines": 5,
-   "missing_branches": 2
+   "missing_lines": 1,
+   "missing_branches": 1
   },
   "src/tariff_compiler/llm/ledger.py": {
-   "missing_lines": 4,
-   "missing_branches": 4
+   "missing_lines": 3,
+   "missing_branches": 3
   },
   "src/tariff_compiler/llm/models.py": {
    "missing_lines": 0,
@@ -231,11 +231,11 @@
    "missing_branches": 0
   },
   "src/tariff_compiler/orchestrator/machine.py": {
-   "missing_lines": 2,
-   "missing_branches": 2
+   "missing_lines": 1,
+   "missing_branches": 1
   },
   "src/tariff_compiler/orchestrator/select.py": {
-   "missing_lines": 3,
+   "missing_lines": 1,
    "missing_branches": 2
   },
   "src/tariff_compiler/orchestrator/trace.py": {
@@ -303,12 +303,12 @@
    "missing_branches": 1
   },
   "src/tariff_compiler/verify/v5.py": {
-   "missing_lines": 3,
+   "missing_lines": 1,
    "missing_branches": 0
   },
   "src/tariff_compiler/viewer.py": {
-   "missing_lines": 1,
-   "missing_branches": 1
+   "missing_lines": 0,
+   "missing_branches": 0
   }
  }
 }

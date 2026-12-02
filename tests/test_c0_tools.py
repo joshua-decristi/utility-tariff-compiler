@@ -109,6 +109,30 @@ def test_mutation_compare_fails_when_the_killed_share_falls_and_counts_lost_kill
     assert mutation.summarize(_mods([True, True, False]), mutation.load_equivalent())["m.py"]["killed_share"] == 1.0
 
 
+def test_a_mutant_whose_worker_failed_outside_the_tests_is_run_again_before_it_is_recorded(tmp_path, monkeypatch):
+    """Exit 35 is mutmut's worker failing outside the tests, not a verdict: it is re-run by name (at most three
+    rounds), so two runs of one tree record the same verdicts."""
+    mod = "src/pkg/m.py"
+    k1, k2, k3 = (f"pkg.m.x_f__mutmut_{i}" for i in (1, 2, 3))
+    rounds = [{k1: 35, k2: 1, k3: 35}, {k1: 1, k3: 35}, {k3: 35}, {k3: 35}]
+    calls: list[list[str]] = []
+
+    def fake_mutmut(copy, args):
+        calls.append(args)
+        meta = copy / "mutants" / (mod + ".meta")
+        codes = json.loads(meta.read_text())["exit_code_by_key"] if meta.exists() else {}
+        meta.parent.mkdir(parents=True, exist_ok=True)
+        meta.write_text(json.dumps({"exit_code_by_key": codes | rounds[len(calls) - 1]}))
+
+    monkeypatch.setattr(mutation, "build_copy", lambda repo, dest: dest.mkdir(parents=True))
+    monkeypatch.setattr(mutation, "_configure", lambda copy, modules: None)
+    monkeypatch.setattr(mutation, "_mutmut", fake_mutmut)
+    result, _took, retried = mutation.run([mod], None, keep=tmp_path / "work")
+    assert calls == [[], [k1, k3], [k3], [k3]] and retried == [2, 1, 1]
+    assert [(m["id"], m["killed"]) for m in result[mod]["mutants"]] == [("f#1", True), ("f#2", True), ("f#3", False)]
+    assert result[mod]["worker_errors_left"] == 1
+
+
 # --- check_test_diff (§12.3) ----------------------------------------------------------------------------------------
 
 BASE_TEST = '''"""t"""
