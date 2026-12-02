@@ -95,7 +95,7 @@ def _json_safe(x: Any) -> Any:
 
 def load_call_records(out_dir: Path, cache: ResponseCache) -> tuple[list[dict[str, Any]], dict[str, int]]:
     """Saved call records, with each reply text replayed from the response cache by its key ($0)."""
-    from tariff_compiler.llm.client import _content
+    from tariff_compiler.llm.client import reply_content
 
     recs, replay = [], {"from_cache": 0, "missing_in_cache": 0, "differs_from_saved": 0}
     for p in sorted((out_dir / run_mod.CALLS_DIR).glob("*/*.json")):
@@ -106,8 +106,8 @@ def load_call_records(out_dir: Path, cache: ResponseCache) -> tuple[list[dict[st
                 replay["missing_in_cache"] += 1
             else:
                 replay["from_cache"] += 1
-                replay["differs_from_saved"] += int(_content(hit) != r.get("content"))
-                r["content"] = _content(hit)
+                replay["differs_from_saved"] += int(reply_content(hit) != r.get("content"))
+                r["content"] = reply_content(hit)
         recs.append(r)
     return recs, replay
 

@@ -263,7 +263,7 @@ class OpenRouterClient:
             usage = hit.get("usage", {})
             self.spans.write("llm_call", **span, cache_hit=True, charged_usd=0.0, served_by=hit.get("provider"),
                              prompt_tokens=usage.get("prompt_tokens"), completion_tokens=usage.get("completion_tokens"))
-            return ChatResult(_content(hit), usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0), 0.0, True,
+            return ChatResult(reply_content(hit), usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0), 0.0, True,
                               key, hit, route=route)
 
         transport = self.transport  # raises PaidCallsDisabled before anything is reserved
@@ -306,7 +306,7 @@ class OpenRouterClient:
             completion_tokens=usage.get("completion_tokens"), provider_cost=usage.get("cost"), served_by=served_by,
             latency_s=round(latency, 3),
         )
-        return ChatResult(_content(payload), int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0),
+        return ChatResult(reply_content(payload), int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0),
                           charged, False, key, payload, reserved_usd=worst, prompt_tokens_est=prompt_est, route=route)
 
     def _settle(self, rid: str, usage: dict[str, Any], price: ModelPrice, served_by: Any) -> float:
@@ -319,7 +319,8 @@ class OpenRouterClient:
                                   provider_cost_usd=provider_cost, served_provider=served_by if isinstance(served_by, str) else None)
 
 
-def _content(payload: dict[str, Any]) -> str:
+def reply_content(payload: dict[str, Any]) -> str:
+    """The text of a reply's first choice (a cached reply is read the same way); empty when it has none."""
     try:
         return payload["choices"][0]["message"].get("content") or ""
     except (KeyError, IndexError, TypeError, AttributeError):

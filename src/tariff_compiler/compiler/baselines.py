@@ -28,9 +28,9 @@ from tariff_compiler.llm.client import (
     OpenRouterClient,
     PaidCallsDisabled,
     estimate_prompt_tokens,
+    reply_content,
     request_material,
 )
-from tariff_compiler.llm.client import _content as reply_content
 from tariff_compiler.llm.ledger import BudgetRefused
 from tariff_compiler.llm.models import ListPrice, ModelNotAllowed, price_for
 from tariff_compiler.verify.v1 import codes

@@ -2,8 +2,8 @@
 page-marked, spec §5) and the retry template B2 sends after a V0/V1 failure. Its sha256 is pinned in the dev-run
 plan; the runner refuses a plan whose recorded hash differs from the file.
 
-Rendering reuses the P0.5 prompt code (``spike/prompt.py``: section markers, ``{{name}}`` placeholders, the
-``[page N]`` document rendering, the document filled last so a ``{{...}}`` inside it stays data).
+The file format, placeholders and document rendering are ``llm/template.py``'s (the document is filled last, so a
+``{{...}}`` inside it stays data).
 """
 
 from __future__ import annotations
@@ -11,8 +11,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from tariff_compiler.data.blobs import sha256_file as sha256  # the hash a plan pins for its prompt file
 from tariff_compiler.llm.client import estimate_prompt_tokens
-from tariff_compiler.spike.prompt import _MARK, DESCRIPTOR_FIELDS, PromptError, _fill, render_document, sha256
+from tariff_compiler.llm.template import PromptError, descriptor_values, fill, fill_with_document, load_sections
 
 SECTIONS = ("system", "open_book", "retry")
 MAX_PROBLEMS = 20
@@ -23,18 +24,12 @@ __all__ = ["SECTIONS", "PromptError", "build_messages", "format_problems", "load
 
 
 def load_template(path: Path) -> dict[str, str]:
-    parts = _MARK.split(Path(path).read_text())
-    if parts[0].strip():
-        raise PromptError("text before the first section marker")
-    sections = dict(zip(parts[1::2], (p.strip("\n") for p in parts[2::2]), strict=True))
-    if tuple(sections) != SECTIONS:
-        raise PromptError(f"sections {tuple(sections)} != {SECTIONS}")
-    return sections
+    return load_sections(path, SECTIONS)
 
 
 def build_messages(template: dict[str, str], descriptor: dict[str, Any], pages: list[str]) -> list[dict[str, str]]:
-    values = {k: descriptor[k] for k in DESCRIPTOR_FIELDS} | {"n_pages": len(pages)}
-    user = _fill(template["open_book"].replace("{{document}}", "\x00DOC\x00"), values).replace("\x00DOC\x00", render_document(pages))
+    values = descriptor_values(descriptor)
+    user = fill_with_document(template["open_book"], values, pages)
     return [{"role": "system", "content": template["system"]}, {"role": "user", "content": user}]
 
 
@@ -50,7 +45,7 @@ def retry_messages(template: dict[str, str], first: list[dict[str, str]], reply:
     if not problems:
         raise PromptError("a retry needs at least one failed check")
     return [*first, {"role": "assistant", "content": reply},
-            {"role": "user", "content": _fill(template["retry"], {"problems": format_problems(problems)})}]
+            {"role": "user", "content": fill(template["retry"], {"problems": format_problems(problems)})}]
 
 
 def overhead_tokens(template: dict[str, str], n_pages: int, descriptor: dict[str, Any]) -> int:
@@ -60,5 +55,5 @@ def overhead_tokens(template: dict[str, str], n_pages: int, descriptor: dict[str
 
 def retry_overhead_tokens(template: dict[str, str]) -> int:
     """Estimator tokens a retry adds besides the previous reply: two messages and the filled retry template."""
-    worst = _fill(template["retry"], {"problems": "x" * MAX_PROBLEM_CHARS})
+    worst = fill(template["retry"], {"problems": "x" * MAX_PROBLEM_CHARS})
     return estimate_prompt_tokens([{"role": "assistant", "content": ""}, {"role": "user", "content": worst}])

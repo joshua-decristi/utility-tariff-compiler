@@ -1,9 +1,8 @@
 """Reply -> ``RateProgram`` (V0) with reason codes, then V1.
 
-Reason codes, in the order they are checked (the first four as in the P0.5 parser, ``spike/parse.py``, whose JSON
-extraction is reused):
-- ``empty_output``; ``truncated`` (``finish_reason == "length"`` and no complete object); ``no_json_object``;
-  ``json_invalid`` (NaN and Infinity are rejected too); ``not_an_object``;
+Reason codes, in the order they are checked:
+- the format codes of ``llm/reply.py`` (``empty_output``, ``truncated``, ``no_json_object``, ``json_invalid``,
+  ``not_an_object``);
 - ``v0_invalid``: the object fails the IR schema (``RateProgram.model_validate``); ``v0_errors`` lists
   ``"<location>: <error type>"`` per error (no input values, so a document's text never travels in feedback);
 - ``ok``: V0 passed. ``v1`` then holds the V1 findings (empty = no V1 hard fail).
@@ -12,14 +11,13 @@ A ``meta`` object in the reply is dropped: meta comes from the instance descript
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, field
 from typing import Any
 
 from pydantic import ValidationError
 
 from tariff_compiler.ir.model import Meta, RateProgram
-from tariff_compiler.spike.parse import _object_text, _reject_constant
+from tariff_compiler.llm.reply import json_object
 from tariff_compiler.verify.v1 import Finding, v1
 
 MAX_V0_ERRORS = 50
@@ -55,17 +53,9 @@ def _loc(err: dict[str, Any]) -> str:
 
 
 def parse_ir(content: str | None, finish_reason: str | None = None, meta: Meta | None = None) -> ParsedIR:
-    if not content or not content.strip():
-        return ParsedIR("truncated" if finish_reason == "length" else "empty_output")
-    body = _object_text(content)
-    if body is None:
-        return ParsedIR("truncated" if finish_reason == "length" else "no_json_object")
-    try:
-        obj = json.loads(body, parse_constant=_reject_constant)
-    except ValueError:
-        return ParsedIR("truncated" if finish_reason == "length" else "json_invalid")
-    if not isinstance(obj, dict):
-        return ParsedIR("not_an_object")
+    obj = json_object(content, finish_reason)
+    if isinstance(obj, str):
+        return ParsedIR(obj)
     obj.pop("meta", None)
     try:
         program = RateProgram.model_validate(obj)

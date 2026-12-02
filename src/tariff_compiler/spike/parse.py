@@ -1,11 +1,8 @@
 """Parse a spike reply into a URDB-shaped program plus citations, or a reason code (spec §10.1 V0 in spirit).
 
 Reason codes, in the order they are checked:
-- ``empty_output``: no text at all;
-- ``truncated``: the reply stopped at ``max_tokens`` (``finish_reason == "length"``) and is not a complete object;
-- ``no_json_object``: no ``{ ... }`` in the reply;
-- ``json_invalid``: the candidate text is not valid JSON (NaN and Infinity are rejected too);
-- ``not_an_object``: valid JSON but not an object;
+- the format codes of ``llm/reply.py`` (``empty_output``, ``truncated``, ``no_json_object``, ``json_invalid``,
+  ``not_an_object``);
 - ``bad_field:<name>``: a known field has the wrong type or shape (numbers must be finite and not booleans);
 - ``no_components``: no fixed, minimum, energy or demand component at all.
 Anything the parser accepts can still be unscorable later (``canon.NotScorable``: malformed matrices, lossy units,
@@ -16,18 +13,17 @@ Unknown top-level fields are dropped. ``citations`` that are not objects are dro
 
 from __future__ import annotations
 
-import json
 import math
-import re
 from dataclasses import dataclass, field
 from typing import Any
+
+from tariff_compiler.llm.reply import json_object
 
 STRUCTURES = ("energyratestructure", "demandratestructure", "flatdemandstructure")
 MATRICES = ("energyweekdayschedule", "energyweekendschedule", "demandweekdayschedule", "demandweekendschedule")
 SCALARS = ("fixedchargefirstmeter", "mincharge")
 UNITS = ("fixedchargeunits", "minchargeunits")
 TIER_KEYS = ("rate", "max")
-_FENCE = re.compile(r"^```[a-zA-Z]*\s*\n|\n?```\s*$")
 
 
 @dataclass
@@ -46,22 +42,6 @@ def _num(x: Any) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
 
 
-def _reject_constant(name: str) -> Any:
-    raise ValueError(f"non-finite constant {name}")
-
-
-def _object_text(text: str) -> str | None:
-    """The whole reply if it is JSON on its own (fences stripped), else the span from the first ``{`` to the last ``}``."""
-    t = _FENCE.sub("", text.strip()).strip()
-    try:
-        json.loads(t, parse_constant=_reject_constant)
-        return t
-    except ValueError:
-        pass
-    a, b = t.find("{"), t.rfind("}")
-    return t[a : b + 1] if a != -1 and b > a else None
-
-
 def _check_structure(name: str, v: Any) -> str | None:
     if not isinstance(v, list) or not v:
         return f"bad_field:{name}"
@@ -77,17 +57,9 @@ def _check_structure(name: str, v: Any) -> str | None:
 
 
 def parse(content: str | None, finish_reason: str | None = None) -> Parsed:
-    if not content or not content.strip():
-        return Parsed("truncated" if finish_reason == "length" else "empty_output")
-    body = _object_text(content)
-    if body is None:
-        return Parsed("truncated" if finish_reason == "length" else "no_json_object")
-    try:
-        obj = json.loads(body, parse_constant=_reject_constant)
-    except ValueError:
-        return Parsed("truncated" if finish_reason == "length" else "json_invalid")
-    if not isinstance(obj, dict):
-        return Parsed("not_an_object")
+    obj = json_object(content, finish_reason)
+    if isinstance(obj, str):
+        return Parsed(obj)
 
     prog: dict[str, Any] = {}
     for k in SCALARS:
