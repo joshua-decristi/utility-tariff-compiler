@@ -91,12 +91,17 @@ class Comparator:
         return self._pair(a, b)[0]
 
     def d(self, a: Candidate[object], b: Candidate[object]) -> float:
-        eq, ratio = self._pair(a, b)
-        if eq:
-            return 0.0
-        if math.isinf(ratio):
-            return WORST
-        return float(max(1, math.floor(ratio)))
+        return tolerance_units(*self._pair(a, b))
+
+
+def tolerance_units(equivalent: bool, ratio: float) -> float:
+    """V4's quantization of one comparison (spec §10.2): 0 if equivalent, worst for an infinite ratio, else
+    ``max(1, floor(ratio))``. A caller with no equivalence of its own passes ``ratio <= 1``."""
+    if equivalent:
+        return 0.0
+    if math.isinf(ratio):
+        return WORST
+    return float(max(1, math.floor(ratio)))
 
 
 def contract_verdict(engine: BillEngine, ctx: ProbeContext) -> Verdict:

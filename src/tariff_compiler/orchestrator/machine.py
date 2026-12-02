@@ -187,7 +187,7 @@ class TransitionDetail(TypedDict, total=False):
     layers: list[str]  # the failing layers (Verify1 -> Abstain)
     repair: int  # repairs used at this tier (Repair -> Compile)
     members: list[str]  # the reference candidates compiled (FanOut -> Select)
-    v4: float | str  # V4 at Select; "worst" (strict JSON) when infinite
+    v4: float  # V4 at Select (infinite = worst; written "worst" where the transition leaves as JSON)
     tau: float | None
     model: str  # the next tier's model (Escalate -> Compile)
 
@@ -196,7 +196,8 @@ _Step = TypedDict("_Step", {"step": int, "tier": TierName, "from": State, "to": 
 
 
 class Transition(_Step, TransitionDetail):
-    """One move of the machine, as ``Outcome.transitions``, the ``transition`` spans and the run files hold it."""
+    """One move of the machine, as ``Outcome.transitions`` holds it; the ``transition`` spans and ``Outcome.as_dict``
+    write it through ``jsonable``."""
 
 
 class AttemptRecord(TypedDict):
@@ -367,9 +368,8 @@ class Orchestrator:
         assert dst in TRANSITIONS[src]
         t: Transition = {"step": len(st.transitions), "tier": self._tier(st).name, "from": src, "to": dst,
                          "reason": reason, **detail}
-        t = jsonable(t)  # strict JSON: an infinite V4 is recorded as "worst"
         st.transitions.append(t)
-        self.emit("transition", label=self.label, config=self.cfg.name, **t)
+        self.emit("transition", label=self.label, config=self.cfg.name, **jsonable(t))  # strict JSON: inf -> "worst"
         return dst
 
     def _record(self, st: RunState, model: str, kind: str, a: Attempt, usd: float) -> None:

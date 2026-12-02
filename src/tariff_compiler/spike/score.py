@@ -37,6 +37,7 @@ from tariff_compiler.bench.plan import DEEPSEEK, GLM
 from tariff_compiler.engine.canon import NotScorable, canonicalize
 from tariff_compiler.engine.contract import ProbeContext, Profile, compare, score
 from tariff_compiler.engine.engine import BillEngine, EngineError
+from tariff_compiler.orchestrator.select import tolerance_units
 from tariff_compiler.runs import stats
 from tariff_compiler.spike.parse import scored_numbers
 from tariff_compiler.spike.run import Arm, Key, SavedCall, SavedReply, SpikePlan
@@ -218,7 +219,7 @@ def v4(engine: BillEngine, a: dict[str, Any] | None, b: dict[str, Any] | None, c
         r = compare(engine, a, b, ctx, symmetric_sizing=True).disagreement
     except EngineError:
         return WORST
-    return 0.0 if r <= 1.0 else float(math.floor(r))
+    return tolerance_units(r <= 1.0, r)
 
 
 # --- scoring -------------------------------------------------------------------------------------------------
