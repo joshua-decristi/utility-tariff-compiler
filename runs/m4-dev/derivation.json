@@ -1,0 +1,42 @@
+{
+  "b2_glm_mean_usd": 0.000318561,
+  "b2n_estimated_mean_usd": 0.000955682,
+  "b2n_runnable": true,
+  "cache_misses": {
+    "loop:r1": 0,
+    "loop:r2": 0,
+    "loop:r3": 0
+  },
+  "correct_by_r": {
+    "1": 47,
+    "2": 50,
+    "3": 50
+  },
+  "instances": 74,
+  "loop_commit": "b51df4d27ac6d8de399ac430436e391aeda3a232",
+  "loop_mean_usd": 0.000471327,
+  "loop_mean_usd_by_r": {
+    "1": 0.000366495,
+    "2": 0.000471327,
+    "3": 0.000555096
+  },
+  "n": 3,
+  "n_max": 3,
+  "r_max": 2,
+  "r_max_grid": [
+    1,
+    2,
+    3
+  ],
+  "record_replay": {
+    "b2n": null,
+    "loop_records": 74,
+    "m3": {
+      "differs_from_saved": 0,
+      "from_cache": 212,
+      "missing_in_cache": 0
+    }
+  },
+  "replay_differs_from_run": [],
+  "rule": "Run the loop once at R_max = 3. For each r in [1, 2, 3], the loop with R_max = r is the cache replay that stops after r repairs (a deterministic prefix, $0). Choose the r with the most dev instances correct at full coverage (spec \u00a713.0); a tie goes to the smaller r. n = the smallest odd n >= 3 with n x mean$(M3 GLM B2, sample 0, all attempts) >= mean$(loop at the chosen R_max); $ = list price from reported usage, cached calls counted (spec \u00a74 H1). Run B2-n only if n <= 3; otherwise refuse (n_over_plan_max) and leave it to the owner. The realized B2-n mean $ is reported beside the estimate."
+}

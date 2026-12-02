@@ -1,0 +1,11 @@
+{
+  "status": "completed",
+  "commit": "b51df4d27ac6d8de399ac430436e391aeda3a232",
+  "plan_sha256": "57c055f5383fb21fd1dae5b562ef09ffb23f0b0ef1ec9d67d97abf820fb34fd4",
+  "started_at": "2026-12-02T00:52:55+00:00",
+  "resumes": 0,
+  "preflight_worst_case_usd": 0.738078,
+  "run": "loop",
+  "r_max_run": 3,
+  "completed_at": "2026-12-02T00:55:24+00:00"
+}

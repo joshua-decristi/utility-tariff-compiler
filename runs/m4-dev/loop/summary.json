@@ -1,0 +1,23 @@
+{
+  "jobs": 74,
+  "calls": 185,
+  "by_status": {
+    "ok": 185
+  },
+  "complete": true,
+  "decisions": {
+    "abstain:repairs_exhausted": 24,
+    "accept:clean": 50
+  },
+  "repairs": {
+    "0": 19,
+    "1": 24,
+    "2": 6,
+    "3": 25
+  },
+  "cached_calls": 112,
+  "charged_usd": 0.01803,
+  "slice_held_usd": 0.120357,
+  "commit": "b51df4d27ac6d8de399ac430436e391aeda3a232",
+  "plan_sha256": "57c055f5383fb21fd1dae5b562ef09ffb23f0b0ef1ec9d67d97abf820fb34fd4"
+}
