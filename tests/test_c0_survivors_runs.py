@@ -11,8 +11,8 @@ import threading
 from typing import Any
 
 from c0_world import GLM, PAGES, Scripted, client, desc
-from tariff_compiler.devrun import m4plan
-from tariff_compiler.devrun.m4run import M4Deps, run_b2n, run_loop
+from tariff_compiler.devrun import plan as m4plan
+from tariff_compiler.devrun.run import RunDeps as M4Deps, run_b2n, run_loop
 from tariff_compiler.devrun.run import run_dev
 from tariff_compiler.ir.model import Meta
 from tariff_compiler.llm.ledger import Ledger
@@ -51,8 +51,8 @@ def test_a_one_worker_b2n_run_sends_one_call_at_a_time(tmp_path):
     led = Ledger(tmp_path / "ledger.sqlite")
     m3, bench, by = _m3_world(tmp_path, t, led)
     root = tmp_path / "root"
-    (root / m4plan.M3_PLAN).write_text(json.dumps(m3, indent=2) + "\n")
-    plan = m4plan.build_plan(m3, root)
+    (root / m4plan.PLAN_FILE).write_text(json.dumps(m3, indent=2) + "\n")
+    plan = m4plan.build_loop_plan(m3, root)
 
     def m4deps(transport: Any) -> M4Deps:
         return M4Deps(plan=plan, split=bench.split, index=bench.index, bench_sha256=bench.sha256,

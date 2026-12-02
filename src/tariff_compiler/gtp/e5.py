@@ -125,12 +125,12 @@ def dry_run() -> dict[str, Any]:
     manifest (git-ignored) and the totals-only summary."""
     from tariff_compiler.data import urdb
     from tariff_compiler.devrun.plan import PLAN_PATH
-    from tariff_compiler.devrun.wiring import _bench
+    from tariff_compiler.devrun.wiring import pinned_bench
     from tariff_compiler.ir.importer import ImportFailed, import_record
     from tariff_compiler.spike import wiring as spike_wiring
 
     plan = json.loads(PLAN_PATH.read_text())
-    bench = _bench()
+    bench = pinned_bench()
     if bad := check_dev(plan, bench.split, bench.index):  # before the URDB rows or any document are read
         raise GTPRefused("non_dev_instance", bad)
     wanted = {i["label"]: i for i in plan["instances"]}

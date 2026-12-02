@@ -25,6 +25,7 @@ from tariff_compiler.ir.project import canonical
 from tariff_compiler.verify.v1 import Finding, v1
 from tariff_compiler.verify.v2 import _Pages, check_constant, locate, v2
 from tariff_compiler.verify.v5 import v5
+import tariff_compiler.pipeline as _rn_0
 
 P = {"spans": [{"page": 1, "quote": "x"}], "op": "identity"}
 
@@ -534,8 +535,8 @@ def test_eia861_refuses_a_zip_whose_sha256_is_not_the_plans(tmp_path, monkeypatc
     monkeypatch.setattr(eia861, "ZIP_PATH", dest)
     monkeypatch.setattr(eia861, "TABLE", tmp_path / "w.json")
     with pytest.raises(eia861.EIASourceRefused) as e:
-        wiring.eia861_table(download=True)
+        _rn_0.eia861_table(download=True)
     assert e.value.code == "zip_sha256_differs_from_plan"
     assert hashlib.sha256(dest.read_bytes()).hexdigest() == pin and not (tmp_path / "w.json").exists()
     Got.body = good.read_bytes()  # the pinned bytes are written and parsed
-    assert wiring.eia861_table(download=True)["zip_sha256"] == pin
+    assert _rn_0.eia861_table(download=True)["zip_sha256"] == pin

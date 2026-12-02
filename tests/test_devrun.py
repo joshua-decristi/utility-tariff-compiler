@@ -24,7 +24,7 @@ from tariff_compiler.compiler.baselines import Attempt, ClientSender, SliceGuard
 from tariff_compiler.compiler.parse import parse_ir
 from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.devrun import score as score_mod
-from tariff_compiler.devrun.run import DevDeps, run_dev
+from tariff_compiler.devrun.run import RunDeps as DevDeps, run_dev
 from tariff_compiler.runs.preflight import RunRefused
 from tariff_compiler.engine.contract import Profile
 from tariff_compiler.engine.engine import BillEngine
@@ -35,6 +35,7 @@ from tariff_compiler.llm.ledger import Ledger
 from tariff_compiler.obs import SpanWriter
 from tariff_compiler.runs.preflight import DocumentUnavailable
 from tariff_compiler.spike.run import load_bench
+import tariff_compiler.devrun.commands as _rn_0
 
 GLM, DS = "z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash"
 PAGES = {"d1": ["Schedule R. Customer Charge: $10.00 per month", "Energy Charge: 10.0¢ per kWh"],
@@ -555,9 +556,9 @@ def test_dev_score_refuses_a_non_dev_instance_before_any_document_load_and_an_ei
 
     def score(split):
         _write_bench(deps.root, split, ROWS)
-        monkeypatch.setattr(wiring, "_bench", lambda: load_bench(deps.root))
+        monkeypatch.setattr(wiring, "pinned_bench", lambda: load_bench(deps.root))
         with pytest.raises(RunRefused) as e:
-            wiring.dev_score()
+            _rn_0.dev_score()
         return e.value
 
     # (a) the split moved L2 to test after the plan was written: refused, no document loaded
@@ -604,9 +605,9 @@ def test_dev_score_wiring_on_the_committed_plan_with_synthetic_replies(tmp_path,
     plan = json.loads(plan_mod.PLAN_PATH.read_text())
     dev = tmp_path / "m3-dev"
     monkeypatch.setattr(run_mod, "DEV_DIR", dev)
-    monkeypatch.setattr(wiring, "SCORE", dev / "score.json")
-    monkeypatch.setattr(wiring, "ITEMS", dev / "items.jsonl")
-    monkeypatch.setattr(wiring, "RESULTS", tmp_path / "results.md")
+    monkeypatch.setattr(_rn_0, "DEV_SCORE", dev / "score.json")
+    monkeypatch.setattr(_rn_0, "DEV_ITEMS", dev / "items.jsonl")
+    monkeypatch.setattr(_rn_0, "DEV_RESULTS", tmp_path / "results.md")
     monkeypatch.setattr(paths, "RESPONSE_CACHE_DB", tmp_path / "responses.sqlite")
     monkeypatch.setattr(paths, "BILL_CACHE_DB", tmp_path / "bills.sqlite")
     cache = ResponseCache(tmp_path / "responses.sqlite")
@@ -619,13 +620,13 @@ def test_dev_score_wiring_on_the_committed_plan_with_synthetic_replies(tmp_path,
             rec = {"label": inst["label"], "model": c["model"], "sample_index": 0, "attempts": [att]}
             (dev / "calls" / inst["label"] / f"{c['model'].split('/')[0]}-s0.json").write_text(json.dumps(rec))
     with pytest.raises(RunRefused) as e:
-        wiring.dev_score()
+        _rn_0.dev_score()
     assert e.value.reason == "no_dev_run"
     (dev / "run_marker.json").write_text(json.dumps({"status": "started", "commit": "test"}))
     with pytest.raises(RunRefused) as e:
-        wiring.dev_score()
+        _rn_0.dev_score()
     assert e.value.reason == "dev_run_incomplete"
-    s = wiring.dev_score(allow_incomplete=True)
+    s = _rn_0.dev_score(allow_incomplete=True)
     assert (s["instances"], s["rows"], s["gt_legs_identical"]) == (74, 296, 296)
     assert s["run"]["cache_replay"] == {"from_cache": 148, "missing_in_cache": 0, "differs_from_saved": 148}
     for group in s["table"].values():
@@ -643,7 +644,7 @@ def test_dev_run_wiring_on_the_committed_plan_with_a_fake_transport(tmp_path):
     if not (paths.ROOT / "data" / "raw").exists() or not PANEL_DIR.exists():
         pytest.skip("needs the git-ignored data/ tree")
     t = Fake(glm_replies=("no JSON",), ds_replies=("no JSON",))
-    deps = wiring.dev_deps(client=_client(tmp_path, t))
+    deps = _rn_0.dev_deps(client=_client(tmp_path, t))
     deps.commit, deps.out_dir = (lambda: ("test", False)), tmp_path / "m3-dev"
     out = run_dev(deps, workers=4)
     plan = deps.plan

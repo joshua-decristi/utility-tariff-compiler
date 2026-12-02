@@ -21,17 +21,18 @@ from test_devrun import GOOD_L1, GT, PAGES, ROWS, SPLIT, WRONG_L2, Spy, _client,
 
 from tariff_compiler import holdout, paths, viewer
 from tariff_compiler.compiler import prompt as prompt_mod
-from tariff_compiler.devrun import m4plan, m4score
+from tariff_compiler.devrun import plan as m4plan, m4score
 from tariff_compiler.devrun import plan as m3plan_mod
-from tariff_compiler.devrun.m4run import M4Deps, run_b2n, run_loop
+from tariff_compiler.devrun.run import RunDeps as M4Deps, run_b2n, run_loop
 from tariff_compiler.runs.preflight import RunRefused
-from tariff_compiler.devrun.run import DevDeps, run_dev
+from tariff_compiler.devrun.run import RunDeps as DevDeps, run_dev
 from tariff_compiler.devrun.wiring import load_records
 from tariff_compiler.engine.contract import Profile
 from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.ir.model import Meta
 from tariff_compiler.llm.ledger import Ledger
 from tariff_compiler.spike.run import load_bench
+import tariff_compiler.devrun.commands as _rn_0
 
 GLM, DS = "z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash"
 BAD_L1 = reply(0.12, "$/kWh")  # quotes "Energy Charge: 10.0¢ per kWh": V2 value_not_in_quote
@@ -65,7 +66,7 @@ def _world(tmp_path, transport, *, ledger=None, rows=ROWS, split=SPLIT):
     plan_rows = [r for r in ROWS if r["label"] in ("L1", "L2")]
     m3 = m3plan_mod.build_plan(plan_rows, SPLIT, viewer.Index.build(SPLIT, plan_rows), root=root, descriptor_of=desc,
                                eia861_zip_sha256=None)
-    (root / m4plan.M3_PLAN).write_text(json.dumps(m3, indent=2) + "\n")
+    (root / m4plan.PLAN_FILE).write_text(json.dumps(m3, indent=2) + "\n")
     _write_bench(root, split, rows)
     b = load_bench(root)
     by = {r["label"]: r for r in rows}
@@ -74,7 +75,7 @@ def _world(tmp_path, transport, *, ledger=None, rows=ROWS, split=SPLIT):
     m3deps = DevDeps(plan=m3, split=b.split, index=b.index, bench_sha256=b.sha256, descriptor_of=lambda lab: desc(by[lab]),
                      meta_of=meta, load_pages=PAGES.__getitem__, client=client, commit=lambda: ("c0ffee", False),
                      out_dir=tmp_path / "runs" / "m3-dev", root=root)
-    plan = m4plan.build_plan(m3, root)
+    plan = m4plan.build_loop_plan(m3, root)
     deps = M4Deps(plan=plan, split=b.split, index=b.index, bench_sha256=b.sha256, descriptor_of=Spy(lambda lab: desc(by[lab])),
                   meta_of=meta, load_pages=Spy(PAGES.__getitem__), client=client, commit=lambda: ("c0ffee", False),
                   out_dir=tmp_path / "runs" / "m4-dev", root=root)
@@ -103,7 +104,7 @@ def test_plan_worst_cases_from_the_listed_price_and_the_rules():
     m3 = {"split_sha256": "S", "prompt": {"path": m3plan_mod.PROMPT_PATH, "sha256": "x", "retry_overhead_tokens_est": 300},
           "instances": [{"label": "L1", "eiaid": 1, "doc_sha256": "d1", "complexity": "flat", "approx_tokens": 10,
                          "n_pages": 1, "prompt_tokens_est": 1000}]}
-    plan = m4plan.build_plan(m3)
+    plan = m4plan.build_loop_plan(m3)
     first = (1000 * 0.0356 + 16384 * 0.0815) / 1e6  # GLM, max_tokens 16384 (amendment 1)
     retry = ((1000 + 2 * 16384 + 300) * 0.0356 + 16384 * 0.0815) / 1e6
     assert plan["loop"]["worst_case_usd"] == pytest.approx(first + 3 * retry, abs=1e-6)
@@ -121,11 +122,11 @@ def test_plan_worst_cases_from_the_listed_price_and_the_rules():
 
 
 def test_committed_m4_plan_is_valid_and_rebuilds_from_the_m3_plan():
-    plan = json.loads(m4plan.PLAN_PATH.read_text())
+    plan = json.loads(m4plan.LOOP_PLAN_PATH.read_text())
     bench = load_bench(paths.ROOT)
-    assert m4plan.validate_plan(plan, paths.ROOT, bench.split["sha256"]) == []
-    m3 = json.loads((paths.ROOT / m4plan.M3_PLAN).read_text())
-    assert plan == m4plan.build_plan(m3)
+    assert m4plan.validate_loop_plan(plan, paths.ROOT, bench.split["sha256"]) == []
+    m3 = json.loads((paths.ROOT / m4plan.PLAN_FILE).read_text())
+    assert plan == m4plan.build_loop_plan(m3)
     assert plan["loop"]["worst_case_usd"] <= plan["loop"]["slice_usd"] == 0.75
     assert plan["b2n"]["worst_case_usd"] <= plan["b2n"]["slice_usd"] == 0.70
     assert plan["combined_worst_case_usd"] <= plan["combined_limit_usd"] == 1.50
@@ -143,9 +144,9 @@ def test_plan_validation_catches_changes(tmp_path):
     for change, want in cases:
         p = copy.deepcopy(plan)
         change(p)
-        assert m4plan.validate_plan(p, deps.root, SPLIT["sha256"]) == want
-    (deps.root / m4plan.M3_PLAN).write_text((deps.root / m4plan.M3_PLAN).read_text() + " ")
-    assert m4plan.validate_plan(plan, deps.root, SPLIT["sha256"]) == ["m3_plan_changed"]
+        assert m4plan.validate_loop_plan(p, deps.root, SPLIT["sha256"]) == want
+    (deps.root / m4plan.PLAN_FILE).write_text((deps.root / m4plan.PLAN_FILE).read_text() + " ")
+    assert m4plan.validate_loop_plan(plan, deps.root, SPLIT["sha256"]) == ["m3_plan_changed"]
 
 
 def test_loop_and_b2n_runs_then_the_derivation_and_the_zero_dollar_scorer(tmp_path):
@@ -362,7 +363,7 @@ def test_m4_loop_wiring_on_the_committed_plan_with_a_fake_transport(tmp_path):
     """$0 smoke test of `utc m4-loop-run`'s wiring: the real plan, bench, documents and descriptors; the fake never
     answers JSON, so every instance repairs R_MAX_RUN times. The real prompts' worst case stays within the plan's
     bound. Batch only (R1): aggregates."""
-    from tariff_compiler.devrun import m4wiring
+    from tariff_compiler.devrun import commands as m4wiring
     from tariff_compiler.engine.panels import PANEL_DIR
 
     if not (paths.ROOT / "data" / "raw").exists() or not PANEL_DIR.exists():
@@ -397,7 +398,7 @@ LOCKED = holdout.Lock(frozenset({"9"}), True)  # synthetic holdout: utility 9; t
 
 
 def test_traces_follow_the_pick_rules_and_the_escalation_trace_is_labelled_fake(tmp_path, monkeypatch):
-    from tariff_compiler.devrun import m4wiring
+    from tariff_compiler.devrun import commands as m4wiring
 
     items = [_item("A0", "incorrect", "correct", "correct", False, "accept"),  # fixed, but not by a repair
              _item("A1", "compile_failed", "correct", "correct", True, "accept"),  # the repair that fixed an error
@@ -578,7 +579,7 @@ def test_m4_score_wiring_on_the_committed_plan_with_fake_replies(tmp_path, monke
     GT records, panels and EIA table: an M3 run and a loop run on a fake transport that never answers JSON fill a
     temporary cache, then every configuration is replayed from it. Batch only (R1): aggregates."""
     from tariff_compiler.data import eia861
-    from tariff_compiler.devrun import m4run, m4wiring
+    from tariff_compiler.devrun import run as m4run, commands as m4wiring
     from tariff_compiler.devrun import run as m3run
     from tariff_compiler.devrun import wiring as m3wiring
     from tariff_compiler.engine.panels import PANEL_DIR
@@ -598,7 +599,7 @@ def test_m4_score_wiring_on_the_committed_plan_with_fake_replies(tmp_path, monke
     with pytest.raises(RunRefused) as e:
         m4wiring.derive_n()
     assert e.value.reason == "loop_not_completed"
-    m3deps = m3wiring.dev_deps(client=client)
+    m3deps = _rn_0.dev_deps(client=client)
     m3deps.commit, m3deps.out_dir = (lambda: ("test", False)), tmp_path / "m3-dev"
     run_dev(m3deps, workers=4)
     deps = m4wiring.m4_deps(client=client)

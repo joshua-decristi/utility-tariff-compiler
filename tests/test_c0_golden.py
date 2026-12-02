@@ -36,7 +36,7 @@ from c0_world import (
 from tariff_compiler import viewer
 from tariff_compiler.bench import plan as spike_plan_mod
 from tariff_compiler.compiler.baselines import Attempt
-from tariff_compiler.devrun import b3, m4plan, m4score
+from tariff_compiler.devrun import b3, plan as m4plan, m4score
 from tariff_compiler.devrun import plan as m3plan_mod
 from tariff_compiler.devrun import score as score_mod
 from tariff_compiler.engine.contract import Profile
@@ -59,8 +59,8 @@ def test_plans_for_every_runner_keep_their_bytes(tmp_path):
     m3 = m3plan_mod.build_plan(
         ROWS[:2], SPLIT, viewer.Index.build(SPLIT, ROWS[:2]), root=root, descriptor_of=desc, eia861_zip_sha256=None
     )
-    (root / m4plan.M3_PLAN).write_text(_plan_text(m3))
-    m4 = m4plan.build_plan(m3, root)
+    (root / m4plan.PLAN_FILE).write_text(_plan_text(m3))
+    m4 = m4plan.build_loop_plan(m3, root)
     b3plan = b3.build_plan(m3, slice_usd=1)  # an int slice in a float field
     for name, p in (("p05", spike), ("m3", m3), ("m4", m4), ("b3", b3plan)):
         check_golden(f"plans/{name}-plan.json", _plan_text(p))

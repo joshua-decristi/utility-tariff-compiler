@@ -21,7 +21,7 @@ import pytest
 from tariff_compiler import paths
 from tariff_compiler.compiler import prompt as ir_prompt
 from tariff_compiler.compiler.baselines import Attempt, compile_b2
-from tariff_compiler.devrun import m4run
+from tariff_compiler.devrun import run as m4run
 from tariff_compiler.ir.model import Meta
 from tariff_compiler.llm.client import CHAT_URL, request_material
 from tariff_compiler.verify.checks import InstanceVerifier

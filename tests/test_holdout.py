@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 from tariff_compiler import holdout, paths
-from tariff_compiler.devrun import m4wiring
+from tariff_compiler.devrun import commands as m4wiring
 from tariff_compiler.devrun.run import summarize_run
 from tariff_compiler.spike.run import summarize_run as spike_summarize_run
 

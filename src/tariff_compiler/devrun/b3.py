@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from tariff_compiler.devrun import plan as m3plan
-from tariff_compiler.devrun.run import DevDeps, run_dev
+from tariff_compiler.devrun.run import RunDeps, run_dev
 from tariff_compiler.llm.models import ModelNotAllowed, price_for
 from tariff_compiler.runs.preflight import RunRefused, identity_problems, prompt_problem
 
@@ -72,7 +72,7 @@ def validate_plan(plan: dict[str, Any], root: Path, split_sha256: str) -> list[s
     return problems
 
 
-def run_b3(deps: DevDeps, *, resume: bool = False, workers: int = 4) -> dict[str, Any]:
+def run_b3(deps: RunDeps, *, resume: bool = False, workers: int = 4) -> dict[str, Any]:
     """Refuses ``model_not_allowed`` (the guard) before anything else; otherwise M3's runner on B3's plan."""
     if refused := not_allowed(deps.plan):
         raise RunRefused("model_not_allowed", refused)

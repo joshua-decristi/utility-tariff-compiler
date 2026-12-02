@@ -1,31 +1,36 @@
-"""Real-data wiring for the M4 commands: ``utc plan-m4``, ``utc m4-loop-run``, ``utc m4-derive-n``,
-``utc m4-b2n-run``, ``utc m4-dev-score`` and ``utc m4-traces``. Tests drive the modules behind them with synthetic
-inputs; this file loads the committed plans and the git-ignored data.
+"""The dev-run commands, wired to the committed plans and the git-ignored data: the baselines run (``utc
+plan-dev-run``, ``utc dev-run``, ``utc dev-score``) and the loop plan's runs (``utc plan-m4``, ``utc m4-loop-run``,
+``utc m4-derive-n``, ``utc m4-b2n-run``, ``utc m4-dev-score``, ``utc m4-traces``). Tests drive the modules behind
+them with synthetic inputs.
 
-R1: dev instances only (every command re-checks the split before any document is loaded); outputs are counts, IDs
-and reason codes; per-item rows go to the git-ignored ``runs/m4-dev/items.jsonl``.
-Dev-holdout lock (hillclimb v7.1 §11.3, ``holdout.py``): every per-item ID or trace this file prints or writes is for a
-tune utility; holdout items are counted (``holdout_withheld``), never named.
+R1: dev instances only (every scorer re-checks the split before any document is loaded); outputs are counts, IDs and
+reason codes; per-item rows go to the git-ignored ``items.jsonl`` of each run directory.
+Dev-holdout lock (hillclimb v7.1 §11.3, ``holdout.py``): every per-item ID or trace the loop plan's commands print or
+write is for a tune utility; holdout items are counted (``holdout_withheld``), never named.
 """
 
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from tariff_compiler import holdout, paths
+from tariff_compiler.bench.plan import DEEPSEEK, GLM
 from tariff_compiler.compiler import prompt as prompt_mod
 from tariff_compiler.compiler.baselines import Attempt
 from tariff_compiler.data import eia861, urdb
-from tariff_compiler.devrun import m4plan, m4run, m4score
-from tariff_compiler.devrun import plan as m3plan_mod
-from tariff_compiler.devrun import run as m3run
-from tariff_compiler.devrun.wiring import _bench, _descriptor, _meta, load_records
-from tariff_compiler.engine.contract import panel_from_dir
+from tariff_compiler.devrun import m4score, wiring
+from tariff_compiler.devrun import plan as plan_mod
+from tariff_compiler.devrun import run as run_mod
+from tariff_compiler.devrun import score as score_mod
+from tariff_compiler.engine.contract import Profile, panel_from_dir
 from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.engine.panels import PANEL_DIR
 from tariff_compiler.llm.cache import ResponseCache
+from tariff_compiler.llm.client import OpenRouterClient
 from tariff_compiler.orchestrator.machine import (
     REPLAY_CACHE_MISS,
     Config,
@@ -38,129 +43,204 @@ from tariff_compiler.orchestrator.machine import (
 from tariff_compiler.orchestrator.select import Comparator
 from tariff_compiler.orchestrator.trace import jsonable, load_spans, render_trace
 from tariff_compiler.runs import lifecycle, preflight
+from tariff_compiler.runs import records as call_records
 from tariff_compiler.runs.preflight import RunRefused
-from tariff_compiler.runs.records import CALLS_DIR
 from tariff_compiler.spike import wiring as spike_wiring
 from tariff_compiler.verify.checks import Verification
 
+# The baselines run's outputs.
+DEV_SCORE = run_mod.DEV_DIR / "score.json"
+DEV_ITEMS = run_mod.DEV_DIR / "items.jsonl"  # git-ignored: one row per (instance, model, baseline); IDs and codes
+DEV_RESULTS = paths.ROOT / "docs" / "m3-dev-results.md"
+
+# The loop plan's outputs.
 SPANS = paths.SPANS_DIR / "m4-dev.jsonl"
-SCORE = m4run.M4_DIR / "score.json"
-ITEMS = m4run.M4_DIR / "items.jsonl"  # git-ignored
-SPANS_DB = m4run.M4_DIR / "spans.duckdb"  # git-ignored (*.duckdb)
-TRACES = m4run.M4_DIR / "traces"
+SCORE = run_mod.M4_DIR / "score.json"
+ITEMS = run_mod.M4_DIR / "items.jsonl"  # git-ignored
+SPANS_DB = run_mod.M4_DIR / "spans.duckdb"  # git-ignored (*.duckdb)
+TRACES = run_mod.M4_DIR / "traces"
 RESULTS = paths.ROOT / "docs" / "m4-dev-results.md"
 
 
-def plan_m4(out: Path = m4plan.PLAN_PATH) -> dict[str, Any]:
+# --- plans and runs ---------------------------------------------------------------------------------------------------
+
+def _write_plan(out: Path, plan: dict[str, Any]) -> None:
     """Write the plan once; refuse to overwrite a different one (a plan changes only by a logged amendment)."""
-    m3 = json.loads((paths.ROOT / m4plan.M3_PLAN).read_text())
-    p = m4plan.build_plan(m3)
-    text = json.dumps(p, indent=2) + "\n"
+    text = json.dumps(plan, indent=2) + "\n"
     if out.exists() and out.read_text() != text:
         raise FileExistsError(f"{out} is already written with different content; a plan changes only by a logged amendment")
     out.write_text(text)
+
+
+def plan_dev_run(out: Path | None = None) -> dict[str, Any]:
+    """The baselines plan, written to ``out`` (default ``plan.PLAN_PATH``)."""
+    bench = wiring.pinned_bench()
+    zip_sha = eia861.load_table().zip_sha256 if eia861.TABLE.exists() else None
+    p = plan_mod.build_plan(bench.rows, bench.split, bench.index, descriptor_of=wiring.row_descriptor,
+                            eia861_zip_sha256=zip_sha)
+    _write_plan(plan_mod.PLAN_PATH if out is None else out, p)
+    return {k: p[k] for k in ("selection", "worst_case_usd", "slice_usd", "models", "max_schema_retries")}
+
+
+def plan_m4(out: Path | None = None) -> dict[str, Any]:
+    """The loop plan, built from the committed baselines plan and written to ``out`` (default
+    ``plan.LOOP_PLAN_PATH``)."""
+    m3 = json.loads((paths.ROOT / plan_mod.PLAN_FILE).read_text())
+    p = plan_mod.build_loop_plan(m3)
+    _write_plan(plan_mod.LOOP_PLAN_PATH if out is None else out, p)
     return {k: p[k] for k in ("loop", "b2n", "combined_worst_case_usd", "combined_limit_usd")} | {"instances": len(p["instances"])}
 
 
-def m4_deps(client: Any = None) -> m4run.M4Deps:
+def _run_deps(plan_path: Path, out_dir: Path, client: OpenRouterClient | None, spans: Path) -> run_mod.RunDeps:
     from tariff_compiler.llm.client import default_client
 
-    plan = json.loads(m4plan.PLAN_PATH.read_text())
+    plan = json.loads(plan_path.read_text())
     bench = preflight.load_bench(paths.ROOT)
-    wanted = {i["label"] for i in plan["instances"]}
-    rows = {r["label"]: r for r in bench.rows if r["label"] in wanted}
-    return m4run.M4Deps(plan=plan, split=bench.split, index=bench.index, descriptor_of=lambda lab: _descriptor(rows[lab]),
-                        meta_of=lambda lab: _meta(rows[lab]), load_pages=spike_wiring._pages_loader(),
-                        client=client or default_client(SPANS), bench_sha256=bench.sha256)
+    rows = wiring.InstanceRows.of(bench, plan)
+    return run_mod.RunDeps(plan=plan, split=bench.split, index=bench.index, descriptor_of=rows.descriptor,
+                           meta_of=rows.meta, load_pages=spike_wiring._pages_loader(),
+                           client=client or default_client(spans), bench_sha256=bench.sha256, out_dir=out_dir,
+                           root=paths.ROOT)
+
+
+def dev_deps(client: OpenRouterClient | None = None) -> run_mod.RunDeps:
+    return _run_deps(plan_mod.PLAN_PATH, run_mod.DEV_DIR, client, paths.SPANS_DIR / "m3-dev.jsonl")
+
+
+def m4_deps(client: OpenRouterClient | None = None) -> run_mod.RunDeps:
+    return _run_deps(plan_mod.LOOP_PLAN_PATH, run_mod.M4_DIR, client, SPANS)
+
+
+def dev_run(resume: bool = False, workers: int = 4) -> dict[str, Any]:
+    return run_mod.run_dev(dev_deps(), resume=resume, workers=workers)
 
 
 def loop_run(resume: bool = False, workers: int = 4) -> dict[str, Any]:
-    return m4run.run_loop(m4_deps(), resume=resume, workers=workers)
+    return run_mod.run_loop(m4_deps(), resume=resume, workers=workers)
 
 
 def b2n_run(resume: bool = False, workers: int = 4) -> dict[str, Any]:
-    return m4run.run_b2n(m4_deps(), resume=resume, workers=workers)
+    return run_mod.run_b2n(m4_deps(), resume=resume, workers=workers)
 
 
-def _marker(run: str) -> dict[str, Any] | None:
-    p = m4run.M4_DIR / run / lifecycle.MARKER
-    return json.loads(p.read_text()) if p.exists() else None
+# --- scoring ----------------------------------------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class _Scoring:
+    """What a scorer reads, once the plan has passed its checks."""
+
+    table: eia861.PriceTable
+    docs: dict[str, list[str]]
+    gt: dict[str, dict[str, Any]]  # label -> URDB record
+    rows: wiring.InstanceRows
+    panels: dict[str, list[Profile]]
 
 
-def _sources(plan: dict[str, Any], cache: ResponseCache, with_b2n: bool) -> tuple[m4score.Sources, dict[str, Any]]:
-    m3_recs, m3_replay = load_records(m3run.DEV_DIR, cache)
+def _scoring(plan: dict[str, Any], pins: Mapping[str, Any], validate: lifecycle.Validator | None = None) -> _Scoring:
+    """The checks, in order, before any document is loaded: the bench pin, the plan's own validator (if given), the
+    dev re-check and the EIA-861 table against the zip ``pins`` (the baselines plan) names; then the documents, the
+    GT records, the instance rows and the panels."""
+    bench = wiring.pinned_bench()
+    if validate is not None and (problems := validate(plan, paths.ROOT, bench.split["sha256"])):
+        raise RunRefused("plan_invalid", problems)
+    if bad := preflight.check_dev(plan, bench.split, bench.index):
+        raise RunRefused("non_dev_instance", bad)
+    table = eia861.load_table()
+    if table.zip_sha256 != pins["v5_source"]["eia861_zip_sha256"]:
+        raise RunRefused("eia861_table_differs_from_plan")
+    docs = preflight.load_documents(plan, spike_wiring._pages_loader())
+    wanted = {i["label"] for i in plan["instances"]}
+    gt = {r["label"]: urdb.row_to_urdb_json(r) for r in urdb.iter_snapshot_rows() if r.get("label") in wanted}
+    panels = {s: panel_from_dir(s, PANEL_DIR) for s in ("Residential", "Commercial")}
+    return _Scoring(table, docs, gt, wiring.InstanceRows.of(bench, plan), panels)
+
+
+def dev_score(allow_incomplete: bool = False) -> dict[str, Any]:
+    marker = lifecycle.read_marker(run_mod.DEV_DIR)
+    if marker is None:
+        raise RunRefused("no_dev_run")
+    if not lifecycle.completed(marker) and not allow_incomplete:
+        raise RunRefused("dev_run_incomplete", {"status": marker["status"]})
+    plan = json.loads(plan_mod.PLAN_PATH.read_text())
+    ctx = _scoring(plan, plan)
+    records, replay = wiring.load_records(run_mod.DEV_DIR, ResponseCache(paths.RESPONSE_CACHE_DB))
+    with BillEngine(cache_path=paths.BILL_CACHE_DB) as engine:
+        items = score_mod.score_dev(plan, records, gt_for=ctx.gt.__getitem__, pages_for=ctx.docs.__getitem__,
+                                    panel_for=ctx.panels.__getitem__, engine=engine, meta_for=ctx.rows.meta,
+                                    eia_price_for=ctx.table.price)
+    summary = score_mod.summarize(items, records)
+    run = {"commit": marker.get("commit"), "status": marker["status"], "plan_sha256": marker.get("plan_sha256"),
+           "cache_replay": replay}
+    summary["run"] = run
+    DEV_SCORE.parent.mkdir(parents=True, exist_ok=True)
+    DEV_SCORE.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
+    with open(DEV_ITEMS, "w") as f:
+        for r in items:
+            f.write(json.dumps(r, sort_keys=True) + "\n")
+    DEV_RESULTS.write_text(score_mod.render(summary, run))
+    return summary
+
+
+def _completed_loop() -> Mapping[str, Any]:
+    """The loop run's marker; refuses ``loop_not_completed`` (with the status it has) unless that run completed."""
+    m = lifecycle.read_marker(run_mod.M4_DIR / run_mod.LOOP)
+    if lifecycle.completed(m):
+        return m
+    raise RunRefused("loop_not_completed", {"status": None if m is None else m.get("status")})
+
+
+def _sources(cache: ResponseCache, with_b2n: bool) -> tuple[m4score.Sources, dict[str, Any]]:
+    m3_recs, m3_replay = wiring.load_records(run_mod.DEV_DIR, cache)
     m3 = {(r["label"], r["model"]): r for r in m3_recs if r["sample_index"] == 0}
-    loop = {}
-    for p in sorted((m4run.M4_DIR / m4run.LOOP / CALLS_DIR).glob("*/loop.json")):
-        rec = json.loads(p.read_text())
-        loop[rec["label"]] = rec
+    loop = {rec["label"]: rec for rec in call_records.load(run_mod.M4_DIR / run_mod.LOOP)}
     b2n: dict[tuple[str, int], dict[str, Any]] = {}
     b2n_replay = None
     if with_b2n:
-        recs, b2n_replay = load_records(m4run.M4_DIR / m4run.B2N, cache)
+        recs, b2n_replay = wiring.load_records(run_mod.M4_DIR / run_mod.B2N, cache)
         b2n = {(r["label"], r["sample_index"]): r for r in recs}
     return m4score.Sources(cache, m3, loop, b2n), {"m3": m3_replay, "b2n": b2n_replay, "loop_records": len(loop)}
 
 
 def _context() -> tuple[dict[str, Any], dict[str, Any], dict[str, str], list[m4score.Inst]]:
-    """Plan checks, the dev re-check (before any document load), the EIA table pin, then the instances."""
-    plan = json.loads(m4plan.PLAN_PATH.read_text())
-    m3plan = json.loads((paths.ROOT / m4plan.M3_PLAN).read_text())
-    bench = _bench()
-    if problems := m4plan.validate_plan(plan, paths.ROOT, bench.split["sha256"]):
-        raise RunRefused("plan_invalid", problems)
-    if bad := preflight.check_dev(plan, bench.split, bench.index):
-        raise RunRefused("non_dev_instance", bad)
-    table = eia861.load_table()
-    if table.zip_sha256 != m3plan["v5_source"]["eia861_zip_sha256"]:
-        raise RunRefused("eia861_table_differs_from_plan")
-    docs = preflight.load_documents(plan, spike_wiring._pages_loader())
-    wanted = {i["label"] for i in plan["instances"]}
-    gt = {r["label"]: urdb.row_to_urdb_json(r) for r in urdb.iter_snapshot_rows() if r.get("label") in wanted}
-    rows = {r["label"]: r for r in bench.rows if r["label"] in wanted}
-    panels = {s: panel_from_dir(s, PANEL_DIR) for s in ("Residential", "Commercial")}
+    """The loop plan and the baselines plan it was built from, the prompt template and the scored instances."""
+    plan = json.loads(plan_mod.LOOP_PLAN_PATH.read_text())
+    m3plan = json.loads((paths.ROOT / plan_mod.PLAN_FILE).read_text())
+    ctx = _scoring(plan, m3plan, plan_mod.validate_loop_plan)
     template = prompt_mod.load_template(paths.ROOT / plan["prompt"]["path"])
-    insts = m4score.build_insts(plan, template, gt_for=gt.__getitem__, pages_for=docs.__getitem__,
-                                panel_for=panels.__getitem__, meta_for=lambda lab: _meta(rows[lab]),
-                                eia_price_for=table.price, descriptor_for=lambda lab: _descriptor(rows[lab]))
+    insts = m4score.build_insts(plan, template, gt_for=ctx.gt.__getitem__, pages_for=ctx.docs.__getitem__,
+                                panel_for=ctx.panels.__getitem__, meta_for=ctx.rows.meta,
+                                eia_price_for=ctx.table.price, descriptor_for=ctx.rows.descriptor)
     return plan, m3plan, template, insts
-
-
-def _need_loop() -> dict[str, Any]:
-    m = _marker(m4run.LOOP)
-    if m is None or m.get("status") != "completed":
-        raise RunRefused("loop_not_completed", {"status": None if m is None else m.get("status")})
-    return m
 
 
 def derive_n() -> dict[str, Any]:
     """$0: R_max and n by the plan's rules; writes runs/m4-dev/derivation.json (read by ``utc m4-b2n-run``)."""
-    loop_marker = _need_loop()
+    loop_marker = _completed_loop()
     plan, _, template, insts = _context()
-    src, replay = _sources(plan, ResponseCache(paths.RESPONSE_CACHE_DB), with_b2n=False)
+    src, replay = _sources(ResponseCache(paths.RESPONSE_CACHE_DB), with_b2n=False)
     with BillEngine(cache_path=paths.BILL_CACHE_DB) as engine:
         der = m4score.derive(plan, insts, src, template, engine)
     der |= {"loop_commit": loop_marker.get("commit"), "record_replay": replay}
     _withhold_ids(der, insts, holdout.load())
-    out = m4run.M4_DIR / m4run.DERIVATION
+    out = run_mod.M4_DIR / run_mod.DERIVATION
     out.write_text(json.dumps(jsonable(der), indent=2, sort_keys=True) + "\n")
     return der
 
 
 def m4_score() -> dict[str, Any]:
-    loop_marker = _need_loop()
-    b2n_marker = _marker(m4run.B2N)
-    with_b2n = b2n_marker is not None and b2n_marker.get("status") == "completed"
+    loop_marker = _completed_loop()
+    b2n_marker = lifecycle.read_marker(run_mod.M4_DIR / run_mod.B2N)
+    with_b2n = lifecycle.completed(b2n_marker)
     plan, m3plan, template, insts = _context()
     cache = ResponseCache(paths.RESPONSE_CACHE_DB)
-    src, replay = _sources(plan, cache, with_b2n)
-    saved_path = m4run.M4_DIR / m4run.DERIVATION
+    src, replay = _sources(cache, with_b2n)
+    saved_path = run_mod.M4_DIR / run_mod.DERIVATION
     saved = json.loads(saved_path.read_text()) if saved_path.exists() else None
     with BillEngine(cache_path=paths.BILL_CACHE_DB) as engine:
         der = m4score.derive(plan, insts, src, template, engine)
         _withhold_ids(der, insts, holdout.load())
         tau = m4score.choose_tau(plan, m3plan, insts, src, template, engine, der["r_max"])
-        n = der["n"] if with_b2n and b2n_marker.get("n") == der["n"] else None
+        n = der["n"] if lifecycle.completed(b2n_marker) and b2n_marker.get("n") == der["n"] else None
         items = [m4score.score_instance(i, src, plan, m3plan, template, engine, r_max=der["r_max"], n=n,
                                         tau=tau["tau_v4"]) for i in insts]
     summary = m4score.summarize(items)
@@ -188,7 +268,7 @@ def _withhold_ids(der: dict[str, Any], insts: list[m4score.Inst], lock: holdout.
     der["replay_differs_from_run_holdout_withheld"] = ids["holdout_withheld"]
 
 
-# --- traces -------------------------------------------------------------------------------------------------------------
+# --- traces -----------------------------------------------------------------------------------------------------------
 
 def item_eiaid(it: dict[str, Any]) -> Any:
     """The utility of a scored item (its rows carry it); None if it cannot be told (then it is withheld)."""
@@ -211,7 +291,7 @@ def pick_traces(items: list[dict[str, Any]], lock: holdout.Lock) -> dict[str, di
             continue
         loop_miss = it["loop_outcome"]["reason"] == REPLAY_CACHE_MISS
         full_miss = it["full_outcome"]["reason"] == REPLAY_CACHE_MISS
-        if repair is None and not loop_miss and row(it, f"B1|{m4plan.GLM}")["status"] != "correct" \
+        if repair is None and not loop_miss and row(it, f"B1|{GLM}")["status"] != "correct" \
                 and row(it, "loop")["status"] == "correct" and any(t["to"] == "Repair" for t in it["loop_outcome"]["transitions"]):
             repair = it
         if abstain is None and not full_miss and it["full_outcome"]["decision"] == "abstain" \
@@ -244,12 +324,12 @@ def fake_escalation() -> dict[str, Any]:
         return r <= 1.0, r
 
     first = [{"role": "system", "content": "(fake)"}, {"role": "user", "content": "(fake document)"}]
-    members = [Member("z-ai", m4plan.GLM, _Script(["glm"]), 0.0356, 0.0815, 16384),
-               Member("deepseek", m4plan.DEEPSEEK, _Script(["ds"]), 0.051, 0.567, 4096)]
+    members = [Member("z-ai", GLM, _Script(["glm"]), 0.0356, 0.0815, 16384),
+               Member("deepseek", DEEPSEEK, _Script(["ds"]), 0.051, 0.567, 4096)]
     refs = ReferenceSet(members, {}, first, None, verify, retry_overhead=0, b2=lambda send: [send(first, 0)])
-    tiers = [Tier("cheap", m4plan.GLM, "z-ai", _Script(["v2", "cheap"]), 0.0356, 0.0815, 16384),
+    tiers = [Tier("cheap", GLM, "z-ai", _Script(["v2", "cheap"]), 0.0356, 0.0815, 16384),
              Tier("mid", "openai/gpt-6.1-terra", "openai", _Script(["mid"]), 1.00, 5.00, 4096)]
-    template = prompt_mod.load_template(paths.ROOT / m3plan_mod.PROMPT_PATH)
+    template = prompt_mod.load_template(paths.ROOT / plan_mod.PROMPT_PATH)
     cfg = Config("full_system_fake", 1, v4=True, v5=False, tau_v4=0.0, limits=Limits(20, 10.0, 60.0))
     return Orchestrator(cfg, tiers, template, first, verify, references=refs, comparator=Comparator(verdict),
                         label="synthetic").run().as_dict()

@@ -100,7 +100,7 @@ def world(tmp_path, monkeypatch):
         return list(PAGES[sha])
 
     monkeypatch.setattr(devrun_plan, "PLAN_PATH", plan_path)
-    monkeypatch.setattr(devrun_wiring, "_bench", lambda: SimpleNamespace(split=SPLIT, index=index))
+    monkeypatch.setattr(devrun_wiring, "pinned_bench", lambda: SimpleNamespace(split=SPLIT, index=index))
     monkeypatch.setattr(urdb, "iter_snapshot_rows", rows)
     monkeypatch.setattr(spike_wiring, "_pages_loader", lambda: pages_for)
     monkeypatch.setattr(holdout, "load", lambda *a, **k: LOCK)

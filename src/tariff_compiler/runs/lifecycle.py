@@ -28,7 +28,7 @@ from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any, Literal, Protocol
+from typing import Any, Literal, Protocol, TypeGuard
 
 from tariff_compiler import viewer
 from tariff_compiler.llm.client import KeyNotFound, OpenRouterClient, PaidCallsDisabled
@@ -145,12 +145,23 @@ def plan_pins(plan: dict[str, Any]) -> dict[str, str]:
     return {"prompt_sha256": plan["prompt"]["sha256"], "split_sha256": plan["split_sha256"]}
 
 
+def read_marker(out: Path) -> dict[str, Any] | None:
+    """``<run dir>/run_marker.json`` as written, or None if that run never started."""
+    path = out / MARKER
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+def completed(marker: Mapping[str, Any] | None) -> TypeGuard[Mapping[str, Any]]:
+    """Whether a marker read back says its run completed: the precondition of a run's scoring and of a run that
+    builds on it."""
+    return marker is not None and marker.get("status") == "completed"
+
+
 def _marker(out: Path, commit: str, plan_sha: str, resume: bool) -> Resume | None:
     """The refusals the run's marker on disk gives, read where its JSON is read, or what a resume carries over."""
-    path = out / MARKER
-    if path.exists():
-        m: dict[str, Any] = json.loads(path.read_text())
-        if m.get("status") == "completed":
+    m = read_marker(out)
+    if m is not None:
+        if completed(m):
             raise RunRefused("already_run", {"commit": m.get("commit"), "completed_at": m.get("completed_at")})
         if not resume:
             raise RunRefused("already_started", {"commit": m.get("commit"), "started_at": m.get("started_at")})

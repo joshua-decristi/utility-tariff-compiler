@@ -1,5 +1,9 @@
-"""The M3 dev-run plan (hillclimb §2.2: "B1 and B2 for both models"; spec §13.2), written once to
-``prereg/m3-dev-plan.json`` before the run and committed.
+"""The dev-run plans, each written once before its run and committed: the baselines plan
+(``prereg/m3-dev-plan.json``: ``build_plan``, ``validate_plan``) and the loop plan built from it
+(``prereg/m4-dev-plan.json``: ``build_loop_plan``, ``validate_loop_plan``), with the loop plan's pre-registered rules
+(``choose_r_max``, ``derive_n``, ``choose_tau``). Every call of both is charged to experiment ``dev_runs``.
+
+**The baselines plan** (hillclimb §2.2: "B1 and B2 for both models"; spec §13.2).
 
 Selection is mechanical and uses no model output (R5): every dev GT-R instance (status ``gtr``, dev in
 ``split.json``) whose document is at most ``DOC_TOKEN_LIMIT`` tokens (the instance table's bytes/4 count; the same
@@ -8,17 +12,48 @@ utility and every utility citing the document are dev), in label order. Instance
 
 Calls: each model once per instance (sample 0, temperature 0.0), with the per-model reasoning and ``max_tokens`` of
 prereg/AMENDMENTS.md amendment 1 (``bench/plan.MODEL_SETTINGS``). B2 adds at most ``MAX_SCHEMA_RETRIES`` retries.
-Every call is charged to experiment ``dev_runs`` and to a run slice of ``SLICE_USD``.
+Every call is charged to a run slice of ``SLICE_USD``.
 
 Worst case, in the client's estimator units (UTF-8 bytes / 2 + 16 per message): a first prompt is the document
 (2 x the table's bytes/4 tokens) plus the measured prompt overhead for the instance's descriptor and page count; a
 retry prompt adds the previous reply (at most ``max_tokens`` tokens, counted at ``REPLY_EST_PER_TOKEN`` estimator
 tokens each, i.e. 4 bytes per token) and the retry template. Each call reserves ``max_tokens`` at the output price.
 The runner re-checks the real prompts before the run and holds every call's worst case against the slice.
+
+**The loop plan.** Two paid runs, each run once (hillclimb §2.2: "the repair loop and B2-n on GLM"), on the
+baselines plan's dev instances (the 74 of ``prereg/m3-dev-plan.json``):
+
+(a) **Repair loop**, spec §4 H1 config: GLM only, V0-V2 feedback, V5 disabled, V4 disabled, no escalation, run once
+    at ``R_MAX_RUN`` repairs. Attempt 0 and any V0/V1-only repair are the M3 run's own requests (cache, $0).
+(b) **B2-n** on GLM: samples 1..n-1 of the B2 config (one V0/V1 retry) at ``B2N_TEMPERATURE``; sample 0 is the M3
+    run's GLM B2 (cache, counted). n comes from the rule below and must be <= ``N_MAX``.
+
+Pre-registered dev parameters (spec §8.1, §13.4; the procedures are also written into the plan file):
+
+* **R_max** in ``R_MAX_GRID``: the loop with R_max = r is the prefix of the R_MAX_RUN run that stops after r repairs
+  (replayed from the cache, $0). The chosen R_max has the most dev instances correct at full coverage; a tie goes
+  to the smaller R_max.
+* **n** (spec H1): the smallest odd n >= 3 whose B2-n mean $ per instance >= the loop's dev mean $ at the chosen
+  R_max. Both are list-price $ from reported usage, cached calls counted (``baselines.list_usd``). B2-n's mean $
+  before it runs is estimated as n x the mean $ of the M3 GLM B2 (sample 0, all its attempts). If n > N_MAX,
+  B2-n is not run (refused ``n_over_plan_max``) and the owner decides.
+* **tau_v4** in ``TAU_GRID`` (None = no bound): the full system on dev (GLM loop at the chosen R_max with V5 on,
+  two-family reference set, selection, no escalation) is replayed from the cache once with no bound; coverage(tau)
+  = share of dev instances that reach Select with V4 <= tau, over the instances whose replay did not end with
+  ``replay_cache_miss``. tau_v4 = the smallest tau whose coverage >= min(``TAU_TARGET_COVERAGE``, coverage(None)).
+* **Full system on dev is a proxy** (amendment 5): no paid call is planned for it. It replays the loop run's calls
+  with V5 on; a request those runs never made (a V5-driven repair) ends the instance ``Abstain(replay_cache_miss)``.
+
+Worst cases as in the baselines plan (``call_worst_usd``): every call at max_tokens out; a repair or retry prompt =
+the first prompt + the previous reply (2 estimator tokens per max_token) + the retry template. Cached calls are
+counted at their full worst case (conservative). Each run's worst case fits its slice, and the two slices fit
+``COMBINED_LIMIT_USD``.
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
 from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
@@ -41,7 +76,8 @@ SLICE_USD = 1.00  # this run's share of dev_runs (hillclimb M3 scope: worst case
 DOC_TOKEN_LIMIT = 20_000
 MAX_SCHEMA_RETRIES = 1
 PROMPT_PATH = "prereg/m3-ir-prompt.md"
-PLAN_PATH = paths.ROOT / "prereg" / "m3-dev-plan.json"
+PLAN_FILE = "prereg/m3-dev-plan.json"
+PLAN_PATH = paths.ROOT / PLAN_FILE
 CALLS = (
     {"model": GLM, "sample_index": 0, "temperature": 0.0},
     {"model": DEEPSEEK, "sample_index": 0, "temperature": 0.0},
@@ -140,3 +176,150 @@ def validate_plan(plan: dict[str, Any], root: Path, split_sha256: str) -> list[s
     if plan.get("slice_usd", 0) > min(SLICE_USD, plan.get("sub_budget_usd", 0)):
         problems.append("slice_over_limit")
     return problems
+
+
+# --- the loop plan ---------------------------------------------------------------------------------------------------
+
+LOOP_PLAN_PATH = paths.ROOT / "prereg" / "m4-dev-plan.json"
+R_MAX_RUN = 3
+R_MAX_GRID = (1, 2, 3)
+N_MAX = 3
+B2N_TEMPERATURE = 0.7  # as the P0.5 spike's GLM samples 1-2 (prereg/owner-ratification.md P6)
+B2N_RETRIES = 1  # B2's one V0/V1 retry (M3, Q25)
+TAU_GRID: tuple[float | None, ...] = (0, 1, 2, 3, 5, 10, None)
+TAU_TARGET_COVERAGE = 0.80
+LOOP_SLICE_USD = 0.75
+B2N_SLICE_USD = 0.70
+COMBINED_LIMIT_USD = 1.50
+WALL_CLOCK_S = 1800.0
+
+PROCEDURES = {
+    "r_max": f"Run the loop once at R_max = {R_MAX_RUN}. For each r in {list(R_MAX_GRID)}, the loop with R_max = r is "
+             "the cache replay that stops after r repairs (a deterministic prefix, $0). Choose the r with the most dev "
+             "instances correct at full coverage (spec §13.0); a tie goes to the smaller r.",
+    "n": "n = the smallest odd n >= 3 with n x mean$(M3 GLM B2, sample 0, all attempts) >= mean$(loop at the chosen "
+         "R_max); $ = list price from reported usage, cached calls counted (spec §4 H1). Run B2-n only if "
+         f"n <= {N_MAX}; otherwise refuse (n_over_plan_max) and leave it to the owner. The realized B2-n mean $ is "
+         "reported beside the estimate.",
+    "tau_v4": f"Replay the full system on dev from the cache once with no V4 bound. coverage(tau) = share of dev "
+              f"instances reaching Select with V4 <= tau, over the instances whose replay ended without "
+              f"replay_cache_miss (those are left out of numerator and denominator and reported as a count). "
+              f"tau_v4 = the smallest tau in {list(TAU_GRID)} (null = no bound) with coverage(tau) >= "
+              f"min({TAU_TARGET_COVERAGE}, coverage(null)).",
+    "full_system": "The dev full system is a labelled proxy, not a paid run: a $0 replay of the repair-loop run's "
+                   "calls (H1, V5 off) with V5 on, plus the M3 DeepSeek B2 sample 0 as the reference (cache). A request "
+                   "the runs never made (e.g. a repair V5 asks for) is not sent: the instance ends "
+                   "Abstain(replay_cache_miss) and outputs its best guess so far. The results table labels the row "
+                   "a proxy and shows the replay misses per row; misses are left out of tau_v4's coverage and are "
+                   "never picked as a trace.",
+    "selection": "Behavioural clusters = connected components of §13.0 equivalence (symmetric sizing) among runnable "
+                 "candidates; the largest cluster wins; ties: fewest V2 failures, then cheapest model, then sample "
+                 "order (B2-n: sample index).",
+    "v4": "Two-family V4 (hillclimb §2.3): a GLM item against the DeepSeek reference (M3 B2 sample 0) and a DeepSeek "
+          "item against the GLM reference, in integer tolerance units, worst when the comparator is missing or not "
+          "runnable. A second GLM sample is reported beside it as a same-model proxy, never mixed in.",
+}
+
+
+def sha256_file(path: Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def loop_worst(instances: list[dict[str, Any]], retry_overhead: int, r_max: int = R_MAX_RUN) -> list[float]:
+    return [call_worst_usd(GLM, i["prompt_tokens_est"], retry_overhead, r_max) for i in instances]
+
+
+def b2n_worst(instances: list[dict[str, Any]], retry_overhead: int, n: int) -> float:
+    """Samples 1..n-1 of GLM B2 (attempt 0 + one retry each); sample 0 is the M3 run's."""
+    per = sum(call_worst_usd(GLM, i["prompt_tokens_est"], retry_overhead, B2N_RETRIES) for i in instances)
+    return (n - 1) * per
+
+
+def build_loop_plan(m3: dict[str, Any], root: Path = paths.ROOT) -> dict[str, Any]:
+    ro = m3["prompt"]["retry_overhead_tokens_est"]
+    instances = [{k: i[k] for k in ("label", "eiaid", "doc_sha256", "complexity", "approx_tokens", "n_pages",
+                                    "prompt_tokens_est")} for i in m3["instances"]]
+    per = loop_worst(instances, ro)
+    for i, w in zip(instances, per, strict=True):
+        i["loop_worst_usd"] = round(w, 9)
+    loop_total = round(sum(per), 6)
+    b2n = {str(n): round(b2n_worst(instances, ro, n), 6) for n in range(3, N_MAX + 1, 2)}
+    return {
+        "plan": "M4 dev runs: (a) repair loop on GLM (spec §4 H1 config), (b) B2-n on GLM (hillclimb §2.2)",
+        "experiment": EXPERIMENT,
+        "split_sha256": m3["split_sha256"],
+        "m3_plan": {"path": PLAN_FILE, "sha256": sha256_file(root / PLAN_FILE)},
+        "instances": instances,
+        "model": GLM,
+        "settings": dict(MODEL_SETTINGS[GLM]),
+        "reference_models": {"z-ai": GLM, "deepseek": DEEPSEEK},
+        "prompt": dict(m3["prompt"]),
+        "loop": {"config": "H1: GLM only, V0-V2 feedback, V5 disabled, V4 disabled, no escalation",
+                 "r_max_run": R_MAX_RUN, "r_max_grid": list(R_MAX_GRID), "sample_index": 0, "temperature": 0.0,
+                 "limits": {"max_calls": 1 + R_MAX_RUN, "max_usd_per_instance": "loop_worst_usd of the instance",
+                            "wall_clock_s": WALL_CLOCK_S},
+                 "worst_case_usd": loop_total, "slice_usd": LOOP_SLICE_USD},
+        "b2n": {"n_max": N_MAX, "max_schema_retries": B2N_RETRIES, "sample0": "M3 dev run GLM B2 sample 0 (cache)",
+                "temperature_samples_1_plus": B2N_TEMPERATURE, "worst_case_usd_by_n": b2n,
+                "worst_case_usd": b2n[str(N_MAX)], "slice_usd": B2N_SLICE_USD},
+        "combined_worst_case_usd": round(loop_total + b2n[str(N_MAX)], 6),
+        "combined_limit_usd": COMBINED_LIMIT_USD,
+        "tau_grid": list(TAU_GRID),
+        "tau_target_coverage": TAU_TARGET_COVERAGE,
+        "procedures": PROCEDURES,
+        "worst_case_assumptions": "as prereg/m3-dev-plan.json: every call at max_tokens out; a repair/retry prompt "
+                                  "adds the previous reply at 2 estimator tokens per max_token and the retry template; "
+                                  "calls that will replay from the cache are counted in full",
+        "run_once": True,
+    }
+
+
+def validate_loop_plan(plan: dict[str, Any], root: Path, split_sha256: str) -> list[str]:
+    """Problems that make the plan unrunnable (codes only)."""
+    problems: list[str] = []
+    m3_path = root / PLAN_FILE
+    if not m3_path.is_file() or sha256_file(m3_path) != (plan.get("m3_plan") or {}).get("sha256"):
+        problems.append("m3_plan_changed")
+        return problems
+    m3 = json.loads(m3_path.read_text())
+    problems += preflight.identity_problems(plan, EXPERIMENT, split_sha256)
+    if plan.get("model") != GLM or plan.get("settings") != MODEL_SETTINGS[GLM]:
+        problems.append("model_or_settings_changed")
+    if [i["label"] for i in plan.get("instances", [])] != [i["label"] for i in m3["instances"]]:
+        problems.append("instances_not_m3")
+    pr = plan.get("prompt") or {}
+    if pr != m3["prompt"] or prompt_mod.sha256(root / pr.get("path", "")) != pr.get("sha256"):
+        problems.append("prompt_changed")
+    rebuilt = build_loop_plan(m3, root)
+    for k in ("loop", "b2n", "combined_worst_case_usd", "instances", "procedures"):
+        if plan.get(k) != rebuilt[k]:
+            problems.append(f"{k}_mismatch")
+    if plan.get("loop", {}).get("worst_case_usd", 1e9) > plan.get("loop", {}).get("slice_usd", 0):
+        problems.append("loop_worst_case_over_slice")
+    if plan.get("b2n", {}).get("worst_case_usd", 1e9) > plan.get("b2n", {}).get("slice_usd", 0):
+        problems.append("b2n_worst_case_over_slice")
+    if plan.get("loop", {}).get("slice_usd", 1e9) + plan.get("b2n", {}).get("slice_usd", 1e9) > COMBINED_LIMIT_USD:
+        problems.append("slices_over_combined_limit")
+    return problems
+
+
+# --- the pre-registered rules ----------------------------------------------------------------------------------------
+
+def choose_r_max(correct_by_r: dict[int, int]) -> int:
+    """Most instances correct at full coverage; a tie goes to the smaller R_max."""
+    return min(correct_by_r, key=lambda r: (-correct_by_r[r], r))
+
+
+def derive_n(loop_mean_usd: float, b2_mean_usd: float, limit: int = 99) -> int | None:
+    """Smallest odd n >= 3 with n x B2 mean $ >= the loop's mean $ (None if no n <= ``limit`` does)."""
+    for n in range(3, limit + 1, 2):
+        if n * b2_mean_usd >= loop_mean_usd:
+            return n
+    return None
+
+
+def choose_tau(coverage: dict[float | None, float]) -> float | None:
+    """The smallest tau (None = no bound, the largest) with coverage >= min(target, coverage(None))."""
+    target = min(TAU_TARGET_COVERAGE, coverage[None])
+    order = sorted((t for t in coverage if t is not None)) + [None]
+    return next(t for t in order if coverage[t] >= target - 1e-12)

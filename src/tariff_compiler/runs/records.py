@@ -32,13 +32,17 @@ def write(out: Path, records: list[Record], name: Callable[[Record], str]) -> No
         (d / f"{name(rec)}.json").write_text(json.dumps(rec, indent=2) + "\n")
 
 
+def load(out_dir: Path) -> list[Record]:
+    """A run's saved records as written, in path order."""
+    return [json.loads(p.read_text()) for p in sorted((out_dir / CALLS_DIR).glob("*/*.json"))]
+
+
 def replay(out_dir: Path, cache: ResponseCache, attempts_of: Callable[[Record], list[Record]]
            ) -> tuple[list[Record], dict[str, int]]:
     """Saved records in path order, each ok call's reply text replaced by the one the cache holds under its key, and
     counts of how the replay went."""
     recs, counts = [], {"from_cache": 0, "missing_in_cache": 0, "differs_from_saved": 0}
-    for p in sorted((out_dir / CALLS_DIR).glob("*/*.json")):
-        rec = json.loads(p.read_text())
+    for rec in load(out_dir):
         for a in attempts_of(rec):
             if a.get("status") == "ok":
                 hit = cache.get(a["cache_key"])

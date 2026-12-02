@@ -1,4 +1,5 @@
-"""Phase 0 pipeline steps wired to the real data (P0.2-P0.4). All $0: no model calls."""
+"""Phase 0 pipeline steps wired to the real data (P0.2-P0.4), the IR round-trip check over the working records and the
+EIA-861 price table V5 reads. All $0: no model calls."""
 
 from __future__ import annotations
 
@@ -12,13 +13,18 @@ from typing import Any
 from tariff_compiler import holdout, paths, viewer
 from tariff_compiler.bench import books, build, split
 from tariff_compiler.bench import lexicon as lx
-from tariff_compiler.data import corpus, extract, urdb
+from tariff_compiler.data import corpus, eia861, extract, urdb
 from tariff_compiler.engine.canon import NotScorable, canonicalize
 from tariff_compiler.engine.contract import ProbeContext, panel_from_dir
 from tariff_compiler.engine.engine import BillEngine, EngineError, Job
 from tariff_compiler.engine.panels import PANEL_DIR, PANEL_MANIFEST
+from tariff_compiler.ir.importer import IMPORTER_VERSION, import_record
+from tariff_compiler.ir.model import IR_VERSION
+from tariff_compiler.ir.roundtrip import EXPLAINED, OK, drop_agreement, roundtrip
+from tariff_compiler.verify.v1 import codes, v1
 
 SENSITIVITY = paths.BENCH / "sensitivity.json"
+ROUNDTRIP = paths.ROOT / "runs" / "m3" / "roundtrip.json"
 BOOKS = paths.BENCH / "books.json"
 MANIFEST = paths.BENCH / "manifest.json"
 
@@ -240,3 +246,67 @@ def write_manifest() -> dict[str, Any]:
     }
     MANIFEST.write_text(json.dumps(m, indent=2) + "\n")
     return m
+
+
+def roundtrip_check(out: Path = ROUNDTRIP) -> dict[str, Any]:
+    """Round trip over every dev GT-R record (bills on both legs, no shared bill cache) and, canonical only, over every
+    working record; drop-report agreement over every working record. Counts, plus label + code per failure."""
+    from tariff_compiler.devrun import wiring as dev_wiring
+
+    bench = dev_wiring.pinned_bench()
+    dev = {r["label"] for r in bench.rows if r["status"] == "gtr" and bench.split["instances"].get(r["label"]) == "dev"}
+    records, _ = working_records()
+    panels = {s: panel_from_dir(s, PANEL_DIR) for s in ("Residential", "Commercial")}
+    dev_codes: Counter = Counter()
+    dev_fail: list[dict[str, str]] = []
+    dev_v1: Counter = Counter()
+    seen = 0
+    with BillEngine(cache_path=None) as engine:  # each leg simulated on its own
+        for r in records:
+            if r["label"] not in dev:
+                continue
+            seen += 1
+            code = roundtrip(r, engine, ProbeContext.build(panels[r["sector"]], r))
+            dev_codes[code] += 1
+            if code not in OK:  # a dev GT-R record is never lossy: GT-R excludes lossy records
+                dev_fail.append({"label": r["label"], "code": code})
+            imp = import_record(r)
+            if imp.program is not None:
+                dev_v1.update(codes(v1(imp.program)) or {"clean": 1})
+    all_codes: Counter = Counter()
+    all_fail: list[dict[str, str]] = []
+    agree = 0
+    disagree: list[dict[str, Any]] = []
+    for r in records:
+        code = roundtrip(r)
+        all_codes[code] += 1
+        if code not in EXPLAINED and not code.startswith("raw_unscorable:"):
+            all_fail.append({"label": r["label"], "code": code})
+        ok, dropped, detector = drop_agreement(r)
+        agree += ok
+        if not ok:
+            disagree.append({"label": r["label"], "importer": dropped, "detector": detector})
+    result = {
+        "importer_version": IMPORTER_VERSION, "ir_version": IR_VERSION,
+        "dev_gtr": {"expected": len(dev), "records": seen, "by_outcome": dict(sorted(dev_codes.items())),
+                    "unexplained": dev_fail, "imported_program_v1": dict(sorted(dev_v1.items())),
+                    "comparison": "bills on every panel profile and probe, each leg simulated separately (tolerance 1e-6 $)"},
+        "working_records": {"records": len(records), "by_outcome": dict(sorted(all_codes.items())), "unexplained": all_fail,
+                            "comparison": "canonical programs (equal canonical programs give equal bills)"},
+        "drop_report": {"records": len(records), "agree": agree, "disagree": disagree},
+    }
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
+    return result
+
+
+def eia861_table(download: bool = False) -> dict[str, Any]:
+    """Once the dev-run plan pins the zip's sha256, other bytes are neither written nor parsed (review F2)."""
+    from tariff_compiler.devrun import plan as dev_plan
+
+    pinned = None
+    if dev_plan.PLAN_PATH.exists():
+        pinned = (json.loads(dev_plan.PLAN_PATH.read_text()).get("v5_source") or {}).get("eia861_zip_sha256")
+    if download or not eia861.ZIP_PATH.exists():
+        eia861.download(eia861.ZIP_PATH, expected_sha256=pinned)
+    return eia861.build_table(eia861.ZIP_PATH, eia861.TABLE, expected_sha256=pinned)

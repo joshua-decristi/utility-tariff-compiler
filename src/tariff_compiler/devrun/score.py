@@ -34,7 +34,8 @@ from tariff_compiler.verify.v1 import codes
 from tariff_compiler.verify.v5 import v5
 
 
-def _attempt(d: dict[str, Any]) -> Attempt:
+def parse_attempt(d: dict[str, Any]) -> Attempt:
+    """An attempt as a run record saved it (``Attempt.as_dict``)."""
     return Attempt(**{k: d[k] for k in Attempt.__dataclass_fields__ if k in d})
 
 
@@ -94,7 +95,7 @@ def score_dev(plan: dict[str, Any], records: list[dict[str, Any]], *, gt_for: Ca
         eia = eia_price_for(inst["eiaid"], record["sector"])
         for call in plan["calls_per_instance"]:
             rec = recs.get((inst["label"], call["model"], call["sample_index"]))
-            attempts = [_attempt(a) for a in rec["attempts"]] if rec else []
+            attempts = [parse_attempt(a) for a in rec["attempts"]] if rec else []
             for b in BASELINES:
                 a = final_attempt(attempts, b)
                 row = base | {"model": call["model"], "baseline": b, "gt_legs_identical": gt_identical,

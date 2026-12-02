@@ -188,7 +188,7 @@ def cmd_ir_schema(args: argparse.Namespace) -> None:
 
 @_refusable
 def cmd_roundtrip(args: argparse.Namespace) -> None:
-    from tariff_compiler.devrun.wiring import roundtrip_check
+    from tariff_compiler.pipeline import roundtrip_check
 
     out = roundtrip_check()
     print(json.dumps({k: {x: v for x, v in out[k].items() if x not in ("unexplained", "disagree")} | {
@@ -202,7 +202,7 @@ def cmd_roundtrip(args: argparse.Namespace) -> None:
 
 def cmd_eia861(args: argparse.Namespace) -> None:
     from tariff_compiler.data.eia861 import EIASourceRefused
-    from tariff_compiler.devrun.wiring import eia861_table
+    from tariff_compiler.pipeline import eia861_table
 
     try:
         print(json.dumps(eia861_table(download=args.download), indent=2))
@@ -213,14 +213,14 @@ def cmd_eia861(args: argparse.Namespace) -> None:
 
 @_refusable
 def cmd_plan_dev_run(args: argparse.Namespace) -> None:
-    from tariff_compiler.devrun.wiring import plan_dev_run
+    from tariff_compiler.devrun.commands import plan_dev_run
 
     print(json.dumps(plan_dev_run(), indent=2))
 
 
 @_refusable
 def cmd_dev_run(args: argparse.Namespace) -> None:
-    from tariff_compiler.devrun.wiring import dev_run
+    from tariff_compiler.devrun.commands import dev_run
 
     out = dev_run(resume=args.resume, workers=args.workers)
     print(json.dumps({k: v for k, v in out.items() if k != "failed_calls"} | {"failed_calls": len(out["failed_calls"])}, indent=2))
@@ -230,14 +230,14 @@ def cmd_dev_run(args: argparse.Namespace) -> None:
 
 @_refusable
 def cmd_dev_score(args: argparse.Namespace) -> None:
-    from tariff_compiler.devrun.wiring import RESULTS, dev_score
+    from tariff_compiler.devrun.commands import DEV_RESULTS, dev_score
 
     dev_score(allow_incomplete=args.allow_incomplete)
-    print(RESULTS.read_text())
+    print(DEV_RESULTS.read_text())
 
 
 def cmd_plan_m4(args: argparse.Namespace) -> None:
-    from tariff_compiler.devrun.m4wiring import plan_m4
+    from tariff_compiler.devrun.commands import plan_m4
 
     print(json.dumps(plan_m4(), indent=2))
 
@@ -251,21 +251,21 @@ def _run_summary(out: dict) -> None:
 
 @_refusable
 def cmd_m4_loop_run(args: argparse.Namespace) -> None:
-    from tariff_compiler.devrun.m4wiring import loop_run
+    from tariff_compiler.devrun.commands import loop_run
 
     _run_summary(loop_run(resume=args.resume, workers=args.workers))
 
 
 @_refusable
 def cmd_m4_b2n_run(args: argparse.Namespace) -> None:
-    from tariff_compiler.devrun.m4wiring import b2n_run
+    from tariff_compiler.devrun.commands import b2n_run
 
     _run_summary(b2n_run(resume=args.resume, workers=args.workers))
 
 
 @_refusable
 def cmd_m4_derive_n(args: argparse.Namespace) -> None:
-    from tariff_compiler.devrun.m4wiring import derive_n
+    from tariff_compiler.devrun.commands import derive_n
 
     der = derive_n()
     print(json.dumps({k: der[k] for k in ("r_max", "correct_by_r", "loop_mean_usd_by_r", "loop_mean_usd",
@@ -278,7 +278,7 @@ def cmd_m4_derive_n(args: argparse.Namespace) -> None:
 
 @_refusable
 def cmd_m4_dev_score(args: argparse.Namespace) -> None:
-    from tariff_compiler.devrun.m4wiring import RESULTS, m4_score
+    from tariff_compiler.devrun.commands import RESULTS, m4_score
 
     m4_score()
     print(RESULTS.read_text())
@@ -286,7 +286,7 @@ def cmd_m4_dev_score(args: argparse.Namespace) -> None:
 
 @_refusable
 def cmd_m4_traces(args: argparse.Namespace) -> None:
-    from tariff_compiler.devrun.m4wiring import TRACES, m4_traces
+    from tariff_compiler.devrun.commands import TRACES, m4_traces
 
     print(json.dumps(m4_traces() | {"dir": str(TRACES)}, indent=2))
 

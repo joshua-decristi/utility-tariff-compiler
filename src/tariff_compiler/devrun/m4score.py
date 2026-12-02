@@ -34,9 +34,9 @@ from typing import Any
 from tariff_compiler.bench.plan import DEEPSEEK, GLM
 from tariff_compiler.compiler import prompt as prompt_mod
 from tariff_compiler.compiler.baselines import Attempt, CacheSender, final_attempt, list_usd
-from tariff_compiler.devrun import m4plan
-from tariff_compiler.devrun.m4run import glm_tier, loop_config
-from tariff_compiler.devrun.score import _attempt, score_one
+from tariff_compiler.devrun import plan as plan_mod
+from tariff_compiler.devrun.run import glm_tier, loop_config
+from tariff_compiler.devrun.score import parse_attempt, score_one
 from tariff_compiler.engine.canon import NotScorable
 from tariff_compiler.engine.contract import ProbeContext
 from tariff_compiler.engine.engine import BillEngine
@@ -143,7 +143,7 @@ def replay_full(inst: Inst, src: Sources, plan: dict[str, Any], m3plan: dict[str
     refs = ReferenceSet(members, template, inst.first, inst.meta, verify, plan["prompt"]["retry_overhead_tokens_est"])
     ref_calls, ref_usd = refs.worst(["deepseek"])
     cfg = Config("full_system", r_max, v4=True, v5=True, tau_v4=tau,
-                 limits=Limits(1 + r_max + ref_calls, inst.plan["loop_worst_usd"] + ref_usd, m4plan.WALL_CLOCK_S))
+                 limits=Limits(1 + r_max + ref_calls, inst.plan["loop_worst_usd"] + ref_usd, plan_mod.WALL_CLOCK_S))
     out = Orchestrator(cfg, [glm_tier(send, plan["settings"])], template, inst.first, verify, references=refs,
                        comparator=Comparator(contract_verdict(engine, inst.ctx)), label=inst.label).run()
     src.misses["full_system"] += send.misses + sum(m.send.misses for m in members)  # type: ignore[attr-defined]
@@ -151,7 +151,7 @@ def replay_full(inst: Inst, src: Sources, plan: dict[str, Any], m3plan: dict[str
 
 
 def _attempts(rec: dict[str, Any] | None) -> list[Attempt]:
-    return [_attempt(a) for a in rec["attempts"]] if rec else []
+    return [parse_attempt(a) for a in rec["attempts"]] if rec else []
 
 
 def _cost(model: str, atts: list[Attempt]) -> float:
@@ -186,9 +186,9 @@ def derive(plan: dict[str, Any], insts: list[Inst], src: Sources, template: dict
             for i, o in zip(insts, outs, strict=True):
                 if [t["reason"] for t in o.transitions] != [t["reason"] for t in src.loop[i.label]["outcome"]["transitions"]]:
                     replay_differs.append(i.label)
-    r_star = m4plan.choose_r_max(correct)
+    r_star = plan_mod.choose_r_max(correct)
     b2_mean = sum(_cost(GLM, _attempts(src.m3.get((i.label, GLM)))) for i in insts) / len(insts)
-    n = m4plan.derive_n(usd[r_star], b2_mean)
+    n = plan_mod.derive_n(usd[r_star], b2_mean)
     return {"r_max_grid": grid, "correct_by_r": {str(r): correct[r] for r in grid},
             "loop_mean_usd_by_r": {str(r): round(usd[r], 9) for r in grid}, "r_max": r_star,
             "loop_mean_usd": round(usd[r_star], 9), "b2_glm_mean_usd": round(b2_mean, 9), "n": n,
@@ -282,7 +282,7 @@ def tau_coverage(outcomes: list[Outcome]) -> dict[float | None, float]:
     pop = tau_population(outcomes)
     n = len(pop)
     cov: dict[float | None, float] = {}
-    for t in m4plan.TAU_GRID:
+    for t in plan_mod.TAU_GRID:
         k = sum(o.selection is not None and (t is None or (o.v4 is not None and o.v4 <= t)) for o in pop)
         cov[t] = k / n if n else 0.0
     return cov
@@ -292,7 +292,7 @@ def choose_tau(plan: dict[str, Any], m3plan: dict[str, Any], insts: list[Inst], 
                engine: BillEngine, r_max: int) -> dict[str, Any]:
     outs = [replay_full(i, src, plan, m3plan, template, r_max, None, engine) for i in insts]
     cov = tau_coverage(outs)
-    tau = m4plan.choose_tau(cov)
+    tau = plan_mod.choose_tau(cov)
     return {"tau_v4": tau, "coverage_by_tau": {str(k): round(v, 4) for k, v in cov.items()},
             "instances_in_coverage": len(tau_population(outs)), REPLAY_CACHE_MISS: len(outs) - len(tau_population(outs)),
             "rule": plan["procedures"]["tau_v4"]}

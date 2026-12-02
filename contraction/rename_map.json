@@ -40,6 +40,90 @@
         {
             "old": "tariff_compiler.devrun.m4run._checks",
             "new": "tariff_compiler.runs.lifecycle.open_run"
+        },
+        {
+            "old": "tariff_compiler.devrun.m4plan",
+            "new": "tariff_compiler.devrun.plan"
+        },
+        {
+            "old": "tariff_compiler.devrun.m4plan.PLAN_PATH",
+            "new": "tariff_compiler.devrun.plan.LOOP_PLAN_PATH"
+        },
+        {
+            "old": "tariff_compiler.devrun.m4plan.M3_PLAN",
+            "new": "tariff_compiler.devrun.plan.PLAN_FILE"
+        },
+        {
+            "old": "tariff_compiler.devrun.m4plan.build_plan",
+            "new": "tariff_compiler.devrun.plan.build_loop_plan"
+        },
+        {
+            "old": "tariff_compiler.devrun.m4plan.validate_plan",
+            "new": "tariff_compiler.devrun.plan.validate_loop_plan"
+        },
+        {
+            "old": "tariff_compiler.devrun.m4run",
+            "new": "tariff_compiler.devrun.run"
+        },
+        {
+            "old": "tariff_compiler.devrun.m4run.M4Deps",
+            "new": "tariff_compiler.devrun.run.RunDeps"
+        },
+        {
+            "old": "tariff_compiler.devrun.run.DevDeps",
+            "new": "tariff_compiler.devrun.run.RunDeps"
+        },
+        {
+            "old": "tariff_compiler.devrun.m4wiring",
+            "new": "tariff_compiler.devrun.commands"
+        },
+        {
+            "old": "tariff_compiler.devrun.wiring._bench",
+            "new": "tariff_compiler.devrun.wiring.pinned_bench"
+        },
+        {
+            "old": "tariff_compiler.devrun.wiring.SCORE",
+            "new": "tariff_compiler.devrun.commands.DEV_SCORE"
+        },
+        {
+            "old": "tariff_compiler.devrun.wiring.ITEMS",
+            "new": "tariff_compiler.devrun.commands.DEV_ITEMS"
+        },
+        {
+            "old": "tariff_compiler.devrun.wiring.RESULTS",
+            "new": "tariff_compiler.devrun.commands.DEV_RESULTS"
+        },
+        {
+            "old": "tariff_compiler.devrun.wiring.plan_dev_run",
+            "new": "tariff_compiler.devrun.commands.plan_dev_run"
+        },
+        {
+            "old": "tariff_compiler.devrun.wiring.dev_deps",
+            "new": "tariff_compiler.devrun.commands.dev_deps"
+        },
+        {
+            "old": "tariff_compiler.devrun.wiring.dev_run",
+            "new": "tariff_compiler.devrun.commands.dev_run"
+        },
+        {
+            "old": "tariff_compiler.devrun.wiring.dev_score",
+            "new": "tariff_compiler.devrun.commands.dev_score"
+        },
+        {
+            "old": "tariff_compiler.devrun.wiring.roundtrip_check",
+            "new": "tariff_compiler.pipeline.roundtrip_check"
+        },
+        {
+            "old": "tariff_compiler.devrun.wiring.ROUNDTRIP",
+            "new": "tariff_compiler.pipeline.ROUNDTRIP"
+        },
+        {
+            "old": "tariff_compiler.devrun.wiring.eia861_table",
+            "new": "tariff_compiler.pipeline.eia861_table"
+        },
+        {
+            "old": "tariff_compiler.devrun.score._attempt",
+            "new": "tariff_compiler.devrun.score.parse_attempt"
         }
     ],
     "adapters": [],

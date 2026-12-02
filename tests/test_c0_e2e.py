@@ -45,10 +45,10 @@ from tariff_compiler import viewer
 from tariff_compiler.bench import plan as spike_plan_mod
 from tariff_compiler.compiler import prompt as ir_prompt
 from tariff_compiler.compiler.baselines import ClientSender, SliceGuard
-from tariff_compiler.devrun import b3, m4plan
+from tariff_compiler.devrun import b3, plan as m4plan
 from tariff_compiler.devrun import plan as m3plan_mod
-from tariff_compiler.devrun.m4run import M4Deps, run_b2n, run_loop
-from tariff_compiler.devrun.run import DevDeps, run_dev
+from tariff_compiler.devrun.run import RunDeps as M4Deps, run_b2n, run_loop
+from tariff_compiler.devrun.run import RunDeps as DevDeps, run_dev
 from tariff_compiler.runs.preflight import RunRefused
 from tariff_compiler.ir.model import Meta
 from tariff_compiler.llm.ledger import Ledger
@@ -288,8 +288,8 @@ def test_m4_loop_and_b2n_runners_scripted_run(tmp_path):
     led = Ledger(tmp_path / "ledger.sqlite")
     m3, bench, by = _m3_world(tmp_path, t, led)
     root = tmp_path / "root"
-    (root / m4plan.M3_PLAN).write_text(json.dumps(m3, indent=2) + "\n")
-    plan = m4plan.build_plan(m3, root)
+    (root / m4plan.PLAN_FILE).write_text(json.dumps(m3, indent=2) + "\n")
+    plan = m4plan.build_loop_plan(m3, root)
     step = Steps(t, led)
 
     def m4deps(**kw: Any) -> M4Deps:
