@@ -91,7 +91,8 @@ def test_sensitivity_examples_about_non_dev_items_keep_id_and_reason_code_only(m
     (tmp_path / "split.json").write_text(json.dumps(
         {"instances": {"Ld": "dev", "Lt": "test"}, "counts": {"test": {"gtr": {"instances": 3}}}}))
     (tmp_path / "instances.jsonl").write_text(
-        '{"label": "Ld", "status": "gtr", "doc_sha256": "x"}\n{"label": "Lt", "status": "gtr", "doc_sha256": "y"}\n')
+        '{"label": "Ld", "status": "gtr", "doc_sha256": "x", "eiaid": 1}\n'
+        '{"label": "Lt", "status": "gtr", "doc_sha256": "y", "eiaid": 2}\n')
 
     class _Engine:
         def __init__(self, **k): pass
@@ -114,6 +115,55 @@ def test_sensitivity_examples_about_non_dev_items_keep_id_and_reason_code_only(m
     s = json.loads(out.read_text())
     assert s["missed_material_examples"] == [{"label": "Ld", **full}, {"label": "Lt", "op": "constant_swap"}]
     assert s["identity_failures"] == [{"label": "Lt", "op": "cents", "outcome": "engine_error:timeout"}]
+
+
+@pytest.mark.parametrize("locked", [True, False])
+def test_sensitivity_examples_about_holdout_utilities_are_withheld_while_the_lock_is_on(monkeypatch, tmp_path, locked):
+    """hillclimb v7.1 §11.3: a per-item reporter filters to tune utilities before it writes; holdout examples are a
+    count only (``*_holdout_withheld``), and so is an example whose utility is unknown. Synthetic split and lock:
+    utility 9 is holdout, utility 1 is tune; with the lock ended, every dev example is listed again."""
+    from tariff_compiler import holdout
+    from tariff_compiler.bench import build, split
+    from tariff_compiler.data import corpus
+    from tariff_compiler.engine import sensitivity as sens
+
+    (tmp_path / "split.json").write_text(json.dumps(
+        {"instances": {"Ld": "dev", "Lh": "dev", "Lu": "dev"}, "counts": {"test": {"gtr": {"instances": 3}}}}))
+    (tmp_path / "instances.jsonl").write_text(
+        '{"label": "Ld", "status": "gtr", "doc_sha256": "x", "eiaid": 1}\n'
+        '{"label": "Lh", "status": "gtr", "doc_sha256": "y", "eiaid": 9}\n'
+        '{"label": "Lu", "status": "gtr", "doc_sha256": "z"}\n')
+
+    class _Engine:
+        def __init__(self, **k): pass
+        def close(self): pass
+
+    full = {"op": "constant_swap", "max_rel_change": 0.3, "disagreement": 0.01, "worst": {"bill": 81.2}}
+    ident = {"op": "cents", "disagreement": 0.2, "worst": {"bill": 3.0}}
+    summary = _summary(True, True) | {
+        "missed_material_examples": [{"label": "Lh", **full}, {"label": "Ld", **full}, {"label": "Lu", **full}],
+        "identity_failures": [{"label": "Lh", **ident}, {"label": "Ld", **ident}]}
+    monkeypatch.setattr(split, "SPLIT_PATH", tmp_path / "split.json")
+    monkeypatch.setattr(build, "INSTANCES", tmp_path / "instances.jsonl")
+    monkeypatch.setattr(pipeline, "working_records", lambda: ([{"label": x} for x in ("Ld", "Lh", "Lu")], None))
+    monkeypatch.setattr(corpus, "load_manifest", lambda: {})
+    monkeypatch.setattr(pipeline, "panel_from_dir", lambda s, d: [])
+    monkeypatch.setattr(pipeline, "BillEngine", _Engine)
+    monkeypatch.setattr(sens, "run", lambda *a: ([], json.loads(json.dumps(summary))))
+    monkeypatch.setattr(sens, "compute_gate", lambda s, **k: {"fits_one_night": True})
+    monkeypatch.setattr(holdout, "load", lambda *a, **k: holdout.Lock(frozenset({"9"}), locked))
+    out = tmp_path / "s.json"
+    cli.main(["sensitivity", "--split", "dev", "--out", str(out)])
+    s = json.loads(out.read_text())
+    if locked:
+        assert s["missed_material_examples"] == [{"label": "Ld", **full}]
+        assert s["identity_failures"] == [{"label": "Ld", **ident}]
+        assert (s["missed_material_examples_holdout_withheld"], s["identity_failures_holdout_withheld"]) == (2, 1)
+        assert "Lh" not in out.read_text() and "Lu" not in out.read_text()
+    else:
+        assert s["missed_material_examples"] == summary["missed_material_examples"]
+        assert s["identity_failures"] == summary["identity_failures"]
+        assert (s["missed_material_examples_holdout_withheld"], s["identity_failures_holdout_withheld"]) == (0, 0)
 
 
 # M1's OpenCode ledger schema and limits (commit m1-p0-foundation): what this run's ledger must never inherit.

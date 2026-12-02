@@ -229,3 +229,32 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
 - **Admitted counts: unchanged.** E5 dry run (`utc gtp-e5-dry-run`, $0) before and after: 148 items, 129 ok, 19
   skipped (tune 118 / 106 ok, holdout 30 / 23 ok); `runs/gtp-e5/dry-run.json` and the git-ignored item manifest are
   byte-identical (compared with `cmp`, not opened). GT-R, split, labels and scoring code untouched.
+
+## Amendment 11 (2026-12-01, M5 fix run 3, code review M5-round1-code F1/F2): op 4 adjacency gate; sensitivity examples filtered to tune
+
+- **What (GT-P op 4, `src/tariff_compiler/gtp/ops.py`, pinned for E5 by amendment 9).** `format_held_out` now
+  applies only where **every** printed occurrence of the candidate value is a recognized adjacent pattern: a "$"
+  before the number (`_DOLLAR_BEFORE`) or a unit after it (`_UNIT_AFTER`, the pattern op 3 already uses: "per
+  month", "/kWh", "¢ per kWh"). Otherwise the candidate is skipped and counted as `occurrence_not_recognized`, as
+  ops 1-3 do. Integer values go through the same gate ("first 100 kWh" is not a recognized occurrence). Before, op 4
+  inserted a line break into every number that read as the value, with no adjacency check, so "Zone 1.25" and
+  "Section 1.25(b)" were split too (and an integer charge could split "per 100 kWh"), against spec §12 ("only to
+  recognized adjacent patterns, skipped cases are counted"). A spec-conformance fix (R3), not a tuning: no seed,
+  set rule, other op, validator or reason code changed. `GTP_VERSION`/`SEED` unchanged (the E5 output is
+  byte-identical, below).
+- **Fixture (invented, `tests/test_gtp.py::test_op4_applies_only_where_every_occurrence_is_a_recognized_adjacent_pattern`).**
+  "Customer Charge $1.25 per month / Zone 1.25 ... Section 1.25(b)" and "$100.00 per month / first 100 kWh" are
+  skipped (`occurrence_not_recognized`, pages untouched); "1.25 per month", "$1.25" and "9.12¢ per kWh" are split.
+  Before: the first row returned `ok` with 3 occurrences split (test failed); after: passes.
+- **Admitted counts: unchanged.** E5 dry run (`utc gtp-e5-dry-run`, $0) before and after: 148 items, 129 ok, 19
+  skipped (tune 118 / 106 ok, holdout 30 / 23 ok); op 4: 18 ok, 0 skipped, 0 candidate skips, before and after.
+  `runs/gtp-e5/dry-run.json` byte-identical (`cmp`). A totals-only count over the same run: op 4's gate examined 23
+  occurrences across the 18 items, 23 recognized, 0 not (each item's first seeded candidate already sat in a
+  recognized pattern). GT-R, split, labels and scoring code untouched.
+- **What (reporter, `src/tariff_compiler/pipeline.py`, not pinned).** `pipeline.sensitivity` passes
+  `missed_material_examples` and `identity_failures` through `holdout.load().tune_only` after `redact_non_dev`, and
+  writes `missed_material_examples_holdout_withheld` / `identity_failures_holdout_withheld` (counts). Holdout or
+  unknown-utility examples are withheld while the lock is on (hillclimb v7.1 §11.3). `engine/sensitivity.py`
+  (pinned) is unchanged; the P0.4 gate inputs (rates, counts) are unchanged. Committed files: a totals-only count
+  finds 0 holdout examples in `bench-v0/sensitivity.json` (0 examples) and in `runs/p06/sensitivity-dev.json`
+  (3 examples, 0 holdout); neither file was rewritten.

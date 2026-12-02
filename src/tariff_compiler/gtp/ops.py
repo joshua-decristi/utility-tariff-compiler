@@ -24,7 +24,8 @@ occurrence outside its op's pattern is skipped (``occurrence_not_recognized``) b
 3. ``format_split``: one printed charge line becomes two same-unit lines that sum to it, labelled with the fixed
    neutral template ``PART_TEMPLATE`` ("<original label> (part 1 of 2)"), which never matches ``RIDER_LEXICON``;
 4. ``format_held_out``: the number is split across a line break (spec: "a number split across a line break/table
-   cell"), a form the pinned V2 does not recognize. The spec's other two examples are recognized by the pinned code
+   cell"), a form the pinned V2 does not recognize; only where every occurrence has a "$" before it or a unit after
+   it (``_UNIT_AFTER``), the same adjacency gate as ops 1-3 (amendment 11). The spec's other two examples are recognized by the pinned code
    and so are not held out: the lexicon reads "1,000" as 1000, and V2's ``unit_conversion`` reads "$9.12 per 100 kWh"
    as 9.12 x 0.01 (DECISIONS.md, M5).
 Validators: the format-aware value check (op 1: the new printed amount is the value in the other denomination; op 2:
@@ -569,6 +570,12 @@ def validate_split(out: list[str], plan: list[tuple[Any, ...]], kind: str, v: De
     return checks
 
 
+def _held_out_recognized(text: str, o: lx.Occurrence) -> bool:
+    """Op 4's adjacent pattern: a currency mark before the number ("$") or a unit after it (``_UNIT_AFTER``: "per
+    month", "/kWh", "¢ per kWh"). A zone, section or block-size number ("Zone 1.25", "first 100 kWh") is not one."""
+    return bool(_DOLLAR_BEFORE.search(text[:o.start]) or _UNIT_AFTER.match(text[o.end:]))
+
+
 def format_held_out(gt: RateProgram, pages: list[str], label: str) -> Item:
     """Op 4: the number split across a line break at every occurrence (V2's false-reject stress row)."""
     op = "format_held_out"
@@ -577,6 +584,9 @@ def format_held_out(gt: RateProgram, pages: list[str], label: str) -> Item:
         occs = occurrences_of(pages, v)
         if not occs:
             reasons["value_not_printed"] += 1
+            continue
+        if not _all_recognized(pages, occs, _held_out_recognized):
+            reasons["occurrence_not_recognized"] += 1
             continue
         inserts = []
         for o in occs:  # the break goes before the last two characters, else the nearest earlier position that works

@@ -256,6 +256,25 @@ def test_op4_splits_the_number_across_a_line_break_that_v2_does_not_read():
     assert all(ok2.values()), ok2
 
 
+def test_op4_applies_only_where_every_occurrence_is_a_recognized_adjacent_pattern():
+    """Spec §12: format ops apply only to recognized adjacent patterns, skipped cases counted. Op 4's pattern is a
+    currency mark before the number or a unit after it ("per month", "/kWh", "¢ per kWh"); a value also printed as a
+    zone or section number, or as a block size ("first 100 kWh"), is skipped whole (every occurrence must change)."""
+    zone = ["Customer Charge $1.25 per month\nService Area: Zone 1.25 of the district map, Section 1.25(b)."]
+    it = g.format_held_out(fixed(1.25), zone, "L")
+    assert (it.status, it.reason, it.pages) == ("skipped", "occurrence_not_recognized", None)
+    block = ["Customer Charge $100.00 per month\nBlock 1: first 100 kWh"]
+    it = g.format_held_out(fixed(100.0), block, "L")
+    assert (it.status, it.reason, it.pages) == ("skipped", "occurrence_not_recognized", None)
+    # the same values where every printing is a charge: a unit after (no "$"), or a "$" before, or a cents mark + unit
+    it = g.format_held_out(fixed(1.25), ["Customer Charge 1.25 per month"], "L")
+    assert (it.status, it.pages) == ("ok", ["Customer Charge 1.\n25 per month"])
+    it = g.format_held_out(fixed(1.25), ["Customer Charge: $1.25"], "L")
+    assert (it.status, it.pages) == ("ok", ["Customer Charge: $1.\n25"])
+    it = g.format_held_out(energy(0.0912), ["Energy 9.12¢ per kWh"], "L")
+    assert (it.status, it.pages) == ("ok", ["Energy 9.\n12¢ per kWh"])
+
+
 # --- pinned seed (characterization) ---------------------------------------------------------------------------------
 
 def test_characterization_the_pinned_seed_and_its_draws_on_one_invented_document():

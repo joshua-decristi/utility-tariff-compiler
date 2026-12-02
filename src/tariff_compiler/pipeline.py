@@ -9,7 +9,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from tariff_compiler import paths, viewer
+from tariff_compiler import holdout, paths, viewer
 from tariff_compiler.bench import books, build, split
 from tariff_compiler.bench import lexicon as lx
 from tariff_compiler.data import corpus, extract, urdb
@@ -144,9 +144,14 @@ def sensitivity(split_name: str = "dev", limit: int = 0, budget_hours: float = 8
     test_n = sp["counts"]["test"]["gtr"]["instances"]
     summary["split"] = split_name
     dev = {lab for lab, side in sp["instances"].items() if side == "dev"}
-    for k in ("missed_material_examples", "identity_failures"):  # non-dev items: ID + reason code only (R1)
+    # Per-item examples: a non-dev item keeps its ID + reason code only (R1); while the dev-holdout lock is on, an
+    # example about a holdout utility (or an unknown one) is withheld and counted (hillclimb v7.1 §11.3).
+    lock = holdout.load()
+    eiaid = {r["label"]: r.get("eiaid") for r in inst}
+    for k in ("missed_material_examples", "identity_failures"):
         if k in summary:
-            summary[k] = viewer.redact_non_dev(summary[k], dev.__contains__)
+            redacted = viewer.redact_non_dev(summary[k], dev.__contains__)
+            summary[k], summary[f"{k}_holdout_withheld"] = lock.tune_only(redacted, lambda e: eiaid.get(e.get("label", "")))
     summary["compute_gate"] = sens.compute_gate(summary, test_instances=test_n + 100, budget_hours=budget_hours)
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -192,8 +197,6 @@ def plan_spike(out: Path = SPIKE_PLAN, amend: bool = False) -> dict[str, Any]:
 
 def _viewer_index() -> viewer.Index:
     """The viewer's index with the dev-holdout lock in force (hillclimb v7.1 §11.3)."""
-    from tariff_compiler import holdout
-
     return viewer.Index.build(json.loads(split.SPLIT_PATH.read_text()),
                               map(json.loads, build.INSTANCES.read_text().splitlines()), lock=holdout.load())
 
