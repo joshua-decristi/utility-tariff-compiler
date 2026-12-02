@@ -4,22 +4,941 @@
     "departs_from_pinned": [],
     "departs_from_pinned_holdout_withheld": 0
   },
-  "incorrect_outputs": 0,
+  "incorrect_outputs": 159,
   "label": "dev",
   "v2": {
-    "by_class": {},
-    "by_config": {},
-    "by_detail": {},
-    "holdout_withheld": 0,
-    "items": [],
-    "misses": 0
+    "by_class": {
+      "behaves_as_pinned": {
+        "k": 107,
+        "n": 107,
+        "rate": 1.0,
+        "wilson95": [
+          0.9653,
+          1.0
+        ]
+      }
+    },
+    "by_config": {
+      "B1|deepseek/deepseek-v4.1-flash": 12,
+      "B1|z-ai/glm-5.3-flash": 16,
+      "B2-n": 15,
+      "B2|deepseek/deepseek-v4.1-flash": 20,
+      "B2|z-ai/glm-5.3-flash": 14,
+      "full_system": 15,
+      "loop": 15
+    },
+    "by_detail": {
+      "behaves_as_pinned/structural_error": 47,
+      "behaves_as_pinned/value_on_page": 60
+    },
+    "holdout_withheld": 19,
+    "items": [
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2-n",
+        "detail": "structural_error",
+        "label": "67914e9116b87ef0be0f8d80"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|deepseek/deepseek-v4.1-flash",
+        "detail": "value_on_page",
+        "label": "67c20faf2475a8f83b0a8098"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|deepseek/deepseek-v4.1-flash",
+        "detail": "value_on_page",
+        "label": "67c20faf2475a8f83b0a8098"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2-n",
+        "detail": "value_on_page",
+        "label": "67c229523a832dfd74041ea8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|deepseek/deepseek-v4.1-flash",
+        "detail": "value_on_page",
+        "label": "67c229523a832dfd74041ea8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "full_system",
+        "detail": "value_on_page",
+        "label": "67c229523a832dfd74041ea8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "loop",
+        "detail": "value_on_page",
+        "label": "67c229523a832dfd74041ea8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|deepseek/deepseek-v4.1-flash",
+        "detail": "structural_error",
+        "label": "67c23cf53a832dfd74041ea9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|z-ai/glm-5.3-flash",
+        "detail": "structural_error",
+        "label": "67c23cf53a832dfd74041ea9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2-n",
+        "detail": "structural_error",
+        "label": "67c23cf53a832dfd74041ea9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|deepseek/deepseek-v4.1-flash",
+        "detail": "structural_error",
+        "label": "67c23cf53a832dfd74041ea9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|z-ai/glm-5.3-flash",
+        "detail": "structural_error",
+        "label": "67c23cf53a832dfd74041ea9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "full_system",
+        "detail": "structural_error",
+        "label": "67c23cf53a832dfd74041ea9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "loop",
+        "detail": "structural_error",
+        "label": "67c23cf53a832dfd74041ea9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|deepseek/deepseek-v4.1-flash",
+        "detail": "value_on_page",
+        "label": "67c2402029f0ccbe890b842b"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2-n",
+        "detail": "value_on_page",
+        "label": "67c2402029f0ccbe890b842b"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|deepseek/deepseek-v4.1-flash",
+        "detail": "value_on_page",
+        "label": "67c2402029f0ccbe890b842b"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|z-ai/glm-5.3-flash",
+        "detail": "value_on_page",
+        "label": "67c2402029f0ccbe890b842b"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "full_system",
+        "detail": "value_on_page",
+        "label": "67c2402029f0ccbe890b842b"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "loop",
+        "detail": "value_on_page",
+        "label": "67c2402029f0ccbe890b842b"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|z-ai/glm-5.3-flash",
+        "detail": "structural_error",
+        "label": "67c240bdd4cc66e93e045d3b"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2-n",
+        "detail": "structural_error",
+        "label": "67c5f77a52e61d809e033fa8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|z-ai/glm-5.3-flash",
+        "detail": "structural_error",
+        "label": "67c5f77a52e61d809e033fa8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "full_system",
+        "detail": "structural_error",
+        "label": "67c5f77a52e61d809e033fa8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "loop",
+        "detail": "structural_error",
+        "label": "67c5f77a52e61d809e033fa8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|deepseek/deepseek-v4.1-flash",
+        "detail": "value_on_page",
+        "label": "67c5fcbd52e61d809e033fa9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|z-ai/glm-5.3-flash",
+        "detail": "value_on_page",
+        "label": "67c5fcbd52e61d809e033fa9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2-n",
+        "detail": "value_on_page",
+        "label": "67c5fcbd52e61d809e033fa9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|deepseek/deepseek-v4.1-flash",
+        "detail": "value_on_page",
+        "label": "67c5fcbd52e61d809e033fa9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|z-ai/glm-5.3-flash",
+        "detail": "value_on_page",
+        "label": "67c5fcbd52e61d809e033fa9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "full_system",
+        "detail": "value_on_page",
+        "label": "67c5fcbd52e61d809e033fa9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "loop",
+        "detail": "value_on_page",
+        "label": "67c5fcbd52e61d809e033fa9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|deepseek/deepseek-v4.1-flash",
+        "detail": "value_on_page",
+        "label": "67c5fcc4a5cda132c60f91ec"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|z-ai/glm-5.3-flash",
+        "detail": "value_on_page",
+        "label": "67c5fcc4a5cda132c60f91ec"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2-n",
+        "detail": "value_on_page",
+        "label": "67c5fcc4a5cda132c60f91ec"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|deepseek/deepseek-v4.1-flash",
+        "detail": "value_on_page",
+        "label": "67c5fcc4a5cda132c60f91ec"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|z-ai/glm-5.3-flash",
+        "detail": "value_on_page",
+        "label": "67c5fcc4a5cda132c60f91ec"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "full_system",
+        "detail": "value_on_page",
+        "label": "67c5fcc4a5cda132c60f91ec"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "loop",
+        "detail": "value_on_page",
+        "label": "67c5fcc4a5cda132c60f91ec"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2-n",
+        "detail": "value_on_page",
+        "label": "67c60b400b46b4b499044e9c"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|deepseek/deepseek-v4.1-flash",
+        "detail": "value_on_page",
+        "label": "67c60b400b46b4b499044e9c"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|z-ai/glm-5.3-flash",
+        "detail": "value_on_page",
+        "label": "67c60b400b46b4b499044e9c"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2-n",
+        "detail": "structural_error",
+        "label": "67c60b450b46b4b499044e9d"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|deepseek/deepseek-v4.1-flash",
+        "detail": "structural_error",
+        "label": "67c60b450b46b4b499044e9d"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|z-ai/glm-5.3-flash",
+        "detail": "structural_error",
+        "label": "67c60b450b46b4b499044e9d"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "full_system",
+        "detail": "structural_error",
+        "label": "67c60b450b46b4b499044e9d"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "loop",
+        "detail": "structural_error",
+        "label": "67c60b450b46b4b499044e9d"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2-n",
+        "detail": "structural_error",
+        "label": "67c60b4930c04a9a2d01262e"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|deepseek/deepseek-v4.1-flash",
+        "detail": "structural_error",
+        "label": "67c60b4930c04a9a2d01262e"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|z-ai/glm-5.3-flash",
+        "detail": "structural_error",
+        "label": "67c60b4930c04a9a2d01262e"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "full_system",
+        "detail": "structural_error",
+        "label": "67c60b4930c04a9a2d01262e"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "loop",
+        "detail": "structural_error",
+        "label": "67c60b4930c04a9a2d01262e"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|z-ai/glm-5.3-flash",
+        "detail": "structural_error",
+        "label": "67e18718ba6ade890a066aae"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|z-ai/glm-5.3-flash",
+        "detail": "structural_error",
+        "label": "67e187cbb734c7e0380bd748"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|deepseek/deepseek-v4.1-flash",
+        "detail": "value_on_page",
+        "label": "67e1882aba6ade890a066ab0"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|z-ai/glm-5.3-flash",
+        "detail": "value_on_page",
+        "label": "67e1882aba6ade890a066ab0"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2-n",
+        "detail": "value_on_page",
+        "label": "67e1882aba6ade890a066ab0"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|deepseek/deepseek-v4.1-flash",
+        "detail": "value_on_page",
+        "label": "67e1882aba6ade890a066ab0"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|z-ai/glm-5.3-flash",
+        "detail": "value_on_page",
+        "label": "67e1882aba6ade890a066ab0"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "full_system",
+        "detail": "value_on_page",
+        "label": "67e1882aba6ade890a066ab0"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "loop",
+        "detail": "value_on_page",
+        "label": "67e1882aba6ade890a066ab0"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|z-ai/glm-5.3-flash",
+        "detail": "structural_error",
+        "label": "67e188d37211d04415048bb8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|z-ai/glm-5.3-flash",
+        "detail": "value_on_page",
+        "label": "67e18a63bdf420032702a938"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|z-ai/glm-5.3-flash",
+        "detail": "value_on_page",
+        "label": "67e18a63bdf420032702a938"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "full_system",
+        "detail": "value_on_page",
+        "label": "67e18a63bdf420032702a938"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "loop",
+        "detail": "value_on_page",
+        "label": "67e18a63bdf420032702a938"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|z-ai/glm-5.3-flash",
+        "detail": "value_on_page",
+        "label": "67e18e06194063432d0c09b8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "full_system",
+        "detail": "structural_error",
+        "label": "67e18e06194063432d0c09b8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "loop",
+        "detail": "structural_error",
+        "label": "67e18e06194063432d0c09b8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|deepseek/deepseek-v4.1-flash",
+        "detail": "value_on_page",
+        "label": "6877dda872cfb889f409adc8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|z-ai/glm-5.3-flash",
+        "detail": "value_on_page",
+        "label": "6877dda872cfb889f409adc8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "full_system",
+        "detail": "value_on_page",
+        "label": "6877dda872cfb889f409adc8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "loop",
+        "detail": "value_on_page",
+        "label": "6877dda872cfb889f409adc8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|deepseek/deepseek-v4.1-flash",
+        "detail": "value_on_page",
+        "label": "6877df0bffcc8e1d050fa08f"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|deepseek/deepseek-v4.1-flash",
+        "detail": "structural_error",
+        "label": "69b31d6ca9608156eb096f1e"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|z-ai/glm-5.3-flash",
+        "detail": "structural_error",
+        "label": "69b31d6ca9608156eb096f1e"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|z-ai/glm-5.3-flash",
+        "detail": "structural_error",
+        "label": "69b320fb87487464bd09786d"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|deepseek/deepseek-v4.1-flash",
+        "detail": "structural_error",
+        "label": "69b32179aa74f99fce05780e"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|z-ai/glm-5.3-flash",
+        "detail": "structural_error",
+        "label": "69b32179aa74f99fce05780e"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2-n",
+        "detail": "structural_error",
+        "label": "69b32179aa74f99fce05780e"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|deepseek/deepseek-v4.1-flash",
+        "detail": "structural_error",
+        "label": "69b32179aa74f99fce05780e"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|z-ai/glm-5.3-flash",
+        "detail": "structural_error",
+        "label": "69b32179aa74f99fce05780e"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "full_system",
+        "detail": "structural_error",
+        "label": "69b32179aa74f99fce05780e"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "loop",
+        "detail": "structural_error",
+        "label": "69b32179aa74f99fce05780e"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|z-ai/glm-5.3-flash",
+        "detail": "value_on_page",
+        "label": "69b325792cfb6f57f801a86e"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|deepseek/deepseek-v4.1-flash",
+        "detail": "value_on_page",
+        "label": "69b32769652dc57b320c71cd"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|deepseek/deepseek-v4.1-flash",
+        "detail": "value_on_page",
+        "label": "69b32769652dc57b320c71cd"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|z-ai/glm-5.3-flash",
+        "detail": "structural_error",
+        "label": "69b424bccdc3e6e8f6072871"
+      }
+    ],
+    "misses": 107
   },
   "v4": {
-    "by_class": {},
-    "by_config": {},
-    "by_detail": {},
-    "holdout_withheld": 0,
-    "items": [],
-    "misses": 0
+    "by_class": {
+      "behaves_as_pinned": {
+        "k": 78,
+        "n": 78,
+        "rate": 1.0,
+        "wilson95": [
+          0.9531,
+          1.0
+        ]
+      }
+    },
+    "by_config": {
+      "B1|deepseek/deepseek-v4.1-flash": 8,
+      "B1|z-ai/glm-5.3-flash": 7,
+      "B2-n": 13,
+      "B2|deepseek/deepseek-v4.1-flash": 12,
+      "B2|z-ai/glm-5.3-flash": 12,
+      "full_system": 13,
+      "loop": 13
+    },
+    "by_detail": {
+      "behaves_as_pinned/families_agree_on_wrong": 78
+    },
+    "holdout_withheld": 20,
+    "items": [
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2-n",
+        "detail": "families_agree_on_wrong",
+        "label": "67c229523a832dfd74041ea8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "full_system",
+        "detail": "families_agree_on_wrong",
+        "label": "67c229523a832dfd74041ea8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "loop",
+        "detail": "families_agree_on_wrong",
+        "label": "67c229523a832dfd74041ea8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|deepseek/deepseek-v4.1-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "67c23cf53a832dfd74041ea9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|z-ai/glm-5.3-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "67c23cf53a832dfd74041ea9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2-n",
+        "detail": "families_agree_on_wrong",
+        "label": "67c23cf53a832dfd74041ea9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|deepseek/deepseek-v4.1-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "67c23cf53a832dfd74041ea9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|z-ai/glm-5.3-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "67c23cf53a832dfd74041ea9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "full_system",
+        "detail": "families_agree_on_wrong",
+        "label": "67c23cf53a832dfd74041ea9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "loop",
+        "detail": "families_agree_on_wrong",
+        "label": "67c23cf53a832dfd74041ea9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|deepseek/deepseek-v4.1-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "67c2402029f0ccbe890b842b"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2-n",
+        "detail": "families_agree_on_wrong",
+        "label": "67c2402029f0ccbe890b842b"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|deepseek/deepseek-v4.1-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "67c2402029f0ccbe890b842b"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|z-ai/glm-5.3-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "67c2402029f0ccbe890b842b"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "full_system",
+        "detail": "families_agree_on_wrong",
+        "label": "67c2402029f0ccbe890b842b"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "loop",
+        "detail": "families_agree_on_wrong",
+        "label": "67c2402029f0ccbe890b842b"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|deepseek/deepseek-v4.1-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "67c5f77a52e61d809e033fa8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2-n",
+        "detail": "families_agree_on_wrong",
+        "label": "67c5f77a52e61d809e033fa8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|deepseek/deepseek-v4.1-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "67c5f77a52e61d809e033fa8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|z-ai/glm-5.3-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "67c5f77a52e61d809e033fa8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "full_system",
+        "detail": "families_agree_on_wrong",
+        "label": "67c5f77a52e61d809e033fa8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "loop",
+        "detail": "families_agree_on_wrong",
+        "label": "67c5f77a52e61d809e033fa8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|deepseek/deepseek-v4.1-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "67c5fcbd52e61d809e033fa9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2-n",
+        "detail": "families_agree_on_wrong",
+        "label": "67c5fcbd52e61d809e033fa9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|deepseek/deepseek-v4.1-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "67c5fcbd52e61d809e033fa9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|z-ai/glm-5.3-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "67c5fcbd52e61d809e033fa9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "full_system",
+        "detail": "families_agree_on_wrong",
+        "label": "67c5fcbd52e61d809e033fa9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "loop",
+        "detail": "families_agree_on_wrong",
+        "label": "67c5fcbd52e61d809e033fa9"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|deepseek/deepseek-v4.1-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "67c5fcc4a5cda132c60f91ec"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2-n",
+        "detail": "families_agree_on_wrong",
+        "label": "67c60b400b46b4b499044e9c"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|deepseek/deepseek-v4.1-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "67c60b400b46b4b499044e9c"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|z-ai/glm-5.3-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "67c60b400b46b4b499044e9c"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2-n",
+        "detail": "families_agree_on_wrong",
+        "label": "67c60b450b46b4b499044e9d"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|deepseek/deepseek-v4.1-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "67c60b450b46b4b499044e9d"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|z-ai/glm-5.3-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "67c60b450b46b4b499044e9d"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "full_system",
+        "detail": "families_agree_on_wrong",
+        "label": "67c60b450b46b4b499044e9d"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "loop",
+        "detail": "families_agree_on_wrong",
+        "label": "67c60b450b46b4b499044e9d"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2-n",
+        "detail": "families_agree_on_wrong",
+        "label": "67c60b4930c04a9a2d01262e"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|deepseek/deepseek-v4.1-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "67c60b4930c04a9a2d01262e"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|z-ai/glm-5.3-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "67c60b4930c04a9a2d01262e"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "full_system",
+        "detail": "families_agree_on_wrong",
+        "label": "67c60b4930c04a9a2d01262e"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "loop",
+        "detail": "families_agree_on_wrong",
+        "label": "67c60b4930c04a9a2d01262e"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2-n",
+        "detail": "families_agree_on_wrong",
+        "label": "67e1882aba6ade890a066ab0"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|deepseek/deepseek-v4.1-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "6877dda872cfb889f409adc8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|z-ai/glm-5.3-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "6877dda872cfb889f409adc8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "full_system",
+        "detail": "families_agree_on_wrong",
+        "label": "6877dda872cfb889f409adc8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "loop",
+        "detail": "families_agree_on_wrong",
+        "label": "6877dda872cfb889f409adc8"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|deepseek/deepseek-v4.1-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "699de10523900752150a30bd"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|z-ai/glm-5.3-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "699de10523900752150a30bd"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "full_system",
+        "detail": "families_agree_on_wrong",
+        "label": "699de10523900752150a30bd"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "loop",
+        "detail": "families_agree_on_wrong",
+        "label": "699de10523900752150a30bd"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|deepseek/deepseek-v4.1-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "69b32179aa74f99fce05780e"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B1|z-ai/glm-5.3-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "69b32179aa74f99fce05780e"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2-n",
+        "detail": "families_agree_on_wrong",
+        "label": "69b32179aa74f99fce05780e"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|deepseek/deepseek-v4.1-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "69b32179aa74f99fce05780e"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "B2|z-ai/glm-5.3-flash",
+        "detail": "families_agree_on_wrong",
+        "label": "69b32179aa74f99fce05780e"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "full_system",
+        "detail": "families_agree_on_wrong",
+        "label": "69b32179aa74f99fce05780e"
+      },
+      {
+        "class": "behaves_as_pinned",
+        "config": "loop",
+        "detail": "families_agree_on_wrong",
+        "label": "69b32179aa74f99fce05780e"
+      }
+    ],
+    "misses": 78
   }
 }

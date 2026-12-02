@@ -634,7 +634,10 @@ def test_m4_score_wiring_on_the_committed_plan_with_fake_replies(tmp_path, monke
                       "holdout_withheld": 15, "lock_on": True}
     # `utc error-breakdown` at the parameters the score just written holds: every reply lacks JSON, so all 74 x 6
     # scored outputs (B2-n not run) are compile_failed; the 15 holdout instances' 90 are counted, never named
-    bd = m4wiring.error_breakdown(out=tmp_path / "bd.json", index=tmp_path / "bd-items.jsonl")
+    committed = {p: p.read_bytes() for p in (m4wiring.BREAKDOWN, m4wiring.MISSES) if p.exists()}
+    bd = m4wiring.error_breakdown(out=tmp_path / "bd.json", index=tmp_path / "bd-items.jsonl",
+                                  misses_out=tmp_path / "misses.json")
+    assert {p: p.read_bytes() for p in committed} == committed  # the committed results are never written by a test
     assert (bd["outputs_scored"], bd["wrong"]["k"], bd["by_primary"]["compile_failed"]["k"]) == (444, 444, 444)
     assert (bd["holdout_withheld"], len(bd["items"]), bd["sources"]["m4-dev"]["n"]) == (90, 354, None)
     held_labels = {i["label"] for i in deps.plan["instances"] if str(i["eiaid"]) in lock.holdout}
