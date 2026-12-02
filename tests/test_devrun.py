@@ -1,5 +1,5 @@
-"""B1/B2 compilers on the IR, the M3 dev-run plan, its runner (once, dev only, through the guard, the cache and the
-run slice) and the $0 scorer.
+"""B1/B2 compilers on the IR, the baselines dev-run plan, its runner (once, dev only, through the guard, the cache and
+the run slice) and the $0 scorer.
 
 Fake transport only: no network, no key, no spend. Synthetic utilities 1 and 2 are dev, 3 is test; documents are
 synthetic page texts. Expected settings are amendment 1's literals; prices are the pinned listing's literals
@@ -529,7 +529,7 @@ def test_a_runnable_output_with_a_v1_finding_is_a_hard_fail_and_a_gt_leg_mismatc
 
 def test_dev_score_refuses_a_non_dev_instance_before_any_document_load_and_an_eia861_table_not_in_the_plan(
         tmp_path, monkeypatch):
-    """Synthetic bench, plan and table: the scorer re-checks the split (R1) before loading any document, and refuses
+    """Synthetic bench, plan and table: the scorer re-checks the split before loading any document, and refuses
     an EIA-861 table built from a zip other than the plan's."""
     from types import SimpleNamespace
 
@@ -594,7 +594,7 @@ def test_committed_plan_is_valid_and_is_what_the_selection_rule_gives_today():
 def test_dev_score_wiring_on_the_committed_plan_with_synthetic_replies(tmp_path, monkeypatch):
     """$0 smoke test of the real-data wiring: every plan instance's GT goes through importer -> IR -> P, its document
     and panel load, the EIA table matches the plan, and every reply comes back from the response cache. Replies are
-    synthetic non-JSON text, so no candidate bill is computed. Batch only (R1): aggregate assertions."""
+    synthetic non-JSON text, so no candidate bill is computed. Batch only: aggregate assertions."""
     from tariff_compiler.data import eia861
     from tariff_compiler.devrun import run as run_mod
     from tariff_compiler.devrun import wiring
@@ -637,7 +637,7 @@ def test_dev_score_wiring_on_the_committed_plan_with_synthetic_replies(tmp_path,
 def test_dev_run_wiring_on_the_committed_plan_with_a_fake_transport(tmp_path):
     """$0 smoke test of `utc dev-run`'s wiring: the real plan, bench, documents and descriptors, with a fake
     transport that never answers JSON (so B2 retries once everywhere). The preflight worst case with the real
-    prompts stays within the plan's bound. Batch only (R1): aggregates."""
+    prompts stays within the plan's bound. Batch only: aggregates."""
     from tariff_compiler.devrun import wiring
     from tariff_compiler.engine.panels import PANEL_DIR
 

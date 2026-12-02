@@ -1,5 +1,4 @@
-"""C0 (hillclimb v10 §12.1 G): checks for runner behaviour the mutation baseline found unchecked or checked only by
-chance. Protected from contraction-base on.
+"""Checks for runner behaviour a mutation run found unchecked or checked only by chance.
 
 The scripted world of ``tests/test_c0_e2e.py`` (invented documents, canned replies, fake transport, $0).
 """

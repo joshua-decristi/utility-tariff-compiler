@@ -1,7 +1,7 @@
-"""Verifiers V1 (invariants), V2 (provenance) and V5 (plausibility) on synthetic programs and pages (spec §10.1).
+"""Verifiers V1 (invariants), V2 (provenance) and V5 (plausibility) on synthetic programs and pages.
 
 Every V1 invariant has a violating fixture that is caught with its code and a valid fixture that passes. Expected
-values are hand-derived (spec §10.1 rules, the pinned lexicon's keyword classes); synthetic pages only (R1).
+values are hand-derived (the verifier rules, the pinned lexicon's keyword classes); synthetic pages only.
 """
 
 from __future__ import annotations
@@ -176,7 +176,7 @@ CONV_PAGES = [
 
 
 @pytest.mark.parametrize(("kind", "const", "code"), [
-    # unit_conversion: only the spec §7.2 canonicalization factors (365/12, 1/12, cents <-> dollars, their products)
+    # unit_conversion: only the canonicalization factors (365/12, 1/12, cents <-> dollars, their products)
     ("fixed", k(10.0, "$/month", 1, "Facilities charge $120.00 per year", "unit_conversion"), "ok"),  # 120 / 12
     ("fixed", k(10.01, "$/month", 1, "Facilities charge $120.00 per year", "unit_conversion"), "value_not_in_quote"),
     ("fixed", k(12.0, "$/month", 1, "Basic charge $0.40 per day", "unit_conversion"), "value_not_in_quote"),  # 0.40 x 30
@@ -214,7 +214,7 @@ def _dense(n):  # the quote "Energy charge per kWh $0.011 ... " with its first n
 
 
 @pytest.mark.parametrize(("const", "code"), [
-    # spec §10.1: "sum of <=3 same-page same-unit spans": each span is one summand (one of its numbers)
+    # a sum of <=3 same-page same-unit spans: each span is one summand (one of its numbers)
     (ks(0.07, "$/kWh", [GEN, DIS, TRA]), "ok"),  # 1 + 2 + 4 cents
     (ks(7.0, "¢/kWh", [GEN, DIS, TRA]), "ok"),
     (ks(6.25, "¢/kWh", [(1, "Distribution Charge 4.10¢ per kWh"), (1, "Transmission Charge 2.15¢ per kWh")]), "ok"),
@@ -237,7 +237,7 @@ def test_v2_sum_summands_are_the_spans(const, code):
 
 
 def test_v2_sum_on_dense_quotes_is_bounded():
-    """Review F1: 3 spans of 40 numbers each, where 3 numbers (one per span) sum to the value. The per-span cap
+    """3 spans of 40 numbers each, where 3 numbers (one per span) sum to the value. The per-span cap
     refuses them without enumerating the 40^3 products, and more than 3 spans are refused before any search."""
     nums = [f"{0.101 + i / 1000:.3f}" for i in range(120)]
     page = "Energy charge per kWh " + " ".join(nums)
@@ -386,7 +386,7 @@ def test_eia861_refuses_an_unexpected_layout():
         eia861.parse_sales(_xlsx(bad))
 
 
-# The EIA-861 zip is network-sourced (review M3-round1 F2): sizes are checked from the central directory before
+# The EIA-861 zip is network-sourced, so untrusted: sizes are checked from the central directory before
 # anything is decompressed, the parse runs in a capped child, and a zip whose sha256 is not the plan's is refused.
 
 def _zip(tmp_path, member_bytes, compression=zipfile.ZIP_STORED, name="f.zip"):
@@ -458,7 +458,7 @@ def test_eia861_child_refuses_a_workbook_bomb_and_a_member_larger_than_declared(
 
 
 def test_eia861_refusal_codes_for_size_name_crash_and_output_and_the_ratio_boundary(tmp_path, monkeypatch):
-    """Review M3-round2 F1: each refusal of amendment 4 has a row that fails if that check is removed."""
+    """Each refusal of amendment 4 has a row that fails if that check is removed."""
     def refused(z, **kw):
         with pytest.raises(eia861.EIASourceRefused) as e:
             eia861.build_table(z, tmp_path / "t.json", **kw)

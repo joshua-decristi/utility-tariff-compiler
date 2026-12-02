@@ -30,7 +30,7 @@ def test_the_prereg_hashes_are_recomputed_under_the_project_root_in_force_when_c
 
 
 def test_plan_spike_writes_to_the_spike_plan_path_in_force_when_called(tmp_path, monkeypatch):
-    """Over the committed bench, the rebuilt P0.5 plan is the committed one, so it is rewritten unchanged."""
+    """Over the committed bench, the rebuilt spike plan is the committed one, so it is rewritten unchanged."""
     committed = (paths.ROOT / "prereg" / "p05-plan.json").read_text()
     out = tmp_path / "plan.json"
     out.write_text(committed)

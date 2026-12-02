@@ -83,7 +83,7 @@ def test_sensitivity_rows_file_follows_the_committed_artifact_only(monkeypatch, 
 
 
 def test_sensitivity_examples_about_non_dev_items_keep_id_and_reason_code_only(monkeypatch, tmp_path):
-    """R1: batch output about single items prints ID + reason code for anything outside dev."""
+    """Batch output about single items prints ID + reason code for anything outside dev."""
     from tariff_compiler.bench import build, split
     from tariff_compiler.data import corpus
     from tariff_compiler.engine import sensitivity as sens
@@ -119,7 +119,7 @@ def test_sensitivity_examples_about_non_dev_items_keep_id_and_reason_code_only(m
 
 @pytest.mark.parametrize("locked", [True, False])
 def test_sensitivity_examples_about_holdout_utilities_are_withheld_while_the_lock_is_on(monkeypatch, tmp_path, locked):
-    """hillclimb v7.1 §11.3: a per-item reporter filters to tune utilities before it writes; holdout examples are a
+    """Dev-holdout lock: a per-item reporter filters to tune utilities before it writes; holdout examples are a
     count only (``*_holdout_withheld``), and so is an example whose utility is unknown. Synthetic split and lock:
     utility 9 is holdout, utility 1 is tune; with the lock ended, every dev example is listed again."""
     from tariff_compiler import holdout
@@ -166,7 +166,7 @@ def test_sensitivity_examples_about_holdout_utilities_are_withheld_while_the_loc
         assert (s["missed_material_examples_holdout_withheld"], s["identity_failures_holdout_withheld"]) == (0, 0)
 
 
-# M1's OpenCode ledger schema and limits (commit m1-p0-foundation): what this run's ledger must never inherit.
+# The earlier OpenCode ledger's schema and limits (tag m1-p0-foundation): what the OpenRouter ledger must never inherit.
 _OPENCODE_SCHEMA = """
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE budgets (experiment TEXT PRIMARY KEY, cap_usd REAL NOT NULL CHECK (cap_usd >= 0));
@@ -182,8 +182,8 @@ INSERT INTO budgets VALUES ('spike', 0.40), ('dev_runs', 2.35);
 
 def test_ledger_starts_this_run_at_zero_under_owner_limits_and_reports_opencode_spend_separately(
         tmp_path, monkeypatch, capsys):
-    """hillclimb v6 §3 step 0: this run's ledger starts at $0 with the owner's limits; M1's OpenCode records are
-    kept in their own file and reported separately, with their real totals (R9)."""
+    """The OpenRouter ledger starts at $0 with the owner's limits; the earlier OpenCode records are kept in their own
+    file and reported separately, with their real totals, so no spend is hidden."""
     import sqlite3
 
     from tariff_compiler import paths

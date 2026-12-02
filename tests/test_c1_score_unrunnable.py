@@ -1,6 +1,6 @@
-"""The M3 scorer on a reply that parses but is not runnable: P's refusal and canonicalization's refusal keep their own
-reason codes (``unscorable:projection:<reason>`` / ``unscorable:<reason>``), the row is ``compile_failed`` and a
-hard fail, V2 is still reported, and V5 abstains as not runnable. No engine is needed on this path."""
+"""The baselines scorer on a reply that parses but is not runnable: P's refusal and canonicalization's refusal keep
+their own reason codes (``unscorable:projection:<reason>`` / ``unscorable:<reason>``), the row is ``compile_failed`` and
+a hard fail, V2 is still reported, and V5 abstains as not runnable. No engine is needed on this path."""
 
 from __future__ import annotations
 

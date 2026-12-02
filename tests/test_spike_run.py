@@ -1,4 +1,4 @@
-"""P0.5 tooling: the amended plan, the runner (once, dev only, through the guard and the cache) and the reply parser.
+"""Spike tooling: the amended plan, the runner (once, dev only, through the guard and the cache) and the reply parser.
 
 Fake transport only: no network, no key, no spend. Synthetic utilities 1 and 2 are dev, 3 is test; documents are
 synthetic page texts. Expected request settings are the amendment's literals (prereg/AMENDMENTS.md #1).
@@ -38,7 +38,7 @@ PAGES = {"d1": ["Schedule R. Customer Charge: $10.00 per month", "Energy Charge:
          "d3": ["test-utility document"]}
 
 
-# --- the amendment (D7) ---------------------------------------------------------------------------------------
+# --- amendment 1 (GLM reasoning setting) ---------------------------------------------------------------------
 
 def test_prereg_v0_plan_fails_validation_and_the_amended_plan_passes_with_the_same_instances():
     old_bytes = (FIXTURES / "p05-plan-prereg-v0.json").read_bytes()

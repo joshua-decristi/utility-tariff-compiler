@@ -1,7 +1,7 @@
-"""The prereg-v0 pin (hillclimb v6 §3 step 3) is recomputed from the working tree.
+"""The prereg-v0 pin is recomputed from the working tree.
 
 A failure here means a pinned artifact, version, parameter or filter/scoring source changed. After the tag that
-is an amendment (R3): log it in prereg/AMENDMENTS.md with admitted counts before and after, then update the entry
+is an amendment: log it in prereg/AMENDMENTS.md with admitted counts before and after, then update the entry
 in prereg/hashes.json. Never update the hash alone.
 """
 
@@ -16,7 +16,7 @@ from tariff_compiler.llm import models
 
 PIN = json.loads(prereg.HASHES.read_text())
 NOW = prereg.compute()
-AMEND = "pinned {} changed: log it in prereg/AMENDMENTS.md (R3) before updating prereg/hashes.json"
+AMEND = "pinned {} changed: log it in prereg/AMENDMENTS.md before updating prereg/hashes.json"
 
 
 def test_pin_is_marked_delegated_and_amendments_file_exists():
@@ -57,12 +57,12 @@ def test_pin_covers_every_listed_file_and_both_splits():
     assert plan["split_sha256"] == split["sha256"] and plan["worst_case_usd"]["total"] <= plan["sub_budget_usd"]
 
 
-NAMED_DEV = {"6455", "9094", "15473", "16609"}  # hillclimb v6 §3 step 2: dev whenever the frozen split put them in test
+NAMED_DEV = {"6455", "9094", "15473", "16609"}  # seen before the split was frozen: dev whenever it put them in test
 
 
 def test_committed_split_is_the_overlay_rule_applied_to_the_committed_inputs():
     """split.json must be what the rule gives today, not only match its own pinned hash: a utility added to
-    preinspected.json without re-running `utc split-overlay` fails here. Batch-only over the real bench (R1):
+    preinspected.json without re-running `utc split-overlay` fails here. Batch-only over the real bench:
     failures report booleans and counts, never an item."""
     from tariff_compiler.bench import build, split as sp
 

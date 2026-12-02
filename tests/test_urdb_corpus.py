@@ -1,4 +1,4 @@
-"""URDB CSV row -> v8 JSON reconstruction and working-corpus selection (P0.1 boundaries)."""
+"""URDB CSV row -> v8 JSON reconstruction and working-corpus selection (at their boundaries)."""
 
 from __future__ import annotations
 

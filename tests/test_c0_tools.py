@@ -1,9 +1,8 @@
-"""C0 (hillclimb v10 §12.1 B, G, K): the loops' scripts on synthetic inputs, protected from contraction-base on.
-
-``tools/`` is frozen once the tag exists, so its scripts are tested now: the replay check's volatile-field removal and
-comparison, the mutation harness's naming and comparison, ``check_test_diff`` (rename map and adapters on a throwaway
-git repository), ``annotations_only`` (allowed and refused edits), and ``scorecard`` (the findings ledger, locks, best
-grades and both stop rules). Expected values are the rules of §12.2-§12.7 applied by hand.
+"""The scripts in ``tools/`` on synthetic inputs: the replay check's volatile-field removal and comparison (in use),
+and the retired refactoring tools, tested until they are removed: the mutation harness's naming and comparison,
+``check_test_diff`` (rename map and adapters on a throwaway git repository), ``annotations_only`` (allowed and refused
+edits), and ``scorecard`` (the findings ledger, locks, best grades and both stop rules). Expected values are each
+tool's documented rules applied by hand.
 """
 
 from __future__ import annotations
@@ -36,7 +35,7 @@ ann = _load("annotations_only")
 sc = _load("scorecard")
 
 
-# --- replay check (§12.1 B) -------------------------------------------------------------------------------------------
+# --- replay check -------------------------------------------------------------------------------------------------
 
 
 def test_replay_comparison_ignores_only_the_listed_volatile_fields(tmp_path):
@@ -56,7 +55,7 @@ def test_replay_comparison_ignores_only_the_listed_volatile_fields(tmp_path):
     assert not ok and paths == [".run.n"]
     cb.write_text(json.dumps(b | {"cpu": {"w1": {"seconds": 9.0, "jobs": 4}}}))
     assert replay.compare_file(ca, cb, "runs/x/score.json", vol)[1] == [".cpu.w1.jobs"]
-    # text rules blank only their matches; per-item keys are masked in the differing paths (R1)
+    # text rules blank only their matches; per-item keys are masked in the differing paths
     ta, tb = tmp_path / "a.md", tmp_path / "b.md"
     ta.write_text("commit `abc123` ok\n")
     tb.write_text("commit `def456` ok\n")
@@ -65,7 +64,7 @@ def test_replay_comparison_ignores_only_the_listed_volatile_fields(tmp_path):
 
 
 def test_replay_comparison_sees_a_changed_writer_format_with_equal_content(tmp_path):
-    """§12.1 D/B: indent, key order, non-ASCII escaping, number spelling and the final newline are the file format; only
+    """Indent, key order, non-ASCII escaping, number spelling and the final newline are the file format; only
     the values of volatile fields may differ."""
     vol = {"json": {"s.json": ["run.commit"]}}
     obj = {"b": {"n": 10, "t": "Société"}, "a": [1.5, None], "run": {"commit": "aaa"}}
@@ -120,7 +119,7 @@ def test_replay_counts_keys_itself_and_a_missing_derivation_is_never_equal():
 
 
 def test_replay_rehashes_cache_rows_with_its_own_copy_of_the_key_function(tmp_path):
-    """spec §13.1: the key is the sha256 of the request body as canonical JSON (sorted keys, no spaces, UTF-8)."""
+    """The key is the sha256 of the request body as canonical JSON (sorted keys, no spaces, UTF-8)."""
     import hashlib
     import sqlite3
 
@@ -141,8 +140,8 @@ def test_replay_rehashes_cache_rows_with_its_own_copy_of_the_key_function(tmp_pa
 
 
 def test_replay_keys_rederives_from_the_plan_and_document_so_a_changed_prompt_is_seen(tmp_path):
-    """``utc replay-keys`` on an invented world: two P0.5 call records whose saved keys came from the pinned prompt, and
-    one whose call is not in the plan. Unchanged: 2 equal, 1 not re-derived. After one word of the prompt changes:
+    """``utc replay-keys`` on an invented world: two spike call records whose saved keys came from the pinned prompt,
+    and one whose call is not in the plan. Unchanged: 2 equal, 1 not re-derived. After one word of the prompt changes:
     2 differ."""
     from c0_world import PAGES, ROWS, SPLIT, desc, root_with_prompts, write_bench
     from tariff_compiler.bench import plan as spike_plan_mod

@@ -1,4 +1,4 @@
-"""P0.1 hardened fetcher: SSRF controls, IP pinning, caps (spec §15). No network: MockTransport + fake DNS."""
+"""Hardened fetcher: SSRF controls, IP pinning, caps. No network: MockTransport + fake DNS."""
 
 from __future__ import annotations
 

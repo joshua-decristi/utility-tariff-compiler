@@ -1,13 +1,13 @@
-"""C0 (hillclimb v10 §12.1 C): cache keys end to end, protected from contraction-base on.
+"""Cache keys end to end.
 
 Most scorers find a paid reply by the cache key saved in its call record, so a refactor that changed how a key is
 derived (the request material, the pinned route, a prompt builder, the retry/repair problem strings) would make every
 replay miss without any other test noticing. Each test here starts from an entry of a committed plan in ``prereg/``,
 the pinned prompt file and an invented document, goes through the same builders a run uses, and requires the exact key.
 
-The keys are **characterization literals** (recorded from the code at contraction-base, not derived from the spec),
-except ``test_the_key_is_sha256_of_the_canonical_request_material``, which derives one key by hand from spec §13.1's
-definition, so the literals cannot all be wrong in the same way. Invented data only; no network, no key, no spend.
+The keys are **characterization literals** (recorded from the code when the paid replies were backed up, not derived
+by hand), except ``test_the_key_is_sha256_of_the_canonical_request_material``, which derives one key by hand from the
+key's definition, so the literals cannot all be wrong in the same way. Invented data only; no network, no key, no spend.
 """
 
 from __future__ import annotations
@@ -54,8 +54,8 @@ def _key(model: str, messages: list[dict[str, Any]], settings: dict[str, Any], t
 
 
 def test_the_key_is_sha256_of_the_canonical_request_material():
-    """Spec §13.1: the key covers endpoint, model, messages, temperature, max_tokens, reasoning and sample index; the
-    pinned route (hillclimb §2.1 rule 1) travels in the body. Derived here by hand, not by the code."""
+    """The key covers endpoint, model, messages, temperature, max_tokens, reasoning and sample index; the pinned
+    route travels in the body. Derived here by hand, not by the code."""
     msgs = [{"role": "system", "content": "s"}, {"role": "user", "content": "Tarifa — ¡sí!"}]
     material = {
         "endpoint": "https://openrouter.ai/api/v1/chat/completions",
@@ -237,5 +237,6 @@ def test_m4_loop_repair_key_carries_the_v2_problem_line():
     repair = send.sent[1][-1]["content"]
     assert "provenance (V2):" in repair and "at /energy/0/tiers/0/prices/0 (value 0.2 $/kWh; cited page 2)" in repair
     assert send.keys == LOOP_KEYS
-    # the loop's first call is M3's GLM B2 attempt 0 (same plan settings and prompt), so the cache serves it once
+    # the loop's first call is the baselines run's GLM B2 attempt 0 (same plan settings and prompt), so the cache
+    # serves it once
     assert send.keys[0] == B2_KEYS[GLM][0]

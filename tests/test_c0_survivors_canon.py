@@ -1,4 +1,4 @@
-"""C0 (hillclimb v10 §12.1 G): survivors in the sealed ``engine/canon.py``, killed at its public functions.
+"""Checks on the pinned ``engine/canon.py`` at its public functions, for mutants an earlier suite let through.
 
 ``str(NotScorable)`` is persisted (``bench/build.py`` stores it in each instance row's ``detail``), so the exact refusal
 text is part of the contract and is checked here as "<reason>: <detail>" (or "<reason>" with no detail). Other expected

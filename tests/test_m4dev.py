@@ -1,13 +1,13 @@
-"""M4 dev runs end to end on synthetic data and a fake transport: the plan and its worst cases, the loop and B2-n
-runners (once, dev only, through the guard and the cache), the pre-registered R_max / n / tau rules, and the $0
-scorer that replays every configuration from the cache.
+"""The loop dev runs (repair loop and B2-n) end to end on synthetic data and a fake transport: the plan and its worst
+cases, the loop and B2-n runners (once, dev only, through the guard and the cache), the pre-registered R_max / n / tau
+rules, and the $0 scorer that replays every configuration from the cache.
 
 Synthetic world (shared with tests/test_devrun.py): utilities 1 and 2 are dev, 3 is test; L1 and L2 are the plan's
 instances. The fake transport answers by (model, temperature, document, previous reply):
 - L1: GLM's first reply prices energy at 0.12 $/kWh quoting "10.0¢" (V2 value_not_in_quote; wrong vs GT 0.10);
   after the V2 feedback GLM answers the right program. DeepSeek is right first time. At temperature 0.7 GLM is right.
 - L2: GLM is right first time (9.0 ¢/kWh); DeepSeek and GLM at 0.7 say 0.12 $/kWh (wrong).
-Expected outcomes follow from the spec's rules applied to that script by hand (see each assertion).
+Expected outcomes follow from the loop's rules applied to that script by hand (see each assertion).
 """
 
 from __future__ import annotations
@@ -62,7 +62,8 @@ class Chain:
 
 
 def _world(tmp_path, transport, *, ledger=None, rows=ROWS, split=SPLIT):
-    """M3 plan + M3 run (fake) in a synthetic root, then the M4 plan and deps sharing the same client and cache."""
+    """Baselines plan + baselines run (fake) in a synthetic root, then the loop plan and deps sharing one client and
+    cache."""
     root = _root(tmp_path)
     plan_rows = [r for r in ROWS if r["label"] in ("L1", "L2")]
     m3 = m3plan_mod.build_plan(plan_rows, SPLIT, viewer.Index.build(SPLIT, plan_rows), root=root, descriptor_of=desc,
@@ -154,10 +155,10 @@ def test_loop_and_b2n_runs_then_the_derivation_and_the_zero_dollar_scorer(tmp_pa
     t = Chain()
     m3, m3deps, plan, deps = _world(tmp_path, t)
     run_dev(m3deps, workers=1)
-    assert len(t.calls) == 4  # M3: GLM + DeepSeek on L1, L2, all V0/V1-clean
+    assert len(t.calls) == 4  # baselines run: GLM + DeepSeek on L1, L2, all V0/V1-clean
 
     out = run_loop(deps, workers=1)
-    # attempt 0 replays the M3 GLM call; only L1's V2 repair is sent
+    # attempt 0 replays the baselines run's GLM call; only L1's V2 repair is sent
     assert (out["complete"], out["calls"], out["cached_calls"], len(t.calls)) == (True, 3, 2, 5)
     assert t.calls[4]["messages"][2]["content"] == BAD_L1
     assert "provenance (V2): value_not_in_quote at /energy/0/tiers/0/prices/0 (value 0.12 $/kWh; cited page 2)" \
@@ -227,7 +228,8 @@ def test_loop_and_b2n_runs_then_the_derivation_and_the_zero_dollar_scorer(tmp_pa
     # B2-n: L1 samples 1 and 2 (right) outvote sample 0; L2 samples 1 and 2 (wrong) outvote the right sample 0
     assert (rows[("L1", "B2-n")]["b2n_selected"], rows[("L1", "B2-n")]["b2n_selection"]) == ("s1", "majority")
     assert rows[("L2", "B2-n")]["b2n_selected"] == "s1" and rows[("L2", "B2-n")]["usd"] == pytest.approx(3 * CALL_USD[GLM])
-    # two-family V4: 0 where the item agrees with the other family's M3 B2, a finite count of units where it does not
+    # two-family V4: 0 where the item agrees with the other family's baseline B2, a finite count of units where it
+    # does not
     assert rows[("L1", "loop")]["v4"] == 0 and rows[("L1", f"B2|{DS}")]["v4"] > 0 and rows[("L2", "loop")]["v4"] > 0
     assert rows[("L1", "loop")]["S"] == [0, 0, 0, 0] and rows[("L1", f"B2|{GLM}")]["S"][:2] == [0, 1]
     assert rows[("L1", f"B2|{GLM}")]["S_prime"] == [0, rows[("L1", f"B2|{GLM}")]["v4"], 0]
@@ -363,7 +365,7 @@ def test_an_outage_leaves_the_loop_started_and_a_resume_replays_finished_calls(t
 def test_m4_loop_wiring_on_the_committed_plan_with_a_fake_transport(tmp_path):
     """$0 smoke test of `utc m4-loop-run`'s wiring: the real plan, bench, documents and descriptors; the fake never
     answers JSON, so every instance repairs R_MAX_RUN times. The real prompts' worst case stays within the plan's
-    bound. Batch only (R1): aggregates."""
+    bound. Batch only: aggregates."""
     from tariff_compiler.devrun import commands as m4wiring
     from tariff_compiler.engine.panels import PANEL_DIR
 
@@ -374,7 +376,7 @@ def test_m4_loop_wiring_on_the_committed_plan_with_a_fake_transport(tmp_path):
     deps.commit, deps.out_dir = (lambda: ("test", False)), tmp_path / "m4-dev"
     out = run_loop(deps, workers=4)
     plan = deps.plan
-    sent = len(t.calls)  # counts only in assertion messages (R1)
+    sent = len(t.calls)  # counts only in assertion messages, never an item
     # 4 calls per instance; repairs 2 and 3 repeat repair 1's request exactly (same reply, same feedback), so they
     # replay from the cache: 2 sent per instance
     assert (out["jobs"], out["calls"], out["complete"], out["cached_calls"], sent) == (74, 74 * 4, True, 74 * 2, 74 * 2)
@@ -412,7 +414,7 @@ def test_traces_follow_the_pick_rules_and_the_escalation_trace_is_labelled_fake(
     misses = [_item("A00", "incorrect", "correct", "incorrect", True, "abstain", "replay_cache_miss")]
     assert m4wiring.pick_traces(misses + items, LOCKED) == picked
     assert m4wiring.pick_traces(misses, LOCKED) == {"repair_fixed": None, "correct_abstain": None}
-    # Dev-holdout lock (hillclimb v7.1 §11.3): holdout items (utility 9) qualify first by label but are never picked
+    # Dev-holdout lock: holdout items (utility 9) qualify first by label but are never picked
     # while the lock is on, nor is an item whose utility cannot be told; with the lock off they are.
     held = [_item("A01", "compile_failed", "correct", "correct", True, "accept", eiaid=9),
             _item("A02", "incorrect", "incorrect", "incorrect", True, "abstain", eiaid=9),
@@ -569,7 +571,7 @@ def test_the_verifier_feeds_back_v1_as_b2_does_then_runnable_v2_and_v5_only_when
                        {"period": "off", "tiers": [{"max": c(1000, "kWh"), "prices": [c(10.0)]}, {"max": None, "prices": [c(11.0)]}]}]}
     np_ = flag(Attempt(0, "ok", content=json.dumps(prog), finish_reason="stop"), False)
     assert (np_.v1, np_.canon, np_.runnable_reason, np_.problems[0]) == ({}, None, "non_padable", "runnable (P): non_padable")
-    # not runnable = hard fail, not clean (spec §8.1); its other prices and maxima are not "10.0¢": V2 fails as well
+    # not runnable = hard fail, not clean; its other prices and maxima are not "10.0¢": V2 fails as well
     assert np_.failing_layers() == ["hard_fail", "v2_failures"] and not np_.clean
     v0 = flag(Attempt(0, "ok", content="no JSON", finish_reason="stop"), True)
     assert v0.failing_layers() == ["hard_fail"] and v0.problems == ["format: no_json_object (reply with one JSON object only)"]
@@ -577,8 +579,8 @@ def test_the_verifier_feeds_back_v1_as_b2_does_then_runnable_v2_and_v5_only_when
 
 def test_m4_score_wiring_on_the_committed_plan_with_fake_replies(tmp_path, monkeypatch):
     """$0 smoke test of `utc m4-derive-n`, `utc m4-dev-score` and `utc m4-traces` on the real plan, bench, documents,
-    GT records, panels and EIA table: an M3 run and a loop run on a fake transport that never answers JSON fill a
-    temporary cache, then every configuration is replayed from it. Batch only (R1): aggregates."""
+    GT records, panels and EIA table: a baselines run and a loop run on a fake transport that never answers JSON fill a
+    temporary cache, then every configuration is replayed from it. Batch only: aggregates."""
     from tariff_compiler.data import eia861
     from tariff_compiler.devrun import run as m4run, commands as m4wiring
     from tariff_compiler.devrun import run as m3run

@@ -1,9 +1,8 @@
-"""C0 (hillclimb v10 §12.1 G): checks for orchestrator behaviour the mutation baseline found unchecked: the reference
-set's worst case and its candidates, the escalation prompt, the per-instance limits at their boundaries, and the
-attempt records. Protected from contraction-base on.
+"""Checks for orchestrator behaviour a mutation run found unchecked: the reference set's worst case and its
+candidates, the escalation prompt, the per-instance limits at their boundaries, and the attempt records.
 
-Fake senders and a fake verifier only ($0). Expected values are worked out by hand from spec §8.1 and the module's
-docstrings: token estimates are ceil(UTF-8 bytes / 2) + 16 per message, prices are $ per 1M tokens.
+Fake senders and a fake verifier only ($0). Expected values are worked out by hand from the state machine's rules and
+the module's docstrings: token estimates are ceil(UTF-8 bytes / 2) + 16 per message, prices are $ per 1M tokens.
 """
 
 from __future__ import annotations

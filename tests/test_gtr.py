@@ -1,7 +1,7 @@
-"""P0.2 GT-R filter (spec §12, §12.1) through ``evaluate`` / ``apply_collisions``.
+"""GT-R filter through ``evaluate`` / ``apply_collisions``.
 
-Fixture: the real PNM 1A record and the text of its cited document (spec-mandated fixture).
-Synthetic one-page documents cover the rule's other branches; expected outcomes come from §12.1.
+Fixture: the real PNM 1A record and the text of its cited document (a fixture the benchmark design requires).
+Synthetic one-page documents cover the rule's other branches; expected outcomes come from the filter's pinned rules.
 """
 
 from __future__ import annotations
@@ -150,7 +150,7 @@ def test_cents_are_recognized_only_when_marked_next_to_the_number():
 
 
 def test_yields_counts_go_no_go_signals_by_hand():
-    """§19.2 go/no-go numbers: yield by distinct document, presence over known (present/absent) only,
+    """Go/no-go numbers: yield by distinct document, presence over known (present/absent) only,
     unknown kept out of the GT-R yield, strict and GT-R+ rows reported separately. Both presence rates use
     one population, every record whose presence was checked (it passed alignment), including those later
     excluded as collision: presence describes the document match, not the descriptor."""

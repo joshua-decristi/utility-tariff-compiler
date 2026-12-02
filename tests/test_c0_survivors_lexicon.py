@@ -1,6 +1,6 @@
-"""C0 (hillclimb v10 §12.1 G): survivors in the sealed ``bench/lexicon.py``, killed at its public functions.
+"""Checks on the pinned ``bench/lexicon.py`` at its public functions, for mutants an earlier suite let through.
 
-Expected values come from the module's own contract (spec §12.1, pinned): ``hour_patterns(h)`` recognizes the printed
+Expected values come from the module's own pinned contract: ``hour_patterns(h)`` recognizes the printed
 forms of a boundary at hour h, "start h:00, or an end time (h-1):59", in 12-hour (case-insensitive a.m./p.m.) and
 24-hour forms, plus "noon" at 12 and "midnight" at 0; a number's role is the unit right after it, else every keyword
 class in its line window; small quantities are "adjacent unit/keyword" within 12 characters after or 20 before, on the

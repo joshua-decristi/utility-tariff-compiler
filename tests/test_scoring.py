@@ -1,7 +1,7 @@
-"""P0.4 scoring path in URDB-JSON space: canonicalization, padding, PySAM subprocess, §13.0 contract,
+"""Scoring path in URDB-JSON space: canonicalization, padding, PySAM subprocess, the scoring contract,
 materiality, mutation operators and identity re-encodings. Real PySAM runs (fast, offline).
 
-Expected values are hand-computed from the spec's rules and the tariff numbers, never read
+Expected values are hand-computed from the contract's rules and the tariff numbers, never read
 back from the code.
 """
 
@@ -26,7 +26,7 @@ from tariff_compiler.engine.sensitivity import summarize
 
 FX = json.loads((Path(__file__).parent / "fixtures" / "pnm_1a.json").read_text())
 PNM = copy.deepcopy(FX["record"])
-PNM["fixedchargefirstmeter"] = 10.94  # the printed value (spec §12.1 admitted copy)
+PNM["fixedchargefirstmeter"] = 10.94  # the printed value (as the GT-R filter admitted it)
 FLAT = [[0] * 24 for _ in range(12)]
 
 
@@ -51,7 +51,7 @@ def panel(tmp_path_factory) -> list[Profile]:
 
 def test_unit_canonicalization_worked_examples():
     c = canonicalize({"fixedchargefirstmeter": 0.40, "fixedchargeunits": "$/day"})
-    assert c["fixed_monthly"] == pytest.approx(12.1667, abs=1e-4)  # spec §12: $0.40/day -> $12.1667/month
+    assert c["fixed_monthly"] == pytest.approx(12.1667, abs=1e-4)  # worked example: $0.40/day -> $12.1667/month
     assert canonicalize({"fixedchargefirstmeter": 120, "fixedchargeunits": "$/year"})["fixed_monthly"] == pytest.approx(10.0)
     assert canonicalize({"fixedchargefirstmeter": 950, "fixedchargeunits": "¢/month"})["fixed_monthly"] == pytest.approx(9.50)
     assert canonicalize({"mincharge": 500, "minchargeunits": "¢/month"})["min_monthly"] == pytest.approx(5.00)
@@ -164,7 +164,7 @@ def test_differential_probes_catch_hour_errors_hidden_in_panel_bills(engine, pan
     ("fixed", 0.60, False, False),   # $0.60 >= $0.50: material, and outside the panel eps of $0.50
 ])
 def test_bill_immaterial_errors_are_scored_correct_and_counted(engine, panel, field, value, correct, immaterial):
-    """§13.0: price differences below 4.0% relative and fixed/minimum differences below $0.50/month are
+    """Scoring contract: price differences below 4.0% relative and fixed/minimum differences below $0.50/month are
     "scored correct by design and counted". On the constant 1 kW profile a 3% error is still visible in the
     bills (Jan: 744 kWh x $0.003 = $2.23 > eps = max(0.5% x $76.63, $0.50) = $0.50), so only the
     materiality rule can make it correct."""
@@ -188,7 +188,7 @@ def test_materiality_threshold_and_mutant_labels(engine, panel):
         m = copy.deepcopy(PNM)
         m["energyratestructure"][0][1]["rate"] *= factor
         assert is_material(gt, canonicalize(m))[0] is material, factor
-    for field, base in (("fixedchargefirstmeter", 10.94), ("mincharge", 0.0)):  # §10.4: fixed/min < $0.50/month immaterial
+    for field, base in (("fixedchargefirstmeter", 10.94), ("mincharge", 0.0)):  # fixed/min < $0.50/month immaterial
         for delta, material in ((0.40, False), (0.60, True)):
             m = copy.deepcopy(PNM) | {"minchargeunits": "$/month"}
             m[field] = base + delta
@@ -346,7 +346,7 @@ def test_tier_probes_catch_breakpoint_moves_hidden_in_panel_bills(engine, tmp_pa
 
 
 def test_hour_probes_come_from_both_programs_boundaries(engine, tmp_path):
-    """§10.4: probes use the union of both programs' boundaries. GT is flat, so only the candidate's
+    """Probes use the union of both programs' boundaries. GT is flat, so only the candidate's
     extra 16:00-17:00 weekday window reveals the wrong_period error."""
     gt = {"energyratestructure": [[{"rate": 0.10}], [{"rate": 0.30}]], "energyweekdayschedule": FLAT, "energyweekendschedule": FLAT}
     extra = copy.deepcopy(gt)
@@ -374,7 +374,7 @@ def test_demand_probes_catch_demand_rate_errors_hidden_in_panel_bills(engine, tm
 
 
 def test_demand_probes_spike_every_demand_period_including_weekend_only_ones(engine, tmp_path):
-    """§10.4 "a spike in each demand period". Weekday periods 0/1 split at 16:00; period 2 exists only on
+    """Every demand period gets a spike. Weekday periods 0/1 split at 16:00; period 2 exists only on
     weekends and only its rate is wrong ($10 vs $15/kW). Boundary hours are all weekday hours, so only a
     weekend spike can see it; the tiny profile's 0.05 kW peak hides it in the panel ($0.25 < $0.50)."""
     wd = [[0] * 16 + [1] * 8 for _ in range(12)]
@@ -408,8 +408,9 @@ def test_sensitivity_gate_is_95pct_material_mutants_and_100pct_identities(flagge
 
 
 def test_identities_and_material_mutants_without_a_label_count_as_failures():
-    """§10.4 requires 100% of identity re-encodings labeled correct: one the scorer cannot score (NotScorable,
-    EngineError) is not labeled correct. Likewise a material mutant that errored was not labeled incorrect."""
+    """The sensitivity test requires 100% of identity re-encodings labeled correct: one the scorer cannot score
+    (NotScorable, EngineError) is not labeled correct. Likewise a material mutant that errored was not labeled
+    incorrect."""
     ok = {"label": "r", "op": "op", "material": True, "disagreement": 0, "worst": "", "max_rel_change": 0}
     rows = [ok | {"kind": "mutant", "correct": False} for _ in range(20)]
     rows += [ok | {"kind": "identity", "correct": True}]

@@ -1,16 +1,15 @@
-"""C0 (hillclimb v10 §12.1 E): one scripted fake-transport run per runner, kept as golden output. Protected from
-contraction-base on.
+"""One scripted fake-transport run per runner, kept as golden output.
 
 No paid run has exercised escalation, B3, the refusal ladder, resume, the run markers, the hard limits or the budget
-guard's refusals, so a refactor could break any of them unseen. Each test drives one runner (P0.5 spike, M3 dev run
-with B3, M4 loop + B2-n, and the orchestrator with escalation through the real client) through a fixed script of
-steps on the invented world of ``c0_world`` and a canned transport. Every step's result (the summary it returned or
-the refusal reason and detail), the calls that reached the transport, the ledger totals, and every file the run wrote
-(markers, call records, summaries, spans, traces) are compared with ``tests/golden/`` after masking timestamps,
-durations and reservation ids.
+guard's refusals, so a refactor could break any of them unseen. Each test drives one runner (the spike, the baselines
+run with B3, the repair loop + B2-n, and the orchestrator with escalation through the real client) through a fixed
+script of steps on the invented world of ``c0_world`` and a canned transport. Every step's result (the summary it
+returned or the refusal reason and detail), the calls that reached the transport, the ledger totals, and every file the
+run wrote (markers, call records, summaries, spans, traces) are compared with ``tests/golden/`` after masking
+timestamps, durations and reservation ids.
 
-The golden files are **characterization** output recorded at contraction-base. Their key facts were checked by hand
-against the spec's rules when they were recorded, and the counts each test asserts directly (calls sent, refusal
+The golden files are **characterization** output recorded before a large refactor. Their key facts were checked by
+hand against the design's rules when they were recorded, and the counts each test asserts directly (calls sent, refusal
 reasons, decisions) are hand-derived from the script, not read back from the output.
 """
 
@@ -60,7 +59,7 @@ from tariff_compiler.spike import prompt as spike_prompt
 from tariff_compiler.spike.run import SpikeDeps, load_bench, run_spike
 from tariff_compiler.runs.preflight import RunRefused as SpikeRefused
 
-MID = "openai/gpt-6.1-terra"  # a mid-tier model the guard does not allow (hillclimb §2.1 rule 1)
+MID = "openai/gpt-6.1-terra"  # a mid-tier model the guard does not allow
 FLAT = [[0] * 24 for _ in range(12)]
 SPIKE_REPLY = json.dumps(
     {
@@ -111,7 +110,7 @@ def _bench(root: Path) -> Any:
     return load_bench(root)
 
 
-# --- P0.5 spike runner ------------------------------------------------------------------------------------------------
+# --- spike runner ---------------------------------------------------------------------------------------------------
 
 
 def test_spike_runner_scripted_run(tmp_path):
@@ -194,7 +193,7 @@ def test_spike_runner_scripted_run(tmp_path):
     check_golden("e2e_spike/spans.jsonl", (tmp_path / "spans.jsonl").read_text())
 
 
-# --- M3 dev runner (B1/B2) and B3 on it --------------------------------------------------------------------------------
+# --- baselines runner (B1/B2) and B3 on it ---------------------------------------------------------------------------
 
 
 def _m3_world(tmp_path: Path, t: Scripted, led: Ledger) -> tuple[dict[str, Any], Any, dict[str, Any]]:
@@ -273,7 +272,7 @@ def test_dev_runner_scripted_run_with_b3(tmp_path):
     assert not (tmp_path / "runs" / "b3").exists()
 
 
-# --- M4 loop and B2-n runners -----------------------------------------------------------------------------------------
+# --- repair loop and B2-n runners ------------------------------------------------------------------------------------
 
 M4_TABLE = M3_TABLE | {
     (GLM, 0.0, "d1", None): BAD_L1,
@@ -328,8 +327,9 @@ def test_m4_loop_and_b2n_runners_scripted_run(tmp_path):
     step("b2n_run", lambda: run_b2n(m4deps(), workers=1))
 
     log = step.log
-    # hand-derived: M3 = GLM and DeepSeek once each on L1 and L2 = 4 sent (L1's GLM reply BAD_L1 fails V2 only, and B2
-    # retries on V0/V1 only). The loop's attempt 0 of each instance replays M3's GLM call from the cache ($0); L1's V2
+    # hand-derived: the baselines run = GLM and DeepSeek once each on L1 and L2 = 4 sent (L1's GLM reply BAD_L1 fails
+    # V2 only, and B2 retries on V0/V1 only). The loop's attempt 0 of each instance replays the baselines run's GLM
+    # call from the cache ($0); L1's V2
     # repair meets the GLM outage (1 transport call, 503) and L2 is clean. The resume replays L1's attempt 0 and sends
     # the repair again (1 call). B2-n at n = 3: samples 1 and 2 at temperature 0.7 on both instances (4 calls).
     assert [e.get("refused") for e in log] == [
@@ -356,7 +356,7 @@ def test_m4_loop_and_b2n_runners_scripted_run(tmp_path):
 
 
 def test_orchestrator_scripted_run_escalates_and_the_guard_refuses_the_mid_model(tmp_path):
-    """Spec §8.1 through the real client: GLM's reply fails V2 with no repair left, so the loop escalates; the guard
+    """Escalation through the real client: GLM's reply fails V2 with no repair left, so the loop escalates; the guard
     refuses the mid model (not on the allow-list) before anything is reserved or sent. A second instance hits the
     per-instance $ limit before its repair. Spans and the rendered trace are golden."""
     t = Scripted({(GLM, 0.0, "d1", None): BAD_L1, (GLM, 0.0, "d2", None): WRONG_L2})

@@ -1,4 +1,4 @@
-"""P0.5 spike plan: stratified dev selection and worst-case cost at the pinned prices (synthetic rows)."""
+"""Spike plan: stratified dev selection and worst-case cost at the pinned prices (synthetic rows)."""
 
 from __future__ import annotations
 
@@ -62,7 +62,7 @@ def test_worst_case_uses_pinned_prices_estimator_and_each_models_max_tokens_for_
 
 
 def test_amending_the_plan_may_change_settings_but_never_the_selected_instances(tmp_path):
-    """`utc plan-spike --amend` (R3 amendments): batch over the committed bench, identifiers only."""
+    """`utc plan-spike --amend` (amendments): batch over the committed bench, identifiers only."""
     import json
 
     from tariff_compiler import paths, pipeline

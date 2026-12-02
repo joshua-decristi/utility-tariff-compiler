@@ -1,4 +1,4 @@
-"""The IR mutation library (spec §10.3, hillclimb §8 item 2) on an invented importer program.
+"""The IR mutation library on an invented importer program.
 
 Each operator is checked for exactly its intended change: the mutant's JSON tree differs from the original at the
 listed pointers, with the listed values, and nowhere else. Expected values are worked by hand from the invented
@@ -214,7 +214,7 @@ def test_drop_component_removes_one_component_and_only_the_rules_it_alone_used()
 
 
 def test_materiality_excludes_and_counts_mutants_under_4pct_and_50_cents():
-    """Spec §10.4: a price change under 4.0% relative and a fixed change under $0.50/month are immaterial."""
+    """Materiality: a price change under 4.0% relative and a fixed change under $0.50/month are immaterial."""
     gt = P
     m1 = mu.sibling_variant(gt, [_imported(e00=0.1035)])  # 0.10 -> 0.1035: 3.38% < 4%
     m2 = mu.sibling_variant(gt, [_imported(e00=0.1045)])  # 4.3%: material

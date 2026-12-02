@@ -1,6 +1,7 @@
-"""C0 (hillclimb v10 §12.1 G): survivors in the pure parts of the sealed scoring contract ``engine/contract.py``.
+"""Checks on the pure parts of the pinned scoring contract ``engine/contract.py``, for mutants an earlier suite let
+through.
 
-Expected values follow the contract's pinned rules (spec §7), worked by hand on invented canonical programs:
+Expected values follow the contract's pinned rules, worked by hand on invented canonical programs:
 * materiality: the largest relative price change max|a-b|/max(|a|,|b|) (0 when both prices are 0) over every
   month-hour cell of the energy and demand-TOU surfaces and every month of flat demand, priced at one level inside each
   tier band of either program and one level above the last breakpoint; a part present in one program only is a change

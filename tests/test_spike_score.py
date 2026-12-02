@@ -1,8 +1,8 @@
-"""P0.6 scoring on synthetic replies (real PySAM, offline), the statistics toolkit and the go/no-go generator.
+"""Spike scoring on synthetic replies (real PySAM, offline), the statistics toolkit and the go/no-go generator.
 
 Two synthetic dev instances: L1 flat ($10/month + 10.0¢/kWh, a 0.512¢ fuel rider printed beside it) and L2 TOU
 ($12/month, 20.0¢ weekdays 4-9 p.m., else 8.0¢). Every expected value below is derived by hand from those numbers
-and the rules in spec §7.2, §10.2, §12 and §13.0; none is read back from the code.
+and the scoring rules (base convention, V4 units, recall, the scoring contract); none is read back from the code.
 """
 
 from __future__ import annotations
@@ -210,7 +210,7 @@ class _EngineDown:
 
 
 def test_closed_book_recall_needs_no_bill_and_scores_the_charges_of_a_reply_that_does_not_canonicalize(tmp_path):
-    """Spec §12 / owner-ratification M7: recall is a field-by-field match, so it is computed from the canonical reply
+    """Owner-ratification M7: recall is a field-by-field match, so it is computed from the canonical reply
     whether or not PySAM runs, and from the fixed and minimum charges alone when the schedule is malformed."""
     arr = np.full(8760, 1.0)
     np.save(tmp_path / "c.npy", arr)
@@ -302,7 +302,7 @@ def test_h4_floor_fails_below_60_errors_and_the_measured_psi_mde_round_trips_con
 
 def test_wilson_interval_literals():
     lo, hi = stats.wilson(7, 33)
-    # spec §3.1: "7/33 ... Wilson 95% CI ≈10–38%"; by hand: centre 0.242138, half-width 0.135378
+    # a worked example: 7/33 has a Wilson 95% CI of about 10–38%; by hand: centre 0.242138, half-width 0.135378
     assert (round(lo, 3), round(hi, 3)) == (0.107, 0.378)
     assert stats.wilson(0, 20) == (0.0, pytest.approx(3.8414588 / (20 + 3.8414588)))  # upper z^2/(n+z^2) = 0.1611
     lo, hi = stats.wilson(20, 20)
@@ -382,7 +382,7 @@ def test_spike_rows_columns_and_proxy_marking(glm, ds, recall, v2, v4, head, ver
     t = gonogo.rows(yield_json=YIELD, counts=_counts(123, 100, 130, 90, 10), sens_v0=SENS, sens_dev=None,
                     score=_score(glm, ds, recall, v2, v4))
     assert _col(t, "Headroom") == (head, "measured")
-    assert _col(t, "Verifier signal") == (verif, "proxy")  # V4 across two families only (hillclimb §2.3)
+    assert _col(t, "Verifier signal") == (verif, "proxy")  # V4 across two families only
     assert _col(t, "Closed-book recall") == (cb, "measured")
 
 
@@ -437,7 +437,7 @@ def test_bench_counts_split_documents_by_fetch_source_and_count_presence():
 
 
 def test_go_no_go_on_the_committed_bench_agrees_with_the_yield_artifact(tmp_path):
-    """Batch over the real bench (R1: counts only). The batch counts come from the instance table and docs manifest,
+    """Batch over the real bench (counts only). The batch counts come from the instance table and docs manifest,
     independently of build.yields(), so they must reproduce yield.json's documents and presence rate."""
     from tariff_compiler.spike import wiring
 
@@ -467,7 +467,7 @@ def test_scoring_replays_reply_text_from_the_response_cache(tmp_path):
 def test_spike_score_wiring_on_the_committed_plan_with_synthetic_replies(tmp_path, monkeypatch):
     """$0 smoke test of the real-data wiring: the 20 dev plan instances' GT records, documents and panels load, and
     every reply comes back from the response cache. Replies are synthetic non-JSON text, so no bill is computed.
-    Batch only (R1): assertions are on aggregates. The one-time sensitivity re-run is stubbed (its output path
+    Batch only: assertions are on aggregates. The one-time sensitivity re-run is stubbed (its output path
     pre-exists in tmp), so this test never consumes it. Skips without the git-ignored data."""
     from tariff_compiler.engine.panels import PANEL_DIR
     from tariff_compiler.spike import run as run_mod
@@ -505,7 +505,7 @@ def test_spike_score_wiring_on_the_committed_plan_with_synthetic_replies(tmp_pat
 
 @pytest.fixture
 def synthetic_wiring(tmp_path, monkeypatch):
-    """``wiring.spike_score`` over a synthetic plan, split and index (R1: no real per-item file is read). Utility 1
+    """``wiring.spike_score`` over a synthetic plan, split and index (no real per-item file is read). Utility 1
     is dev, 3 is test; L3 is filed under dev in ``instances`` but its utility is test. Documents, GT rows and panels
     are stubs (document loads are recorded); ``pipeline.sensitivity`` is a recorder that writes only to ``out``."""
     from tariff_compiler import pipeline, viewer

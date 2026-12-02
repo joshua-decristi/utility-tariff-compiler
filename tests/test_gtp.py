@@ -1,7 +1,7 @@
-"""GT-P (spec §12): value ops, format ops 1-4 and their validators, on invented documents; the E5 set builder.
+"""GT-P: value ops, format ops 1-4 and their validators, on invented documents; the GT-P set builder.
 
-Every page text here is invented. Expected outputs are written from the spec's rules by hand (e.g. $0.40/day ->
-$12.1667/month is the spec's own example), never read back from the ops.
+Every page text here is invented. Expected outputs are written from the ops' rules by hand (e.g. $0.40/day ->
+$12.1667/month, the design's own worked example), never read back from the ops.
 """
 
 from __future__ import annotations
@@ -168,7 +168,7 @@ def test_op2_validator_fails_each_check_on_a_hand_made_bad_output():
 
 def test_op2_reprints_per_day_and_per_month_with_enough_decimals():
     it = g.format_per_day_month(fixed(0.40, "$/day"), ["Basic Charge $0.40 per day"], "L")
-    assert (it.status, it.pages) == ("ok", ["Basic Charge $12.1667 per month"])  # the spec's own example
+    assert (it.status, it.pages) == ("ok", ["Basic Charge $12.1667 per month"])  # the design's own worked example
     it = g.format_per_day_month(fixed(12.0), ["Customer Charge $12.00/month"], "L")
     assert it.pages == ["Customer Charge $0.3945/day"]  # 0.3945 x 365/12 = 11.9993 -> 12.00 at the printed cents
     assert all(it.checks.values()) and it.checks["v2_same_as_original"]
@@ -257,7 +257,7 @@ def test_op4_splits_the_number_across_a_line_break_that_v2_does_not_read():
 
 
 def test_op4_applies_only_where_every_occurrence_is_a_recognized_adjacent_pattern():
-    """Spec §12: format ops apply only to recognized adjacent patterns, skipped cases counted. Op 4's pattern is a
+    """Format ops apply only to recognized adjacent patterns, skipped cases counted. Op 4's pattern is a
     currency mark before the number or a unit after it ("per month", "/kWh", "¢ per kWh"); a value also printed as a
     zone or section number, or as a block size ("first 100 kWh"), is skipped whole (every occurrence must change)."""
     zone = ["Customer Charge $1.25 per month\nService Area: Zone 1.25 of the district map, Section 1.25(b)."]
@@ -278,10 +278,11 @@ def test_op4_applies_only_where_every_occurrence_is_a_recognized_adjacent_patter
 # --- pinned seed (characterization) ---------------------------------------------------------------------------------
 
 def test_characterization_the_pinned_seed_and_its_draws_on_one_invented_document():
-    """CHARACTERIZATION (not a spec-derived expectation): these literals were recorded from the seeded ops once, under
-    seed "gtp-v1" (pinned by prereg/AMENDMENTS.md amendment 9 before any E5 paid call). They fail if the seed, the
-    seeding of ``rng_for`` (e.g. a per-process ``hash()``), or the order of draws changes, which would silently change
-    the pinned E5 set between the dry run and the paid run. Each literal still satisfies the spec rule it comes from
+    """CHARACTERIZATION (not a rule-derived expectation): these literals were recorded from the seeded ops once, under
+    seed "gtp-v1" (pinned by prereg/AMENDMENTS.md amendment 9 before any paid call on the set). They fail if the seed,
+    the seeding of ``rng_for`` (e.g. a per-process ``hash()``), or the order of draws changes, which would silently
+    change the pinned GT-P set between the dry run and the paid run. Each literal still satisfies the op rule it comes
+    from
     (checked alongside)."""
     assert g.SEED == "gtp-v1" and g.GTP_VERSION == "gtp-v1"
     assert g.rng_for("La", "value_price").random() == 0.8014581516831878
@@ -294,7 +295,7 @@ def test_characterization_the_pinned_seed_and_its_draws_on_one_invented_document
     assert Decimal("3.65") + Decimal("6.85") == Decimal("10.50")
 
 
-# --- the E5 set ---------------------------------------------------------------------------------------------------
+# --- the GT-P set -------------------------------------------------------------------------------------------------
 
 SPLIT = {"sha256": "S" * 64, "utilities": {"1": "dev", "7": "dev", "3": "test"},
          "instances": {"A": "dev", "B": "dev", "C": "dev", "D": "test", "E": "dev", "F": "dev"}}

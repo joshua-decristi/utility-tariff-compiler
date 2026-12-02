@@ -1,4 +1,4 @@
-"""`utc inspect` (dev-only single-item viewer, hillclimb v6 §3 step 5) and the batch-side redaction rule.
+"""`utc inspect` (dev-only single-item viewer) and the batch-side redaction rule.
 
 Synthetic split, instance table, records and documents only: no per-item bench file is opened.
 """
@@ -143,7 +143,7 @@ def test_cli_inspect_refuses_non_dev_with_exit_2_and_shows_dev_records(tmp_path,
 
 
 def test_audit_sweeps_every_non_dev_item_through_the_refusal_path_without_loading_it(tmp_path, monkeypatch):
-    """A $0 runtime check over the real bench that never selects or opens one item (R1): counts only."""
+    """A $0 runtime check over the real bench that never selects or opens one item: counts only."""
     log = tmp_path / "inspect_log.jsonl"
     out = viewer.audit_non_dev(_index(), log)
     # Non-dev labels: Ltest, Lshared_test (utility 2), Lout (utility 9). Non-dev docs: doc_test, doc_shared, doc_out.
@@ -158,7 +158,7 @@ def test_audit_sweeps_every_non_dev_item_through_the_refusal_path_without_loadin
     assert (out["records"]["logged"], out["records"]["refused"], out["passed"]) == (0, 3, False)
 
 
-# --- dev-holdout lock (hillclimb v7.1 §11.3) -------------------------------------------------------------------------
+# --- dev-holdout lock -------------------------------------------------------------------------------------------
 
 HOLDOUT = holdout.Lock(frozenset({"3"}), True)  # synthetic: dev utility 3 is holdout, the lock is on
 
@@ -184,7 +184,7 @@ def test_holdout_items_are_refused_with_a_logged_reason_while_the_lock_is_on_and
     assert [(e["id"], e["decision"], e["reason"], e["eiaids"]) for e in _log(log)] == [
         ("Ldev3", "refused", "holdout_locked", ["3"]), ("doc_dev", "refused", "holdout_locked", ["3"]),
         ("Ldev", "shown", "dev", ["1"]), ("Ltest", "refused", "not_dev", ["2"])]
-    unlocked = viewer.Index.build(SPLIT, ROWS, lock=holdout.Lock(frozenset({"3"}), False))  # after E3's end marker
+    unlocked = viewer.Index.build(SPLIT, ROWS, lock=holdout.Lock(frozenset({"3"}), False))  # after the end marker
     assert json.loads(viewer.view_record("Ldev3", unlocked, load, log))["label"] == "Ldev3"
     # the audit sweeps every holdout item through the refusal path without loading it
     out = viewer.audit_non_dev(locked, tmp_path / "audit.jsonl")

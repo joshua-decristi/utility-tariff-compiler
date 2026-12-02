@@ -1,6 +1,6 @@
-"""C0 (hillclimb v10 §12.1 G): survivors in the sealed ``bench/split.py``, killed at its public functions.
+"""Checks on the pinned ``bench/split.py`` at its public functions, for mutants an earlier suite let through.
 
-Oracle: the split rule as the module's docstring and spec §12 state it, re-derived here from hashlib and math alone:
+Oracle: the split rule as the module's docstring states it, re-derived here from hashlib and math alone:
 utilities are the units; strata are (GT-R instance-count bucket 1 / 2-3 / 4-9 / 10+, dominant complexity, ties broken
 by the order demand, TOU+tiers, TOU, tiered, flat, then anything else), plus "0|unknown_only" for utilities with no
 GT-R instance; inside a stratum utilities are ordered by u("order", eiaid) and the i-th is dev iff

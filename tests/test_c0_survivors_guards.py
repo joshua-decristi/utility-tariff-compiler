@@ -1,8 +1,8 @@
-"""C0 (hillclimb v10 §12.1 G): checks for guard behaviour the mutation baseline found unchecked: the holdout lock's end
-marker, the span writer and log scrubber, and the dev-only viewer's audit trail. Protected from contraction-base on.
+"""Checks for guard behaviour a mutation run found unchecked: the holdout lock's end marker, the span writer and log
+scrubber, and the dev-only viewer's audit trail.
 
-Synthetic roots, indexes and documents only (R1). Expected values are literals from the module docstrings and
-hillclimb §11.3 / R1, worked out by hand.
+Synthetic roots, indexes and documents only, so no real item is shown. Expected values are literals from the module
+docstrings and the dev-only viewing rule, worked out by hand.
 """
 
 from __future__ import annotations
@@ -45,8 +45,8 @@ def test_an_end_marker_needs_a_lowercase_hex_commit_and_is_written_as_two_space_
                 "note": ""}
     assert out.read_text() == json.dumps(expected, indent=2) + "\n"
     out.unlink()
-    holdout.write_end_marker(root, "abc1234", note="E3 ended")
-    assert json.loads(out.read_text())["note"] == "E3 ended"
+    holdout.write_end_marker(root, "abc1234", note="lock ended")
+    assert json.loads(out.read_text())["note"] == "lock ended"
     lock = holdout.load(root)
     assert (lock.holdout, lock.locked, lock.marker_problem) == (frozenset({"7", "8"}), False, None)
 

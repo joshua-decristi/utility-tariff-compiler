@@ -1,7 +1,7 @@
-"""Support for the C0 tests (hillclimb v10 §12.1 C-F): an invented world and the golden-file comparison.
+"""Support for the cache-key, end-to-end, golden-file and property tests: an invented world and the golden-file
+comparison.
 
-Self-contained on purpose: the C0 tests are protected from contraction-base on and may change only by the rename map,
-so they must not lean on helpers in other test files that the test loop (C3) is free to reorganise.
+Self-contained on purpose, so those tests do not lean on helpers in other test files that may be reorganised.
 
 The world: utilities 1 and 2 are dev, 3 is test; instances L1 (document d1) and L2 (d2) are dev GT-R; documents are
 invented page texts with non-ASCII characters. Fake transports answer Chat Completions bodies; no network, no key.
@@ -9,7 +9,7 @@ invented page texts with non-ASCII characters. Fake transports answer Chat Compl
 Golden files (``tests/golden/``) hold the exact bytes a writer produced, after masking the values of the volatile
 keys below (timestamps, durations, reservation ids). Exact bytes, so integer/float spelling, key order, ``null``,
 ``Infinity`` and non-ASCII escaping are all compared. ``UTC_WRITE_GOLDEN=1`` (re)writes a missing or differing file
-instead of failing; that is for C0 only, since the golden files are protected paths from contraction-base on.
+instead of failing; review the diff it leaves, since a golden file changes only when a written format is meant to.
 """
 
 from __future__ import annotations

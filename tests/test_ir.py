@@ -1,8 +1,8 @@
-"""IR v0 (spec §7.1, ADR-001): V0 schema, period-rule expansion (property tests), projection P through the one
-scoring path, the URDB importer, its drop report and the round-trip test (spec §7.3).
+"""IR v0 (ADR-001): V0 schema, period-rule expansion (property tests), projection P through the one
+scoring path, the URDB importer, its drop report and the round-trip test.
 
-Expected values are hand-derived from the spec's rules and the fixtures' numbers, never read back from the code.
-Real-data tests are batch-only (R1): they assert counts and print a label and a reason code on failure.
+Expected values are hand-derived from the IR's rules and the fixtures' numbers, never read back from the code.
+Real-data tests are batch-only: they assert counts and print a label and a reason code on failure.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from tariff_compiler.verify.v1 import v1
 
 FX = json.loads((Path(__file__).parent / "fixtures" / "pnm_1a.json").read_text())  # PNM 15473: dev-designated
 PNM = copy.deepcopy(FX["record"])
-PNM["fixedchargefirstmeter"] = 10.94  # the printed value (spec §12.1 admitted copy)
+PNM["fixedchargefirstmeter"] = 10.94  # the printed value (as the GT-R filter admitted it)
 FLAT = [[0] * 24 for _ in range(12)]
 PROV = {"spans": [{"page": 1, "quote": "x"}], "op": "identity"}
 
@@ -220,7 +220,7 @@ def test_p_keeps_printed_units_and_canonicalization_converts_them():
     assert (r["fixedchargefirstmeter"], r["fixedchargeunits"]) == (0.40, "$/day")  # P never converts
     assert r["energyratestructure"] == [[{"rate": 11.873, "currency": "¢"}]]
     canon = canonical(prog)
-    assert canon["fixed_monthly"] == pytest.approx(12.1667, abs=1e-4)  # spec §12: $0.40/day -> $12.1667/month
+    assert canon["fixed_monthly"] == pytest.approx(12.1667, abs=1e-4)  # worked example: $0.40/day -> $12.1667/month
     assert canon["min_monthly"] == pytest.approx(5.00)
     assert canon["energy"]["tiers"] == [[(1e38, pytest.approx(0.11873))]]
 
@@ -398,9 +398,9 @@ def _real():
 
 
 def test_every_dev_gtr_record_round_trips_and_every_drop_report_agrees_with_the_detector():
-    """Gate (spec §7.3, hillclimb §8.1): all 113 dev GT-R records round-trip with 0 unexplained failures (canonical
+    """Gate: all 113 dev GT-R records round-trip with 0 unexplained failures (canonical
     programs equal, so bills equal; `utc roundtrip` also compares the bills of both legs); the importer's drop report
-    equals the P0.2 lossy detector on every working record. Failures print label + reason code only (R1)."""
+    equals the benchmark build's lossy detector on every working record. Failures print label + reason code only."""
     records, dev = _real()
     dev_out = {r["label"]: roundtrip(r) for r in records if r["label"] in dev}
     assert len(dev_out) == len(dev) == 113

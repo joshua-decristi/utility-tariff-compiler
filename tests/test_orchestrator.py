@@ -1,10 +1,10 @@
-"""Spec §8.1 orchestrator: selection (connected components, largest cluster, tie-breaks), two-family V4, the state
+"""The compile orchestrator: selection (connected components, largest cluster, tie-breaks), two-family V4, the state
 machine's transitions and reason codes, best guess, hard limits, escalation (fake senders only) and the guard's
 refusal of the mid model.
 
 Candidates are hand-built: a fake verifier reads a reply token (``clean``, ``v2``, ``v1``, ``v0``, ``v5``) and a
-fake comparator reads an equivalence table, so every expected transition comes from the spec's rules, not from the
-code. No PySAM, no network, no key; the guard test uses the real client with a fake transport.
+fake comparator reads an equivalence table, so every expected transition comes from the state machine's rules, not
+from the code. No PySAM, no network, no key; the guard test uses the real client with a fake transport.
 """
 
 from __future__ import annotations
@@ -63,7 +63,7 @@ def test_clusters_are_connected_components_and_chain_and_non_runnable_candidates
 
 
 @pytest.mark.parametrize(("cands", "selected", "reason"), [
-    # two that disagree always tie (hillclimb §2.3): fewest V2 failures first
+    # two that disagree always tie (two clusters of one): fewest V2 failures first
     ([cand("glm", v2=2, order=0), cand("ds", DS, "deepseek", v2=1, order=1)], "ds", "tie:v2_failures"),
     # equal V2: the cheapest model (GLM 0.0356+0.0815 < DeepSeek 0.051+0.567 $/M)
     ([cand("ds", DS, "deepseek", v2=1, order=0), cand("glm", v2=1, order=1)], "glm", "tie:cheapest_model"),
@@ -116,7 +116,7 @@ def fake_verify(a: Attempt, v5_on: bool) -> Verification:
         v.v1, v.problems = {"cell_overlap": 1}, ["invariant (V1): cell_overlap at energy"]
     elif tok.startswith("v2"):
         v.v2_failures, v.problems = 2, ["provenance (V2): value_not_in_quote at /energy/0/tiers/0/prices/0 (value 0.12 $/kWh; cited page 2)"]
-    elif tok.startswith("np"):  # V0- and V1-clean, but P cannot pad it: not runnable, so not clean (spec §8.1)
+    elif tok.startswith("np"):  # V0- and V1-clean, but P cannot pad it: not runnable, so not clean
         v.canon, v.runnable_reason, v.problems = None, "non_padable", ["runnable (P): non_padable"]
     elif tok.startswith("v5"):
         v.v5_status = "flag" if v5_on else "off"

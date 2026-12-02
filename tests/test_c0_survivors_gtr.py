@@ -1,6 +1,6 @@
-"""C0 (hillclimb v10 §12.1 G): survivors in the sealed GT-R filter ``bench/gtr.py``, killed at its public functions.
+"""Checks on the pinned GT-R filter ``bench/gtr.py`` at its public functions, for mutants an earlier suite let through.
 
-Expected values follow the module's pinned rules (spec §12, §12.1), applied by hand to invented records and pages:
+Expected values follow the module's pinned rules, applied by hand to invented records and pages:
 * distinctive values: the first-meter fixed charge (customer), the minimum charge (minimum), every non-zero energy rate
   (energy) and every non-zero demand / flat-demand rate (demand);
 * small quantities: each tier maximum below INF/10 accepts its cumulative value or its block size (a repeated

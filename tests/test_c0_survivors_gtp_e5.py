@@ -1,11 +1,11 @@
-"""C0 (hillclimb v10 §12.1 G): survivors in ``gtp/e5.py``, killed at its public interface.
+"""Checks on ``gtp/e5.py`` at its public interface, for mutants an earlier suite let through.
 
-``utc gtp-e5-dry-run`` is driven end to end on an invented world: an invented M3-style plan, split and bench, invented
-URDB snapshot rows (flattened as the snapshot CSV is) and invented one-page documents; nothing under ``data/`` is read.
-Expected values come from the module's pinned set rule and output contract (docstring: the manifest is one sorted-key
-JSON line per item; the summary is totals only, indented 2 with sorted keys, plus the plan path, the plan's sha256 and
-the sha256 of the manifest's bytes) and from the GT-P characterization literal ($10.50 -> $8.61 for label "La", pinned
-by test_gtp's characterization test).
+``utc gtp-e5-dry-run`` is driven end to end on an invented world: an invented baselines-style plan, split and bench,
+invented URDB snapshot rows (flattened as the snapshot CSV is) and invented one-page documents; nothing under ``data/``
+is read. Expected values come from the module's pinned set rule and output contract (docstring: the manifest is one
+sorted-key JSON line per item; the summary is totals only, indented 2 with sorted keys, plus the plan path, the plan's
+sha256 and the sha256 of the manifest's bytes) and from the GT-P characterization literal ($10.50 -> $8.61 for label
+"La", pinned by test_gtp's characterization test).
 """
 
 from __future__ import annotations

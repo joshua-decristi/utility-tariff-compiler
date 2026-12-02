@@ -1,8 +1,7 @@
-"""C0 (hillclimb v10 §12.1 G): checks for selection, verifier and IR behaviour the mutation baseline found unchecked.
-Protected from contraction-base on.
+"""Checks for selection, verifier and IR behaviour a mutation run found unchecked.
 
-Invented programs and candidates only. Expected values are literals from spec §8.1 / §10.1 / §10.2 and the module
-docstrings, worked out by hand.
+Invented programs and candidates only. Expected values are literals from the selection and verifier rules and the
+module docstrings, worked out by hand.
 """
 
 from __future__ import annotations

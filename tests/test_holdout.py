@@ -1,4 +1,4 @@
-"""The dev-holdout lock (hillclimb v7.1 §11.3): when it is on, what ends it, and how per-item reporters withhold holdout.
+"""The dev-holdout lock: when it is on, what ends it, and how per-item reporters withhold holdout.
 
 Synthetic roots and items only; the one real-data check reads the committed lock's state and the holdout's size (a
 total), never an item.
@@ -46,7 +46,7 @@ def test_the_lock_is_on_until_a_valid_e3_end_marker_exists_and_fails_closed_othe
     marker.unlink()
     with pytest.raises(ValueError):
         holdout.write_end_marker(root, "not-a-commit")
-    holdout.write_end_marker(root, "abc1234", note="E3 round 2 decided")
+    holdout.write_end_marker(root, "abc1234", note="owner ended the lock")
     assert (holdout.load(root).locked, holdout.load(root).marker_problem) == (False, None)
     with pytest.raises(FileExistsError):
         holdout.write_end_marker(root, "abc1234")
@@ -64,8 +64,8 @@ def test_the_lock_is_on_until_a_valid_e3_end_marker_exists_and_fails_closed_othe
 
 
 def test_the_committed_lock_is_on_with_the_drawn_holdout():
-    """The draw of 2026-12-01 (DECISIONS.md D10, tag dev-holdout-v1): six utilities; no end marker yet (E3 has not
-    ended)."""
+    """The draw of 2026-12-01 (tag dev-holdout-v1): six utilities; no end marker yet (the owner has not ended the
+    lock)."""
     lock = holdout.load(paths.ROOT)
     assert lock.locked and lock.holdout == frozenset({"20151", "19436", "15473", "18339", "60402", "4150"})
     assert not (paths.ROOT / holdout.END_MARKER_FILE).exists()

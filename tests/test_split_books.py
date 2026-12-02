@@ -1,4 +1,4 @@
-"""P0.2 split freeze and P0.3 book / GT-L counting."""
+"""Split freeze and book / GT-L counting."""
 
 from __future__ import annotations
 

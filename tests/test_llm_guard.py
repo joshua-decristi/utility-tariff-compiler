@@ -1,7 +1,7 @@
-"""P0.0 / M1.5: budget guard, ledger, cache, pinned routes, probe and secret hygiene through the public client.
+"""Budget guard, ledger, cache, pinned routes, probe and secret hygiene through the public client.
 
-All calls use a fake transport: no network, no key, no spend. Expected limits are the owner's (hillclimb v6
-§2.1): soft cap $4.75, sub-budgets spike $1.00 / dev_runs $3.25 / unallocated $0.50, two models only.
+All calls use a fake transport: no network, no key, no spend. Expected limits are the owner's
+(2026-12-01): soft cap $4.75, sub-budgets spike $1.00 / dev_runs $3.25 / unallocated $0.50, two models only.
 Prices are the OpenRouter listing read 2026-12-01: GLM 0.0356 / 0.0815, DeepSeek 0.051 / 0.567 per 1M.
 """
 
@@ -519,7 +519,7 @@ def test_probe_passes_when_route_usage_and_cost_check_out(tmp_path, ledger):
         ({"prompt_tokens": 20, "completion_tokens": 5, "cost": PROBE_WORST * 1.01}, "Relace", "cost_over_worst_case"),
         ({"prompt_tokens": PROBE_EST + 1, "completion_tokens": 5, "cost": 1e-6}, "Relace", "prompt_tokens_over_estimate"),
         # Reasoning billed outside max_tokens at a discounted cost: cost 1.9e-5 < PROBE_WORST, prompt 15 < estimate,
-        # yet 400 > 256 means every later reservation under-counts (spec §14.3: max_tokens covers reasoning).
+        # yet 400 > 256 means every later reservation under-counts (max_tokens must cover reasoning).
         ({"prompt_tokens": 15, "completion_tokens": 400, "cost": 1.9e-5}, "Relace", "completion_tokens_over_max_tokens:400>256"),
         ({"prompt_tokens": 15, "completion_tokens": 257, "cost": 1e-6}, "Relace", "completion_tokens_over_max_tokens:257>256"),
     ],
@@ -559,8 +559,8 @@ def test_probe_without_the_switch_stops_nothing_and_a_missing_key_stops_paid_wor
 
 
 def test_cli_probe_sends_the_plans_reasoning_setting_and_exits_nonzero_when_the_probe_fails(tmp_path, monkeypatch, capsys):
-    """Amendment 1 (D7): the GLM probe sends the spike's GLM setting, reasoning effort "low", with 1024 tokens;
-    the DeepSeek probe keeps reasoning off and 256 tokens (the probe already run in M1.5)."""
+    """Amendment 1: the GLM probe sends the spike's GLM setting, reasoning effort "low", with 1024 tokens;
+    the DeepSeek probe keeps reasoning off and 256 tokens (the probe already run before the spike)."""
     led = Ledger(tmp_path / "ledger.sqlite")
     good = FakeTransport({"prompt_tokens": 20, "completion_tokens": 5, "cost": 1e-6})
     monkeypatch.setattr(client_mod, "default_client", lambda *a, **k: make_client(tmp_path, led, good))

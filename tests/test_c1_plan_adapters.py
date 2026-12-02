@@ -1,4 +1,4 @@
-"""Round trips of the declared plan adapters (hillclimb §12.3): the frozen tests hand ``m4score.derive``,
+"""Round trips of the plan adapters: the scoring tests hand ``m4score.derive``,
 ``choose_tau`` and ``score_instance`` a plan's JSON wrapped in ``LoopPlan.from_json`` / ``DevPlan.from_json``, so
 those parsers must keep every key they read exactly as the JSON holds it. Invented plans only."""
 

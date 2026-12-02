@@ -1,7 +1,6 @@
-"""C0 (hillclimb v10 §12.1 G): checks for behaviour the mutation baseline found unchecked in the spend ledger, the
-client guard and the response cache. Protected from contraction-base on.
+"""Checks for behaviour a mutation run found unchecked in the spend ledger, the client guard and the response cache.
 
-Each test states a behaviour of the public interface (spec §14.3, hillclimb §2.1, the module docstrings); expected
+Each test states a behaviour of the public interface (the guard's reservation rule, the module docstrings); expected
 values are literals worked out by hand, never read from the code's output.
 """
 

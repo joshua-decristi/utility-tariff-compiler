@@ -1,5 +1,5 @@
-"""B3 (spec §13.2, frontier single-shot + schema retry): the guard refuses its model (hillclimb §2.1), and the runner
-is M3's runner on a B3 plan. Fake transport only; no plan is written or run against the network.
+"""B3 (frontier single-shot + schema retry): the guard refuses its model, and the runner is the baselines runner on
+a B3 plan. Fake transport only; no plan is written or run against the network.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ def _b3_deps(tmp_path, transport, ledger=None):
 def test_the_guard_refuses_the_frontier_model_before_anything_is_loaded_reserved_or_sent(tmp_path):
     t = Fake()
     deps = _b3_deps(tmp_path, t)
-    assert (b3.FRONTIER, b3.FRONTIER_FALLBACK) == ("anthropic/claude-opus-5.5:batch", "anthropic/claude-opus-5.5")  # §14.2
+    assert (b3.FRONTIER, b3.FRONTIER_FALLBACK) == ("anthropic/claude-opus-5.5:batch", "anthropic/claude-opus-5.5")
     for model in b3.FRONTIER_MODELS:
         deps.plan = b3.build_plan(deps.plan, model=model, slice_usd=1.0)
         with pytest.raises(RunRefused) as e:
@@ -55,7 +55,7 @@ def test_the_plan_is_at_most_five_dev_instances_in_sha256_label_order_with_the_p
 
 def test_if_the_owner_allowed_the_model_the_runner_is_b2_on_it_through_the_guard(tmp_path, monkeypatch):
     """The path a future owner decision would open, on the fake transport: the frontier model added to the allow-list
-    (spec §14.2 batch price $2.00 / $10.00 per M) and a b3 sub-budget set."""
+    (planned batch price $2.00 / $10.00 per M) and a b3 sub-budget set."""
     price = models.ModelPrice(b3.FRONTIER, "Anthropic", "frontier B3", "anthropic", "Anthropic", 2.00, 10.00)
     monkeypatch.setitem(models.ROSTER, b3.FRONTIER, price)
     monkeypatch.setattr(ledger_mod, "ALLOWED_MODELS", frozenset({GLM, DS, b3.FRONTIER}))

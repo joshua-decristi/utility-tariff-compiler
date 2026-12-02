@@ -1,11 +1,9 @@
-"""C0 (hillclimb v10 §12.1 F): property tests for the invariants a refactor could break, protected from
-contraction-base on.
+"""Property tests for the invariants a refactor could break.
 
 Hypothesis, invented programs and requests only, derandomized like the two property tests in ``test_ir.py`` so the
-default suite stays deterministic. Each oracle is stated from the spec or a hand-kept model, never from the code's own
-output: the importer round trip (spec §7.3), one period per cell (§6), canonicalization as a fixed point (§13.0),
-self-scoring and symmetric scoring (§13.0), the ledger's caps (§14.3, hillclimb §2.1), the cache key (§13.1) and
-order-free selection (§8.1).
+default suite stays deterministic. Each oracle is stated from the design's rules or a hand-kept model, never from the
+code's own output: the importer round trip, one period per cell, canonicalization as a fixed point, self-scoring and
+symmetric scoring, the ledger's caps, the cache key and order-free selection.
 """
 
 from __future__ import annotations
@@ -91,7 +89,7 @@ def as_urdb(canon: dict[str, Any]) -> dict[str, Any]:
 @PROPS
 @given(r=urdb_record())
 def test_property_importer_round_trip_is_identical_for_any_lossless_record(r):
-    """Spec §7.3: record -> importer -> IR -> P -> canonicalize equals record -> canonicalize."""
+    """Round trip: record -> importer -> IR -> P -> canonicalize equals record -> canonicalize."""
     try:
         raw = canonicalize(r)
     except NotScorable:
@@ -106,7 +104,7 @@ def test_property_importer_round_trip_is_identical_for_any_lossless_record(r):
 @PROPS
 @given(r=urdb_record())
 def test_property_imported_programs_expand_to_exactly_one_period_per_cell_matching_the_schedules(r):
-    """Spec §6: every (daytype, month, hour) cell gets exactly one period, and it is the period the record's own
+    """Every (daytype, month, hour) cell gets exactly one period, and it is the period the record's own
     schedule names (up to the importer's period names)."""
     imp = import_record(r)
     assert imp.program is not None and not imp.dropped
@@ -159,8 +157,8 @@ def scoring(tmp_path_factory):
 )
 @given(a=urdb_record(max_periods=2), b=urdb_record(max_periods=2))
 def test_property_a_program_scores_correct_against_itself_and_symmetric_sizing_is_symmetric(scoring, a, b):
-    """Spec §13.0: identical bills on every panel profile and probe are within any epsilon; with symmetric sizing the
-    probe set is built from both programs, so swapping GT and candidate cannot change the verdict or its ratios."""
+    """Scoring contract: identical bills on every panel profile and probe are within any epsilon; with symmetric sizing
+    the probe set is built from both programs, so swapping GT and candidate cannot change the verdict or its ratios."""
     engine, ctx = scoring
     try:
         ca, cb = canonicalize(a), canonicalize(b)
@@ -191,7 +189,7 @@ op_st = st.one_of(
 @settings(derandomize=True, max_examples=60, deadline=None, suppress_health_check=[HealthCheck.too_slow])
 @given(ops=st.lists(op_st, min_size=1, max_size=40))
 def test_property_ledger_never_exceeds_a_sub_budget_or_the_soft_cap(tmp_path_factory, ops):
-    """Hillclimb §2.1 rules 2-3 (spec §14.3): with every settlement at or below its reserved worst case, committed +
+    """The guard's caps: with every settlement at or below its reserved worst case, committed +
     held never exceeds the soft cap or any sub-budget, and a reservation is refused exactly when it would. The oracle
     is a hand-kept model of the ledger's rows; a release is an errored call reconciled at a charge <= its reserve."""
     cap = 0.10
@@ -339,7 +337,7 @@ def test_property_cache_key_is_equal_for_equal_requests_and_differs_when_any_fie
 @settings(derandomize=True, max_examples=300, deadline=None)
 @given(n=st.integers(1, 6), data=st.data())
 def test_property_selection_gives_the_same_winner_and_clusters_for_any_order_of_the_same_candidates(n, data):
-    """Spec §8.1: clusters are the connected components of equivalence; the winner and the reason depend on the
+    """Selection: clusters are the connected components of equivalence; the winner and the reason depend on the
     candidates, not on the order they are listed in (``Candidate.order`` is a property of the candidate)."""
     models = [(GLM, "z-ai"), (DS, "deepseek")]
     cands = []

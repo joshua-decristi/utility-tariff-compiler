@@ -1,6 +1,6 @@
-"""C0 (hillclimb v10 §12.1 D): golden files for the written formats, protected from contraction-base on.
+"""Golden files for the written formats.
 
-Plans, run rows, score rows, trace spans and report tables are written by code the contraction will retype (dicts
+Plans, run rows, score rows, trace spans and report tables are written by code that may be retyped (dicts
 become records parsed once at the edge). A record type that spells ``10`` as ``10.0``, sorts keys that were written
 in insertion order, drops a ``None`` field, writes ``Infinity`` where ``"worst"`` was written, or escapes non-ASCII
 text would change a committed file format. These tests build each format from invented inputs that contain exactly
@@ -9,7 +9,7 @@ covered by the scripted runs of ``test_c0_e2e.py``; plans, score rows and report
 the way its writer in ``*/wiring.py`` serializes it (plans ``indent=2`` in insertion order; score summaries
 ``indent=2, sort_keys``; item rows one ``sort_keys`` line each).
 
-The golden files are **characterization** output recorded at contraction-base.
+The golden files are **characterization** output recorded before a large refactor.
 """
 
 from __future__ import annotations
@@ -50,8 +50,8 @@ def _plan_text(p: dict) -> str:
 
 
 def test_plans_for_every_runner_keep_their_bytes(tmp_path):
-    """The P0.5, M3, M4 and B3 plans from invented rows: non-ASCII plan text, integer token counts and an integer slice
-    in a float field, ``None`` (no EIA-861 zip), insertion-ordered keys."""
+    """The spike, baselines, loop and B3 plans from invented rows: non-ASCII plan text, integer token counts and an
+    integer slice in a float field, ``None`` (no EIA-861 zip), insertion-ordered keys."""
     root = root_with_prompts(tmp_path)
     spike = spike_plan_mod.build_plan(
         ROWS[:2], copy.deepcopy(SPLIT), prompt_sha256=spike_prompt.sha256(root / spike_plan_mod.PROMPT_PATH)
