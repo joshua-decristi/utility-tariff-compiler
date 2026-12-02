@@ -20,10 +20,7 @@ from typing import Any
 
 from tariff_compiler.engine.canon import canonicalize
 from tariff_compiler.ir.expand import expand, season_months
-from tariff_compiler.ir.model import Constant, PeriodTiers, RateProgram, Tier
-
-PRICE_UNITS = {"energy": ("$/kWh", "¢/kWh"), "demand": ("$/kW", "¢/kW")}
-MAX_UNIT = {"energy": "kWh", "demand": "kW"}
+from tariff_compiler.ir.model import MAX_UNIT, PRICE_UNITS, ComponentKind, Constant, PeriodTiers, RateProgram, Tier
 
 
 class ProjectionError(ValueError):
@@ -41,7 +38,7 @@ def base_sum(consts: list[Constant], field: str) -> tuple[float, str | None]:
     return sum(c.value for c in base), (units.pop() if units else None)
 
 
-def _tier(tier: Tier, kind: str, where: str) -> dict[str, Any]:
+def _tier(tier: Tier, kind: ComponentKind, where: str) -> dict[str, Any]:
     rate, unit = base_sum(tier.prices, where)
     out: dict[str, Any] = {"rate": rate}
     if unit is not None and unit not in PRICE_UNITS[kind]:
@@ -55,7 +52,7 @@ def _tier(tier: Tier, kind: str, where: str) -> dict[str, Any]:
     return out
 
 
-def _structure(parts: list[PeriodTiers], kind: str, key: str) -> list[list[dict[str, Any]]]:
+def _structure(parts: list[PeriodTiers], kind: ComponentKind, key: str) -> list[list[dict[str, Any]]]:
     return [[_tier(t, kind, f"{key}/{p}/{i}") for i, t in enumerate(part.tiers)] for p, part in enumerate(parts)]
 
 
@@ -65,10 +62,9 @@ def _schedules(program: RateProgram, parts: list[PeriodTiers], key: str) -> tupl
         raise ProjectionError("unknown_season", f"{key}: {ex.unknown_seasons}")
     if ex.uncovered:
         raise ProjectionError("uncovered_cells", f"{key}: {len(ex.uncovered)} cells")
-    if ex.overlap:
+    if ex.matrices is None:  # every cell is covered, so some cell is covered twice
         raise ProjectionError("overlapping_cells", f"{key}: {len(ex.overlap)} cells")
-    assert ex.weekday is not None and ex.weekend is not None
-    return ex.weekday, ex.weekend
+    return ex.matrices
 
 
 def to_urdb(program: RateProgram) -> dict[str, Any]:

@@ -24,14 +24,19 @@ from typing import Any
 import numpy as np
 
 from tariff_compiler.engine.canon import NotScorable, canonicalize, lossy_reasons
-from tariff_compiler.engine.contract import ProbeContext, _panel_jobs, build_probes
-from tariff_compiler.engine.engine import BillEngine, EngineError
+from tariff_compiler.engine.contract import ProbeContext, build_probes
+from tariff_compiler.engine.engine import BillEngine, EngineError, Job
 from tariff_compiler.ir.importer import ImportFailed, import_record
 from tariff_compiler.ir.project import ProjectionError, canonical
 
 OK = ("identical", "bills_identical")
 EXPLAINED = (*OK, "lossy")
 BILL_TOL_USD = 1e-6
+
+
+def panel_jobs(ctx: ProbeContext) -> list[Job]:
+    """One job per panel profile, at its applicability scale in every month: the bills a record must run."""
+    return [Job(p.path, (s,) * 12) for p, s in zip(ctx.panel, ctx.scale, strict=True)]
 
 
 def ir_leg(record: dict[str, Any]) -> dict[str, Any]:
@@ -68,7 +73,7 @@ def roundtrip(record: dict[str, Any], engine: BillEngine | None = None, ctx: Pro
     if engine is None or ctx is None:
         return "identical" if same else "canonical_differs"
     probes, _ = build_probes(ctx, [raw, leg], [raw])
-    jobs = _panel_jobs(ctx) + [j for p in probes for j in (p.plus, p.minus)]
+    jobs = panel_jobs(ctx) + [j for p in probes for j in (p.plus, p.minus)]
     try:
         a, b = engine.bills(raw, jobs), engine.bills(leg, jobs)
     except EngineError as e:

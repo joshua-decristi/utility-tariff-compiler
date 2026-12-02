@@ -41,6 +41,7 @@ Unit = Literal["$/kWh", "¢/kWh", "$/kW", "¢/kW", "kWh", "kW",
 ChargeClass = Literal["base", "adjustment", "rider", "supply", "unknown"]
 Op = Literal["identity", "sum", "unit_conversion"]
 DayType = Literal["weekday", "weekend"]
+ComponentKind = Literal["energy", "demand"]  # what a tier counts: kWh (energy) or kW (TOU and flat demand)
 Name = Annotated[str, Field(min_length=1, max_length=64)]
 Number = Annotated[float, Field(strict=True)]  # a JSON number: ints are accepted, strings and booleans are not
 
@@ -153,23 +154,32 @@ class RateProgram(_Strict):
         return self
 
 
-# The field kinds ``constants`` gives, by what the number is: a price (or a fixed or minimum charge), or a tier's max.
-PRICE_KINDS = ("energy_price", "demand_price", "flat_price", "fixed", "minimum")
-MAX_KINDS = ("energy_max", "demand_max", "flat_max")
+# The units a tier may state, by component kind: its prices (dollars first, the unit URDB states) and its max.
+PRICE_UNITS: dict[ComponentKind, tuple[Unit, ...]] = {"energy": ("$/kWh", "¢/kWh"), "demand": ("$/kW", "¢/kW")}
+MAX_UNIT: dict[ComponentKind, Unit] = {"energy": "kWh", "demand": "kW"}
+
+# The field kind of a number, as ``constants`` gives it: a price (or a fixed or minimum charge), or a tier's max.
+FieldKind = Literal["fixed", "minimum", "energy_price", "energy_max", "demand_price", "demand_max", "flat_price",
+                    "flat_max"]
+PRICE_KINDS: tuple[FieldKind, ...] = ("energy_price", "demand_price", "flat_price", "fixed", "minimum")
+MAX_KINDS: tuple[FieldKind, ...] = ("energy_max", "demand_max", "flat_max")
+# each tiered component's field, with the kinds of its tiers' max and prices
+_TIERED: tuple[tuple[str, FieldKind, FieldKind], ...] = (("energy", "energy_max", "energy_price"),
+                                                         ("demand_tou", "demand_max", "demand_price"),
+                                                         ("demand_flat", "flat_max", "flat_price"))
 
 
-def constants(program: RateProgram) -> list[tuple[str, str, Constant]]:
-    """(JSON Pointer, field kind, constant) for every number, in document order. Kinds: ``fixed``, ``minimum``,
-    ``energy_price``, ``energy_max``, ``demand_price``, ``demand_max``, ``flat_price``, ``flat_max``."""
-    out: list[tuple[str, str, Constant]] = []
+def constants(program: RateProgram) -> list[tuple[str, FieldKind, Constant]]:
+    """(JSON Pointer, field kind, constant) for every number, in document order."""
+    out: list[tuple[str, FieldKind, Constant]] = []
     out += [(f"/fixed_charges/{i}", "fixed", c) for i, c in enumerate(program.fixed_charges)]
     out += [(f"/minimum_charges/{i}", "minimum", c) for i, c in enumerate(program.minimum_charges)]
-    for key, kind in (("energy", "energy"), ("demand_tou", "demand"), ("demand_flat", "flat")):
+    for key, max_kind, price_kind in _TIERED:
         for p, part in enumerate(getattr(program, key)):
             for t, tier in enumerate(part.tiers):
                 if tier.max is not None:
-                    out.append((f"/{key}/{p}/tiers/{t}/max", f"{kind}_max", tier.max))
-                out += [(f"/{key}/{p}/tiers/{t}/prices/{i}", f"{kind}_price", c) for i, c in enumerate(tier.prices)]
+                    out.append((f"/{key}/{p}/tiers/{t}/max", max_kind, tier.max))
+                out += [(f"/{key}/{p}/tiers/{t}/prices/{i}", price_kind, c) for i, c in enumerate(tier.prices)]
     return out
 
 

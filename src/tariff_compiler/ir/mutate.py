@@ -38,20 +38,24 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Any
+from typing import Any, Final, Literal, NotRequired, TypedDict, get_args
 
 from pydantic import ValidationError
 
 from tariff_compiler.engine.canon import NotScorable
 from tariff_compiler.engine.contract import is_material
 from tariff_compiler.ir.expand import expand
-from tariff_compiler.ir.model import PRICE_KINDS, RateProgram, constants
+from tariff_compiler.ir.model import PRICE_KINDS, Constant, FieldKind, RateProgram, constants
 from tariff_compiler.ir.project import ProjectionError, canonical
 
-PRESERVING = "provenance_preserving"
-BREAKING = "provenance_breaking"
-PRESERVING_OPS = ("tou_shift", "season_swap", "constant_swap", "breakpoint_move", "sibling_variant")
-BREAKING_OPS = ("scale", "cents_dollars", "per_day_month", "drop_component")
+Klass = Literal["provenance_preserving", "provenance_breaking"]
+PRESERVING: Final = "provenance_preserving"
+BREAKING: Final = "provenance_breaking"
+PreservingOp = Literal["tou_shift", "season_swap", "constant_swap", "breakpoint_move", "sibling_variant"]
+BreakingOp = Literal["scale", "cents_dollars", "per_day_month", "drop_component"]
+MutationOp = PreservingOp | BreakingOp
+PRESERVING_OPS: tuple[PreservingOp, ...] = get_args(PreservingOp)
+BREAKING_OPS: tuple[BreakingOp, ...] = get_args(BreakingOp)
 TOU_DELTAS = (1, 2, 3)  # spec §10.3 "TOU window +-1-3 h"
 MAX_BOUNDARIES = 2  # boundaries per TOU component (first in season order, then hour)
 
@@ -60,10 +64,20 @@ Tree = dict[str, Any]
 
 @dataclass(frozen=True)
 class Mutant:
-    op: str  # operator, one of PRESERVING_OPS + BREAKING_OPS
+    op: MutationOp
     name: str  # operator with its parameters
-    klass: str  # PRESERVING | BREAKING
+    klass: Klass
     program: RateProgram
+
+
+class MutantRow(TypedDict):
+    """One ``classify`` row."""
+
+    op: MutationOp
+    name: str
+    klass: Klass
+    status: str  # material | immaterial | unscorable:<reason>
+    max_rel_change: NotRequired[float]  # absent when unscorable
 
 
 # --- JSON-tree helpers --------------------------------------------------------------------------------------------
@@ -95,15 +109,15 @@ def _program(tree: Tree) -> RateProgram | None:
         return None
 
 
-def _out(op: str, name: str, tree: Tree) -> list[Mutant]:
+def _out(op: MutationOp, name: str, tree: Tree) -> list[Mutant]:
     p = _program(tree)
     return [] if p is None else [Mutant(op, name, PRESERVING if op in PRESERVING_OPS else BREAKING, p)]
 
 
-def _by_kind(p: RateProgram, kinds: Iterable[str]) -> dict[str, list[tuple[str, Any]]]:
+def _by_kind(p: RateProgram, kinds: Iterable[FieldKind]) -> dict[FieldKind, list[tuple[str, Constant]]]:
     """kind -> [(pointer, constant)] for base constants, document order."""
     want = set(kinds)
-    out: dict[str, list[tuple[str, Any]]] = defaultdict(list)
+    out: dict[FieldKind, list[tuple[str, Constant]]] = defaultdict(list)
     for ptr, kind, c in constants(p):
         if kind in want and c.charge_class == "base":
             out[kind].append((ptr, c))
@@ -304,28 +318,28 @@ def library(p: RateProgram, on_page: Iterable[Decimal] = (), siblings: Sequence[
     return preserving(p, on_page, siblings) + breaking(p)
 
 
-def classify(gt: RateProgram, mutants: Sequence[Mutant]) -> list[dict[str, Any]]:
+def classify(gt: RateProgram, mutants: Sequence[Mutant]) -> list[MutantRow]:
     """One row per mutant: ``material`` (counted in the denominator), ``immaterial`` (excluded, counted) or
     ``unscorable:<reason>`` (excluded, counted), with the largest relative price change."""
     base = canonical(gt)
-    rows = []
+    rows: list[MutantRow] = []
     for m in mutants:
-        row: dict[str, Any] = {"op": m.op, "name": m.name, "klass": m.klass}
         try:
             cand = canonical(m.program)
         except (ProjectionError, NotScorable) as e:
-            rows.append(row | {"status": f"unscorable:{e.reason}"})
+            rows.append(MutantRow(op=m.op, name=m.name, klass=m.klass, status=f"unscorable:{e.reason}"))
             continue
         material, rel = is_material(base, cand)
-        rows.append(row | {"status": "material" if material else "immaterial", "max_rel_change": round(rel, 6)})
+        rows.append(MutantRow(op=m.op, name=m.name, klass=m.klass, status="material" if material else "immaterial",
+                              max_rel_change=round(rel, 6)))
     return rows
 
 
-def summarize(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
+def summarize(rows: Sequence[MutantRow]) -> dict[str, Any]:
     """Counts by class and operator: generated, material (the denominator), immaterial_excluded, unscorable."""
     out: dict[str, Any] = {}
     for klass in (PRESERVING, BREAKING):
-        by_op: dict[str, Counter] = defaultdict(Counter)
+        by_op: dict[str, Counter[str]] = defaultdict(Counter)
         for r in rows:
             if r["klass"] != klass:
                 continue
@@ -333,7 +347,7 @@ def summarize(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
             c["generated"] += 1
             c["material" if r["status"] == "material" else "immaterial_excluded" if r["status"] == "immaterial"
               else "unscorable"] += 1
-        tot: Counter = sum(by_op.values(), Counter())
+        tot: Counter[str] = sum(by_op.values(), Counter())
         out[klass] = {"by_op": {k: dict(v) for k, v in sorted(by_op.items())},
                       **{k: tot[k] for k in ("generated", "material", "immaterial_excluded", "unscorable")}}
     return out

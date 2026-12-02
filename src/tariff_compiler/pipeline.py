@@ -20,11 +20,11 @@ from tariff_compiler.data import corpus, eia861, extract, urdb
 from tariff_compiler.data.blobs import sha256_file
 from tariff_compiler.engine.canon import NotScorable, canonicalize
 from tariff_compiler.engine.contract import ProbeContext, Profile, panel_from_dir
-from tariff_compiler.engine.engine import BillEngine, EngineError, Job
+from tariff_compiler.engine.engine import BillEngine, EngineError
 from tariff_compiler.engine.panels import PANEL_DIR, PANEL_MANIFEST
 from tariff_compiler.ir.importer import IMPORTER_VERSION, import_record
 from tariff_compiler.ir.model import IR_VERSION
-from tariff_compiler.ir.roundtrip import EXPLAINED, OK, drop_agreement, roundtrip
+from tariff_compiler.ir.roundtrip import EXPLAINED, OK, drop_agreement, panel_jobs, roundtrip
 from tariff_compiler.runs import preflight
 from tariff_compiler.verify.v1 import codes, v1
 
@@ -93,7 +93,7 @@ def build_bench(freeze_split: bool = False) -> dict[str, Any]:
     def runnable(r: dict[str, Any]) -> str | None:
         try:
             ctx = ProbeContext.build(panels[r["sector"]], r)
-            engine.bills(canonicalize(r), [Job(p.path, (s,) * 12) for p, s in zip(ctx.panel, ctx.scale, strict=True)])
+            engine.bills(canonicalize(r), panel_jobs(ctx))
         except (NotScorable, EngineError) as e:
             return str(e)[:200]
         return None

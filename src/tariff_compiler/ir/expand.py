@@ -11,11 +11,13 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from typing import NamedTuple
 
 from tariff_compiler.ir.model import RateProgram
 
 DAYTYPES = ("weekday", "weekend")
 Cell = tuple[str, int, int]  # (daytype, month 0-11, hour 0-23)
+Matrix = list[list[int]]  # [month 0-11][hour 0-23] -> index into the component's period names
 
 
 def rule_hours(start: int, end: int) -> list[int]:
@@ -31,11 +33,15 @@ def season_months(program: RateProgram) -> dict[str, set[int]]:
     return out
 
 
+class Matrices(NamedTuple):
+    weekday: Matrix
+    weekend: Matrix
+
+
 @dataclass
 class Expansion:
     names: list[str]
-    weekday: list[list[int]] | None = None
-    weekend: list[list[int]] | None = None
+    matrices: Matrices | None = None  # set exactly when ``ok``
     uncovered: list[Cell] = field(default_factory=list)
     overlap: list[Cell] = field(default_factory=list)
     unknown_seasons: list[str] = field(default_factory=list)
@@ -43,6 +49,14 @@ class Expansion:
     @property
     def ok(self) -> bool:
         return not self.uncovered and not self.overlap
+
+    @property
+    def weekday(self) -> Matrix | None:
+        return None if self.matrices is None else self.matrices.weekday
+
+    @property
+    def weekend(self) -> Matrix | None:
+        return None if self.matrices is None else self.matrices.weekend
 
 
 def coverage(program: RateProgram, names: Sequence[str]) -> tuple[dict[Cell, list[int]], list[str]]:
@@ -72,6 +86,6 @@ def expand(program: RateProgram, names: Sequence[str]) -> Expansion:
     out.uncovered = [c for c, v in cover.items() if not v]
     out.overlap = [c for c, v in cover.items() if len(v) > 1]
     if out.ok:
-        out.weekday = [[cover[("weekday", m, h)][0] for h in range(24)] for m in range(12)]
-        out.weekend = [[cover[("weekend", m, h)][0] for h in range(24)] for m in range(12)]
+        weekday, weekend = ([[cover[(d, m, h)][0] for h in range(24)] for m in range(12)] for d in DAYTYPES)
+        out.matrices = Matrices(weekday, weekend)
     return out
