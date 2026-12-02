@@ -305,6 +305,17 @@ def cmd_gtp_e5_dry_run(args: argparse.Namespace) -> None:
     print(json.dumps(dry_run(), indent=2, sort_keys=True))
 
 
+@_refusable
+def cmd_error_breakdown(args: argparse.Namespace) -> None:
+    from tariff_compiler.devrun.commands import BREAKDOWN, error_breakdown
+
+    out = error_breakdown()
+    print(json.dumps({"result": str(BREAKDOWN.relative_to(BREAKDOWN.parents[2])), "outputs_scored": out["outputs_scored"],
+                      "wrong": out["wrong"], "by_primary": {c: r["k"] for c, r in out["by_primary"].items()},
+                      "tune_items": len(out["items"]), "holdout_withheld": out["holdout_withheld"],
+                      "model_read_queue": len(out["model_read_queue"])}, indent=2))
+
+
 def cmd_replay_keys(args: argparse.Namespace) -> None:
     from tariff_compiler.replay_keys import rederive
 
@@ -415,6 +426,10 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("gtp-e5-dry-run", help="($0) build the GT-P perturbed-document set (baselines plan documents, value "
                    "op + rotated format op per instance) and print totals by op and validator outcome; blobs and the item "
                    "manifest stay git-ignored").set_defaults(fn=cmd_gtp_e5_dry_run)
+    sub.add_parser("error-breakdown", help="($0) reason codes, verifier layers, model and config of every wrong final "
+                   "output of the existing dev runs; writes runs/dev-diagnosis/error-breakdown.json (IDs, codes, counts; "
+                   "tune items listed, holdout counted) and the git-ignored saved-output index `utc inspect output` reads"
+                   ).set_defaults(fn=cmd_error_breakdown)
     sub.add_parser("replay-keys", help="($0) re-derive the cache key of every saved call from its plan and document "
                    "and print the saved and derived keys per record (no IDs or text); tools/replay_check.py counts "
                    "and judges them (exit 1 only on a refusal)").set_defaults(fn=cmd_replay_keys)

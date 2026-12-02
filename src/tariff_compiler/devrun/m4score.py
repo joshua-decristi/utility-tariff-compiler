@@ -40,7 +40,7 @@ from tariff_compiler.compiler.baselines import Attempt, CacheSender, final_attem
 from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.devrun.plan import FAMILIES, DevPlan, LoopInstance, LoopPlan, Settings
 from tariff_compiler.devrun.run import SavedLoop, glm_tier, loop_config, saved_attempts
-from tariff_compiler.devrun.score import RowIds, ScoreFields, score_one
+from tariff_compiler.devrun.score import RowIds, Score, ScoreFields, score_one
 from tariff_compiler.engine.canon import NotScorable
 from tariff_compiler.engine.contract import ProbeContext
 from tariff_compiler.engine.engine import BillEngine
@@ -348,13 +348,30 @@ def b2n_output(inst: Inst, src: Sources, n: int, cmp: Comparator) -> tuple[Attem
                                   "b2n_samples_with_output": sum(a is not None for a in finals)}
 
 
+@dataclass(frozen=True)
+class InstanceOutputs:
+    """An instance's scored item and, per scored configuration, the output it scored and that output's score (the
+    error breakdown reads both; ``items.jsonl`` holds the item only)."""
+
+    item: ScoredItem
+    outputs: Mapping[str, Attempt | None] = field(default_factory=dict)
+    scores: Mapping[str, Score] = field(default_factory=dict)
+
+
 def score_instance(inst: Inst, src: Sources, plan: LoopPlan, m3plan: DevPlan, template: dict[str, str],
                    engine: BillEngine, *, r_max: int, n: int | None, tau: float | None) -> ScoredItem:
     """``m3plan``: the baselines plan, whose settings the reference models' replays send with."""
+    return score_instance_outputs(inst, src, plan, m3plan, template, engine, r_max=r_max, n=n, tau=tau).item
+
+
+def score_instance_outputs(inst: Inst, src: Sources, plan: LoopPlan, m3plan: DevPlan, template: dict[str, str],
+                           engine: BillEngine, *, r_max: int, n: int | None, tau: float | None) -> InstanceOutputs:
+    """``score_instance``, keeping each configuration's output and score beside the item."""
     label, eiaid, complexity = inst.label, inst.instance.eiaid, inst.instance.complexity
     if inst.gt is None:
-        return {"label": label, "rows": [UnscoredRow(label=label, eiaid=eiaid, complexity=complexity, config=c,
-                                                     status="gt_unavailable", reason=inst.gt_reason) for c in CONFIGS]}
+        return InstanceOutputs({"label": label, "rows": [
+            UnscoredRow(label=label, eiaid=eiaid, complexity=complexity, config=c, status="gt_unavailable",
+                        reason=inst.gt_reason) for c in CONFIGS]})
     cmp = Comparator(contract_verdict(engine, inst.ctx))
     m3 = {m: src.m3_attempts.get((inst.label, m), []) for m in (GLM, DEEPSEEK)}
     outputs: dict[str, tuple[str, Attempt | None, float, RunInfo]] = {}
@@ -395,7 +412,8 @@ def score_instance(inst: Inst, src: Sources, plan: LoopPlan, m3plan: DevPlan, te
                         **info, **scored.to_json(), v4=d4, S_prime=[hf, d4, v5f], **proxy)
         row["S"] = [hf, v2f, d4, v5f]  # with V4 (``Score.to_json``'s S has none)
         rows.append(row)
-    return {"label": inst.label, "rows": rows, "loop_outcome": loop.as_dict(), "full_outcome": full.as_dict()}
+    item: ScoredItem = {"label": inst.label, "rows": rows, "loop_outcome": loop.as_dict(), "full_outcome": full.as_dict()}
+    return InstanceOutputs(item, {c: o[1] for c, o in outputs.items()}, scores)
 
 
 def tau_population(outcomes: list[Outcome]) -> list[Outcome]:

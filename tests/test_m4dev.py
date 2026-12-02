@@ -632,6 +632,16 @@ def test_m4_score_wiring_on_the_committed_plan_with_fake_replies(tmp_path, monke
     first = min(i["label"] for i in deps.plan["instances"] if str(i["eiaid"]) not in lock.holdout)
     assert traces == {"repair_fixed": None, "correct_abstain": first, "escalation_fake": "synthetic",
                       "holdout_withheld": 15, "lock_on": True}
+    # `utc error-breakdown` at the parameters the score just written holds: every reply lacks JSON, so all 74 x 6
+    # scored outputs (B2-n not run) are compile_failed; the 15 holdout instances' 90 are counted, never named
+    bd = m4wiring.error_breakdown(out=tmp_path / "bd.json", index=tmp_path / "bd-items.jsonl")
+    assert (bd["outputs_scored"], bd["wrong"]["k"], bd["by_primary"]["compile_failed"]["k"]) == (444, 444, 444)
+    assert (bd["holdout_withheld"], len(bd["items"]), bd["sources"]["m4-dev"]["n"]) == (90, 354, None)
+    held_labels = {i["label"] for i in deps.plan["instances"] if str(i["eiaid"]) in lock.holdout}
+    text = (tmp_path / "bd.json").read_text()
+    named = any(f'"{lab}"' in text for lab in held_labels)  # a boolean only: a failure must not print a label
+    assert (named, len(held_labels)) == (False, 15)
+    assert len(t.calls) == sent
     # a holdout instance whose replay differs is counted, never named, in the derivation both commands write while
     # the committed lock is on; a tune one is named. Injected into the real derivation (a fake replay cannot differ).
     held = min(i["label"] for i in deps.plan["instances"] if str(i["eiaid"]) in lock.holdout)

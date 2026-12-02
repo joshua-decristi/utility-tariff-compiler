@@ -1,0 +1,3879 @@
+{
+  "about": "Dev error breakdown of the existing dev runs, from `utc error-breakdown` ($0). Every wrong final output (incorrect or compile_failed) with its reason codes, assigned by code from the scoring contract's checks and the canonical programs. IDs, codes and counts only; tune items listed, holdout items counted. Rates are dev, Wilson 95% on output counts, not clustered by utility.",
+  "basis": {
+    "program": 159,
+    "refusal": 52
+  },
+  "by_config": {
+    "B1|deepseek/deepseek-v4.1-flash": {
+      "by_primary": {
+        "compile_failed": 22,
+        "missing_component": 2,
+        "wrong_period": 4,
+        "wrong_season": 5,
+        "wrong_value": 7
+      },
+      "scored": 74,
+      "wrong": {
+        "k": 40,
+        "n": 74,
+        "rate": 0.5405,
+        "wilson95": [
+          0.4278,
+          0.6493
+        ]
+      }
+    },
+    "B1|z-ai/glm-5.3-flash": {
+      "by_primary": {
+        "compile_failed": 23,
+        "missing_component": 2,
+        "wrong_period": 3,
+        "wrong_season": 9,
+        "wrong_tier": 1,
+        "wrong_value": 9
+      },
+      "scored": 74,
+      "wrong": {
+        "k": 47,
+        "n": 74,
+        "rate": 0.6351,
+        "wilson95": [
+          0.5213,
+          0.7356
+        ]
+      }
+    },
+    "B2-n": {
+      "by_primary": {
+        "convention_mismatch": 1,
+        "missing_component": 2,
+        "wrong_period": 3,
+        "wrong_season": 7,
+        "wrong_tier": 3,
+        "wrong_value": 5
+      },
+      "scored": 74,
+      "wrong": {
+        "k": 21,
+        "n": 74,
+        "rate": 0.2838,
+        "wilson95": [
+          0.1937,
+          0.3952
+        ]
+      }
+    },
+    "B2|deepseek/deepseek-v4.1-flash": {
+      "by_primary": {
+        "convention_mismatch": 1,
+        "missing_component": 2,
+        "wrong_period": 4,
+        "wrong_season": 12,
+        "wrong_tier": 2,
+        "wrong_value": 7
+      },
+      "scored": 74,
+      "wrong": {
+        "k": 28,
+        "n": 74,
+        "rate": 0.3784,
+        "wilson95": [
+          0.2765,
+          0.4923
+        ]
+      }
+    },
+    "B2|z-ai/glm-5.3-flash": {
+      "by_primary": {
+        "compile_failed": 5,
+        "convention_mismatch": 2,
+        "missing_component": 2,
+        "wrong_period": 2,
+        "wrong_season": 5,
+        "wrong_tier": 3,
+        "wrong_value": 8
+      },
+      "scored": 74,
+      "wrong": {
+        "k": 27,
+        "n": 74,
+        "rate": 0.3649,
+        "wilson95": [
+          0.2644,
+          0.4787
+        ]
+      }
+    },
+    "full_system": {
+      "by_primary": {
+        "compile_failed": 1,
+        "convention_mismatch": 2,
+        "missing_component": 2,
+        "wrong_period": 1,
+        "wrong_season": 8,
+        "wrong_tier": 3,
+        "wrong_value": 7
+      },
+      "scored": 74,
+      "wrong": {
+        "k": 24,
+        "n": 74,
+        "rate": 0.3243,
+        "wilson95": [
+          0.2286,
+          0.4373
+        ]
+      }
+    },
+    "loop": {
+      "by_primary": {
+        "compile_failed": 1,
+        "convention_mismatch": 2,
+        "missing_component": 2,
+        "wrong_period": 1,
+        "wrong_season": 8,
+        "wrong_tier": 3,
+        "wrong_value": 7
+      },
+      "scored": 74,
+      "wrong": {
+        "k": 24,
+        "n": 74,
+        "rate": 0.3243,
+        "wilson95": [
+          0.2286,
+          0.4373
+        ]
+      }
+    }
+  },
+  "by_primary": {
+    "compile_failed": {
+      "k": 52,
+      "n": 211,
+      "rate": 0.2464,
+      "wilson95": [
+        0.1932,
+        0.3088
+      ]
+    },
+    "convention_mismatch": {
+      "k": 8,
+      "n": 211,
+      "rate": 0.0379,
+      "wilson95": [
+        0.0193,
+        0.073
+      ]
+    },
+    "missing_component": {
+      "k": 14,
+      "n": 211,
+      "rate": 0.0664,
+      "wilson95": [
+        0.0399,
+        0.1083
+      ]
+    },
+    "wrong_period": {
+      "k": 18,
+      "n": 211,
+      "rate": 0.0853,
+      "wilson95": [
+        0.0546,
+        0.1308
+      ]
+    },
+    "wrong_season": {
+      "k": 54,
+      "n": 211,
+      "rate": 0.2559,
+      "wilson95": [
+        0.2018,
+        0.3188
+      ]
+    },
+    "wrong_tier": {
+      "k": 15,
+      "n": 211,
+      "rate": 0.0711,
+      "wilson95": [
+        0.0436,
+        0.114
+      ]
+    },
+    "wrong_value": {
+      "k": 50,
+      "n": 211,
+      "rate": 0.237,
+      "wilson95": [
+        0.1846,
+        0.2987
+      ]
+    }
+  },
+  "by_primary_config": {
+    "compile_failed": {
+      "B1|deepseek/deepseek-v4.1-flash": 22,
+      "B1|z-ai/glm-5.3-flash": 23,
+      "B2|z-ai/glm-5.3-flash": 5,
+      "full_system": 1,
+      "loop": 1
+    },
+    "convention_mismatch": {
+      "B2-n": 1,
+      "B2|deepseek/deepseek-v4.1-flash": 1,
+      "B2|z-ai/glm-5.3-flash": 2,
+      "full_system": 2,
+      "loop": 2
+    },
+    "missing_component": {
+      "B1|deepseek/deepseek-v4.1-flash": 2,
+      "B1|z-ai/glm-5.3-flash": 2,
+      "B2-n": 2,
+      "B2|deepseek/deepseek-v4.1-flash": 2,
+      "B2|z-ai/glm-5.3-flash": 2,
+      "full_system": 2,
+      "loop": 2
+    },
+    "wrong_period": {
+      "B1|deepseek/deepseek-v4.1-flash": 4,
+      "B1|z-ai/glm-5.3-flash": 3,
+      "B2-n": 3,
+      "B2|deepseek/deepseek-v4.1-flash": 4,
+      "B2|z-ai/glm-5.3-flash": 2,
+      "full_system": 1,
+      "loop": 1
+    },
+    "wrong_season": {
+      "B1|deepseek/deepseek-v4.1-flash": 5,
+      "B1|z-ai/glm-5.3-flash": 9,
+      "B2-n": 7,
+      "B2|deepseek/deepseek-v4.1-flash": 12,
+      "B2|z-ai/glm-5.3-flash": 5,
+      "full_system": 8,
+      "loop": 8
+    },
+    "wrong_tier": {
+      "B1|z-ai/glm-5.3-flash": 1,
+      "B2-n": 3,
+      "B2|deepseek/deepseek-v4.1-flash": 2,
+      "B2|z-ai/glm-5.3-flash": 3,
+      "full_system": 3,
+      "loop": 3
+    },
+    "wrong_value": {
+      "B1|deepseek/deepseek-v4.1-flash": 7,
+      "B1|z-ai/glm-5.3-flash": 9,
+      "B2-n": 5,
+      "B2|deepseek/deepseek-v4.1-flash": 7,
+      "B2|z-ai/glm-5.3-flash": 8,
+      "full_system": 7,
+      "loop": 7
+    }
+  },
+  "by_primary_layers": {
+    "compile_failed": {
+      "v0+v4": 42,
+      "v1+v2+v4": 2,
+      "v1+v4": 8
+    },
+    "convention_mismatch": {
+      "v2": 4,
+      "v2+v4": 4
+    },
+    "missing_component": {
+      "none": 6,
+      "v1": 1,
+      "v1+v4": 1,
+      "v4": 6
+    },
+    "wrong_period": {
+      "none": 7,
+      "v1+v2": 2,
+      "v2": 1,
+      "v2+v4": 8
+    },
+    "wrong_season": {
+      "none": 31,
+      "v1+v2+v4": 1,
+      "v1+v4": 8,
+      "v2": 4,
+      "v2+v4": 1,
+      "v4": 9
+    },
+    "wrong_tier": {
+      "none": 4,
+      "v2+v4": 9,
+      "v4": 2
+    },
+    "wrong_value": {
+      "none": 13,
+      "v1": 2,
+      "v1+v2": 3,
+      "v1+v2+v4": 2,
+      "v1+v4": 2,
+      "v2+v4": 13,
+      "v4": 15
+    }
+  },
+  "by_primary_model": {
+    "compile_failed": {
+      "deepseek/deepseek-v4.1-flash": 22,
+      "z-ai/glm-5.3-flash": 30
+    },
+    "convention_mismatch": {
+      "deepseek/deepseek-v4.1-flash": 1,
+      "z-ai/glm-5.3-flash": 7
+    },
+    "missing_component": {
+      "deepseek/deepseek-v4.1-flash": 4,
+      "z-ai/glm-5.3-flash": 10
+    },
+    "wrong_period": {
+      "deepseek/deepseek-v4.1-flash": 8,
+      "z-ai/glm-5.3-flash": 10
+    },
+    "wrong_season": {
+      "deepseek/deepseek-v4.1-flash": 17,
+      "z-ai/glm-5.3-flash": 37
+    },
+    "wrong_tier": {
+      "deepseek/deepseek-v4.1-flash": 2,
+      "z-ai/glm-5.3-flash": 13
+    },
+    "wrong_value": {
+      "deepseek/deepseek-v4.1-flash": 14,
+      "z-ai/glm-5.3-flash": 36
+    }
+  },
+  "codes_any": {
+    "compile_failed": {
+      "k": 52,
+      "n": 211,
+      "rate": 0.2464,
+      "wilson95": [
+        0.1932,
+        0.3088
+      ]
+    },
+    "convention_mismatch": {
+      "k": 8,
+      "n": 211,
+      "rate": 0.0379,
+      "wilson95": [
+        0.0193,
+        0.073
+      ]
+    },
+    "missing_component": {
+      "k": 14,
+      "n": 211,
+      "rate": 0.0664,
+      "wilson95": [
+        0.0399,
+        0.1083
+      ]
+    },
+    "wrong_period": {
+      "k": 32,
+      "n": 211,
+      "rate": 0.1517,
+      "wilson95": [
+        0.1095,
+        0.2063
+      ]
+    },
+    "wrong_season": {
+      "k": 54,
+      "n": 211,
+      "rate": 0.2559,
+      "wilson95": [
+        0.2018,
+        0.3188
+      ]
+    },
+    "wrong_tier": {
+      "k": 15,
+      "n": 211,
+      "rate": 0.0711,
+      "wilson95": [
+        0.0436,
+        0.114
+      ]
+    },
+    "wrong_unit": {
+      "k": 1,
+      "n": 211,
+      "rate": 0.0047,
+      "wilson95": [
+        0.0008,
+        0.0264
+      ]
+    },
+    "wrong_value": {
+      "k": 102,
+      "n": 211,
+      "rate": 0.4834,
+      "wilson95": [
+        0.4169,
+        0.5505
+      ]
+    }
+  },
+  "families": {
+    "demand": 58,
+    "hour": 130,
+    "panel": 159,
+    "tier": 17
+  },
+  "holdout_withheld": 65,
+  "items": [
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_period",
+        "wrong_value"
+      ],
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "6618365ca6a5bd92950e595c",
+      "layers": [
+        "v2",
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "wrong_period",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_period",
+        "wrong_value"
+      ],
+      "config": "B2|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "6618365ca6a5bd92950e595c",
+      "layers": [
+        "v2",
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "wrong_period",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_period",
+        "wrong_value"
+      ],
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "6618477b1fedd8fda3076d0c",
+      "layers": [
+        "v2",
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "wrong_period",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_period",
+        "wrong_value"
+      ],
+      "config": "B2|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "6618477b1fedd8fda3076d0c",
+      "layers": [
+        "v2",
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "wrong_period",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "families": [],
+      "label": "66a11ed879e8d0b0250e905d",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_tier",
+        "wrong_value"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour",
+        "tier"
+      ],
+      "label": "66a11f2d912026ab9a045e3c",
+      "layers": [
+        "v2",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_tier",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_tier",
+        "wrong_value"
+      ],
+      "config": "B2|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour",
+        "tier"
+      ],
+      "label": "66a11f2d912026ab9a045e3c",
+      "layers": [
+        "v2",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_tier",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_tier",
+        "wrong_value"
+      ],
+      "config": "full_system",
+      "families": [
+        "panel",
+        "hour",
+        "tier"
+      ],
+      "label": "66a11f2d912026ab9a045e3c",
+      "layers": [
+        "v2",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_tier",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_tier",
+        "wrong_value"
+      ],
+      "config": "loop",
+      "families": [
+        "panel",
+        "hour",
+        "tier"
+      ],
+      "label": "66a11f2d912026ab9a045e3c",
+      "layers": [
+        "v2",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_tier",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "families": [],
+      "label": "67914c28cbf99770e30b927e",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_tier"
+      ],
+      "config": "B2-n",
+      "families": [
+        "panel",
+        "hour",
+        "tier"
+      ],
+      "label": "67914e9116b87ef0be0f8d80",
+      "layers": [
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_tier",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "67c20faf2475a8f83b0a8098",
+      "layers": [
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "wrong_value",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "B2|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "67c20faf2475a8f83b0a8098",
+      "layers": [
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "wrong_value",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "families": [],
+      "label": "67c229523a832dfd74041ea8",
+      "layers": [
+        "v1",
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [],
+      "label": "67c229523a832dfd74041ea8",
+      "layers": [
+        "v1",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season",
+        "wrong_value"
+      ],
+      "config": "B2-n",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c229523a832dfd74041ea8",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season",
+        "wrong_value"
+      ],
+      "config": "B2|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c229523a832dfd74041ea8",
+      "layers": [
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "wrong_season",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B2|z-ai/glm-5.3-flash",
+      "families": [],
+      "label": "67c229523a832dfd74041ea8",
+      "layers": [
+        "v1",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season",
+        "wrong_value"
+      ],
+      "config": "full_system",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c229523a832dfd74041ea8",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season",
+        "wrong_value"
+      ],
+      "config": "loop",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c229523a832dfd74041ea8",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "67c23cf53a832dfd74041ea9",
+      "layers": [],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "wrong_season",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "67c23cf53a832dfd74041ea9",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "B2-n",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "67c23cf53a832dfd74041ea9",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "B2|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "67c23cf53a832dfd74041ea9",
+      "layers": [],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "wrong_season",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "B2|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "67c23cf53a832dfd74041ea9",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "full_system",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "67c23cf53a832dfd74041ea9",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "loop",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "67c23cf53a832dfd74041ea9",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "67c2402029f0ccbe890b842b",
+      "layers": [],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "wrong_value",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [],
+      "label": "67c2402029f0ccbe890b842b",
+      "layers": [
+        "v1",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "B2-n",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "67c2402029f0ccbe890b842b",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_value",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "B2|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "67c2402029f0ccbe890b842b",
+      "layers": [],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "wrong_value",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "B2|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "67c2402029f0ccbe890b842b",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_value",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "full_system",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "67c2402029f0ccbe890b842b",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_value",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "loop",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "67c2402029f0ccbe890b842b",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_value",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "67c240bdd4cc66e93e045d3b",
+      "layers": [
+        "v1",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c5f77a52e61d809e033fa8",
+      "layers": [
+        "v2"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "wrong_season",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [],
+      "label": "67c5f77a52e61d809e033fa8",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "B2-n",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c5f77a52e61d809e033fa8",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "B2|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c5f77a52e61d809e033fa8",
+      "layers": [
+        "v2"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "wrong_season",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "B2|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c5f77a52e61d809e033fa8",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "full_system",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c5f77a52e61d809e033fa8",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "loop",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c5f77a52e61d809e033fa8",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_period",
+        "wrong_value",
+        "missing_component"
+      ],
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "demand"
+      ],
+      "label": "67c5fcbd52e61d809e033fa9",
+      "layers": [],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "missing_component",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_period",
+        "wrong_value",
+        "missing_component"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c5fcbd52e61d809e033fa9",
+      "layers": [
+        "v1",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "missing_component",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_period",
+        "wrong_value",
+        "missing_component"
+      ],
+      "config": "B2-n",
+      "families": [
+        "panel",
+        "demand"
+      ],
+      "label": "67c5fcbd52e61d809e033fa9",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "missing_component",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_period",
+        "wrong_value",
+        "missing_component"
+      ],
+      "config": "B2|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "demand"
+      ],
+      "label": "67c5fcbd52e61d809e033fa9",
+      "layers": [],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "missing_component",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_period",
+        "wrong_value",
+        "missing_component"
+      ],
+      "config": "B2|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "demand"
+      ],
+      "label": "67c5fcbd52e61d809e033fa9",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "missing_component",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_period",
+        "wrong_value",
+        "missing_component"
+      ],
+      "config": "full_system",
+      "families": [
+        "panel",
+        "demand"
+      ],
+      "label": "67c5fcbd52e61d809e033fa9",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "missing_component",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_period",
+        "wrong_value",
+        "missing_component"
+      ],
+      "config": "loop",
+      "families": [
+        "panel",
+        "demand"
+      ],
+      "label": "67c5fcbd52e61d809e033fa9",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "missing_component",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_period",
+        "wrong_value",
+        "missing_component"
+      ],
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c5fcc4a5cda132c60f91ec",
+      "layers": [
+        "v1"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "missing_component",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_period",
+        "wrong_value",
+        "missing_component"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c5fcc4a5cda132c60f91ec",
+      "layers": [
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "missing_component",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_period",
+        "wrong_value",
+        "missing_component"
+      ],
+      "config": "B2-n",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c5fcc4a5cda132c60f91ec",
+      "layers": [
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "missing_component",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_period",
+        "wrong_value",
+        "wrong_unit",
+        "missing_component"
+      ],
+      "config": "B2|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "demand"
+      ],
+      "label": "67c5fcc4a5cda132c60f91ec",
+      "layers": [
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "missing_component",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_period",
+        "wrong_value",
+        "missing_component"
+      ],
+      "config": "B2|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c5fcc4a5cda132c60f91ec",
+      "layers": [
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "missing_component",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_period",
+        "wrong_value",
+        "missing_component"
+      ],
+      "config": "full_system",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c5fcc4a5cda132c60f91ec",
+      "layers": [
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "missing_component",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_period",
+        "wrong_value",
+        "missing_component"
+      ],
+      "config": "loop",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c5fcc4a5cda132c60f91ec",
+      "layers": [
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "missing_component",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "families": [],
+      "label": "67c60b400b46b4b499044e9c",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [],
+      "label": "67c60b400b46b4b499044e9c",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "B2-n",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c60b400b46b4b499044e9c",
+      "layers": [
+        "v1"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_value",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season",
+        "wrong_value"
+      ],
+      "config": "B2|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c60b400b46b4b499044e9c",
+      "layers": [],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "wrong_season",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "B2|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c60b400b46b4b499044e9c",
+      "layers": [
+        "v1"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_value",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "full_system",
+      "families": [],
+      "label": "67c60b400b46b4b499044e9c",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "compile_failed",
+      "run": "m4-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "loop",
+      "families": [],
+      "label": "67c60b400b46b4b499044e9c",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "compile_failed",
+      "run": "m4-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "families": [],
+      "label": "67c60b450b46b4b499044e9d",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [],
+      "label": "67c60b450b46b4b499044e9d",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "B2-n",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c60b450b46b4b499044e9d",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "B2|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c60b450b46b4b499044e9d",
+      "layers": [],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "wrong_season",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "B2|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c60b450b46b4b499044e9d",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "full_system",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c60b450b46b4b499044e9d",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "loop",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c60b450b46b4b499044e9d",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "families": [],
+      "label": "67c60b4930c04a9a2d01262e",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [],
+      "label": "67c60b4930c04a9a2d01262e",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "B2-n",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c60b4930c04a9a2d01262e",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "B2|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c60b4930c04a9a2d01262e",
+      "layers": [],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "wrong_season",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "B2|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c60b4930c04a9a2d01262e",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "full_system",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c60b4930c04a9a2d01262e",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "loop",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67c60b4930c04a9a2d01262e",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "67e18718ba6ade890a066aae",
+      "layers": [
+        "v1",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "67e187cbb734c7e0380bd748",
+      "layers": [
+        "v1",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67e1882aba6ade890a066ab0",
+      "layers": [
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "wrong_value",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67e1882aba6ade890a066ab0",
+      "layers": [
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_value",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "B2-n",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67e1882aba6ade890a066ab0",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_value",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "B2|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67e1882aba6ade890a066ab0",
+      "layers": [
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "wrong_value",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "B2|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67e1882aba6ade890a066ab0",
+      "layers": [
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_value",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "full_system",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67e1882aba6ade890a066ab0",
+      "layers": [
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_value",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "loop",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "67e1882aba6ade890a066ab0",
+      "layers": [
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_value",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "67e188d37211d04415048bb8",
+      "layers": [
+        "v1",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "67e18a63bdf420032702a938",
+      "layers": [
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_value",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "B2|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "67e18a63bdf420032702a938",
+      "layers": [
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_value",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "full_system",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "67e18a63bdf420032702a938",
+      "layers": [
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_value",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "loop",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "67e18a63bdf420032702a938",
+      "layers": [
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_value",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "families": [],
+      "label": "67e18ac37211d04415048bb9",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "67e18e06194063432d0c09b8",
+      "layers": [
+        "v1",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_value",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B2|z-ai/glm-5.3-flash",
+      "families": [],
+      "label": "67e18e06194063432d0c09b8",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "full_system",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "67e18e06194063432d0c09b8",
+      "layers": [
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "loop",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "67e18e06194063432d0c09b8",
+      "layers": [
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "families": [],
+      "label": "6877dda872cfb889f409adc8",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [],
+      "label": "6877dda872cfb889f409adc8",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_tier",
+        "wrong_value"
+      ],
+      "config": "B2-n",
+      "families": [
+        "panel",
+        "hour",
+        "tier"
+      ],
+      "label": "6877dda872cfb889f409adc8",
+      "layers": [
+        "v2",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_tier",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_tier",
+        "wrong_value"
+      ],
+      "config": "B2|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "tier"
+      ],
+      "label": "6877dda872cfb889f409adc8",
+      "layers": [],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "wrong_tier",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_tier",
+        "wrong_value"
+      ],
+      "config": "B2|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "tier"
+      ],
+      "label": "6877dda872cfb889f409adc8",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_tier",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_tier",
+        "wrong_value"
+      ],
+      "config": "full_system",
+      "families": [
+        "panel",
+        "tier"
+      ],
+      "label": "6877dda872cfb889f409adc8",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_tier",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_tier",
+        "wrong_value"
+      ],
+      "config": "loop",
+      "families": [
+        "panel",
+        "tier"
+      ],
+      "label": "6877dda872cfb889f409adc8",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_tier",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "families": [],
+      "label": "6877df0bffcc8e1d050fa08f",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [],
+      "label": "6877df0bffcc8e1d050fa08f",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_tier",
+        "wrong_value"
+      ],
+      "config": "B2|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "tier"
+      ],
+      "label": "6877df0bffcc8e1d050fa08f",
+      "layers": [
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "wrong_tier",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "families": [],
+      "label": "6877df8065c930276d0ce25e",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [],
+      "label": "6877df8065c930276d0ce25e",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "families": [],
+      "label": "689e5e975dae61518305426e",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [],
+      "label": "689e5e975dae61518305426e",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [],
+      "label": "689e60081ed75c3ad203a250",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "families": [],
+      "label": "6998d5946f6b18aad80b450f",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [],
+      "label": "6998d61fc1078d54eb035f8e",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_tier",
+        "wrong_value"
+      ],
+      "config": "B2-n",
+      "families": [
+        "panel",
+        "hour",
+        "tier"
+      ],
+      "label": "6998d61fc1078d54eb035f8e",
+      "layers": [
+        "v2",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_tier",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_tier",
+        "wrong_value"
+      ],
+      "config": "B2|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour",
+        "tier"
+      ],
+      "label": "6998d61fc1078d54eb035f8e",
+      "layers": [
+        "v2",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_tier",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_tier",
+        "wrong_value"
+      ],
+      "config": "full_system",
+      "families": [
+        "panel",
+        "hour",
+        "tier"
+      ],
+      "label": "6998d61fc1078d54eb035f8e",
+      "layers": [
+        "v2",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_tier",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_tier",
+        "wrong_value"
+      ],
+      "config": "loop",
+      "families": [
+        "panel",
+        "hour",
+        "tier"
+      ],
+      "label": "6998d61fc1078d54eb035f8e",
+      "layers": [
+        "v2",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_tier",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "families": [],
+      "label": "699de10523900752150a30bd",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [],
+      "label": "699de10523900752150a30bd",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "convention_mismatch"
+      ],
+      "config": "B2|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel"
+      ],
+      "label": "699de10523900752150a30bd",
+      "layers": [
+        "v2"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "convention_mismatch",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "convention_mismatch"
+      ],
+      "config": "B2|z-ai/glm-5.3-flash",
+      "families": [
+        "panel"
+      ],
+      "label": "699de10523900752150a30bd",
+      "layers": [
+        "v2"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "convention_mismatch",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "convention_mismatch"
+      ],
+      "config": "full_system",
+      "families": [
+        "panel"
+      ],
+      "label": "699de10523900752150a30bd",
+      "layers": [
+        "v2"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "convention_mismatch",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "convention_mismatch"
+      ],
+      "config": "loop",
+      "families": [
+        "panel"
+      ],
+      "label": "699de10523900752150a30bd",
+      "layers": [
+        "v2"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "convention_mismatch",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "69b31d6ca9608156eb096f1e",
+      "layers": [
+        "v1",
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "wrong_season",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "69b31d6ca9608156eb096f1e",
+      "layers": [
+        "v1",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "69b320fb87487464bd09786d",
+      "layers": [
+        "v1",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_period"
+      ],
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel"
+      ],
+      "label": "69b32179aa74f99fce05780e",
+      "layers": [],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "wrong_period",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_period"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [
+        "panel"
+      ],
+      "label": "69b32179aa74f99fce05780e",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_period",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_period"
+      ],
+      "config": "B2-n",
+      "families": [
+        "panel"
+      ],
+      "label": "69b32179aa74f99fce05780e",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_period",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_period"
+      ],
+      "config": "B2|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel"
+      ],
+      "label": "69b32179aa74f99fce05780e",
+      "layers": [],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "wrong_period",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_period"
+      ],
+      "config": "B2|z-ai/glm-5.3-flash",
+      "families": [
+        "panel"
+      ],
+      "label": "69b32179aa74f99fce05780e",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_period",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_period"
+      ],
+      "config": "full_system",
+      "families": [
+        "panel"
+      ],
+      "label": "69b32179aa74f99fce05780e",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_period",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_period"
+      ],
+      "config": "loop",
+      "families": [
+        "panel"
+      ],
+      "label": "69b32179aa74f99fce05780e",
+      "layers": [],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_period",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "69b325792cfb6f57f801a86e",
+      "layers": [
+        "v1",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_value",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B2|z-ai/glm-5.3-flash",
+      "families": [],
+      "label": "69b325792cfb6f57f801a86e",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [],
+      "label": "69b32638b1d9b6a59b04abbe",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "69b32769652dc57b320c71cd",
+      "layers": [
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "wrong_value",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "B2|deepseek/deepseek-v4.1-flash",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "69b32769652dc57b320c71cd",
+      "layers": [
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "wrong_value",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [],
+      "label": "69b42424b45c10dd1006e43d",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour"
+      ],
+      "label": "69b424bccdc3e6e8f6072871",
+      "layers": [
+        "v1",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "69efcd32352bf1ddef00306a",
+      "layers": [
+        "v2",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_value",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "B2|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "69efcd32352bf1ddef00306a",
+      "layers": [
+        "v2",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_value",
+      "run": "m3-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "full_system",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "69efcd32352bf1ddef00306a",
+      "layers": [
+        "v2",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_value",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_value"
+      ],
+      "config": "loop",
+      "families": [
+        "panel",
+        "hour",
+        "demand"
+      ],
+      "label": "69efcd32352bf1ddef00306a",
+      "layers": [
+        "v2",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_value",
+      "run": "m4-dev",
+      "status": "incorrect"
+    },
+    {
+      "basis": "refusal",
+      "codes": [
+        "compile_failed"
+      ],
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "families": [],
+      "label": "69efdbe69c8c5a071f0e879d",
+      "layers": [
+        "v0",
+        "v4"
+      ],
+      "model": "deepseek/deepseek-v4.1-flash",
+      "primary": "compile_failed",
+      "run": "m3-dev",
+      "status": "compile_failed"
+    },
+    {
+      "basis": "program",
+      "codes": [
+        "wrong_season",
+        "wrong_value"
+      ],
+      "config": "B1|z-ai/glm-5.3-flash",
+      "families": [
+        "panel",
+        "hour",
+        "tier"
+      ],
+      "label": "69efdbe69c8c5a071f0e879d",
+      "layers": [
+        "v1",
+        "v2",
+        "v4"
+      ],
+      "model": "z-ai/glm-5.3-flash",
+      "primary": "wrong_season",
+      "run": "m3-dev",
+      "status": "incorrect"
+    }
+  ],
+  "label": "dev",
+  "layers_fired": {
+    "v0": {
+      "k": 42,
+      "n": 211,
+      "rate": 0.1991,
+      "wilson95": [
+        0.1508,
+        0.2581
+      ]
+    },
+    "v1": {
+      "k": 32,
+      "n": 211,
+      "rate": 0.1517,
+      "wilson95": [
+        0.1095,
+        0.2063
+      ]
+    },
+    "v2": {
+      "k": 54,
+      "n": 211,
+      "rate": 0.2559,
+      "wilson95": [
+        0.2018,
+        0.3188
+      ]
+    },
+    "v4": {
+      "k": 133,
+      "n": 211,
+      "rate": 0.6303,
+      "wilson95": [
+        0.5634,
+        0.6926
+      ]
+    },
+    "v5": {
+      "k": 0,
+      "n": 211,
+      "rate": 0.0,
+      "wilson95": [
+        0.0,
+        0.0179
+      ]
+    }
+  },
+  "model_read_queue": [
+    {
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "label": "6618365ca6a5bd92950e595c",
+      "run": "m3-dev",
+      "same_output_as": [
+        "B2|deepseek/deepseek-v4.1-flash"
+      ]
+    },
+    {
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "label": "6618477b1fedd8fda3076d0c",
+      "run": "m3-dev",
+      "same_output_as": [
+        "B2|deepseek/deepseek-v4.1-flash"
+      ]
+    },
+    {
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "label": "66a11ed879e8d0b0250e905d",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "66a11f2d912026ab9a045e3c",
+      "run": "m3-dev",
+      "same_output_as": [
+        "B2|z-ai/glm-5.3-flash"
+      ]
+    },
+    {
+      "config": "loop",
+      "label": "66a11f2d912026ab9a045e3c",
+      "run": "m4-dev",
+      "same_output_as": [
+        "full_system"
+      ]
+    },
+    {
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "label": "67914c28cbf99770e30b927e",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B2-n",
+      "label": "67914e9116b87ef0be0f8d80",
+      "run": "m4-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "label": "67c20faf2475a8f83b0a8098",
+      "run": "m3-dev",
+      "same_output_as": [
+        "B2|deepseek/deepseek-v4.1-flash"
+      ]
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "67c229523a832dfd74041ea8",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "label": "67c229523a832dfd74041ea8",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B2|z-ai/glm-5.3-flash",
+      "label": "67c229523a832dfd74041ea8",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B2|deepseek/deepseek-v4.1-flash",
+      "label": "67c229523a832dfd74041ea8",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "loop",
+      "label": "67c229523a832dfd74041ea8",
+      "run": "m4-dev",
+      "same_output_as": [
+        "full_system"
+      ]
+    },
+    {
+      "config": "B2-n",
+      "label": "67c229523a832dfd74041ea8",
+      "run": "m4-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "67c23cf53a832dfd74041ea9",
+      "run": "m3-dev",
+      "same_output_as": [
+        "B2-n",
+        "B2|z-ai/glm-5.3-flash",
+        "full_system",
+        "loop"
+      ]
+    },
+    {
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "label": "67c23cf53a832dfd74041ea9",
+      "run": "m3-dev",
+      "same_output_as": [
+        "B2|deepseek/deepseek-v4.1-flash"
+      ]
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "67c2402029f0ccbe890b842b",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "label": "67c2402029f0ccbe890b842b",
+      "run": "m3-dev",
+      "same_output_as": [
+        "B2|deepseek/deepseek-v4.1-flash"
+      ]
+    },
+    {
+      "config": "B2|z-ai/glm-5.3-flash",
+      "label": "67c2402029f0ccbe890b842b",
+      "run": "m3-dev",
+      "same_output_as": [
+        "B2-n",
+        "full_system",
+        "loop"
+      ]
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "67c240bdd4cc66e93e045d3b",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "67c5f77a52e61d809e033fa8",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "label": "67c5f77a52e61d809e033fa8",
+      "run": "m3-dev",
+      "same_output_as": [
+        "B2|deepseek/deepseek-v4.1-flash"
+      ]
+    },
+    {
+      "config": "B2|z-ai/glm-5.3-flash",
+      "label": "67c5f77a52e61d809e033fa8",
+      "run": "m3-dev",
+      "same_output_as": [
+        "B2-n",
+        "full_system",
+        "loop"
+      ]
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "67c5fcbd52e61d809e033fa9",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "label": "67c5fcbd52e61d809e033fa9",
+      "run": "m3-dev",
+      "same_output_as": [
+        "B2|deepseek/deepseek-v4.1-flash"
+      ]
+    },
+    {
+      "config": "B2|z-ai/glm-5.3-flash",
+      "label": "67c5fcbd52e61d809e033fa9",
+      "run": "m3-dev",
+      "same_output_as": [
+        "B2-n",
+        "full_system",
+        "loop"
+      ]
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "67c5fcc4a5cda132c60f91ec",
+      "run": "m3-dev",
+      "same_output_as": [
+        "B2-n",
+        "B2|z-ai/glm-5.3-flash",
+        "full_system",
+        "loop"
+      ]
+    },
+    {
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "label": "67c5fcc4a5cda132c60f91ec",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B2|deepseek/deepseek-v4.1-flash",
+      "label": "67c5fcc4a5cda132c60f91ec",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "67c60b400b46b4b499044e9c",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "label": "67c60b400b46b4b499044e9c",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B2|z-ai/glm-5.3-flash",
+      "label": "67c60b400b46b4b499044e9c",
+      "run": "m3-dev",
+      "same_output_as": [
+        "B2-n"
+      ]
+    },
+    {
+      "config": "B2|deepseek/deepseek-v4.1-flash",
+      "label": "67c60b400b46b4b499044e9c",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "loop",
+      "label": "67c60b400b46b4b499044e9c",
+      "run": "m4-dev",
+      "same_output_as": [
+        "full_system"
+      ]
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "67c60b450b46b4b499044e9d",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "label": "67c60b450b46b4b499044e9d",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B2|z-ai/glm-5.3-flash",
+      "label": "67c60b450b46b4b499044e9d",
+      "run": "m3-dev",
+      "same_output_as": [
+        "B2-n",
+        "full_system",
+        "loop"
+      ]
+    },
+    {
+      "config": "B2|deepseek/deepseek-v4.1-flash",
+      "label": "67c60b450b46b4b499044e9d",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "67c60b4930c04a9a2d01262e",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "label": "67c60b4930c04a9a2d01262e",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B2|z-ai/glm-5.3-flash",
+      "label": "67c60b4930c04a9a2d01262e",
+      "run": "m3-dev",
+      "same_output_as": [
+        "B2-n",
+        "full_system",
+        "loop"
+      ]
+    },
+    {
+      "config": "B2|deepseek/deepseek-v4.1-flash",
+      "label": "67c60b4930c04a9a2d01262e",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "67e18718ba6ade890a066aae",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "67e187cbb734c7e0380bd748",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "67e1882aba6ade890a066ab0",
+      "run": "m3-dev",
+      "same_output_as": [
+        "B2|z-ai/glm-5.3-flash",
+        "full_system",
+        "loop"
+      ]
+    },
+    {
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "label": "67e1882aba6ade890a066ab0",
+      "run": "m3-dev",
+      "same_output_as": [
+        "B2|deepseek/deepseek-v4.1-flash"
+      ]
+    },
+    {
+      "config": "B2-n",
+      "label": "67e1882aba6ade890a066ab0",
+      "run": "m4-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "67e188d37211d04415048bb8",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "67e18a63bdf420032702a938",
+      "run": "m3-dev",
+      "same_output_as": [
+        "B2|z-ai/glm-5.3-flash",
+        "full_system",
+        "loop"
+      ]
+    },
+    {
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "label": "67e18ac37211d04415048bb9",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "67e18e06194063432d0c09b8",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B2|z-ai/glm-5.3-flash",
+      "label": "67e18e06194063432d0c09b8",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "loop",
+      "label": "67e18e06194063432d0c09b8",
+      "run": "m4-dev",
+      "same_output_as": [
+        "full_system"
+      ]
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "6877dda872cfb889f409adc8",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "label": "6877dda872cfb889f409adc8",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B2|z-ai/glm-5.3-flash",
+      "label": "6877dda872cfb889f409adc8",
+      "run": "m3-dev",
+      "same_output_as": [
+        "full_system",
+        "loop"
+      ]
+    },
+    {
+      "config": "B2|deepseek/deepseek-v4.1-flash",
+      "label": "6877dda872cfb889f409adc8",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B2-n",
+      "label": "6877dda872cfb889f409adc8",
+      "run": "m4-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "6877df0bffcc8e1d050fa08f",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "label": "6877df0bffcc8e1d050fa08f",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B2|deepseek/deepseek-v4.1-flash",
+      "label": "6877df0bffcc8e1d050fa08f",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "6877df8065c930276d0ce25e",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "label": "6877df8065c930276d0ce25e",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "689e5e975dae61518305426e",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "label": "689e5e975dae61518305426e",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "689e60081ed75c3ad203a250",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "label": "6998d5946f6b18aad80b450f",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "6998d61fc1078d54eb035f8e",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B2|z-ai/glm-5.3-flash",
+      "label": "6998d61fc1078d54eb035f8e",
+      "run": "m3-dev",
+      "same_output_as": [
+        "B2-n"
+      ]
+    },
+    {
+      "config": "loop",
+      "label": "6998d61fc1078d54eb035f8e",
+      "run": "m4-dev",
+      "same_output_as": [
+        "full_system"
+      ]
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "699de10523900752150a30bd",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "label": "699de10523900752150a30bd",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B2|z-ai/glm-5.3-flash",
+      "label": "699de10523900752150a30bd",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B2|deepseek/deepseek-v4.1-flash",
+      "label": "699de10523900752150a30bd",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "loop",
+      "label": "699de10523900752150a30bd",
+      "run": "m4-dev",
+      "same_output_as": [
+        "full_system"
+      ]
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "69b31d6ca9608156eb096f1e",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "label": "69b31d6ca9608156eb096f1e",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "69b320fb87487464bd09786d",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "69b32179aa74f99fce05780e",
+      "run": "m3-dev",
+      "same_output_as": [
+        "B2-n",
+        "B2|z-ai/glm-5.3-flash",
+        "full_system",
+        "loop"
+      ]
+    },
+    {
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "label": "69b32179aa74f99fce05780e",
+      "run": "m3-dev",
+      "same_output_as": [
+        "B2|deepseek/deepseek-v4.1-flash"
+      ]
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "69b325792cfb6f57f801a86e",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B2|z-ai/glm-5.3-flash",
+      "label": "69b325792cfb6f57f801a86e",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "69b32638b1d9b6a59b04abbe",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "label": "69b32769652dc57b320c71cd",
+      "run": "m3-dev",
+      "same_output_as": [
+        "B2|deepseek/deepseek-v4.1-flash"
+      ]
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "69b42424b45c10dd1006e43d",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "69b424bccdc3e6e8f6072871",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "69efcd32352bf1ddef00306a",
+      "run": "m3-dev",
+      "same_output_as": [
+        "B2|z-ai/glm-5.3-flash"
+      ]
+    },
+    {
+      "config": "loop",
+      "label": "69efcd32352bf1ddef00306a",
+      "run": "m4-dev",
+      "same_output_as": [
+        "full_system"
+      ]
+    },
+    {
+      "config": "B1|z-ai/glm-5.3-flash",
+      "label": "69efdbe69c8c5a071f0e879d",
+      "run": "m3-dev",
+      "same_output_as": []
+    },
+    {
+      "config": "B1|deepseek/deepseek-v4.1-flash",
+      "label": "69efdbe69c8c5a071f0e879d",
+      "run": "m3-dev",
+      "same_output_as": []
+    }
+  ],
+  "no_layer_fired": {
+    "k": 61,
+    "n": 211,
+    "rate": 0.2891,
+    "wilson95": [
+      0.2321,
+      0.3536
+    ]
+  },
+  "outputs_scored": 518,
+  "sources": {
+    "loop_score": "runs/m4-dev/score.json",
+    "m3-dev": {
+      "commit": "796f495ff391553b870a485030351efe3a8ac870",
+      "status": "completed"
+    },
+    "m4-dev": {
+      "b2n_commit": "f23a69f6e9e5a1a1d3c443391ef91b641fc76ecd",
+      "loop_commit": "b51df4d27ac6d8de399ac430436e391aeda3a232",
+      "n": 3,
+      "r_max": 2,
+      "tau_v4": null
+    }
+  },
+  "wrong": {
+    "k": 211,
+    "n": 518,
+    "rate": 0.4073,
+    "wilson95": [
+      0.3659,
+      0.4502
+    ]
+  }
+}
