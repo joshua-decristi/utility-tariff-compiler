@@ -12,7 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal, TypedDict
 
-from tariff_compiler.compiler.parse import ParsedIR, parse_ir
+from tariff_compiler.compiler.parse import ParsedIR, ParseReason, parse_ir
 from tariff_compiler.engine.canon import NotScorable
 from tariff_compiler.ir.model import Meta, RateProgram, constants
 from tariff_compiler.ir.project import ProjectionError, canonical
@@ -25,16 +25,28 @@ if TYPE_CHECKING:
     from tariff_compiler.verify.v5 import V5Status
 
 type V5Setting = Literal["off"] | V5Status  # "off": V5 was not run on the reply
+type Unrunnable = ProjectionError | NotScorable  # why P or canonicalization refused a program
+type Runnable = dict[str, Any] | Unrunnable  # the canonical program, or why there is none
 
 
 @dataclass(frozen=True)
 class Checked:
-    """One reply after V0, V1, runnable and V2. ``canon`` is set when the program is runnable, else ``unrunnable``
-    holds why; both are None when V0 failed. ``v2`` is None when V0 failed or no pages were given."""
+    """One reply after V0, V1, runnable and V2. V0 failed when ``parsed.program`` is None; then nothing else ran,
+    ``runnable`` and ``v2`` are None. Otherwise ``runnable`` is the canonical program or the refusal, and ``v2`` is
+    None only when no pages were given."""
     parsed: ParsedIR
-    canon: dict[str, Any] | None = None
-    unrunnable: ProjectionError | NotScorable | None = None
+    runnable: Runnable | None = None
     v2: V2Result | None = None
+
+    @property
+    def canon(self) -> dict[str, Any] | None:
+        """The canonical program when the program is runnable, else None."""
+        return self.runnable if isinstance(self.runnable, dict) else None
+
+    @property
+    def unrunnable(self) -> Unrunnable | None:
+        """Why the program is not runnable; None when it is, or when V0 failed."""
+        return None if self.runnable is None or isinstance(self.runnable, dict) else self.runnable
 
 
 def check(content: str | None, finish_reason: str | None, meta: Meta | None, pages: list[str] | None) -> Checked:
@@ -42,17 +54,17 @@ def check(content: str | None, finish_reason: str | None, meta: Meta | None, pag
     parsed = parse_ir(content, finish_reason, meta)
     if parsed.program is None:
         return Checked(parsed)
-    canon, unrunnable = None, None
+    runnable: Runnable
     try:
-        canon = canonical(parsed.program)
+        runnable = canonical(parsed.program)
     except (ProjectionError, NotScorable) as e:
-        unrunnable = e
-    return Checked(parsed, canon, unrunnable, None if pages is None else v2(parsed.program, pages))
+        runnable = e
+    return Checked(parsed, runnable, None if pages is None else v2(parsed.program, pages))
 
 
 class VerificationSummary(TypedDict):
     """A verification as attempt records and ``verify`` spans carry it (codes and counts only)."""
-    parse_reason: str
+    parse_reason: ParseReason
     runnable: bool
     runnable_reason: str
     v1: dict[str, int]
@@ -64,7 +76,7 @@ class VerificationSummary(TypedDict):
 
 @dataclass
 class Verification:
-    parse_reason: str  # "ok" or the parser's reason code
+    parse_reason: ParseReason
     program: RateProgram | None = None
     canon: dict[str, Any] | None = None
     runnable_reason: str = ""  # "" when P + canonicalization accept the program
@@ -117,27 +129,23 @@ class InstanceVerifier:
 
     def __call__(self, attempt: Attempt, v5_on: bool) -> Verification:
         checked = check(attempt.content, attempt.finish_reason, self.meta, self.pages)
-        parsed, res = checked.parsed, checked.v2
+        parsed, res, canon, unrunnable = checked.parsed, checked.v2, checked.canon, checked.unrunnable
         if parsed.program is None:
             return Verification(parsed.reason, problems=parsed.problems())
-        assert res is not None
-        ver = Verification("ok", parsed.program, checked.canon, v1=codes(parsed.v1))
+        assert res is not None  # pages were given
         problems = parsed.problems()  # V1 lines, exactly as B2's retry sends them
-        if checked.unrunnable is not None:
-            ver.runnable_reason = checked.unrunnable.reason
-            if not parsed.v1:
-                problems.append(f"runnable (P): {ver.runnable_reason}")
-        ver.v2_failures, ver.v2_codes = res.failures, dict(sorted(res.codes.items()))
+        if unrunnable is not None and not parsed.v1:
+            problems.append(f"runnable (P): {unrunnable.reason}")
         consts = {path: c for path, _, c in constants(parsed.program)}
-        for path, code in res.by_path.items():
-            if code not in ("ok", "zero_exempt"):
-                c = consts[path]
-                pages = ",".join(str(s.page) for s in c.provenance.spans) or "none"
-                problems.append(f"provenance (V2): {code} at {path} (value {c.value:g} {c.unit}; cited page {pages})")
-        if v5_on and self.v5_status is not None and ver.canon is not None:
-            ver.v5_status = self.v5_status(ver.canon)
-            if ver.v5_flag:
+        for path, code in res.failing():
+            c = consts[path]
+            pages = ",".join(str(s.page) for s in c.provenance.spans) or "none"
+            problems.append(f"provenance (V2): {code} at {path} (value {c.value:g} {c.unit}; cited page {pages})")
+        v5: V5Setting = "off"
+        if v5_on and self.v5_status is not None and canon is not None:
+            v5 = self.v5_status(canon)
+            if v5 == "flag":
                 problems.append(f"plausibility (V5): bill per kWh outside {LOW}-{HIGH} x the utility's EIA-861 average "
                                 "price")
-        ver.problems = problems
-        return ver
+        return Verification("ok", parsed.program, canon, "" if unrunnable is None else unrunnable.reason,
+                            codes(parsed.v1), res.failures, dict(sorted(res.codes.items())), v5, problems)

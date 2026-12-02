@@ -31,10 +31,11 @@ from typing import Any, NamedTuple
 from pydantic import ValidationError
 
 from tariff_compiler.bench.build import schedule_code
-from tariff_compiler.engine.canon import _FIXED_UNITS, _MIN_UNITS
 from tariff_compiler.ir.expand import Matrices, Matrix
 from tariff_compiler.ir.model import (
+    FIXED_UNITS,
     MAX_UNIT,
+    MIN_UNITS,
     PRICE_UNITS,
     ChargeClass,
     ComponentKind,
@@ -52,8 +53,6 @@ from tariff_compiler.ir.model import (
 )
 
 IMPORTER_VERSION = "urdb-ir-0.1"
-FIXED_UNITS = tuple(_FIXED_UNITS)  # the canonicalization lists (engine/canon.py), not a copy
-MIN_UNITS = tuple(_MIN_UNITS)
 
 
 class ImportFailed(ValueError):

@@ -37,17 +37,27 @@ import re
 from collections import Counter
 from dataclasses import dataclass, field
 from decimal import Decimal
+from typing import Literal
 
 from tariff_compiler.bench import lexicon as lx
 from tariff_compiler.engine.canon import DAYS_PER_MONTH
-from tariff_compiler.ir.model import MAX_KINDS, Constant, RateProgram, constants
+from tariff_compiler.ir.model import MAX_KINDS, Constant, FieldKind, RateProgram, constants
+
+V2Code = Literal["ok", "zero_exempt", "no_span", "sum_too_many_spans", "sum_pages_differ", "keyword_class_missing",
+                 "value_not_in_quote", "quote_not_on_page", "no_quote", "bad_page"]
 
 FIELD_CLASS = {"energy_price": "energy", "demand_price": "demand", "flat_price": "demand", "fixed": "customer",
                "minimum": "minimum"}
 FACTORS = (DAYS_PER_MONTH, 1 / 12, 0.01, 100.0, 0.01 * DAYS_PER_MONTH, 0.01 / 12)
 MAX_SUM_SPANS = 3  # spec §10.1
 MAX_SUM_SPAN_NUMBERS = 8  # numbers a summand span may hold (amendment 3)
-CODE_RANK = ("ok", "keyword_class_missing", "value_not_in_quote", "quote_not_on_page", "no_quote", "bad_page")
+CODE_RANK: tuple[V2Code, ...] = ("ok", "keyword_class_missing", "value_not_in_quote", "quote_not_on_page", "no_quote",
+                                 "bad_page")
+
+
+def _fails(code: V2Code) -> bool:
+    """A V2 failure: a checked constant that does not pass (``zero_exempt`` is not checked)."""
+    return code not in ("ok", "zero_exempt")
 
 
 @dataclass
@@ -55,15 +65,21 @@ class V2Result:
     numbers: int = 0  # constants checked (nonzero)
     failures: int = 0
     zero_exempt: int = 0
-    codes: Counter = field(default_factory=Counter)
-    by_path: dict[str, str] = field(default_factory=dict)
+    codes: Counter[str] = field(default_factory=Counter)
+    by_path: dict[str, V2Code] = field(default_factory=dict)
+
+    def failing(self) -> list[tuple[str, V2Code]]:
+        """(JSON Pointer, code) of each failing constant, in document order."""
+        return [(path, code) for path, code in self.by_path.items() if _fails(code)]
 
     def as_dict(self) -> dict[str, object]:
         return {"numbers": self.numbers, "failures": self.failures, "zero_exempt": self.zero_exempt,
                 "codes": dict(sorted(self.codes.items()))}
 
 
-class _Pages:
+class Pages:
+    """A document's page texts (1-based in spans), with each page's lexicon occurrences found once."""
+
     def __init__(self, pages: list[str]) -> None:
         self.pages = pages
         self._occ: dict[int, list[lx.Occurrence]] = {}
@@ -87,13 +103,13 @@ def _decimals(d: Decimal) -> int:
     return max(2, -exp) if isinstance(exp, int) else 2
 
 
-def _keyword_ok(kind: str, o: lx.Occurrence, text: str) -> bool:
+def _keyword_ok(kind: FieldKind, o: lx.Occurrence, text: str) -> bool:
     if kind in MAX_KINDS:
         return lx.small_adjacent(text, o.start, o.end)
     return FIELD_CLASS[kind] in o.classes
 
 
-def _equal(kind: str, c: Constant, printed: Decimal, dollars: Decimal) -> bool:
+def _equal(kind: FieldKind, c: Constant, printed: Decimal, dollars: Decimal) -> bool:
     """The value equals a printed amount as printed, or in the constant's own currency (¢ or $)."""
     v = lx.to_decimal(c.value)
     if printed.normalize() == v:
@@ -103,22 +119,22 @@ def _equal(kind: str, c: Constant, printed: Decimal, dollars: Decimal) -> bool:
     return (dollars * 100 if c.unit.startswith("¢") else dollars).normalize() == v
 
 
-def _identity(kind: str, c: Constant, o: lx.Occurrence) -> bool:
+def _identity(kind: FieldKind, c: Constant, o: lx.Occurrence) -> bool:
     return _equal(kind, c, o.value, o.dollars())
 
 
-def _conversion(kind: str, c: Constant, o: lx.Occurrence) -> bool:
+def _conversion(kind: FieldKind, c: Constant, o: lx.Occurrence) -> bool:
     tol = 0.5 * 10 ** (-_decimals(lx.to_decimal(c.value)))
     return any(abs(c.value - float(x) * f) <= tol + 1e-12 for x in {o.value, o.dollars()} for f in FACTORS)
 
 
-def _sum(kind: str, c: Constant, occs: list[lx.Occurrence]) -> bool:
+def _sum(kind: FieldKind, c: Constant, occs: list[lx.Occurrence]) -> bool:
     if len({o.cents for o in occs}) > 1:  # same-unit summands only
         return False
     return _equal(kind, c, sum((o.value for o in occs), Decimal(0)), sum((o.dollars() for o in occs), Decimal(0)))
 
 
-def check_constant(kind: str, c: Constant, pages: _Pages) -> str:
+def check_constant(kind: FieldKind, c: Constant, pages: Pages) -> V2Code:
     if c.value == 0:
         return "zero_exempt"
     spans = c.provenance.spans
@@ -130,7 +146,8 @@ def check_constant(kind: str, c: Constant, pages: _Pages) -> str:
     if op == "sum" and len({s.page for s in spans}) > 1:
         return "sum_pages_differ"
     located: list[tuple[int, list[lx.Occurrence]]] = []  # (page, occurrences inside the quote)
-    worst = "bad_page"
+    worst: V2Code = "bad_page"
+    code: V2Code
     for s in spans:
         if not 1 <= s.page <= len(pages.pages):
             code = "bad_page"
@@ -147,7 +164,7 @@ def check_constant(kind: str, c: Constant, pages: _Pages) -> str:
         worst = min(worst, code, key=CODE_RANK.index)
     if not located or (op == "sum" and len(located) < len(spans)):
         return worst
-    best = "value_not_in_quote"
+    best: V2Code = "value_not_in_quote"
     if op == "sum":
         text = pages.pages[located[0][0] - 1]
         per_span = [occs for _, occs in located]
@@ -173,7 +190,7 @@ def check_constant(kind: str, c: Constant, pages: _Pages) -> str:
 
 
 def v2(program: RateProgram, pages: list[str]) -> V2Result:
-    idx = _Pages(pages)
+    idx = Pages(pages)
     out = V2Result()
     for path, kind, c in constants(program):
         code = check_constant(kind, c, idx)
@@ -183,5 +200,5 @@ def v2(program: RateProgram, pages: list[str]) -> V2Result:
             continue
         out.numbers += 1
         out.codes[code] += 1
-        out.failures += code != "ok"
+        out.failures += _fails(code)
     return out

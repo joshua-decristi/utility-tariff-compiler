@@ -12,20 +12,22 @@ A ``meta`` object in the reply is dropped: meta comes from the instance descript
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import ValidationError
 
 from tariff_compiler.ir.model import Meta, RateProgram
-from tariff_compiler.llm.reply import json_object
+from tariff_compiler.llm.reply import FormatReason, json_object
 from tariff_compiler.verify.v1 import Finding, v1
 
 MAX_V0_ERRORS = 50
 
+type ParseReason = Literal["ok", "v0_invalid"] | FormatReason
+
 
 @dataclass
 class ParsedIR:
-    reason: str  # "ok" or a reason code
+    reason: ParseReason
     program: RateProgram | None = None
     v0_errors: list[str] = field(default_factory=list)
     v1: list[Finding] = field(default_factory=list)

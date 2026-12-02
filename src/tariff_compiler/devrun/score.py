@@ -148,24 +148,25 @@ def score_one(attempt: Attempt | None, *, gt: dict[str, Any], ctx: ProbeContext,
     if attempt is None:
         return Score("compile_failed", "no_output")
     checked = check(attempt.content, attempt.finish_reason, meta, pages)
-    parsed, res = checked.parsed, checked.v2
-    if res is None:  # V0 failed (V2 runs on every program that parses)
+    parsed, res, runnable = checked.parsed, checked.v2, checked.runnable
+    if runnable is None:  # V0 failed: nothing after it ran
         return Score("compile_failed", f"parse:{parsed.reason}")
-    cand, unrunnable = checked.canon, checked.unrunnable
+    assert res is not None  # pages were given
+    cand = checked.canon
     status: ScoreStatus = "compile_failed"
     verdict = None
-    if isinstance(unrunnable, ProjectionError):
-        reason = f"unscorable:projection:{unrunnable.reason}"
-    elif unrunnable is not None:
-        reason = f"unscorable:{unrunnable.reason}"
-    else:
-        assert cand is not None  # runnable: check sets exactly one of canon and unrunnable
-        try:
-            verdict = score(engine, gt, cand, ctx)
-        except EngineError as e:
-            reason, cand = f"engine_error:{e.reason}", None
-        else:
-            status, reason = "correct" if verdict.correct else "incorrect", "ok"
+    match runnable:
+        case ProjectionError() as refused:
+            reason = f"unscorable:projection:{refused.reason}"
+        case NotScorable() as refused:
+            reason = f"unscorable:{refused.reason}"
+        case _:  # the canonical program
+            try:
+                verdict = score(engine, gt, runnable, ctx)
+            except EngineError as e:
+                reason, cand = f"engine_error:{e.reason}", None
+            else:
+                status, reason = "correct" if verdict.correct else "incorrect", "ok"
     return Score(status, reason, Checks(codes(parsed.v1), res, v5(engine, cand, ctx, eia_price), verdict,
                                         checked.canon))
 

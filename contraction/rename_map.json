@@ -140,6 +140,10 @@
         {
             "old": "tariff_compiler.pipeline.plan_spike",
             "new": "tariff_compiler.spike.wiring.plan_spike"
+        },
+        {
+            "old": "tariff_compiler.verify.v2._Pages",
+            "new": "tariff_compiler.verify.v2.Pages"
         }
     ],
     "adapters": [

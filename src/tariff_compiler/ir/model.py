@@ -32,6 +32,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from tariff_compiler import paths
+from tariff_compiler.engine.canon import _FIXED_UNITS, _MIN_UNITS
 
 IR_VERSION = "0.1"
 SCHEMA_PATH = paths.ROOT / "docs" / "ir" / "rate-program-v0.schema.json"
@@ -163,6 +164,16 @@ FieldKind = Literal["fixed", "minimum", "energy_price", "energy_max", "demand_pr
                     "flat_max"]
 PRICE_KINDS: tuple[FieldKind, ...] = ("energy_price", "demand_price", "flat_price", "fixed", "minimum")
 MAX_KINDS: tuple[FieldKind, ...] = ("energy_max", "demand_max", "flat_max")
+# The units a number of each field kind may state (V1 ``invalid_unit``): a tier's by its component kind, the fixed and
+# minimum charges' from the canonicalization lists (engine/canon.py), not a copy.
+FIXED_UNITS = tuple(_FIXED_UNITS)
+MIN_UNITS = tuple(_MIN_UNITS)
+FIELD_UNITS: dict[FieldKind, tuple[str, ...]] = {
+    "energy_price": PRICE_UNITS["energy"], "energy_max": (MAX_UNIT["energy"],),
+    "demand_price": PRICE_UNITS["demand"], "demand_max": (MAX_UNIT["demand"],),
+    "flat_price": PRICE_UNITS["demand"], "flat_max": (MAX_UNIT["demand"],),
+    "fixed": FIXED_UNITS, "minimum": MIN_UNITS,
+}
 # each tiered component's field, with the kinds of its tiers' max and prices
 _TIERED: tuple[tuple[str, FieldKind, FieldKind], ...] = (("energy", "energy_max", "energy_price"),
                                                          ("demand_tou", "demand_max", "demand_price"),

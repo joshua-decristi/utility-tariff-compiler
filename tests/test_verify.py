@@ -23,7 +23,7 @@ from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.ir.model import Constant, RateProgram
 from tariff_compiler.ir.project import canonical
 from tariff_compiler.verify.v1 import Finding, v1
-from tariff_compiler.verify.v2 import _Pages, check_constant, locate, v2
+from tariff_compiler.verify.v2 import Pages as _Pages, check_constant, locate, v2
 from tariff_compiler.verify.v5 import v5
 import tariff_compiler.pipeline as _rn_0
 

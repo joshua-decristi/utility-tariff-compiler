@@ -27,22 +27,19 @@ from __future__ import annotations
 import itertools
 from collections import Counter
 from dataclasses import dataclass
+from typing import Literal
 
-from tariff_compiler.ir.expand import expand
-from tariff_compiler.ir.importer import FIXED_UNITS, MIN_UNITS
-from tariff_compiler.ir.model import Constant, RateProgram, Tier, constants
+from tariff_compiler.ir.expand import Cell, expand
+from tariff_compiler.ir.model import FIELD_UNITS, Constant, RateProgram, Tier, constants
 
-FIELD_UNITS: dict[str, tuple[str, ...]] = {
-    "energy_price": ("$/kWh", "¢/kWh"), "energy_max": ("kWh",),
-    "demand_price": ("$/kW", "¢/kW"), "demand_max": ("kW",),
-    "flat_price": ("$/kW", "¢/kW"), "flat_max": ("kW",),
-    "fixed": FIXED_UNITS, "minimum": MIN_UNITS,
-}
+V1Code = Literal["season_month_missing", "season_month_duplicate", "duplicate_name", "unknown_season", "cell_uncovered",
+                 "cell_overlap", "flat_season_overlap", "tier_max_missing", "tier_not_increasing", "negative_value",
+                 "invalid_unit", "mixed_units"]
 
 
 @dataclass(frozen=True)
 class Finding:
-    code: str
+    code: V1Code
     path: str
     count: int = 1
 
@@ -82,11 +79,13 @@ def v1(program: RateProgram) -> list[Finding]:
         pn = Counter(p.period for p in parts)
         out += [Finding("duplicate_name", f"/{key}/{n}") for n, k in pn.items() if k > 1]
         ex = expand(program, [p.period for p in parts])
-        for code, cells in (("cell_uncovered", ex.uncovered), ("cell_overlap", ex.overlap)):
+        cell_codes: tuple[tuple[V1Code, list[Cell]], ...] = (("cell_uncovered", ex.uncovered),
+                                                             ("cell_overlap", ex.overlap))
+        for code, cells in cell_codes:
             if cells:
                 d, m, h = cells[0]
                 out.append(Finding(code, f"{key}@{d}/m{m + 1}/h{h}", len(cells)))
-    flat_seen: Counter = Counter()
+    flat_seen: Counter[str] = Counter()
     for p, part in enumerate(program.demand_flat):
         for s in part.seasons:
             if s not in names:
@@ -110,4 +109,4 @@ def v1(program: RateProgram) -> list[Finding]:
 
 
 def codes(findings: list[Finding]) -> dict[str, int]:
-    return dict(sorted(Counter(f.code for f in findings).items()))
+    return dict(sorted(Counter[str](f.code for f in findings).items()))
