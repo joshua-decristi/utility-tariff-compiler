@@ -27,17 +27,18 @@ descriptive, Wilson intervals on item counts, not clustered by utility.
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from functools import cached_property
 from typing import Any
 
 from tariff_compiler.bench.plan import DEEPSEEK, GLM
 from tariff_compiler.compiler import prompt as prompt_mod
 from tariff_compiler.compiler.baselines import Attempt, CacheSender, final_attempt, list_usd
 from tariff_compiler.devrun import plan as plan_mod
-from tariff_compiler.devrun.plan import FAMILIES
-from tariff_compiler.devrun.run import glm_tier, loop_config
-from tariff_compiler.devrun.score import parse_attempt, score_one
+from tariff_compiler.devrun.plan import FAMILIES, DevPlan, LoopPlan, Settings
+from tariff_compiler.devrun.run import glm_tier, loop_config, saved_attempts
+from tariff_compiler.devrun.score import score_one
 from tariff_compiler.engine.canon import NotScorable
 from tariff_compiler.engine.contract import ProbeContext
 from tariff_compiler.engine.engine import BillEngine
@@ -90,11 +91,30 @@ class Inst:
 
 @dataclass
 class Sources:
+    """The saved call records the replays and the scorer read. The maps hold each record as saved (the replay check,
+    ``replay_keys.py``, frozen with this class, builds ``Sources`` from them); the scorer reads them only through the
+    parsed views below, each parsed once."""
+
     cache: ResponseCache
     m3: dict[tuple[str, str], dict[str, Any]]  # (label, model) -> M3 record (sample 0), reply text replayed
     loop: dict[str, dict[str, Any]]  # label -> loop record
     b2n: dict[tuple[str, int], dict[str, Any]] = field(default_factory=dict)  # (label, sample) -> B2-n record
     misses: Counter = field(default_factory=Counter)
+
+    @cached_property
+    def m3_attempts(self) -> dict[tuple[str, str], list[Attempt]]:
+        """(label, model) -> the attempts of the M3 run's B2 job (sample 0)."""
+        return {k: saved_attempts(r) for k, r in self.m3.items()}
+
+    @cached_property
+    def b2n_attempts(self) -> dict[tuple[str, int], list[Attempt]]:
+        """(label, sample) -> the attempts of a B2-n sample's B2 job."""
+        return {k: saved_attempts(r) for k, r in self.b2n.items()}
+
+    @cached_property
+    def loop_reasons(self) -> dict[str, list[str]]:
+        """label -> the reason of every transition the paid loop run made."""
+        return {label: [t["reason"] for t in r["outcome"]["transitions"]] for label, r in self.loop.items()}
 
 
 def build_insts(plan: dict[str, Any], template: dict[str, str], *, gt_for: Callable[[str], dict[str, Any]],
@@ -116,12 +136,10 @@ def build_insts(plan: dict[str, Any], template: dict[str, str], *, gt_for: Calla
 
 
 # --- replays ----------------------------------------------------------------------------------------------------------
+# ``derive``, ``choose_tau`` and ``score_instance`` take the plans' JSON, as their callers hold it, and parse each plan
+# once on entry; ``replay_loop`` takes the loop plan's JSON because the replay check (``replay_keys.py``) passes it.
 
-def _m3_settings(m3plan: dict[str, Any], model: str) -> dict[str, Any]:
-    return m3plan["models"][model]
-
-
-def replay_loop(inst: Inst, src: Sources, plan: dict[str, Any], template: dict[str, str], r_max: int) -> Outcome:
+def replay_loop(inst: Inst, src: Sources, plan: Mapping[str, Any], template: dict[str, str], r_max: int) -> Outcome:
     send = CacheSender(src.cache, GLM, plan["settings"], 0.0, 0)
     out = Orchestrator(loop_config(r_max, inst.plan["loop_worst_usd"]), [glm_tier(send, plan["settings"])], template,
                        inst.first, InstanceVerifier(inst.pages, inst.meta), label=inst.label).run()
@@ -129,31 +147,28 @@ def replay_loop(inst: Inst, src: Sources, plan: dict[str, Any], template: dict[s
     return out
 
 
-def replay_full(inst: Inst, src: Sources, plan: dict[str, Any], m3plan: dict[str, Any], template: dict[str, str],
-                r_max: int, tau: float | None, engine: BillEngine) -> Outcome:
+def replay_full(inst: Inst, src: Sources, plan: LoopPlan, ref_settings: Mapping[str, Settings],
+                template: dict[str, str], r_max: int, tau: float | None, engine: BillEngine) -> Outcome:
+    """``ref_settings``: each reference model's request settings, as the baselines plan pinned them."""
     def v5_status(canon: dict[str, Any]) -> V5Status:
         return v5(engine, canon, inst.ctx, inst.eia).status
 
     verify = InstanceVerifier(inst.pages, inst.meta, v5_status)
-    send = CacheSender(src.cache, GLM, plan["settings"], 0.0, 0)
-    ref_senders = {m: CacheSender(src.cache, m, _m3_settings(m3plan, m), 0.0, 0) for m in (GLM, DEEPSEEK)}
+    send = CacheSender(src.cache, GLM, plan.settings, 0.0, 0)
+    ref_senders = {m: CacheSender(src.cache, m, ref_settings[m], 0.0, 0) for m in (GLM, DEEPSEEK)}
     members = []
     for model, ref_send in ref_senders.items():
         p = price_for(model)
         members.append(Member(family=FAMILIES[model], model=model, send=ref_send, usd_per_m_in=p.usd_per_m_in,
                               usd_per_m_out=p.usd_per_m_out, max_tokens=ref_send.settings["max_tokens"]))
-    refs = ReferenceSet(members, template, inst.first, inst.meta, verify, plan["prompt"]["retry_overhead_tokens_est"])
+    refs = ReferenceSet(members, template, inst.first, inst.meta, verify, plan.retry_overhead)
     ref_calls, ref_usd = refs.worst([FAMILIES[DEEPSEEK]])
     cfg = Config("full_system", r_max, v4=True, v5=True, tau_v4=tau,
                  limits=Limits(1 + r_max + ref_calls, inst.plan["loop_worst_usd"] + ref_usd, plan_mod.WALL_CLOCK_S))
-    out = Orchestrator(cfg, [glm_tier(send, plan["settings"])], template, inst.first, verify, references=refs,
+    out = Orchestrator(cfg, [glm_tier(send, plan.settings)], template, inst.first, verify, references=refs,
                        comparator=Comparator(contract_verdict(engine, inst.ctx)), label=inst.label).run()
     src.misses["full_system"] += send.misses + sum(r.misses for r in ref_senders.values())
     return out
-
-
-def _attempts(rec: dict[str, Any] | None) -> list[Attempt]:
-    return [parse_attempt(a) for a in rec["attempts"]] if rec else []
 
 
 def _cost(model: str, atts: list[Attempt]) -> float:
@@ -175,8 +190,10 @@ def _correct(inst: Inst, a: Attempt | None, engine: BillEngine) -> bool:
                      eia_price=inst.eia).status == "correct"
 
 
-def derive(plan: dict[str, Any], insts: list[Inst], src: Sources, template: dict[str, str], engine: BillEngine) -> dict[str, Any]:
-    grid = plan["loop"]["r_max_grid"]
+def derive(plan: Mapping[str, Any], insts: list[Inst], src: Sources, template: dict[str, str], engine: BillEngine
+           ) -> dict[str, Any]:
+    loop_plan = LoopPlan.from_json(plan)
+    grid = list(loop_plan.loop.r_max_grid)
     correct: dict[int, int] = {}
     usd: dict[int, float] = {}
     replay_differs = []
@@ -184,20 +201,20 @@ def derive(plan: dict[str, Any], insts: list[Inst], src: Sources, template: dict
         outs = [replay_loop(i, src, plan, template, r) for i in insts]
         correct[r] = sum(_correct(i, o.best_attempt, engine) for i, o in zip(insts, outs, strict=True))
         usd[r] = sum(o.usd for o in outs) / len(outs)
-        if r == plan["loop"]["r_max_run"]:  # the replay of the full run must retrace the paid run
+        if r == loop_plan.loop.r_max_run:  # the replay of the full run must retrace the paid run
             for i, o in zip(insts, outs, strict=True):
-                if [t["reason"] for t in o.transitions] != [t["reason"] for t in src.loop[i.label]["outcome"]["transitions"]]:
+                if [t["reason"] for t in o.transitions] != src.loop_reasons[i.label]:
                     replay_differs.append(i.label)
     r_star = plan_mod.choose_r_max(correct)
-    b2_mean = sum(_cost(GLM, _attempts(src.m3.get((i.label, GLM)))) for i in insts) / len(insts)
+    b2_mean = sum(_cost(GLM, src.m3_attempts.get((i.label, GLM), [])) for i in insts) / len(insts)
     n = plan_mod.derive_n(usd[r_star], b2_mean)
     return {"r_max_grid": grid, "correct_by_r": {str(r): correct[r] for r in grid},
             "loop_mean_usd_by_r": {str(r): round(usd[r], 9) for r in grid}, "r_max": r_star,
             "loop_mean_usd": round(usd[r_star], 9), "b2_glm_mean_usd": round(b2_mean, 9), "n": n,
-            "n_max": plan["b2n"]["n_max"], "b2n_runnable": n is not None and n <= plan["b2n"]["n_max"],
+            "n_max": loop_plan.b2n.n_max, "b2n_runnable": n is not None and n <= loop_plan.b2n.n_max,
             "b2n_estimated_mean_usd": None if n is None else round(n * b2_mean, 9),
             "cache_misses": dict(src.misses), "replay_differs_from_run": replay_differs, "instances": len(insts),
-            "rule": plan["procedures"]["r_max"] + " " + plan["procedures"]["n"]}
+            "rule": loop_plan.procedures["r_max"] + " " + loop_plan.procedures["n"]}
 
 
 # --- scoring ----------------------------------------------------------------------------------------------------------
@@ -206,7 +223,7 @@ def b2n_output(inst: Inst, src: Sources, n: int, cmp: Comparator) -> tuple[Attem
     """(selected sample's B2 output, $ of all n samples, selection info)."""
     finals, cost, cands = [], 0.0, []
     for s in range(n):
-        atts = _attempts(src.m3.get((inst.label, GLM)) if s == 0 else src.b2n.get((inst.label, s)))
+        atts = src.m3_attempts.get((inst.label, GLM), []) if s == 0 else src.b2n_attempts.get((inst.label, s), [])
         cost += _cost(GLM, atts)
         a = final_attempt(atts, "B2")
         finals.append(a)
@@ -220,18 +237,15 @@ def b2n_output(inst: Inst, src: Sources, n: int, cmp: Comparator) -> tuple[Attem
                                   "b2n_samples_with_output": sum(a is not None for a in finals)}
 
 
-def score_instance(inst: Inst, src: Sources, plan: dict[str, Any], m3plan: dict[str, Any], template: dict[str, str],
-                   engine: BillEngine, *, r_max: int, n: int | None, tau: float | None) -> dict[str, Any]:
+def score_instance(inst: Inst, src: Sources, plan: Mapping[str, Any], m3plan: Mapping[str, Any],
+                   template: dict[str, str], engine: BillEngine, *, r_max: int, n: int | None, tau: float | None
+                   ) -> dict[str, Any]:
     base = {"label": inst.label, "eiaid": inst.plan["eiaid"], "complexity": inst.plan["complexity"]}
     if inst.gt is None:
         return {"label": inst.label, "rows": [base | {"config": c, "status": "gt_unavailable", "reason": inst.gt_reason}
                                               for c in CONFIGS]}
     cmp = Comparator(contract_verdict(engine, inst.ctx))
-    m3 = {m: _attempts(src.m3.get((inst.label, m))) for m in (GLM, DEEPSEEK)}
-    refs: list[Candidate] = []
-    for m in (GLM, DEEPSEEK):
-        canon = _canon(final_attempt(m3[m], "B2"), inst.meta)
-        refs.append(Candidate(f"ref:{FAMILIES[m]}", m, FAMILIES[m], canon, 0, order=len(refs), reference=True))
+    m3 = {m: src.m3_attempts.get((inst.label, m), []) for m in (GLM, DEEPSEEK)}
     outputs: dict[str, tuple[str, Attempt | None, float, dict[str, Any]]] = {}
     for m in (GLM, DEEPSEEK):
         outputs[f"B1|{m}"] = (m, final_attempt(m3[m], "B1"), _cost(m, m3[m][:1]), {})
@@ -242,26 +256,31 @@ def score_instance(inst: Inst, src: Sources, plan: dict[str, Any], m3plan: dict[
     if n is not None and all((inst.label, s) in src.b2n for s in range(1, n)):
         a, cost, info = b2n_output(inst, src, n, cmp)
         outputs["B2-n"] = (GLM, a, cost, info)
-    full = replay_full(inst, src, plan, m3plan, template, r_max, tau, engine)
+    full = replay_full(inst, src, LoopPlan.from_json(plan), DevPlan.from_json(m3plan).settings, template, r_max, tau,
+                       engine)
     bg = full.best_guess
     outputs["full_system"] = (bg.model if bg else GLM, full.best_attempt, full.usd,
                               {"decision": full.decision, "decision_reason": full.reason, "reached_select": full.selection is not None,
                                "v4_at_select": full.v4, REPLAY_CACHE_MISS: full.reason == REPLAY_CACHE_MISS})
+    scores = {c: score_one(outputs[c][1], gt=inst.gt, ctx=inst.ctx, pages=inst.pages, meta=inst.meta, engine=engine,
+                           eia_price=inst.eia) for c in CONFIGS if c in outputs}
+    # the reference set: each family's M3 B2 output (sample 0), as its B2 row scored it
+    refs = [Candidate(f"ref:{FAMILIES[m]}", m, FAMILIES[m], scores[f"B2|{m}"].canon, 0, order=k, reference=True)
+            for k, m in enumerate((GLM, DEEPSEEK))]
     rows = []
     for c in CONFIGS:
         if c not in outputs:
             rows.append(base | {"config": c, "status": "not_run"})
             continue
-        model, a, cost, info = outputs[c]
-        scored = score_one(a, gt=inst.gt, ctx=inst.ctx, pages=inst.pages, meta=inst.meta, engine=engine,
-                           eia_price=inst.eia)
+        model, _, cost, info = outputs[c]
+        scored = scores[c]
         row = base | {"config": c, "model": model, "usd": round(cost, 9), **info} | scored.to_json()
-        item = Candidate(c, model, FAMILIES[model], _canon(a, inst.meta), scored.v2_failures, order=99)
+        item = Candidate(c, model, FAMILIES[model], scored.canon, scored.v2_failures, order=99)
         d4 = v4(item, refs, cmp, REF_FAMILIES)
         hf, v2f, v5f = int(scored.hard_fail), scored.v2_failures, int(scored.v5_flag)
         row |= {"v4": d4, "S": [hf, v2f, d4, v5f], "S_prime": [hf, d4, v5f]}
         if c == f"B2|{GLM}" and (inst.label, 1) in src.b2n:
-            s1 = _canon(final_attempt(_attempts(src.b2n[(inst.label, 1)]), "B2"), inst.meta)
+            s1 = _canon(final_attempt(src.b2n_attempts[(inst.label, 1)], "B2"), inst.meta)
             row["v4_same_model_proxy"] = cmp.d(item, Candidate("s1", GLM, FAMILIES[GLM], s1, 0, order=1))
         rows.append(row)
     return {"label": inst.label, "rows": rows, "loop_outcome": loop.as_dict(), "full_outcome": full.as_dict()}
@@ -284,14 +303,15 @@ def tau_coverage(outcomes: list[Outcome]) -> dict[float | None, float]:
     return cov
 
 
-def choose_tau(plan: dict[str, Any], m3plan: dict[str, Any], insts: list[Inst], src: Sources, template: dict[str, str],
-               engine: BillEngine, r_max: int) -> dict[str, Any]:
-    outs = [replay_full(i, src, plan, m3plan, template, r_max, None, engine) for i in insts]
+def choose_tau(plan: Mapping[str, Any], m3plan: Mapping[str, Any], insts: list[Inst], src: Sources,
+               template: dict[str, str], engine: BillEngine, r_max: int) -> dict[str, Any]:
+    loop_plan, ref_settings = LoopPlan.from_json(plan), DevPlan.from_json(m3plan).settings
+    outs = [replay_full(i, src, loop_plan, ref_settings, template, r_max, None, engine) for i in insts]
     cov = tau_coverage(outs)
     tau = plan_mod.choose_tau(cov)
     return {"tau_v4": tau, "coverage_by_tau": {str(k): round(v, 4) for k, v in cov.items()},
             "instances_in_coverage": len(tau_population(outs)), REPLAY_CACHE_MISS: len(outs) - len(tau_population(outs)),
-            "rule": plan["procedures"]["tau_v4"]}
+            "rule": loop_plan.procedures["tau_v4"]}
 
 
 # --- summaries ----------------------------------------------------------------------------------------------------------

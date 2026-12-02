@@ -157,9 +157,10 @@ class DevPlan:
 
 @dataclass(frozen=True)
 class LoopRun:
-    """The loop plan's repair-loop run (a)."""
+    """The loop plan's repair-loop run (a), and the R_max values its replays are scored at."""
 
     r_max_run: int
+    r_max_grid: tuple[int, ...]
     slice_usd: float
 
 
@@ -175,7 +176,7 @@ class B2nRun:
 
 @dataclass(frozen=True)
 class LoopPlan:
-    """The loop plan as its two runs read it (every call is GLM's, charged to ``EXPERIMENT``)."""
+    """The loop plan as its two runs and its scorer read it (every call is GLM's, charged to ``EXPERIMENT``)."""
 
     instances: tuple[LoopInstance, ...]
     settings: Settings  # GLM's request settings
@@ -183,14 +184,16 @@ class LoopPlan:
     retry_overhead: int
     loop: LoopRun
     b2n: B2nRun
+    procedures: Mapping[str, str]  # the pre-registered rules as the plan states them (``PROCEDURES``)
 
     @classmethod
     def from_json(cls, plan: Mapping[str, Any]) -> LoopPlan:
         loop, b2n = plan["loop"], plan["b2n"]
         return cls(tuple(LoopInstance.from_json(i) for i in plan["instances"]), plan["settings"],
                    plan["prompt"]["path"], plan["prompt"]["retry_overhead_tokens_est"],
-                   LoopRun(loop["r_max_run"], loop["slice_usd"]),
-                   B2nRun(b2n["n_max"], b2n["max_schema_retries"], b2n["temperature_samples_1_plus"], b2n["slice_usd"]))
+                   LoopRun(loop["r_max_run"], tuple(loop["r_max_grid"]), loop["slice_usd"]),
+                   B2nRun(b2n["n_max"], b2n["max_schema_retries"], b2n["temperature_samples_1_plus"], b2n["slice_usd"]),
+                   plan["procedures"])
 
 
 def select(rows: list[dict[str, Any]], split: dict[str, Any], index: viewer.Index) -> tuple[list[dict[str, Any]], dict[str, int]]:

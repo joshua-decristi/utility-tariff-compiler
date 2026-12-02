@@ -25,7 +25,7 @@ from __future__ import annotations
 import json
 import threading
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -70,6 +70,11 @@ class B2Record:
         hits = {} if self.instruction_hits is None else {"instruction_hits": self.instruction_hits}
         return {**self.inst.ids(), "model": self.call.model, "sample_index": self.call.sample_index,
                 "temperature": self.call.temperature, **hits, "attempts": [a.as_dict() for a in self.attempts]}
+
+
+def saved_attempts(record: Mapping[str, Any]) -> list[Attempt]:
+    """A saved B2 job record's attempts (``B2Record.to_json``), parsed: what the scorers read of the record."""
+    return [Attempt.from_json(a) for a in record["attempts"]]
 
 
 @dataclass(frozen=True)

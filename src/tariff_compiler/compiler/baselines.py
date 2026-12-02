@@ -13,8 +13,8 @@ budget guard, the response cache and the ledger, via ``OpenRouterClient.chat``),
 from __future__ import annotations
 
 import threading
-from collections.abc import Callable
-from dataclasses import asdict, dataclass, field
+from collections.abc import Callable, Mapping
+from dataclasses import asdict, dataclass, field, fields
 from typing import Any
 
 from tariff_compiler.compiler.parse import parse_ir
@@ -63,6 +63,11 @@ class Attempt:
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+    @classmethod
+    def from_json(cls, d: Mapping[str, Any]) -> Attempt:
+        """An attempt as a call record saved it (``as_dict``); a field the record does not hold keeps its default."""
+        return cls(**{f.name: d[f.name] for f in fields(cls) if f.name in d})
 
 
 Send = Callable[[list[dict[str, str]], int], Attempt]

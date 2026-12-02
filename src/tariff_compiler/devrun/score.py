@@ -16,12 +16,13 @@ document's pages)) -> ``contract.score`` against the GT program (§13.0) -> V5 (
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Literal
 
 from tariff_compiler.compiler.baselines import Attempt, final_attempt
-from tariff_compiler.devrun.plan import BASELINES
+from tariff_compiler.devrun.plan import BASELINES, Instance
+from tariff_compiler.devrun.run import saved_attempts
 from tariff_compiler.engine.canon import NotScorable, canonicalize
 from tariff_compiler.engine.contract import ProbeContext, Profile, Verdict, score
 from tariff_compiler.engine.engine import BillEngine, EngineError
@@ -38,10 +39,9 @@ from tariff_compiler.verify.v5 import V5Result, v5
 
 ScoreStatus = Literal["correct", "incorrect", "compile_failed"]
 
-
-def parse_attempt(d: dict[str, Any]) -> Attempt:
-    """An attempt as a run record saved it (``Attempt.as_dict``)."""
-    return Attempt(**{k: d[k] for k in Attempt.__dataclass_fields__ if k in d})
+# contraction/rename_map.json is append-only and maps this module's old ``_attempt`` here; the gate requires the name
+# to stay bound. The reader itself is ``Attempt.from_json``, beside the writer ``Attempt.as_dict``.
+parse_attempt = Attempt.from_json
 
 
 @dataclass(frozen=True)
@@ -52,6 +52,7 @@ class Checks:
     v2: V2Result
     v5: V5Result
     verdict: Verdict | None  # §13.0 against the GT program; None unless the candidate ran in the engine
+    canon: dict[str, Any] | None  # the runnable canonical program (before the engine ran it), else None
 
 
 @dataclass(frozen=True)
@@ -75,6 +76,11 @@ class Score:
     @property
     def v5_flag(self) -> bool:
         return self.checks is not None and self.checks.v5.flag
+
+    @property
+    def canon(self) -> dict[str, Any] | None:
+        """The reply's runnable canonical program (what V4 compares), or None. Not part of the row."""
+        return None if self.checks is None else self.checks.canon
 
     def to_json(self) -> dict[str, Any]:
         row: dict[str, Any] = {"status": self.status, "hard_fail": self.hard_fail, "v0_ok": self.checks is not None,
@@ -112,39 +118,41 @@ def score_one(attempt: Attempt | None, *, gt: dict[str, Any], ctx: ProbeContext,
             reason, cand = f"engine_error:{e.reason}", None
         else:
             status, reason = "correct" if verdict.correct else "incorrect", "ok"
-    return Score(status, reason, Checks(codes(parsed.v1), res, v5(engine, cand, ctx, eia_price), verdict))
+    return Score(status, reason, Checks(codes(parsed.v1), res, v5(engine, cand, ctx, eia_price), verdict,
+                                        checked.canon))
 
 
-def score_dev(plan: dict[str, Any], records: list[dict[str, Any]], *, gt_for: Callable[[str], dict[str, Any]],
+def score_dev(plan: Mapping[str, Any], records: list[dict[str, Any]], *, gt_for: Callable[[str], dict[str, Any]],
               pages_for: Callable[[str], list[str]], panel_for: Callable[[str], list[Profile]], engine: BillEngine,
               meta_for: Callable[[str], Meta | None], eia_price_for: Callable[[Any, str], float | None]) -> list[dict[str, Any]]:
-    """One row per (instance, model, baseline). Rows carry IDs, codes and numbers, never document or reply text."""
-    recs = {(r["label"], r["model"], r["sample_index"]): r for r in records}
+    """One row per (instance, model, baseline). Rows carry IDs, codes and numbers, never document or reply text.
+    The plan's instances and calls and the records' attempts are parsed once, here."""
+    replies = {(r["label"], r["model"], r["sample_index"]): saved_attempts(r) for r in records}
+    calls = [(c["model"], c["sample_index"]) for c in plan["calls_per_instance"]]
     rows: list[dict[str, Any]] = []
-    for inst in plan["instances"]:
-        record = gt_for(inst["label"])
-        base = {"label": inst["label"], "eiaid": inst["eiaid"], "complexity": inst["complexity"]}
+    for inst in map(Instance.from_json, plan["instances"]):
+        record = gt_for(inst.label)
+        base = {"label": inst.label, "eiaid": inst.eiaid, "complexity": inst.complexity}
         try:
             gt = ir_leg(record)
         except (ImportFailed, ProjectionError, NotScorable) as e:
-            for call in plan["calls_per_instance"]:
+            for model, _ in calls:
                 for b in BASELINES:
-                    rows.append(base | {"model": call["model"], "baseline": b, "status": "gt_unavailable",
+                    rows.append(base | {"model": model, "baseline": b, "status": "gt_unavailable",
                                         "reason": f"gt:{getattr(e, 'reason', type(e).__name__)}"})
             continue
         gt_identical = gt == canonicalize(record)
         ctx = ProbeContext.build(panel_for(record["sector"]), record)
-        pages = pages_for(inst["doc_sha256"])
-        eia = eia_price_for(inst["eiaid"], record["sector"])
-        for call in plan["calls_per_instance"]:
-            rec = recs.get((inst["label"], call["model"], call["sample_index"]))
-            attempts = [parse_attempt(a) for a in rec["attempts"]] if rec else []
+        pages = pages_for(inst.doc_sha256)
+        eia = eia_price_for(inst.eiaid, record["sector"])
+        for model, sample in calls:
+            attempts = replies.get((inst.label, model, sample), [])
             for b in BASELINES:
                 a = final_attempt(attempts, b)
-                row = base | {"model": call["model"], "baseline": b, "gt_legs_identical": gt_identical,
+                row = base | {"model": model, "baseline": b, "gt_legs_identical": gt_identical,
                               "attempts": 1 if b == "B1" else len(attempts),
                               "attempt_status": [x.status for x in (attempts[:1] if b == "B1" else attempts)]}
-                scored = score_one(a, gt=gt, ctx=ctx, pages=pages, meta=meta_for(inst["label"]), engine=engine,
+                scored = score_one(a, gt=gt, ctx=ctx, pages=pages, meta=meta_for(inst.label), engine=engine,
                                    eia_price=eia)
                 rows.append(row | scored.to_json())
     return rows
@@ -189,10 +197,10 @@ def summarize(rows: list[dict[str, Any]], records: list[dict[str, Any]] | None =
                 "(hard_fail, V2 failures, V5 flag). Two models only (hillclimb §2.3).",
     }
     if records is not None:
-        cost: Counter = Counter()
+        cost: dict[str, float] = {}
         for rec in records:
-            for a in rec["attempts"]:
-                cost[rec["model"]] += a.get("charged_usd") or 0.0
+            for a in saved_attempts(rec):
+                cost[rec["model"]] = cost.get(rec["model"], 0) + (a.charged_usd or 0.0)
         out["charged_usd"] = {m: round(v, 6) for m, v in sorted(cost.items())} | {"total": round(sum(cost.values()), 6)}
     return out
 
