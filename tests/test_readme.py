@@ -53,8 +53,10 @@ def test_readme_results_table_is_the_committed_results_file_column_for_column():
 
 
 def test_readme_has_no_result_number_outside_the_quoted_block():
+    # The shapes a typed result takes: a rate (63.5%), a count over a total (47/74) and a spend ($0.19). Plain
+    # integers are not refused, since versions, counts of files and "$0" (nothing spent) are not results.
     _, rest = _split_readme()
-    assert not re.findall(r"\d+(?:\.\d+)?%|\b\d+/\d+\b", rest)
+    assert not re.findall(r"\d+(?:\.\d+)?%|\b\d+/\d+\b|\$\d+\.\d", rest)
 
 
 def _named_commands(text: str) -> set[str]:

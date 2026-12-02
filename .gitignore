@@ -14,7 +14,7 @@ data/cache/
 .DS_Store
 data/work/
 data/spans/
-# workflow scaffolding (spec, runbook, progress, DECISIONS, reviews): local only, never committed
+# local working notes (planning, decision records, reviews): kept on this machine, never committed
 .agent/
 scan_out*.json
 runs/*/calls/

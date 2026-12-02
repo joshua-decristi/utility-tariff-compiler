@@ -1,6 +1,6 @@
-# hillclimb v10 §12.1 I: the offline suite, the type check and the lint. Committed, never pushed (R7: no remote).
+# The offline suite, the type check and the lint, run on every push and pull request with no key and no network.
 # The type check and the lint are held to "does not rise" against docs/static-baseline.json by tools/gate.py static;
-# the replay check, mutation and coverage gates need the git-ignored data/ tree and run locally (tools/gate.py).
+# the replay check (tools/replay_check.py) needs the git-ignored data/ tree, so it runs locally.
 name: ci
 on: [push, pull_request]
 permissions:
