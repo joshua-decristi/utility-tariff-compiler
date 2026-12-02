@@ -34,12 +34,12 @@ from tariff_compiler.orchestrator.machine import (
     Orchestrator,
     ReferenceSet,
     Tier,
-    Verification,
 )
 from tariff_compiler.orchestrator.select import Comparator
 from tariff_compiler.orchestrator.trace import jsonable, load_spans, render_trace
 from tariff_compiler.spike import run as spike_run
 from tariff_compiler.spike import wiring as spike_wiring
+from tariff_compiler.verify.checks import Verification
 
 RunRefused = m4run.RunRefused
 SPANS = paths.SPANS_DIR / "m4-dev.jsonl"

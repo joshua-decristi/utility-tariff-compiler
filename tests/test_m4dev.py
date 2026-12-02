@@ -540,7 +540,7 @@ def test_cache_sender_finds_exactly_the_calls_the_client_made(tmp_path):
 
 def test_the_verifier_feeds_back_v1_as_b2_does_then_runnable_v2_and_v5_only_when_enabled():
     from tariff_compiler.compiler.baselines import Attempt
-    from tariff_compiler.orchestrator.machine import InstanceVerifier
+    from tariff_compiler.verify.checks import InstanceVerifier
     flag = InstanceVerifier(PAGES["d1"], None, v5_status=lambda canon: "flag")
     a = Attempt(0, "ok", content=GOOD_L1, finish_reason="stop")
     assert flag(a, False).clean and flag(a, False).v5_status == "off"

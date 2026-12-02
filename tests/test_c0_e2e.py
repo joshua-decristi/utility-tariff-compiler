@@ -52,7 +52,8 @@ from tariff_compiler.devrun.run import DevDeps, RunRefused, run_dev
 from tariff_compiler.ir.model import Meta
 from tariff_compiler.llm.ledger import Ledger
 from tariff_compiler.obs import SpanWriter
-from tariff_compiler.orchestrator.machine import Config, InstanceVerifier, Limits, Orchestrator, Tier
+from tariff_compiler.orchestrator.machine import Config, Limits, Orchestrator, Tier
+from tariff_compiler.verify.checks import InstanceVerifier
 from tariff_compiler.orchestrator.trace import render_trace
 from tariff_compiler.spike import prompt as spike_prompt
 from tariff_compiler.spike.run import SpikeDeps, SpikeRefused, load_bench, run_spike

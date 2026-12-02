@@ -22,16 +22,8 @@ from tariff_compiler.llm.cache import ResponseCache
 from tariff_compiler.llm.client import OpenRouterClient
 from tariff_compiler.llm.ledger import Ledger
 from tariff_compiler.obs import SpanWriter
-from tariff_compiler.orchestrator.machine import (
-    ESCALATION_NOTE,
-    Config,
-    Limits,
-    Member,
-    Orchestrator,
-    ReferenceSet,
-    Tier,
-    Verification,
-)
+from tariff_compiler.orchestrator.machine import ESCALATION_NOTE, Config, Limits, Member, Orchestrator, ReferenceSet, Tier
+from tariff_compiler.verify.checks import Verification
 from tariff_compiler.orchestrator.select import (
     WORST,
     Candidate,

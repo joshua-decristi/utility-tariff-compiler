@@ -1,8 +1,8 @@
 """$0 scorer of the M3 dev run: replies come from the response cache, bills from PySAM.
 
 Per (instance, model, baseline) the output is the baseline's final attempt (``compiler.baselines.final_attempt``):
-parse -> V0 (schema) -> V1 (invariants) -> V2 (provenance, against the document's pages) -> P + canonicalize
-(``ir.project.canonical``) -> ``contract.score`` against the GT program (§13.0) -> V5 (plausibility).
+``verify.checks.check`` (parse -> V0 (schema), V1 (invariants), P + canonicalize, V2 (provenance, against the
+document's pages)) -> ``contract.score`` against the GT program (§13.0) -> V5 (plausibility).
 
 * GT side: the record through the importer -> IR -> P -> canonicalize (spec §7.3), the same path the candidate
   takes. ``gt_legs_identical`` records whether it equals the raw URDB leg (the round-trip test says it must).
@@ -20,17 +20,16 @@ from collections.abc import Callable
 from typing import Any
 
 from tariff_compiler.compiler.baselines import Attempt, final_attempt
-from tariff_compiler.compiler.parse import parse_ir
 from tariff_compiler.devrun.plan import BASELINES
 from tariff_compiler.engine.canon import NotScorable, canonicalize
 from tariff_compiler.engine.contract import ProbeContext, Profile, score
 from tariff_compiler.engine.engine import BillEngine, EngineError
 from tariff_compiler.ir.importer import ImportFailed
-from tariff_compiler.ir.project import ProjectionError, canonical
+from tariff_compiler.ir.project import ProjectionError
 from tariff_compiler.ir.roundtrip import ir_leg
 from tariff_compiler.spike import stats
+from tariff_compiler.verify.checks import check
 from tariff_compiler.verify.v1 import codes
-from tariff_compiler.verify.v2 import v2
 from tariff_compiler.verify.v5 import v5
 
 
@@ -44,21 +43,19 @@ def score_one(attempt: Attempt | None, *, gt: dict[str, Any], ctx: ProbeContext,
     if attempt is None:
         row["reason"] = "no_output"
         return row
-    parsed = parse_ir(attempt.content, attempt.finish_reason, meta)
-    if not parsed.v0_ok:
+    checked = check(attempt.content, attempt.finish_reason, meta, pages)
+    parsed, res = checked.parsed, checked.v2
+    if res is None:  # V0 failed (V2 runs on every program that parses)
         row["reason"] = f"parse:{parsed.reason}"
         return row
-    program = parsed.program
-    assert program is not None
-    row |= {"v0_ok": True, "v1": codes(parsed.v1), "v2": v2(program, pages).as_dict()}
-    cand = None
-    try:
-        cand = canonical(program)
-    except ProjectionError as e:
-        row["reason"] = f"unscorable:projection:{e.reason}"
-    except NotScorable as e:
-        row["reason"] = f"unscorable:{e.reason}"
+    row |= {"v0_ok": True, "v1": codes(parsed.v1), "v2": res.as_dict()}
+    cand, unrunnable = checked.canon, checked.unrunnable
+    if isinstance(unrunnable, ProjectionError):
+        row["reason"] = f"unscorable:projection:{unrunnable.reason}"
+    elif unrunnable is not None:
+        row["reason"] = f"unscorable:{unrunnable.reason}"
     else:
+        assert cand is not None  # runnable: check sets exactly one of canon and unrunnable
         try:
             v = score(engine, gt, cand, ctx)
         except EngineError as e:

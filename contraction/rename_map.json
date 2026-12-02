@@ -4,6 +4,14 @@
         {
             "old": "tariff_compiler.llm.client._content",
             "new": "tariff_compiler.llm.client.reply_content"
+        },
+        {
+            "old": "tariff_compiler.orchestrator.machine.Verification",
+            "new": "tariff_compiler.verify.checks.Verification"
+        },
+        {
+            "old": "tariff_compiler.orchestrator.machine.InstanceVerifier",
+            "new": "tariff_compiler.verify.checks.InstanceVerifier"
         }
     ],
     "adapters": [],

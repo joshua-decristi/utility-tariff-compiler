@@ -53,21 +53,15 @@ from tariff_compiler.compiler.baselines import (
     final_attempt,
     list_usd,
 )
-from tariff_compiler.compiler.parse import parse_ir
 from tariff_compiler.compiler.prompt import format_problems, retry_messages
-from tariff_compiler.engine.canon import NotScorable
-from tariff_compiler.ir.model import Meta, constants
-from tariff_compiler.ir.project import ProjectionError, canonical
+from tariff_compiler.ir.model import Meta
 from tariff_compiler.llm.client import estimate_prompt_tokens
 from tariff_compiler.llm.models import ListPrice
 from tariff_compiler.orchestrator.select import Candidate, Comparator, select, v4
 from tariff_compiler.orchestrator.trace import jsonable
-from tariff_compiler.verify.v1 import codes
-from tariff_compiler.verify.v2 import v2
 
 if TYPE_CHECKING:
-    from tariff_compiler.ir.model import RateProgram
-    from tariff_compiler.verify.v5 import V5Status
+    from tariff_compiler.verify.checks import Verification, VerificationSummary
 
 REPLAY_CACHE_MISS = "replay_cache_miss"  # reason code: a cache replay needed a request the run never made
 # Escalation context (spec §8.1 "fresh context + verifier report"). Not part of a pinned prompt: no paid call may use
@@ -78,108 +72,7 @@ ESCALATION_NOTE = ("A first attempt at this conversion did not pass these checks
 State = Literal["Compile", "CompileFailed", "Verify1", "Repair", "FanOut", "Select", "Escalate", "Accept", "Abstain"]
 Decision = Literal["accept", "abstain"]
 TierName = Literal["cheap", "mid"]
-type V5Setting = Literal["off"] | V5Status  # "off": V5 was not run on the reply
-
-
-# --- verification ---------------------------------------------------------------------------------------------------
-
-class VerificationSummary(TypedDict):
-    """A verification as attempt records and ``verify`` spans carry it (codes and counts only)."""
-    parse_reason: str
-    runnable: bool
-    runnable_reason: str
-    v1: dict[str, int]
-    v2_failures: int
-    v2_codes: dict[str, int]
-    v5: V5Setting
-    clean: bool
-
-
-@dataclass
-class Verification:
-    parse_reason: str  # "ok" or the parser's reason code
-    program: RateProgram | None = None
-    canon: dict[str, Any] | None = None
-    runnable_reason: str = ""  # "" when P + canonicalization accept the program
-    v1: dict[str, int] = field(default_factory=dict)
-    v2_failures: int = 0
-    v2_codes: dict[str, int] = field(default_factory=dict)
-    v5_status: V5Setting = "off"
-    problems: list[str] = field(default_factory=list)
-
-    @property
-    def v0_ok(self) -> bool:
-        return self.parse_reason == "ok"
-
-    @property
-    def hard_fail(self) -> bool:
-        """V0 or V1 failure, or not runnable (spec §8.1 'clean', §10.3 hard-fail rate)."""
-        return not self.v0_ok or bool(self.v1) or self.canon is None
-
-    @property
-    def v5_flag(self) -> bool:
-        return self.v5_status == "flag"
-
-    def failing_layers(self) -> list[str]:
-        out = []
-        if self.hard_fail:
-            out.append("hard_fail")
-        if self.v0_ok and self.v2_failures:
-            out.append("v2_failures")
-        if self.v5_flag:
-            out.append("v5_flag")
-        return out
-
-    @property
-    def clean(self) -> bool:
-        return not self.failing_layers()
-
-    def summary(self) -> VerificationSummary:
-        return {"parse_reason": self.parse_reason, "runnable": self.canon is not None,
-                "runnable_reason": self.runnable_reason, "v1": self.v1, "v2_failures": self.v2_failures,
-                "v2_codes": self.v2_codes, "v5": self.v5_status, "clean": self.clean}
-
-
-Verifier = Callable[[Attempt, bool], Verification]  # (attempt with a reply, V5 enabled) -> Verification
-
-
-@dataclass
-class InstanceVerifier:
-    """V0 (parse + schema), V1, runnable (P + canonicalization, no engine), V2 against the document's pages, and V5
-    through ``v5_status(canon)`` when enabled. Feedback lines carry check ids, JSON paths, the candidate's own
-    values and page numbers, never document text."""
-    pages: list[str]
-    meta: Meta | None = None
-    v5_status: Callable[[dict[str, Any]], V5Status] | None = None
-
-    def __call__(self, attempt: Attempt, v5_on: bool) -> Verification:
-        parsed = parse_ir(attempt.content, attempt.finish_reason, self.meta)
-        if not parsed.v0_ok:
-            return Verification(parsed.reason, problems=parsed.problems())
-        program = parsed.program
-        assert program is not None
-        ver = Verification("ok", program, v1=codes(parsed.v1))
-        problems = parsed.problems()  # V1 lines, exactly as B2's retry sends them
-        try:
-            ver.canon = canonical(program)
-        except (ProjectionError, NotScorable) as e:
-            ver.runnable_reason = getattr(e, "reason", type(e).__name__)
-            if not parsed.v1:
-                problems.append(f"runnable (P): {ver.runnable_reason}")
-        res = v2(program, self.pages)
-        ver.v2_failures, ver.v2_codes = res.failures, dict(sorted(res.codes.items()))
-        consts = {path: c for path, _, c in constants(program)}
-        for path, code in res.by_path.items():
-            if code not in ("ok", "zero_exempt"):
-                c = consts[path]
-                pages = ",".join(str(s.page) for s in c.provenance.spans) or "none"
-                problems.append(f"provenance (V2): {code} at {path} (value {c.value:g} {c.unit}; cited page {pages})")
-        if v5_on and self.v5_status is not None and ver.canon is not None:
-            ver.v5_status = self.v5_status(ver.canon)
-            if ver.v5_flag:
-                problems.append("plausibility (V5): bill per kWh outside 0.1-3.0 x the utility's EIA-861 average price")
-        ver.problems = problems
-        return ver
+type Verifier = Callable[[Attempt, bool], Verification]  # (attempt with a reply, V5 enabled) -> Verification
 
 
 # --- configuration --------------------------------------------------------------------------------------------------
@@ -626,6 +519,5 @@ class Orchestrator:
 
 
 __all__ = ["CACHE_MISS_HALT", "ESCALATION_NOTE", "REPLAY_CACHE_MISS", "AttemptRecord", "Config", "Decision", "Halt",
-           "InstanceVerifier", "Limits", "Member", "Orchestrator", "Outcome", "Provenance", "ReferenceSet",
-           "SelectRecord", "State", "Tier", "TierName", "Transition", "TransitionDetail", "Verification",
-           "VerificationSummary", "escalation_messages"]
+           "Limits", "Member", "Orchestrator", "Outcome", "Provenance", "ReferenceSet", "SelectRecord", "State", "Tier",
+           "TierName", "Transition", "TransitionDetail", "escalation_messages"]

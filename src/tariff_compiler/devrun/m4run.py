@@ -35,9 +35,10 @@ from tariff_compiler.devrun import plan as m3plan
 from tariff_compiler.ir.model import Meta
 from tariff_compiler.llm.client import KeyNotFound, OpenRouterClient, PaidCallsDisabled, estimate_prompt_tokens
 from tariff_compiler.llm.models import price_for
-from tariff_compiler.orchestrator.machine import Config, InstanceVerifier, Limits, Orchestrator, Tier
+from tariff_compiler.orchestrator.machine import Config, Limits, Orchestrator, Tier
 from tariff_compiler.spike.run import SpikeRefused as RunRefused
 from tariff_compiler.spike.run import _now, bench_unpinned, check_dev, git_commit, load_documents, sha256_json
+from tariff_compiler.verify.checks import InstanceVerifier
 
 M4_DIR = paths.ROOT / "runs" / "m4-dev"
 LOOP, B2N = "loop", "b2n"

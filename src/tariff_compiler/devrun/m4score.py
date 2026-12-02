@@ -34,7 +34,6 @@ from typing import Any
 from tariff_compiler.bench.plan import DEEPSEEK, GLM
 from tariff_compiler.compiler import prompt as prompt_mod
 from tariff_compiler.compiler.baselines import Attempt, CacheSender, final_attempt, list_usd
-from tariff_compiler.compiler.parse import parse_ir
 from tariff_compiler.devrun import m4plan
 from tariff_compiler.devrun.m4run import glm_tier, loop_config
 from tariff_compiler.devrun.score import _attempt, score_one
@@ -42,14 +41,13 @@ from tariff_compiler.engine.canon import NotScorable
 from tariff_compiler.engine.contract import ProbeContext
 from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.ir.importer import ImportFailed
-from tariff_compiler.ir.project import ProjectionError, canonical
+from tariff_compiler.ir.project import ProjectionError
 from tariff_compiler.ir.roundtrip import ir_leg
 from tariff_compiler.llm.cache import ResponseCache
 from tariff_compiler.llm.models import price_for
 from tariff_compiler.orchestrator.machine import (
     REPLAY_CACHE_MISS,
     Config,
-    InstanceVerifier,
     Limits,
     Member,
     Orchestrator,
@@ -59,6 +57,7 @@ from tariff_compiler.orchestrator.machine import (
 from tariff_compiler.orchestrator.select import Candidate, Comparator, contract_verdict, select, v4
 from tariff_compiler.orchestrator.trace import jsonable
 from tariff_compiler.spike import stats
+from tariff_compiler.verify.checks import InstanceVerifier, check
 from tariff_compiler.verify.v5 import V5Status, v5
 
 FAMILY = {GLM: "z-ai", DEEPSEEK: "deepseek"}
@@ -161,15 +160,7 @@ def _cost(model: str, atts: list[Attempt]) -> float:
 
 def _canon(a: Attempt | None, meta: Any) -> dict[str, Any] | None:
     """The reply's runnable canonical program, or None."""
-    if a is None:
-        return None
-    p = parse_ir(a.content, a.finish_reason, meta)
-    if not p.v0_ok:
-        return None
-    try:
-        return canonical(p.program)  # type: ignore[arg-type]
-    except (ProjectionError, NotScorable):
-        return None
+    return None if a is None else check(a.content, a.finish_reason, meta, None).canon
 
 
 # --- derivation of R_max and n ----------------------------------------------------------------------------------------
