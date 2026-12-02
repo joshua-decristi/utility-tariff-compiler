@@ -80,7 +80,9 @@ Commands (all take ``--state PATH``; output is JSON)::
     stages.py status                                   # alias: sync
     stages.py filter REVIEW.json --out FILTERED.json [--changed changed.json] [--changed-out CHANGED.json]
     stages.py record --cycle N [--named F1,F2] [--reverted] [--merge new=old1,old2]     # after scorecard ingest/revert
-                                                       # --reverted: the cycle does not count (same as scorecard revert)
+                                                       # --reverted: the cycle does not count; refused for a cycle
+                                                       # whose change named findings until scorecard.py revert has
+                                                       # reverted it (only that revert counts toward blocking)
     stages.py triage list
     stages.py triage ingest ANSWERS.json [ANSWERS.json ...]  # {"reviewer": id, "answers": {"F7": "counts" | {...}}}
     stages.py triage rule RULING.json                  # third reviewer: {"F7": "counts" | "note", ...}
@@ -550,6 +552,7 @@ class CycleFacts:
 def record(state: dict[str, Any], facts: CycleFacts, root: Path = REPO) -> dict[str, Any]:
     """After ``scorecard.py ingest`` (and ``revert``) of a cycle: its progress, the findings its change named."""
     st = _st(state)
+    _refuse_own_revert_of_named(state, st, facts)
     for new, olds in facts.merge.items():
         _seed_merged(st, new, olds, facts.cycle)
     for fid in facts.named:
@@ -563,6 +566,20 @@ def record(state: dict[str, Any], facts: CycleFacts, root: Path = REPO) -> dict[
     if entry is None:
         raise StagesError(f"cycle {facts.cycle} is not in the ledger: ingest it with tools/scorecard.py first")
     return entry
+
+
+def _refuse_own_revert_of_named(state: dict[str, Any], st: dict[str, Any], facts: CycleFacts) -> None:
+    """A reverted change that named findings is reverted with ``tools/scorecard.py revert``: its ``reverts`` is the one
+    count of stage-1 reverts toward blocking (§12.6), so ``record --reverted`` never stands in for it."""
+    if not (facts.reverted or facts.cycle in st["reverted_cycles"]):
+        return
+    named = sorted(set(facts.named) | {fid for fid, cs in st["named"].items() if facts.cycle in cs},
+                   key=lambda x: int(x[1:]) if x[1:].isdigit() else 0)
+    rec = next((c for c in state["cycles"] if c["cycle"] == facts.cycle), None)
+    if named and rec is not None and not rec.get("reverted"):
+        raise StagesError(f"cycle {facts.cycle}'s change named {named}: revert it with `tools/scorecard.py revert "
+                          f"--cycle {facts.cycle} --findings {','.join(named)}` (only its revert counts toward "
+                          f"blocking), then record")
 
 
 def _seed_merged(st: dict[str, Any], new: str, olds: list[str], cycle: int) -> None:

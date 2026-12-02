@@ -164,6 +164,7 @@ def test_stage_one_plateau_counts_only_confirmed_structural_fixes_at_a_new_low_o
                    loop.write({"reviewer": "x", "grades": {"alpha/1": 5}}),
                    loop.write({"reviewer": "y", "grades": {"alpha/1": 5}}))
     assert loop.stages("record", "--cycle", "5", "--reverted")["plateau"] == 1
+    assert "scorecard.py revert" in loop.stages("record", "--cycle", "5", "--named", "F5", ok=False)["error"]
     # cycle 6: F5 (structural) and F4 (small) confirmed. Open structural back to 2 = the low; a/1 back to 5 = its best;
     # a/2 reaches a new best only by a small finding closing. A count that worsened and came back: no progress.
     out = loop.grade(6, ["alpha/1", "alpha/2"], fixed=("F5", "F4"))
@@ -570,16 +571,29 @@ def test_ending_clean_when_no_finding_is_open(loop: Loop) -> None:
     assert (end["ending"], end["final"], end["below_5"]) == ("Clean", True, {})
 
 
-def test_ending_blocked_when_every_open_structural_finding_was_reverted_twice(loop: Loop) -> None:
-    loop.grade(1, ["alpha/1", "beta/1"], new=(finding("alpha/1", "structural", A, 10),))
+@pytest.mark.parametrize("mixed", [False, True])
+def test_ending_blocked_only_when_every_open_structural_finding_was_reverted_twice(loop: Loop, mixed: bool) -> None:
+    # cycle 1: structural F1 a/1; "mixed" adds small F2 b/2
+    small = (finding("beta/2", "small", B, 20),) if mixed else ()
+    loop.grade(1, ["alpha/1", "beta/1", "beta/2"], new=(finding("alpha/1", "structural", A, 10), *small))
     for cycle in (2, 3):
         loop.grade(cycle, ["beta/1"], named="F1")
         loop.scorecard("revert", "--cycle", str(cycle), "--findings", "F1")
     st = loop.stages("status")
     assert st["stage1_ends"] == [{"run": 1, "reason": "no_workable", "after_cycle": 3, "open_structural": ["F1"]}]
     assert st["plateau"] == 0  # both cycles were reverted after they were recorded
+    if mixed:  # F2 counts and counts, then is ruled up to structural after stage 1: open and not blocked
+        both = {"F2": "counts"}
+        loop.stages("triage", "ingest", loop.write({"reviewer": "t1", "answers": both}),
+                    loop.write({"reviewer": "t2", "answers": both}))
+        loop.stages("rule-kind", "--finding", "F2", "--kind", "structural")
     loop.stages("closing", "start", "--changed", loop.write({}))
     end = loop.stages("ending")
+    if mixed:  # one of two open structural findings is blocked: not "every", so no row fits (Q53)
+        assert (end["ending"], end["open_structural"], end["blocked"], end["all_open_structural_blocked"]) == (
+            None, ["F1", "F2"], ["F1"], False)
+        assert end["outside_table"]["unblocked_open_structural"] == ["F2"]
+        return
     assert (end["ending"], end["blocked"], end["all_open_structural_blocked"]) == ("Blocked", ["F1"], True)
     assert end["below_5"]["alpha/1"]["open"][0]["why"] == "blocked: two reverted changes named it"
 
@@ -622,7 +636,15 @@ def test_a_small_finding_named_by_a_reverted_stage_one_change_is_blocked_by_its_
                                               finding("beta/2", "small", B, 20)))
     # cycle 2's change names F1 and F2 (step 2: the small fix lies in code it rewrites); its gate fails, it is reverted
     loop.grade(2, ["alpha/1"], named="F1,F2", gate="fail")
+    # stages.py does not revert a change that named findings: only the scorecard's revert counts toward blocking, so
+    # `record --reverted` is refused for such a cycle (with or without --named) until the ledger shows it reverted
+    before = loop.ledger()
+    for extra in (["--named", "F1,F2"], []):
+        out = loop.stages("record", "--cycle", "2", *extra, "--reverted", ok=False)
+        assert "tools/scorecard.py revert --cycle 2 --findings F1,F2" in out["error"]
+    assert loop.ledger() == before
     loop.scorecard("revert", "--cycle", "2", "--findings", "F1,F2")
+    loop.stages("record", "--cycle", "2", "--named", "F1,F2", "--reverted")  # taken once the scorecard reverted it
     # cycle 3: F1 confirmed fixed, nothing structural is workable: the triage puts F2 on the work list
     assert loop.grade(3, ["alpha/1"], fixed=("F1",))["stage"] == "triage"
     both = {"F2": "counts"}
