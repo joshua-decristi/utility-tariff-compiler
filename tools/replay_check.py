@@ -67,6 +67,8 @@ COMMANDS: list[tuple[str, list[str], list[str]]] = [
     ("m4-derive-n", [], ["runs/m4-dev/derivation.json"]),
     ("m4-dev-score", [], ["runs/m4-dev/score.json", "docs/m4-dev-results.md"]),
     ("error-breakdown", [], ["runs/dev-diagnosis/error-breakdown.json", "runs/dev-diagnosis/verifier-misses.json"]),
+    ("dev-baselines", [], ["runs/dev-baselines/summary.json"]),
+    ("dev-reports", [], ["docs/dev-error-breakdown.md", "docs/dev-baselines.md"]),
     ("m4-traces", [], ["runs/m4-dev/traces/repair_fixed.html", "runs/m4-dev/traces/correct_abstain.html",
                        "runs/m4-dev/traces/escalation_fake.html"]),
     ("gtp-e5-dry-run", [], ["runs/gtp-e5/dry-run.json"]),

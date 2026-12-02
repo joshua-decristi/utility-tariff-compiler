@@ -379,6 +379,102 @@ def error_breakdown(out: Path | None = None, index: Path | None = None, misses_o
     return summary
 
 
+# --- baselines by document length, with two- and three-family agreement ------------------------------------------------
+
+BASELINES_SUMMARY = paths.ROOT / "runs" / "dev-baselines" / "summary.json"
+
+
+def dev_baselines(out: Path | None = None) -> dict[str, Any]:
+    """$0: every model's retry baseline (B2, sample 0) on dev by document length, with two- and three-family V4 and
+    the verifier scores built on them (``diagnosis/baselines.py``), from the baselines run and whichever further
+    baseline plans have run (``utc dev-run --plan``); a run that has not happened is ``not_run``. Refuses
+    ``differs_from_committed_score`` if the baselines run's B2 correct counts are not the committed score's. Writes
+    aggregates only to ``out`` (default ``BASELINES_SUMMARY``)."""
+    from tariff_compiler.compiler.baselines import final_attempt
+    from tariff_compiler.devrun.run import saved_attempts
+    from tariff_compiler.diagnosis import baselines as bl
+    from tariff_compiler.engine.contract import ProbeContext
+    from tariff_compiler.ir.importer import ImportFailed
+    from tariff_compiler.ir.project import ProjectionError
+    from tariff_compiler.ir.roundtrip import ir_leg
+    from tariff_compiler.engine.canon import NotScorable
+    from tariff_compiler.orchestrator.select import Comparator, contract_verdict
+
+    m3 = json.loads(plan_mod.PLAN_PATH.read_text())
+    sources = [("m3-dev", "short", run_mod.DEV_DIR, m3, None)]
+    for name, group in (("qwen-short", "short"), ("long", "long")):
+        plan = json.loads(baseline_plan_path(name).read_text())
+        sources.append((Path(plan["run_dir"]).name, group, paths.ROOT / plan["run_dir"], plan,
+                        plan_mod.validate_baseline_plan))
+    group_of = {i["label"]: g for _, g, _, p, _ in sources for i in p["instances"]}
+    outputs: dict[str, dict[str, bl.Output]] = {}
+    contexts: dict[str, ProbeContext] = {}
+    ran: dict[str, set[str]] = {"short": set(), "long": set()}
+    info: dict[str, Any] = {}
+    cache = ResponseCache(paths.RESPONSE_CACHE_DB)
+    with BillEngine(cache_path=paths.BILL_CACHE_DB) as engine:
+        for name, group, run_dir, plan, validate in sources:
+            marker = lifecycle.read_marker(run_dir)
+            if marker is None:
+                info[name] = None
+                continue
+            dropped = [m for m in str(marker.get("dropped_models") or "").split(",") if m]
+            info[name] = {"status": marker.get("status"), "commit": marker.get("commit"), "dropped_models": dropped}
+            ctx = _scoring(plan, plan, validate)
+            records, _ = wiring.load_records(run_dir, cache)
+            atts = {(r["label"], r["model"]): saved_attempts(r) for r in records if r["sample_index"] == 0}
+            models = [c["model"] for c in plan["calls_per_instance"] if c["model"] not in dropped]
+            ran[group] |= set(models)
+            for inst in plan["instances"]:
+                label, record = inst["label"], ctx.gt[inst["label"]]
+                try:
+                    gt = ir_leg(record)
+                except (ImportFailed, ProjectionError, NotScorable):
+                    continue  # no GT program: not scored, as in the baselines scorer
+                pctx = contexts.setdefault(label, ProbeContext.build(ctx.panels[record["sector"]], record))
+                for m in models:
+                    sc = score_mod.score_one(final_attempt(atts.get((label, m), []), "B2"), gt=gt, ctx=pctx,
+                                             pages=ctx.docs[inst["doc_sha256"]], meta=ctx.rows.meta(label),
+                                             engine=engine, eia_price=ctx.table.price(inst["eiaid"], record["sector"]))
+                    outputs.setdefault(label, {})[m] = bl.Output(label, m, sc.status, sc.hard_fail, sc.v2_failures,
+                                                                 sc.v5_flag, sc.canon)
+        rows = bl.rows(outputs.values(), group_of.__getitem__,
+                       lambda lab: Comparator(contract_verdict(engine, contexts[lab])))
+    committed = json.loads(DEV_SCORE.read_text())["table"]
+    differs = sorted(m for m in (GLM, DEEPSEEK) if sum(r["model"] == m and r["group"] == "short" and
+                                                       r["status"] == "correct" for r in rows)
+                     != committed[f"B2|{m}"]["correct_at_full_coverage"]["k"])
+    if differs:
+        raise RunRefused("differs_from_committed_score", differs)
+    summary = bl.summarize(rows, ran) | {"sources": info}
+    out = BASELINES_SUMMARY if out is None else out
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
+    return summary
+
+
+# --- reports ----------------------------------------------------------------------------------------------------------
+
+CAUSES = paths.ROOT / "runs" / "dev-diagnosis" / "model-read-causes.json"
+ERROR_REPORT = paths.ROOT / "docs" / "dev-error-breakdown.md"
+BASELINES_REPORT = paths.ROOT / "docs" / "dev-baselines.md"
+
+
+def dev_reports() -> dict[str, Any]:
+    """$0: ``docs/dev-error-breakdown.md`` and ``docs/dev-baselines.md`` from the committed result files (and the
+    model-read causes file once it exists); nothing is re-scored."""
+    from tariff_compiler.diagnosis import report
+
+    bd, misses = json.loads(BREAKDOWN.read_text()), json.loads(MISSES.read_text())
+    causes = json.loads(CAUSES.read_text()) if CAUSES.exists() else None
+    ERROR_REPORT.write_text(report.render_error_breakdown(bd, misses, causes))
+    BASELINES_REPORT.write_text(report.render_baselines(json.loads(BASELINES_SUMMARY.read_text())))
+    merged = report.merge_causes(bd["model_read_queue"], causes)
+    return {"written": [str(p.relative_to(paths.ROOT)) for p in (ERROR_REPORT, BASELINES_REPORT)],
+            "model_read_causes": {"present": merged["present"], "accepted": len(merged["accepted"]),
+                                  "rejected": merged["rejected"], "queued": len(bd["model_read_queue"])}}
+
+
 # --- traces -----------------------------------------------------------------------------------------------------------
 
 def item_eiaid(it: m4score.ScoredItem) -> Any:

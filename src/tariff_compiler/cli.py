@@ -328,6 +328,22 @@ def cmd_error_breakdown(args: argparse.Namespace) -> None:
                       "model_read_queue": len(out["model_read_queue"])}, indent=2))
 
 
+@_refusable
+def cmd_dev_baselines(args: argparse.Namespace) -> None:
+    from tariff_compiler.devrun.commands import dev_baselines
+
+    out = dev_baselines()
+    print(json.dumps({"sources": out["sources"], "cells": {g: {m: ("not run" if r.get("not_run") else r["n"])
+                                                                for m, r in t.items()} for g, t in out["table"].items()}},
+                     indent=2))
+
+
+def cmd_dev_reports(args: argparse.Namespace) -> None:
+    from tariff_compiler.devrun.commands import dev_reports
+
+    print(json.dumps(dev_reports(), indent=2))
+
+
 def cmd_replay_keys(args: argparse.Namespace) -> None:
     from tariff_compiler.replay_keys import rederive
 
@@ -455,6 +471,13 @@ def main(argv: list[str] | None = None) -> None:
                    "runs/dev-diagnosis/error-breakdown.json and verifier-misses.json (IDs, codes, counts; tune items "
                    "listed, holdout counted) and the git-ignored saved-output index `utc inspect output` reads"
                    ).set_defaults(fn=cmd_error_breakdown)
+    sub.add_parser("dev-baselines", help="($0) every model's retry baseline on dev by document length (up to / over "
+                   "20k tokens, all), with two- and three-family cross-model agreement and both verifier scores; writes "
+                   "runs/dev-baselines/summary.json (aggregates; runs not yet made are 'not run')"
+                   ).set_defaults(fn=cmd_dev_baselines)
+    sub.add_parser("dev-reports", help="($0) docs/dev-error-breakdown.md and docs/dev-baselines.md from the committed "
+                   "result files, merging runs/dev-diagnosis/model-read-causes.json (labelled model-read) if present"
+                   ).set_defaults(fn=cmd_dev_reports)
     sub.add_parser("replay-keys", help="($0) re-derive the cache key of every saved call from its plan and document "
                    "and print the saved and derived keys per record (no IDs or text); tools/replay_check.py counts "
                    "and judges them (exit 1 only on a refusal)").set_defaults(fn=cmd_replay_keys)

@@ -1,33 +1,33 @@
 # diagnosis
 
-Why dev outputs are wrong, worked out by code from results that already exist ($0, no model call).
+Why dev outputs are wrong, how each model does by document length, and why the verifiers miss: worked out by code
+from runs that already exist ($0, no model call).
 
 ## What it does
 
 - `reasons.py`: the scoring contract's reason codes for one wrong output. `failing_families` re-runs the
-  contract's own panel bills and probes and names every check that fails (`panel`, `hour`, `tier`, `demand`);
-  `program_codes` compares the two canonical programs component by component; `assign` keeps a program code only
-  when a failing check can see it, else maps the failing families to codes; `for_unrunnable` codes an output with
-  no runnable program. `PRIMARY_ORDER` picks one code per output for cross-tabs.
-- `breakdown.py`: every wrong final output of the existing dev runs (B1/B2 of both models; repair loop, B2-n
-  and the full-system proxy) with its codes, the verifier layers that fired, model and config; `summarize` gives
-  the committed result (`utc error-breakdown` -> `runs/dev-diagnosis/error-breakdown.json`): cross-tabs with Wilson
-  intervals, tune items by ID, holdout counted, and the queue of tune outputs awaiting a model-read cause.
-- `misses.py`: every wrong output the citation check (V2) or two-family agreement (V4) let through, sorted by
-  fixed rules into departs from its pinned text (a bug), malformed model citation (a prompt matter), or behaves as
-  pinned (a finding); written by the same command to `runs/dev-diagnosis/verifier-misses.json`.
-- `outputs.py`: the git-ignored saved-output index (`runs/dev-diagnosis/items.jsonl`): per (run, label, config)
-  the reply's cache key, verifier findings and codes. `utc inspect output <run> <label> --config C` reads one row
-  through `load`, after the viewer's dev, document and holdout checks, and logs the request.
+  contract's panel bills and probes and names each check that fails; `program_codes` compares the two canonical
+  programs; `assign` keeps a program code only when a failing check can see it, else maps the families to codes.
+- `breakdown.py`: every wrong final output of the existing dev runs with its codes, the verifier layers that
+  fired, model and config (`utc error-breakdown` -> `runs/dev-diagnosis/error-breakdown.json`), and the queue of
+  tune outputs awaiting a one-line, model-read cause.
+- `misses.py`: each wrong output V2 or V4 let through, sorted into departs from its pinned text, malformed model
+  citation, or behaves as pinned (same command -> `runs/dev-diagnosis/verifier-misses.json`).
+- `outputs.py`: the git-ignored saved-output index that `utc inspect output <run> <label> --config C` reads,
+  after the viewer's dev, document and holdout checks.
+- `baselines.py`: each model's retry baseline by document length with two- and three-family V4 and the scores
+  S and S' built on each (`utc dev-baselines` -> `runs/dev-baselines/summary.json`).
+- `report.py`: `docs/dev-error-breakdown.md` and `docs/dev-baselines.md` from those files (`utc dev-reports`),
+  merging model-read causes that pass its checks; cells with no run say "not run yet".
 
 ## Public interface
 
-`reasons.assign`, `reasons.for_unrunnable`, `reasons.failing_families`, `reasons.program_codes`, `reasons.CODES`;
-`breakdown.diagnose`, `breakdown.summarize`;
-`misses.v2_miss`, `misses.v4_miss`, `misses.summarize`; `outputs.write`, `outputs.load`.
+`reasons.assign`, `reasons.for_unrunnable`, `reasons.failing_families`; `breakdown.diagnose`,
+`breakdown.summarize`; `misses.v2_miss`, `misses.v4_miss`, `misses.summarize`; `outputs.write`, `outputs.load`;
+`baselines.agreement`, `baselines.rows`, `baselines.summarize`; `report.merge_causes`, `report.render_*`.
 
 ## What it does not do
 
 - It never changes how an output is scored: a code explains a verdict the contract already gave.
-- It reads no document text except through the existing convention rule, and writes none.
-- It never calls a model. A one-line cause written by a model is kept apart and labelled model-read.
+- It never calls a model, and a model-read cause never sets a code, a count or a label.
+- Committed files hold IDs, codes and counts; holdout items are counted, never listed.
