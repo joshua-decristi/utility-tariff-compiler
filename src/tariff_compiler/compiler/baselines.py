@@ -20,9 +20,19 @@ from typing import Any
 from tariff_compiler.compiler.parse import parse_ir
 from tariff_compiler.compiler.prompt import retry_messages
 from tariff_compiler.ir.model import Meta
-from tariff_compiler.llm.client import CallFailed, KeyNotFound, OpenRouterClient, PaidCallsDisabled, estimate_prompt_tokens
+from tariff_compiler.llm.cache import ResponseCache
+from tariff_compiler.llm.client import (
+    CHAT_URL,
+    CallFailed,
+    KeyNotFound,
+    OpenRouterClient,
+    PaidCallsDisabled,
+    estimate_prompt_tokens,
+    request_material,
+)
+from tariff_compiler.llm.client import _content as reply_content
 from tariff_compiler.llm.ledger import BudgetRefused
-from tariff_compiler.llm.models import price_for
+from tariff_compiler.llm.models import ModelNotAllowed, price_for
 from tariff_compiler.verify.v1 import codes
 
 BASELINES = ("B1", "B2")
@@ -122,7 +132,10 @@ class ClientSender:
     def __call__(self, messages: list[dict[str, str]], k: int) -> Attempt:
         if self.stop.is_set():
             return Attempt(k, "not_sent", error="run_stopped")
-        worst = price_for(self.model).worst_case_usd(estimate_prompt_tokens(messages), self.settings["max_tokens"])
+        try:
+            worst = price_for(self.model).worst_case_usd(estimate_prompt_tokens(messages), self.settings["max_tokens"])
+        except ModelNotAllowed:  # the guard's allow-list (hillclimb §2.1 rule 1): nothing reserved, nothing sent
+            return Attempt(k, "refused", error="ModelNotAllowed")
         try:
             self.guard.hold(worst)
         except SliceExhausted as e:
@@ -140,14 +153,54 @@ class ClientSender:
             return Attempt(k, "failed", error=str(e)[:300])
         if r.cached:
             self.guard.release(worst)
-        raw = r.raw
+        return _ok_attempt(k, r.raw, r.content, r.cache_key, r.cached, messages, charged_usd=r.charged_usd,
+                           reserved_usd=r.reserved_usd)
+
+
+def _ok_attempt(k: int, raw: dict[str, Any], content: str, cache_key: str, cached: bool, messages: list[dict[str, str]],
+                *, charged_usd: float = 0.0, reserved_usd: float = 0.0) -> Attempt:
+    try:
+        finish = raw["choices"][0].get("finish_reason")
+    except (KeyError, IndexError, TypeError, AttributeError):
+        finish = None
+    usage = raw.get("usage") or {}
+    return Attempt(k, "ok", content=content, finish_reason=finish, cache_key=cache_key, cached=cached,
+                   charged_usd=charged_usd, reserved_usd=reserved_usd, prompt_tokens=int(usage.get("prompt_tokens") or 0),
+                   prompt_tokens_est=estimate_prompt_tokens(messages), completion_tokens=int(usage.get("completion_tokens") or 0),
+                   reasoning_tokens=(usage.get("completion_tokens_details") or {}).get("reasoning_tokens"),
+                   served_by=raw.get("provider") if isinstance(raw.get("provider"), str) else None)
+
+
+@dataclass
+class CacheSender:
+    """Replays a request from the response cache only: never a transport, never the ledger, $0. A request that is not
+    in the cache comes back ``not_sent`` with ``error="cache_miss"`` (used by the $0 scorers to re-run the
+    orchestrator over a finished paid run; a miss means the replay needed a call the run never made)."""
+    cache: ResponseCache
+    model: str
+    settings: dict[str, Any]
+    temperature: float
+    sample_index: int
+    url: str = CHAT_URL
+    misses: int = 0
+
+    def __call__(self, messages: list[dict[str, str]], k: int) -> Attempt:
         try:
-            finish = raw["choices"][0].get("finish_reason")
-        except (KeyError, IndexError, TypeError, AttributeError):
-            finish = None
-        usage = raw.get("usage") or {}
-        return Attempt(k, "ok", content=r.content, finish_reason=finish, cache_key=r.cache_key, cached=r.cached,
-                       charged_usd=r.charged_usd, reserved_usd=r.reserved_usd, prompt_tokens=r.prompt_tokens,
-                       prompt_tokens_est=estimate_prompt_tokens(messages), completion_tokens=r.completion_tokens,
-                       reasoning_tokens=(usage.get("completion_tokens_details") or {}).get("reasoning_tokens"),
-                       served_by=raw.get("provider") if isinstance(raw.get("provider"), str) else None)
+            _, key = request_material(self.url, self.model, messages, max_tokens=self.settings["max_tokens"],
+                                      temperature=self.temperature, sample_index=self.sample_index,
+                                      reasoning=self.settings["reasoning"])
+        except ModelNotAllowed:
+            return Attempt(k, "refused", error="ModelNotAllowed")
+        hit = self.cache.get(key)
+        if hit is None:
+            self.misses += 1
+            return Attempt(k, "not_sent", cache_key=key, error="cache_miss")
+        return _ok_attempt(k, hit, reply_content(hit), key, True, messages)
+
+
+def list_usd(model_price: tuple[float, float], attempt: Attempt) -> float:
+    """What a call costs at list price from its reported usage, whether it was paid now or replayed from the cache
+    (spec §4 H1: cached reference calls are counted in compute matching). Not the ledger's charge."""
+    if attempt.status != "ok":
+        return 0.0
+    return (attempt.prompt_tokens * model_price[0] + attempt.completion_tokens * model_price[1]) / 1e6

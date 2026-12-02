@@ -194,6 +194,24 @@ def estimate_prompt_tokens(messages: list[dict[str, Any]]) -> int:
     return total
 
 
+def request_material(url: str, model: str, messages: list[dict[str, Any]], *, max_tokens: int, temperature: float,
+                     sample_index: int, reasoning: dict[str, Any] | None = None,
+                     response_format: dict[str, Any] | None = None) -> tuple[dict[str, Any], str]:
+    """(cache key material, cache key) of one request: the body as sent (pinned route included) and the sample index
+    (spec §13.1). ``chat`` and the cache-only replay sender (``compiler.baselines.CacheSender``) share it, so a replay
+    finds exactly the calls a run made."""
+    body: dict[str, Any] = {
+        "model": model, "messages": messages, "max_tokens": max_tokens, "temperature": temperature,
+        "provider": price_for(model).route(), "usage": {"include": True},
+    }
+    if reasoning is not None:
+        body["reasoning"] = reasoning
+    if response_format is not None:
+        body["response_format"] = response_format
+    material = {"endpoint": url, "body": body, "sample_index": sample_index}
+    return material, request_key(material)
+
+
 class OpenRouterClient:
     def __init__(
         self,
@@ -235,16 +253,9 @@ class OpenRouterClient:
         if price.reasoning_mandatory and disables_reasoning(reasoning):
             raise ReasoningRequired(f"{model}: reasoning is mandatory (OpenRouter listing); refusing reasoning={reasoning}")
         route = price.route()
-        body: dict[str, Any] = {
-            "model": model, "messages": messages, "max_tokens": max_tokens, "temperature": temperature,
-            "provider": route, "usage": {"include": True},
-        }
-        if reasoning is not None:
-            body["reasoning"] = reasoning
-        if response_format is not None:
-            body["response_format"] = response_format
-        key_material = {"endpoint": self.url, "body": body, "sample_index": sample_index}
-        key = request_key(key_material)
+        key_material, key = request_material(self.url, model, messages, max_tokens=max_tokens, temperature=temperature,
+                                             sample_index=sample_index, reasoning=reasoning, response_format=response_format)
+        body = key_material["body"]
         span = {"experiment": experiment, "model": model, "cache_key": key, "sample_index": sample_index, "route": route}
 
         hit = self.cache.get(key) if read_cache else None

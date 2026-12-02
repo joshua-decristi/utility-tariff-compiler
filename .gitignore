@@ -18,3 +18,4 @@ data/spans/
 scan_out*.json
 runs/*/calls/
 runs/*/items.jsonl
+runs/*/*/calls/

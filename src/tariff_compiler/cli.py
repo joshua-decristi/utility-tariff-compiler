@@ -236,6 +236,60 @@ def cmd_dev_score(args: argparse.Namespace) -> None:
     print(RESULTS.read_text())
 
 
+def cmd_plan_m4(args: argparse.Namespace) -> None:
+    from tariff_compiler.devrun.m4wiring import plan_m4
+
+    print(json.dumps(plan_m4(), indent=2))
+
+
+def _run_summary(out: dict) -> None:
+    print(json.dumps({k: v for k, v in out.items() if k != "failed_calls"}
+                     | ({"failed_calls": len(out["failed_calls"])} if "failed_calls" in out else {}), indent=2))
+    if not out["complete"]:
+        sys.exit(1)
+
+
+@_refusable
+def cmd_m4_loop_run(args: argparse.Namespace) -> None:
+    from tariff_compiler.devrun.m4wiring import loop_run
+
+    _run_summary(loop_run(resume=args.resume, workers=args.workers))
+
+
+@_refusable
+def cmd_m4_b2n_run(args: argparse.Namespace) -> None:
+    from tariff_compiler.devrun.m4wiring import b2n_run
+
+    _run_summary(b2n_run(resume=args.resume, workers=args.workers))
+
+
+@_refusable
+def cmd_m4_derive_n(args: argparse.Namespace) -> None:
+    from tariff_compiler.devrun.m4wiring import derive_n
+
+    der = derive_n()
+    print(json.dumps({k: der[k] for k in ("r_max", "correct_by_r", "loop_mean_usd_by_r", "loop_mean_usd",
+                                          "b2_glm_mean_usd", "n", "n_max", "b2n_runnable", "cache_misses",
+                                          "replay_differs_from_run")}, indent=2, default=str))
+    if not der["b2n_runnable"] or der["replay_differs_from_run"]:
+        sys.exit(1)
+
+
+@_refusable
+def cmd_m4_dev_score(args: argparse.Namespace) -> None:
+    from tariff_compiler.devrun.m4wiring import RESULTS, m4_score
+
+    m4_score()
+    print(RESULTS.read_text())
+
+
+@_refusable
+def cmd_m4_traces(args: argparse.Namespace) -> None:
+    from tariff_compiler.devrun.m4wiring import TRACES, m4_traces
+
+    print(json.dumps(m4_traces() | {"dir": str(TRACES)}, indent=2))
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="utc")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -306,6 +360,21 @@ def main(argv: list[str] | None = None) -> None:
                         "docs/m3-dev-results.md")
     ds.add_argument("--allow-incomplete", action="store_true", help="score a run whose marker is not completed")
     ds.set_defaults(fn=cmd_dev_score)
+    sub.add_parser("plan-m4", help="write prereg/m4-dev-plan.json (repair loop + B2-n on GLM, worst cases, R_max/n/tau "
+                   "rules)").set_defaults(fn=cmd_plan_m4)
+    for name, fn, what in (("m4-loop-run", cmd_m4_loop_run, "the repair loop (H1 config, GLM)"),
+                           ("m4-b2n-run", cmd_m4_b2n_run, "B2-n on GLM (n from `utc m4-derive-n`)")):
+        r = sub.add_parser(name, help=f"M4: run {what} from prereg/m4-dev-plan.json once (needs UTC_ALLOW_PAID=1; exit 2 = "
+                           "refused)")
+        r.add_argument("--resume", action="store_true", help="finish a started run (same commit and plan); done calls replay at $0")
+        r.add_argument("--workers", type=int, default=4)
+        r.set_defaults(fn=fn)
+    sub.add_parser("m4-derive-n", help="M4 ($0): R_max and B2-n's n by the plan's rules; writes runs/m4-dev/derivation.json "
+                   "(exit 1 if n is over the plan's maximum)").set_defaults(fn=cmd_m4_derive_n)
+    sub.add_parser("m4-dev-score", help="M4 ($0): score loop, B2-n and the full system from the cache; writes "
+                   "runs/m4-dev/score.json and docs/m4-dev-results.md").set_defaults(fn=cmd_m4_dev_score)
+    sub.add_parser("m4-traces", help="M4 ($0): static HTML traces (repair that fixed an error, correct abstain, fake "
+                   "escalation) in runs/m4-dev/traces/").set_defaults(fn=cmd_m4_traces)
     args = p.parse_args(argv)
     args.fn(args)
 

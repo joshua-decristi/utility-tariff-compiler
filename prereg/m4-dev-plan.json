@@ -1,0 +1,817 @@
+{
+  "plan": "M4 dev runs: (a) repair loop on GLM (spec \u00a74 H1 config), (b) B2-n on GLM (hillclimb \u00a72.2)",
+  "experiment": "dev_runs",
+  "split_sha256": "f255263759c0d4c3007684e85d558d89c12c223ae7f5972b51755fcd2e85a35c",
+  "m3_plan": {
+    "path": "prereg/m3-dev-plan.json",
+    "sha256": "1df49a1a5e86940ba3577469e15d0dfd02a75384774d5107cee38473d4a2c434"
+  },
+  "instances": [
+    {
+      "label": "6618365ca6a5bd92950e595c",
+      "eiaid": 13407,
+      "doc_sha256": "cc81d47d0b256307cbb5a0e44779dca0504f1d811d095310d9ea67360db6acfc",
+      "complexity": "flat",
+      "approx_tokens": 2955,
+      "n_pages": 3,
+      "prompt_tokens_est": 8806,
+      "loop_worst_usd": 0.010212368
+    },
+    {
+      "label": "6618477b1fedd8fda3076d0c",
+      "eiaid": 13407,
+      "doc_sha256": "92dff8aa98bc865cf9082b4451ae3c9d3b5d53e4164e967968ca4170d280c5c2",
+      "complexity": "flat",
+      "approx_tokens": 5075,
+      "n_pages": 4,
+      "prompt_tokens_est": 13042,
+      "loop_worst_usd": 0.010815574
+    },
+    {
+      "label": "6698420f8e2f6213880ab6b3",
+      "eiaid": 15473,
+      "doc_sha256": "04d234d9e1b08a4985150a0adc6e4fafcfbd3d98ad93a88203e51f43f2993f49",
+      "complexity": "TOU+tiers",
+      "approx_tokens": 1573,
+      "n_pages": 3,
+      "prompt_tokens_est": 6040,
+      "loop_worst_usd": 0.009818489
+    },
+    {
+      "label": "6698427ed0446e33710e3ba2",
+      "eiaid": 15473,
+      "doc_sha256": "5700eb54ed99594c1f8489b4131fa82b9c9945858472fd90f929b68edb13f28e",
+      "complexity": "TOU",
+      "approx_tokens": 1838,
+      "n_pages": 3,
+      "prompt_tokens_est": 6576,
+      "loop_worst_usd": 0.009894816
+    },
+    {
+      "label": "669843283e78d26e70039b54",
+      "eiaid": 15473,
+      "doc_sha256": "43939cdad2a63a9d778e0e50969e317d1f0deeb27f57df03b4c3ce670805f798",
+      "complexity": "TOU",
+      "approx_tokens": 1878,
+      "n_pages": 3,
+      "prompt_tokens_est": 6650,
+      "loop_worst_usd": 0.009905353
+    },
+    {
+      "label": "66984374ec6e6d21cd0a9baf",
+      "eiaid": 15473,
+      "doc_sha256": "e6a3d043d393e81bd4c671d80d260464acbd0c9db1b115f4d8dc40ef2fea14be",
+      "complexity": "TOU",
+      "approx_tokens": 2569,
+      "n_pages": 4,
+      "prompt_tokens_est": 8039,
+      "loop_worst_usd": 0.010103147
+    },
+    {
+      "label": "669843f4d0446e33710e3ba4",
+      "eiaid": 15473,
+      "doc_sha256": "c114571a01bc18f2e1f17740a897a15a7ec7cd20fbb818c1ab797790e4a7bc2d",
+      "complexity": "demand",
+      "approx_tokens": 2871,
+      "n_pages": 5,
+      "prompt_tokens_est": 8657,
+      "loop_worst_usd": 0.01019115
+    },
+    {
+      "label": "669844cbd0446e33710e3ba5",
+      "eiaid": 15473,
+      "doc_sha256": "503e7eb170039ccb4f176f42a56d379c2f1a795aa03a6cc7f5dfa29bc7ff2b23",
+      "complexity": "demand",
+      "approx_tokens": 2897,
+      "n_pages": 5,
+      "prompt_tokens_est": 8719,
+      "loop_worst_usd": 0.010199979
+    },
+    {
+      "label": "669844d10fac46e0a80b3328",
+      "eiaid": 15473,
+      "doc_sha256": "503e7eb170039ccb4f176f42a56d379c2f1a795aa03a6cc7f5dfa29bc7ff2b23",
+      "complexity": "demand",
+      "approx_tokens": 2897,
+      "n_pages": 5,
+      "prompt_tokens_est": 8717,
+      "loop_worst_usd": 0.010199694
+    },
+    {
+      "label": "6698485a0fac46e0a80b3329",
+      "eiaid": 15473,
+      "doc_sha256": "9375d1fa83833693ddc7bd7787ba2c5c1233ee2fa7c98bafa9c03ca303c0f790",
+      "complexity": "TOU",
+      "approx_tokens": 1662,
+      "n_pages": 3,
+      "prompt_tokens_est": 6215,
+      "loop_worst_usd": 0.009843409
+    },
+    {
+      "label": "66a11ed879e8d0b0250e905d",
+      "eiaid": 14610,
+      "doc_sha256": "8a0dea2d098505f85783981ad9e169cac26ce8149376368e5821d81db1ef65b2",
+      "complexity": "tiered",
+      "approx_tokens": 1654,
+      "n_pages": 2,
+      "prompt_tokens_est": 6198,
+      "loop_worst_usd": 0.009840988
+    },
+    {
+      "label": "66a11f2d912026ab9a045e3c",
+      "eiaid": 14610,
+      "doc_sha256": "8a0dea2d098505f85783981ad9e169cac26ce8149376368e5821d81db1ef65b2",
+      "complexity": "flat",
+      "approx_tokens": 1654,
+      "n_pages": 2,
+      "prompt_tokens_est": 6197,
+      "loop_worst_usd": 0.009840846
+    },
+    {
+      "label": "677451bcb5f9d561220eceda",
+      "eiaid": 19436,
+      "doc_sha256": "434f54a3d839c38cfc3eec8cc80470f597e89c5cfb2c122f40e6ef43f4a4a4cc",
+      "complexity": "TOU",
+      "approx_tokens": 10383,
+      "n_pages": 16,
+      "prompt_tokens_est": 23739,
+      "loop_worst_usd": 0.012338827
+    },
+    {
+      "label": "67914c28cbf99770e30b927e",
+      "eiaid": 14610,
+      "doc_sha256": "e3d856df0be38133faf8c2d468300cedeec7d62b45302522387894c6d08c4cd4",
+      "complexity": "tiered",
+      "approx_tokens": 1655,
+      "n_pages": 2,
+      "prompt_tokens_est": 6200,
+      "loop_worst_usd": 0.009841273
+    },
+    {
+      "label": "67914e9116b87ef0be0f8d80",
+      "eiaid": 14610,
+      "doc_sha256": "e3d856df0be38133faf8c2d468300cedeec7d62b45302522387894c6d08c4cd4",
+      "complexity": "flat",
+      "approx_tokens": 1655,
+      "n_pages": 2,
+      "prompt_tokens_est": 6202,
+      "loop_worst_usd": 0.009841558
+    },
+    {
+      "label": "67b4fd1ae5073ed70b0e5511",
+      "eiaid": 15473,
+      "doc_sha256": "04d234d9e1b08a4985150a0adc6e4fafcfbd3d98ad93a88203e51f43f2993f49",
+      "complexity": "TOU+tiers",
+      "approx_tokens": 1573,
+      "n_pages": 3,
+      "prompt_tokens_est": 6056,
+      "loop_worst_usd": 0.009820768
+    },
+    {
+      "label": "67c20faf2475a8f83b0a8098",
+      "eiaid": 803,
+      "doc_sha256": "1fb836b4a19d987edeba81326ab2cea88450775dda5609e799a47f4bf75eacb0",
+      "complexity": "TOU",
+      "approx_tokens": 1884,
+      "n_pages": 4,
+      "prompt_tokens_est": 6675,
+      "loop_worst_usd": 0.009908913
+    },
+    {
+      "label": "67c221fa44c32f002d0c255c",
+      "eiaid": 803,
+      "doc_sha256": "8e295069e61d5c6a8565f7d2128cba740fad98cfb82b315fe8129091f7d31790",
+      "complexity": "flat",
+      "approx_tokens": 2081,
+      "n_pages": 5,
+      "prompt_tokens_est": 7077,
+      "loop_worst_usd": 0.009966158
+    },
+    {
+      "label": "67c221ff44c32f002d0c255d",
+      "eiaid": 803,
+      "doc_sha256": "8e295069e61d5c6a8565f7d2128cba740fad98cfb82b315fe8129091f7d31790",
+      "complexity": "flat",
+      "approx_tokens": 2081,
+      "n_pages": 5,
+      "prompt_tokens_est": 7077,
+      "loop_worst_usd": 0.009966158
+    },
+    {
+      "label": "67c2220544c32f002d0c255e",
+      "eiaid": 803,
+      "doc_sha256": "8e295069e61d5c6a8565f7d2128cba740fad98cfb82b315fe8129091f7d31790",
+      "complexity": "flat",
+      "approx_tokens": 2081,
+      "n_pages": 5,
+      "prompt_tokens_est": 7077,
+      "loop_worst_usd": 0.009966158
+    },
+    {
+      "label": "67c229523a832dfd74041ea8",
+      "eiaid": 803,
+      "doc_sha256": "67f021d21772f07b72c8fff47a84587eefac0a15d0a1d67881087b8fc62eb60c",
+      "complexity": "demand",
+      "approx_tokens": 2310,
+      "n_pages": 5,
+      "prompt_tokens_est": 7540,
+      "loop_worst_usd": 0.010032089
+    },
+    {
+      "label": "67c23cf53a832dfd74041ea9",
+      "eiaid": 803,
+      "doc_sha256": "e7d57febfbffcb46f6a77816542a90b5e5a0a1cd4337bd36c654333c926235f6",
+      "complexity": "TOU",
+      "approx_tokens": 2337,
+      "n_pages": 5,
+      "prompt_tokens_est": 7599,
+      "loop_worst_usd": 0.010040491
+    },
+    {
+      "label": "67c2402029f0ccbe890b842b",
+      "eiaid": 803,
+      "doc_sha256": "c4371865a6f67a6491341114d7c2c28d7d4c7166f41d14a832da22328497f072",
+      "complexity": "TOU",
+      "approx_tokens": 2073,
+      "n_pages": 4,
+      "prompt_tokens_est": 7057,
+      "loop_worst_usd": 0.00996331
+    },
+    {
+      "label": "67c240bdd4cc66e93e045d3b",
+      "eiaid": 803,
+      "doc_sha256": "8d723bc8a7e88be9663b47901f3fb9e3bb321456821e4ac360afe4801f6868cf",
+      "complexity": "TOU",
+      "approx_tokens": 1452,
+      "n_pages": 3,
+      "prompt_tokens_est": 5808,
+      "loop_worst_usd": 0.009785452
+    },
+    {
+      "label": "67c5f77a52e61d809e033fa8",
+      "eiaid": 803,
+      "doc_sha256": "16bfb281438cae87e0b8386e11b70c2181cf07d9cc9936c08dd61ffc428d7c3f",
+      "complexity": "demand",
+      "approx_tokens": 2189,
+      "n_pages": 5,
+      "prompt_tokens_est": 7295,
+      "loop_worst_usd": 0.009997201
+    },
+    {
+      "label": "67c5fcbd52e61d809e033fa9",
+      "eiaid": 803,
+      "doc_sha256": "d791d206b5f95ffa869d183964b368a975f4544f31bb6521398bd2a01c113250",
+      "complexity": "demand",
+      "approx_tokens": 2040,
+      "n_pages": 5,
+      "prompt_tokens_est": 7003,
+      "loop_worst_usd": 0.00995562
+    },
+    {
+      "label": "67c5fcc4a5cda132c60f91ec",
+      "eiaid": 803,
+      "doc_sha256": "d791d206b5f95ffa869d183964b368a975f4544f31bb6521398bd2a01c113250",
+      "complexity": "demand",
+      "approx_tokens": 2040,
+      "n_pages": 5,
+      "prompt_tokens_est": 7002,
+      "loop_worst_usd": 0.009955478
+    },
+    {
+      "label": "67c60b400b46b4b499044e9c",
+      "eiaid": 803,
+      "doc_sha256": "a15e0ef076bfa4e27c71bf2254cd232ba2a7ea5b277d898f039c39e2a6de6cdc",
+      "complexity": "demand",
+      "approx_tokens": 2415,
+      "n_pages": 6,
+      "prompt_tokens_est": 7751,
+      "loop_worst_usd": 0.010062136
+    },
+    {
+      "label": "67c60b450b46b4b499044e9d",
+      "eiaid": 803,
+      "doc_sha256": "a15e0ef076bfa4e27c71bf2254cd232ba2a7ea5b277d898f039c39e2a6de6cdc",
+      "complexity": "demand",
+      "approx_tokens": 2415,
+      "n_pages": 6,
+      "prompt_tokens_est": 7750,
+      "loop_worst_usd": 0.010061993
+    },
+    {
+      "label": "67c60b4930c04a9a2d01262e",
+      "eiaid": 803,
+      "doc_sha256": "a15e0ef076bfa4e27c71bf2254cd232ba2a7ea5b277d898f039c39e2a6de6cdc",
+      "complexity": "demand",
+      "approx_tokens": 2415,
+      "n_pages": 6,
+      "prompt_tokens_est": 7752,
+      "loop_worst_usd": 0.010062278
+    },
+    {
+      "label": "67e18718ba6ade890a066aae",
+      "eiaid": 17718,
+      "doc_sha256": "adb0892f4364284077de602f46bdc1a14bc19c00872f36c01fe27f942194ffc3",
+      "complexity": "TOU",
+      "approx_tokens": 1447,
+      "n_pages": 3,
+      "prompt_tokens_est": 5792,
+      "loop_worst_usd": 0.009783174
+    },
+    {
+      "label": "67e187cbb734c7e0380bd748",
+      "eiaid": 17718,
+      "doc_sha256": "bdb9cf4bb32b0eb9f54e4dfef645757028c249761cff2a0c0f82e889a726bfbc",
+      "complexity": "TOU",
+      "approx_tokens": 1525,
+      "n_pages": 3,
+      "prompt_tokens_est": 5949,
+      "loop_worst_usd": 0.009805531
+    },
+    {
+      "label": "67e1881fba6ade890a066aaf",
+      "eiaid": 17718,
+      "doc_sha256": "d804c7016be9413e53caab1cecc390468083af553fec3a6d35ffe66b8119fc1c",
+      "complexity": "demand",
+      "approx_tokens": 1054,
+      "n_pages": 3,
+      "prompt_tokens_est": 5005,
+      "loop_worst_usd": 0.009671105
+    },
+    {
+      "label": "67e1882aba6ade890a066ab0",
+      "eiaid": 17718,
+      "doc_sha256": "d804c7016be9413e53caab1cecc390468083af553fec3a6d35ffe66b8119fc1c",
+      "complexity": "TOU",
+      "approx_tokens": 1054,
+      "n_pages": 3,
+      "prompt_tokens_est": 5014,
+      "loop_worst_usd": 0.009672387
+    },
+    {
+      "label": "67e188d37211d04415048bb8",
+      "eiaid": 17718,
+      "doc_sha256": "73d94c3093d17d53f13658b743757c68535f406a53137fb8a6baf2d62fb8850e",
+      "complexity": "TOU",
+      "approx_tokens": 1454,
+      "n_pages": 3,
+      "prompt_tokens_est": 5807,
+      "loop_worst_usd": 0.00978531
+    },
+    {
+      "label": "67e18a63bdf420032702a938",
+      "eiaid": 17718,
+      "doc_sha256": "73d94c3093d17d53f13658b743757c68535f406a53137fb8a6baf2d62fb8850e",
+      "complexity": "TOU",
+      "approx_tokens": 1454,
+      "n_pages": 3,
+      "prompt_tokens_est": 5819,
+      "loop_worst_usd": 0.009787019
+    },
+    {
+      "label": "67e18ac37211d04415048bb9",
+      "eiaid": 17718,
+      "doc_sha256": "a1d6109080b151287e31f171bb1633a150acff0ce07a810cdb35466fee2eea9f",
+      "complexity": "demand",
+      "approx_tokens": 1536,
+      "n_pages": 3,
+      "prompt_tokens_est": 5969,
+      "loop_worst_usd": 0.009808379
+    },
+    {
+      "label": "67e18bb1b734c7e0380bd749",
+      "eiaid": 17718,
+      "doc_sha256": "56d7a29d50d3ddf2fc6a967d1a11a275313e990e3e24f5a38018b7e49a2c0cd6",
+      "complexity": "demand",
+      "approx_tokens": 1384,
+      "n_pages": 3,
+      "prompt_tokens_est": 5670,
+      "loop_worst_usd": 0.009765801
+    },
+    {
+      "label": "67e18c0c5d9a5780fa0ec08e",
+      "eiaid": 17718,
+      "doc_sha256": "56d7a29d50d3ddf2fc6a967d1a11a275313e990e3e24f5a38018b7e49a2c0cd6",
+      "complexity": "demand",
+      "approx_tokens": 1384,
+      "n_pages": 3,
+      "prompt_tokens_est": 5679,
+      "loop_worst_usd": 0.009767083
+    },
+    {
+      "label": "67e18d2c5d9a5780fa0ec08f",
+      "eiaid": 17718,
+      "doc_sha256": "15ec4e7201cf6cec54be0c3a440dca52a59a15ede5bb7d8c7068f9620533a90a",
+      "complexity": "demand",
+      "approx_tokens": 1357,
+      "n_pages": 3,
+      "prompt_tokens_est": 5612,
+      "loop_worst_usd": 0.009757542
+    },
+    {
+      "label": "67e18d5d5d9a5780fa0ec091",
+      "eiaid": 17718,
+      "doc_sha256": "44767cef3aa00325cc5648db9c1dadd4e4faf7857b24fa14c9b48372181f211b",
+      "complexity": "demand",
+      "approx_tokens": 1940,
+      "n_pages": 4,
+      "prompt_tokens_est": 6792,
+      "loop_worst_usd": 0.009925574
+    },
+    {
+      "label": "67e18e06194063432d0c09b8",
+      "eiaid": 17718,
+      "doc_sha256": "bcf8dd9bdc531fc554f68340b131e879aa123e5dc45b387cb68bb762f8bba7a8",
+      "complexity": "TOU",
+      "approx_tokens": 1363,
+      "n_pages": 3,
+      "prompt_tokens_est": 5628,
+      "loop_worst_usd": 0.00975982
+    },
+    {
+      "label": "67e38798c69422ff0c0c1438",
+      "eiaid": 13407,
+      "doc_sha256": "cc81d47d0b256307cbb5a0e44779dca0504f1d811d095310d9ea67360db6acfc",
+      "complexity": "flat",
+      "approx_tokens": 2955,
+      "n_pages": 3,
+      "prompt_tokens_est": 8800,
+      "loop_worst_usd": 0.010211513
+    },
+    {
+      "label": "6877dda872cfb889f409adc8",
+      "eiaid": 6443,
+      "doc_sha256": "e19f777474fed901fe10cd44a797bd6abac277c773b3d99cea5b89331c2e1bf1",
+      "complexity": "flat",
+      "approx_tokens": 6143,
+      "n_pages": 1,
+      "prompt_tokens_est": 15177,
+      "loop_worst_usd": 0.011119598
+    },
+    {
+      "label": "6877df0bffcc8e1d050fa08f",
+      "eiaid": 6443,
+      "doc_sha256": "e19f777474fed901fe10cd44a797bd6abac277c773b3d99cea5b89331c2e1bf1",
+      "complexity": "flat",
+      "approx_tokens": 6143,
+      "n_pages": 1,
+      "prompt_tokens_est": 15190,
+      "loop_worst_usd": 0.011121449
+    },
+    {
+      "label": "6877df8065c930276d0ce25e",
+      "eiaid": 6443,
+      "doc_sha256": "e19f777474fed901fe10cd44a797bd6abac277c773b3d99cea5b89331c2e1bf1",
+      "complexity": "demand",
+      "approx_tokens": 6143,
+      "n_pages": 1,
+      "prompt_tokens_est": 15188,
+      "loop_worst_usd": 0.011121164
+    },
+    {
+      "label": "689e5e975dae61518305426e",
+      "eiaid": 18956,
+      "doc_sha256": "9f01e1078c0a6eb6eca96494067ade9c062a8cd3ae68362e2a835e7bd58e1aa5",
+      "complexity": "tiered",
+      "approx_tokens": 489,
+      "n_pages": 1,
+      "prompt_tokens_est": 3868,
+      "loop_worst_usd": 0.009509196
+    },
+    {
+      "label": "689e60081ed75c3ad203a250",
+      "eiaid": 18956,
+      "doc_sha256": "7ed7e2eb1db189b1e28db716612d52d96f638e5c4955b31bdc42039215d94b19",
+      "complexity": "flat",
+      "approx_tokens": 396,
+      "n_pages": 1,
+      "prompt_tokens_est": 3682,
+      "loop_worst_usd": 0.00948271
+    },
+    {
+      "label": "68a628b2260c0709330e55b8",
+      "eiaid": 60402,
+      "doc_sha256": "30c8c338dd41205fcdc7ab6c4143e8c0b3042f38294ab4be565681096d57211e",
+      "complexity": "TOU",
+      "approx_tokens": 976,
+      "n_pages": 3,
+      "prompt_tokens_est": 4837,
+      "loop_worst_usd": 0.009647182
+    },
+    {
+      "label": "68a628c3c19e647eed0abdf8",
+      "eiaid": 60402,
+      "doc_sha256": "30c8c338dd41205fcdc7ab6c4143e8c0b3042f38294ab4be565681096d57211e",
+      "complexity": "TOU",
+      "approx_tokens": 976,
+      "n_pages": 3,
+      "prompt_tokens_est": 4839,
+      "loop_worst_usd": 0.009647467
+    },
+    {
+      "label": "6939d42324920e38d106730b",
+      "eiaid": 20151,
+      "doc_sha256": "ae0925e03170382676d7aadde36b6408d5a9ae30f17cfb101d13dc08b9ff3b7a",
+      "complexity": "tiered",
+      "approx_tokens": 576,
+      "n_pages": 1,
+      "prompt_tokens_est": 4047,
+      "loop_worst_usd": 0.009534686
+    },
+    {
+      "label": "69583354dfacdad0ac0c6a09",
+      "eiaid": 4150,
+      "doc_sha256": "e4d579e00fb576b6a51f06dc7d8a7760ab9bc7402746ff247a18f13544c271be",
+      "complexity": "flat",
+      "approx_tokens": 1103,
+      "n_pages": 2,
+      "prompt_tokens_est": 5101,
+      "loop_worst_usd": 0.009684776
+    },
+    {
+      "label": "697ba0e8a92c91692f045e1d",
+      "eiaid": 18339,
+      "doc_sha256": "df5dc6bd451a3d23e41687c29152315b3eb38250a21b5dbb37d30da7fbdb76db",
+      "complexity": "tiered",
+      "approx_tokens": 1218,
+      "n_pages": 3,
+      "prompt_tokens_est": 5344,
+      "loop_worst_usd": 0.009719379
+    },
+    {
+      "label": "6998d5946f6b18aad80b450f",
+      "eiaid": 14610,
+      "doc_sha256": "381b40b5748c1231bb4e547d517b7d11304dc3d999675e845efb30d33b687a14",
+      "complexity": "tiered",
+      "approx_tokens": 1655,
+      "n_pages": 2,
+      "prompt_tokens_est": 6200,
+      "loop_worst_usd": 0.009841273
+    },
+    {
+      "label": "6998d61fc1078d54eb035f8e",
+      "eiaid": 14610,
+      "doc_sha256": "381b40b5748c1231bb4e547d517b7d11304dc3d999675e845efb30d33b687a14",
+      "complexity": "flat",
+      "approx_tokens": 1655,
+      "n_pages": 2,
+      "prompt_tokens_est": 6202,
+      "loop_worst_usd": 0.009841558
+    },
+    {
+      "label": "699de10523900752150a30bd",
+      "eiaid": 9094,
+      "doc_sha256": "3cf75fc3b20e15fd85e65f9413c0729375e8c9122494fad7955a2a37dc027e9f",
+      "complexity": "tiered",
+      "approx_tokens": 1476,
+      "n_pages": 1,
+      "prompt_tokens_est": 5846,
+      "loop_worst_usd": 0.009790864
+    },
+    {
+      "label": "699de2a2839498373902842c",
+      "eiaid": 9094,
+      "doc_sha256": "cf32b53b2eab3de381a496393e47d3bfb1340b8d3272fd4ff4c6d6ca9e39b36d",
+      "complexity": "flat",
+      "approx_tokens": 4240,
+      "n_pages": 1,
+      "prompt_tokens_est": 11382,
+      "loop_worst_usd": 0.01057919
+    },
+    {
+      "label": "699de4eb0359af59d703a97e",
+      "eiaid": 9094,
+      "doc_sha256": "cf32b53b2eab3de381a496393e47d3bfb1340b8d3272fd4ff4c6d6ca9e39b36d",
+      "complexity": "flat",
+      "approx_tokens": 4240,
+      "n_pages": 1,
+      "prompt_tokens_est": 11395,
+      "loop_worst_usd": 0.010581041
+    },
+    {
+      "label": "69b31d6ca9608156eb096f1e",
+      "eiaid": 17718,
+      "doc_sha256": "adb0892f4364284077de602f46bdc1a14bc19c00872f36c01fe27f942194ffc3",
+      "complexity": "TOU",
+      "approx_tokens": 1447,
+      "n_pages": 3,
+      "prompt_tokens_est": 5796,
+      "loop_worst_usd": 0.009783744
+    },
+    {
+      "label": "69b320fb87487464bd09786d",
+      "eiaid": 17718,
+      "doc_sha256": "bdb9cf4bb32b0eb9f54e4dfef645757028c249761cff2a0c0f82e889a726bfbc",
+      "complexity": "TOU",
+      "approx_tokens": 1525,
+      "n_pages": 3,
+      "prompt_tokens_est": 5954,
+      "loop_worst_usd": 0.009806243
+    },
+    {
+      "label": "69b32179aa74f99fce05780e",
+      "eiaid": 17718,
+      "doc_sha256": "bdb9cf4bb32b0eb9f54e4dfef645757028c249761cff2a0c0f82e889a726bfbc",
+      "complexity": "TOU",
+      "approx_tokens": 1525,
+      "n_pages": 3,
+      "prompt_tokens_est": 5956,
+      "loop_worst_usd": 0.009806528
+    },
+    {
+      "label": "69b321fa821b99a1830c1c3d",
+      "eiaid": 17718,
+      "doc_sha256": "d804c7016be9413e53caab1cecc390468083af553fec3a6d35ffe66b8119fc1c",
+      "complexity": "demand",
+      "approx_tokens": 1054,
+      "n_pages": 3,
+      "prompt_tokens_est": 5010,
+      "loop_worst_usd": 0.009671817
+    },
+    {
+      "label": "69b32409070331283e07086d",
+      "eiaid": 17718,
+      "doc_sha256": "d804c7016be9413e53caab1cecc390468083af553fec3a6d35ffe66b8119fc1c",
+      "complexity": "demand",
+      "approx_tokens": 1054,
+      "n_pages": 3,
+      "prompt_tokens_est": 5012,
+      "loop_worst_usd": 0.009672102
+    },
+    {
+      "label": "69b325792cfb6f57f801a86e",
+      "eiaid": 17718,
+      "doc_sha256": "73d94c3093d17d53f13658b743757c68535f406a53137fb8a6baf2d62fb8850e",
+      "complexity": "TOU",
+      "approx_tokens": 1454,
+      "n_pages": 3,
+      "prompt_tokens_est": 5811,
+      "loop_worst_usd": 0.00978588
+    },
+    {
+      "label": "69b325df0c671e7bff0d1bf1",
+      "eiaid": 17718,
+      "doc_sha256": "73d94c3093d17d53f13658b743757c68535f406a53137fb8a6baf2d62fb8850e",
+      "complexity": "TOU",
+      "approx_tokens": 1454,
+      "n_pages": 3,
+      "prompt_tokens_est": 5824,
+      "loop_worst_usd": 0.009787731
+    },
+    {
+      "label": "69b32638b1d9b6a59b04abbe",
+      "eiaid": 17718,
+      "doc_sha256": "a1d6109080b151287e31f171bb1633a150acff0ce07a810cdb35466fee2eea9f",
+      "complexity": "demand",
+      "approx_tokens": 1536,
+      "n_pages": 3,
+      "prompt_tokens_est": 5974,
+      "loop_worst_usd": 0.009809091
+    },
+    {
+      "label": "69b3270ea9608156eb096f1f",
+      "eiaid": 17718,
+      "doc_sha256": "56d7a29d50d3ddf2fc6a967d1a11a275313e990e3e24f5a38018b7e49a2c0cd6",
+      "complexity": "demand",
+      "approx_tokens": 1384,
+      "n_pages": 3,
+      "prompt_tokens_est": 5675,
+      "loop_worst_usd": 0.009766513
+    },
+    {
+      "label": "69b32769652dc57b320c71cd",
+      "eiaid": 17718,
+      "doc_sha256": "56d7a29d50d3ddf2fc6a967d1a11a275313e990e3e24f5a38018b7e49a2c0cd6",
+      "complexity": "demand",
+      "approx_tokens": 1384,
+      "n_pages": 3,
+      "prompt_tokens_est": 5684,
+      "loop_worst_usd": 0.009767795
+    },
+    {
+      "label": "69b4204f821b99a1830c1c3e",
+      "eiaid": 17718,
+      "doc_sha256": "44767cef3aa00325cc5648db9c1dadd4e4faf7857b24fa14c9b48372181f211b",
+      "complexity": "demand",
+      "approx_tokens": 1940,
+      "n_pages": 4,
+      "prompt_tokens_est": 6791,
+      "loop_worst_usd": 0.009925432
+    },
+    {
+      "label": "69b421adb1d9b6a59b04abbf",
+      "eiaid": 17718,
+      "doc_sha256": "44767cef3aa00325cc5648db9c1dadd4e4faf7857b24fa14c9b48372181f211b",
+      "complexity": "demand",
+      "approx_tokens": 1940,
+      "n_pages": 4,
+      "prompt_tokens_est": 6790,
+      "loop_worst_usd": 0.009925289
+    },
+    {
+      "label": "69b42424b45c10dd1006e43d",
+      "eiaid": 17718,
+      "doc_sha256": "15ec4e7201cf6cec54be0c3a440dca52a59a15ede5bb7d8c7068f9620533a90a",
+      "complexity": "demand",
+      "approx_tokens": 1357,
+      "n_pages": 3,
+      "prompt_tokens_est": 5617,
+      "loop_worst_usd": 0.009758254
+    },
+    {
+      "label": "69b424bccdc3e6e8f6072871",
+      "eiaid": 17718,
+      "doc_sha256": "bcf8dd9bdc531fc554f68340b131e879aa123e5dc45b387cb68bb762f8bba7a8",
+      "complexity": "TOU",
+      "approx_tokens": 1363,
+      "n_pages": 3,
+      "prompt_tokens_est": 5633,
+      "loop_worst_usd": 0.009760532
+    },
+    {
+      "label": "69efcd32352bf1ddef00306a",
+      "eiaid": 12470,
+      "doc_sha256": "e548fbc1f5e9ec33085b7848487b139d5055a10a3478dda875af7d305bbc7f5a",
+      "complexity": "flat",
+      "approx_tokens": 3222,
+      "n_pages": 10,
+      "prompt_tokens_est": 9379,
+      "loop_worst_usd": 0.010293963
+    },
+    {
+      "label": "69efdbe69c8c5a071f0e879d",
+      "eiaid": 13478,
+      "doc_sha256": "85637bfc7f9221c01aac75d71092722a6cc01d26b36fce507cc3cb6bfdbc796b",
+      "complexity": "TOU+tiers",
+      "approx_tokens": 935,
+      "n_pages": 2,
+      "prompt_tokens_est": 4765,
+      "loop_worst_usd": 0.009636929
+    }
+  ],
+  "model": "z-ai/glm-5.3-flash",
+  "settings": {
+    "reasoning": {
+      "effort": "low"
+    },
+    "max_tokens": 16384
+  },
+  "reference_models": {
+    "z-ai": "z-ai/glm-5.3-flash",
+    "deepseek": "deepseek/deepseek-v4.1-flash"
+  },
+  "prompt": {
+    "path": "prereg/m3-ir-prompt.md",
+    "sha256": "eb69d5dd03b8b0c5a941df9703130bc74885c39759a50212b878cff19ce36655",
+    "retry_overhead_tokens_est": 1101
+  },
+  "loop": {
+    "config": "H1: GLM only, V0-V2 feedback, V5 disabled, V4 disabled, no escalation",
+    "r_max_run": 3,
+    "r_max_grid": [
+      1,
+      2,
+      3
+    ],
+    "sample_index": 0,
+    "temperature": 0.0,
+    "limits": {
+      "max_calls": 4,
+      "max_usd_per_instance": "loop_worst_usd of the instance",
+      "wall_clock_s": 1800.0
+    },
+    "worst_case_usd": 0.738111,
+    "slice_usd": 0.75
+  },
+  "b2n": {
+    "n_max": 3,
+    "max_schema_retries": 1,
+    "sample0": "M3 dev run GLM B2 sample 0 (cache)",
+    "temperature_samples_1_plus": 0.7,
+    "worst_case_usd_by_n": {
+      "3": 0.648887
+    },
+    "worst_case_usd": 0.648887,
+    "slice_usd": 0.7
+  },
+  "combined_worst_case_usd": 1.386998,
+  "combined_limit_usd": 1.5,
+  "tau_grid": [
+    0,
+    1,
+    2,
+    3,
+    5,
+    10,
+    null
+  ],
+  "tau_target_coverage": 0.8,
+  "procedures": {
+    "r_max": "Run the loop once at R_max = 3. For each r in [1, 2, 3], the loop with R_max = r is the cache replay that stops after r repairs (a deterministic prefix, $0). Choose the r with the most dev instances correct at full coverage (spec \u00a713.0); a tie goes to the smaller r.",
+    "n": "n = the smallest odd n >= 3 with n x mean$(M3 GLM B2, sample 0, all attempts) >= mean$(loop at the chosen R_max); $ = list price from reported usage, cached calls counted (spec \u00a74 H1). Run B2-n only if n <= 3; otherwise refuse (n_over_plan_max) and leave it to the owner. The realized B2-n mean $ is reported beside the estimate.",
+    "tau_v4": "Replay the full system on dev from the cache once with no V4 bound. coverage(tau) = share of dev instances reaching Select with V4 <= tau. tau_v4 = the smallest tau in [0, 1, 2, 3, 5, 10, None] (null = no bound) with coverage(tau) >= min(0.8, coverage(null)).",
+    "selection": "Behavioural clusters = connected components of \u00a713.0 equivalence (symmetric sizing) among runnable candidates; the largest cluster wins; ties: fewest V2 failures, then cheapest model, then sample order (B2-n: sample index).",
+    "v4": "Two-family V4 (hillclimb \u00a72.3): a GLM item against the DeepSeek reference (M3 B2 sample 0) and a DeepSeek item against the GLM reference, in integer tolerance units, worst when the comparator is missing or not runnable. A second GLM sample is reported beside it as a same-model proxy, never mixed in."
+  },
+  "worst_case_assumptions": "as prereg/m3-dev-plan.json: every call at max_tokens out; a repair/retry prompt adds the previous reply at 2 estimator tokens per max_token and the retry template; calls that will replay from the cache are counted in full",
+  "run_once": true
+}

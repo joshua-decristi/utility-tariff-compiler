@@ -1,0 +1,436 @@
+"""$0 derivation and scoring of the M4 dev runs: replies come from the response cache, bills from PySAM.
+
+Every configuration is re-run from the cache by the same code that made the calls (``CacheSender``: a request the
+run never made is a counted ``cache_miss``, never a call):
+
+* **B1 / B2, both models**: the M3 run's records (``devrun.score``'s rules).
+* **Repair loop** at R_max = r: the orchestrator with the H1 config replayed with R_max = r (a prefix of the paid
+  R_MAX_RUN run). ``derive`` applies the plan's rules: R_max (most correct, tie -> smaller) and then n for B2-n.
+* **B2-n**: GLM B2 samples 0..n-1 (sample 0 = the M3 run's), behavioural-majority selection with the fewest-V2-
+  failures tie-break (``orchestrator.select``).
+* **Full system** (dev, two families, no escalation: mid is not allowed, hillclimb §2.3): the GLM loop at the chosen
+  R_max with V5 on, fan-out to the DeepSeek reference (the M3 DeepSeek B2, cache), selection, V4 against tau_v4.
+  tau_v4 follows the plan's rule from a replay with no bound; the reported row is the replay at the chosen tau.
+
+Per item (instance x configuration), against the GT program (importer -> IR -> P, §7.3): ``status`` (§13.0, full
+coverage: everything but ``correct`` is wrong), hard fail, V2 failures, two-family V4 (vs the other family's M3 B2
+sample 0; worst when that member is not runnable), V5 flag, ``S = (hard_fail, V2 failures, V4, V5)`` and
+``S' = (hard_fail, V4, V5)`` (spec §10.2), list-price $ (cached calls counted). Selective accuracy at 80% coverage
+ranks items by a score (lower first) and accepts the strictest threshold reaching 80% (ties enter together; the
+achieved coverage is reported). AUROCs are over runnable items (§10.3 "runnable only"), errors = incorrect. Dev,
+descriptive, Wilson intervals on item counts, not clustered by utility.
+"""
+
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any
+
+from tariff_compiler.bench.plan import DEEPSEEK, GLM
+from tariff_compiler.compiler import prompt as prompt_mod
+from tariff_compiler.compiler.baselines import Attempt, CacheSender, final_attempt, list_usd
+from tariff_compiler.compiler.parse import parse_ir
+from tariff_compiler.devrun import m4plan
+from tariff_compiler.devrun.m4run import glm_tier, loop_config
+from tariff_compiler.devrun.score import _attempt, score_one
+from tariff_compiler.engine.canon import NotScorable
+from tariff_compiler.engine.contract import ProbeContext
+from tariff_compiler.engine.engine import BillEngine
+from tariff_compiler.ir.importer import ImportFailed
+from tariff_compiler.ir.project import ProjectionError, canonical
+from tariff_compiler.ir.roundtrip import ir_leg
+from tariff_compiler.llm.cache import ResponseCache
+from tariff_compiler.llm.models import price_for
+from tariff_compiler.orchestrator.machine import Config, InstanceVerifier, Limits, Member, Orchestrator, Outcome, ReferenceSet
+from tariff_compiler.orchestrator.select import Candidate, Comparator, contract_verdict, select, v4
+from tariff_compiler.orchestrator.trace import jsonable
+from tariff_compiler.spike import stats
+from tariff_compiler.verify.v5 import v5
+
+FAMILY = {GLM: "z-ai", DEEPSEEK: "deepseek"}
+REF_FAMILIES = ["z-ai", "deepseek"]
+CONFIGS = (f"B1|{GLM}", f"B1|{DEEPSEEK}", f"B2|{GLM}", f"B2|{DEEPSEEK}", "loop", "B2-n", "full_system")
+TARGET_COVERAGE = 0.80
+
+
+def _price(model: str) -> tuple[float, float]:
+    p = price_for(model)
+    return p.usd_per_m_in, p.usd_per_m_out
+
+
+@dataclass
+class Inst:
+    plan: dict[str, Any]  # the m4 plan's instance entry
+    gt: dict[str, Any] | None  # canonical GT program, None if unavailable
+    gt_reason: str
+    ctx: ProbeContext
+    pages: list[str]
+    meta: Any
+    eia: float | None
+    first: list[dict[str, str]]
+
+    @property
+    def label(self) -> str:
+        return self.plan["label"]
+
+
+@dataclass
+class Sources:
+    cache: ResponseCache
+    m3: dict[tuple[str, str], dict[str, Any]]  # (label, model) -> M3 record (sample 0), reply text replayed
+    loop: dict[str, dict[str, Any]]  # label -> loop record
+    b2n: dict[tuple[str, int], dict[str, Any]] = field(default_factory=dict)  # (label, sample) -> B2-n record
+    misses: Counter = field(default_factory=Counter)
+
+
+def build_insts(plan: dict[str, Any], template: dict[str, str], *, gt_for: Callable[[str], dict[str, Any]],
+                pages_for: Callable[[str], list[str]], panel_for: Callable[[str], Any], meta_for: Callable[[str], Any],
+                eia_price_for: Callable[[Any, str], float | None],
+                descriptor_for: Callable[[str], dict[str, Any]]) -> list[Inst]:
+    out = []
+    for p in plan["instances"]:
+        record = gt_for(p["label"])
+        try:
+            gt, why = ir_leg(record), ""
+        except (ImportFailed, ProjectionError, NotScorable) as e:
+            gt, why = None, f"gt:{getattr(e, 'reason', type(e).__name__)}"
+        pages = pages_for(p["doc_sha256"])
+        out.append(Inst(p, gt, why, ProbeContext.build(panel_for(record["sector"]), record), pages, meta_for(p["label"]),
+                        eia_price_for(p["eiaid"], record["sector"]),
+                        prompt_mod.build_messages(template, descriptor_for(p["label"]), pages)))
+    return out
+
+
+# --- replays ----------------------------------------------------------------------------------------------------------
+
+def _m3_settings(m3plan: dict[str, Any], model: str) -> dict[str, Any]:
+    return m3plan["models"][model]
+
+
+def replay_loop(inst: Inst, src: Sources, plan: dict[str, Any], template: dict[str, str], r_max: int) -> Outcome:
+    send = CacheSender(src.cache, GLM, plan["settings"], 0.0, 0)
+    out = Orchestrator(loop_config(r_max, inst.plan["loop_worst_usd"]), [glm_tier(send, plan["settings"])], template,
+                       inst.first, InstanceVerifier(inst.pages, inst.meta), label=inst.label).run()
+    src.misses[f"loop:r{r_max}"] += send.misses
+    return out
+
+
+def replay_full(inst: Inst, src: Sources, plan: dict[str, Any], m3plan: dict[str, Any], template: dict[str, str],
+                r_max: int, tau: float | None, engine: BillEngine) -> Outcome:
+    def v5_status(canon: dict[str, Any]) -> str:
+        return v5(engine, canon, inst.ctx, inst.eia).status
+
+    verify = InstanceVerifier(inst.pages, inst.meta, v5_status)
+    send = CacheSender(src.cache, GLM, plan["settings"], 0.0, 0)
+    members = []
+    for model in (GLM, DEEPSEEK):
+        s = _m3_settings(m3plan, model)
+        members.append(Member(FAMILY[model], model, CacheSender(src.cache, model, s, 0.0, 0), *_price(model), s["max_tokens"]))
+    refs = ReferenceSet(members, template, inst.first, inst.meta, verify, plan["prompt"]["retry_overhead_tokens_est"])
+    ref_calls, ref_usd = refs.worst(["deepseek"])
+    cfg = Config("full_system", r_max, v4=True, v5=True, tau_v4=tau,
+                 limits=Limits(1 + r_max + ref_calls, inst.plan["loop_worst_usd"] + ref_usd, m4plan.WALL_CLOCK_S))
+    out = Orchestrator(cfg, [glm_tier(send, plan["settings"])], template, inst.first, verify, references=refs,
+                       comparator=Comparator(contract_verdict(engine, inst.ctx)), label=inst.label).run()
+    src.misses["full_system"] += send.misses + sum(m.send.misses for m in members)  # type: ignore[attr-defined]
+    return out
+
+
+def _attempts(rec: dict[str, Any] | None) -> list[Attempt]:
+    return [_attempt(a) for a in rec["attempts"]] if rec else []
+
+
+def _cost(model: str, atts: list[Attempt]) -> float:
+    return sum(list_usd(_price(model), a) for a in atts)
+
+
+def _canon(a: Attempt | None, meta: Any) -> dict[str, Any] | None:
+    """The reply's runnable canonical program, or None."""
+    if a is None:
+        return None
+    p = parse_ir(a.content, a.finish_reason, meta)
+    if not p.v0_ok:
+        return None
+    try:
+        return canonical(p.program)  # type: ignore[arg-type]
+    except (ProjectionError, NotScorable):
+        return None
+
+
+# --- derivation of R_max and n ----------------------------------------------------------------------------------------
+
+def _correct(inst: Inst, a: Attempt | None, engine: BillEngine) -> bool:
+    if inst.gt is None:
+        return False
+    return score_one(a, gt=inst.gt, ctx=inst.ctx, pages=inst.pages, meta=inst.meta, engine=engine,
+                     eia_price=inst.eia)["status"] == "correct"
+
+
+def _bg_attempt(o: Outcome) -> Attempt | None:
+    return o.best_guess.payload["attempt"] if o.best_guess is not None else None
+
+
+def derive(plan: dict[str, Any], insts: list[Inst], src: Sources, template: dict[str, str], engine: BillEngine) -> dict[str, Any]:
+    grid = plan["loop"]["r_max_grid"]
+    correct: dict[int, int] = {}
+    usd: dict[int, float] = {}
+    replay_differs = []
+    for r in grid:
+        outs = [replay_loop(i, src, plan, template, r) for i in insts]
+        correct[r] = sum(_correct(i, _bg_attempt(o), engine) for i, o in zip(insts, outs, strict=True))
+        usd[r] = sum(o.usd for o in outs) / len(outs)
+        if r == plan["loop"]["r_max_run"]:  # the replay of the full run must retrace the paid run
+            for i, o in zip(insts, outs, strict=True):
+                if [t["reason"] for t in o.transitions] != [t["reason"] for t in src.loop[i.label]["outcome"]["transitions"]]:
+                    replay_differs.append(i.label)
+    r_star = m4plan.choose_r_max(correct)
+    b2_mean = sum(_cost(GLM, _attempts(src.m3.get((i.label, GLM)))) for i in insts) / len(insts)
+    n = m4plan.derive_n(usd[r_star], b2_mean)
+    return {"r_max_grid": grid, "correct_by_r": {str(r): correct[r] for r in grid},
+            "loop_mean_usd_by_r": {str(r): round(usd[r], 9) for r in grid}, "r_max": r_star,
+            "loop_mean_usd": round(usd[r_star], 9), "b2_glm_mean_usd": round(b2_mean, 9), "n": n,
+            "n_max": plan["b2n"]["n_max"], "b2n_runnable": n is not None and n <= plan["b2n"]["n_max"],
+            "b2n_estimated_mean_usd": None if n is None else round(n * b2_mean, 9),
+            "cache_misses": dict(src.misses), "replay_differs_from_run": replay_differs, "instances": len(insts),
+            "rule": plan["procedures"]["r_max"] + " " + plan["procedures"]["n"]}
+
+
+# --- scoring ----------------------------------------------------------------------------------------------------------
+
+def _v2_failures(inst: Inst, a: Attempt | None) -> int:
+    if a is None:
+        return 0
+    return InstanceVerifier(inst.pages, inst.meta)(a, False).v2_failures
+
+
+def b2n_output(inst: Inst, src: Sources, n: int, cmp: Comparator) -> tuple[Attempt | None, float, dict[str, Any]]:
+    """(selected sample's B2 output, $ of all n samples, selection info)."""
+    finals, cost, cands = [], 0.0, []
+    for s in range(n):
+        atts = _attempts(src.m3.get((inst.label, GLM)) if s == 0 else src.b2n.get((inst.label, s)))
+        cost += _cost(GLM, atts)
+        a = final_attempt(atts, "B2")
+        finals.append(a)
+        canon = _canon(a, inst.meta)
+        cands.append(Candidate(f"s{s}", GLM, "z-ai", canon, _v2_failures(inst, a), order=s, payload=a))
+    sel = select(cands, cmp)
+    chosen = sel.selected or cands[0]
+    return chosen.payload, cost, {"b2n_selected": chosen.id, "b2n_selection": sel.reason, "b2n_clusters": sel.clusters,
+                                  "b2n_samples_with_output": sum(a is not None for a in finals)}
+
+
+def score_instance(inst: Inst, src: Sources, plan: dict[str, Any], m3plan: dict[str, Any], template: dict[str, str],
+                   engine: BillEngine, *, r_max: int, n: int | None, tau: float | None) -> dict[str, Any]:
+    base = {"label": inst.label, "eiaid": inst.plan["eiaid"], "complexity": inst.plan["complexity"]}
+    if inst.gt is None:
+        return {"label": inst.label, "rows": [base | {"config": c, "status": "gt_unavailable", "reason": inst.gt_reason}
+                                              for c in CONFIGS]}
+    cmp = Comparator(contract_verdict(engine, inst.ctx))
+    m3 = {m: _attempts(src.m3.get((inst.label, m))) for m in (GLM, DEEPSEEK)}
+    refs = []
+    for m in (GLM, DEEPSEEK):
+        canon = _canon(final_attempt(m3[m], "B2"), inst.meta)
+        refs.append(Candidate(f"ref:{FAMILY[m]}", m, FAMILY[m], canon, 0, order=len(refs), reference=True))
+    outputs: dict[str, tuple[str, Attempt | None, float, dict[str, Any]]] = {}
+    for m in (GLM, DEEPSEEK):
+        outputs[f"B1|{m}"] = (m, final_attempt(m3[m], "B1"), _cost(m, m3[m][:1]), {})
+        outputs[f"B2|{m}"] = (m, final_attempt(m3[m], "B2"), _cost(m, m3[m]), {})
+    loop = replay_loop(inst, src, plan, template, r_max)
+    outputs["loop"] = (GLM, _bg_attempt(loop), loop.usd, {"decision": loop.decision, "decision_reason": loop.reason})
+    if n is not None and all((inst.label, s) in src.b2n for s in range(1, n)):
+        a, cost, info = b2n_output(inst, src, n, cmp)
+        outputs["B2-n"] = (GLM, a, cost, info)
+    full = replay_full(inst, src, plan, m3plan, template, r_max, tau, engine)
+    bg = full.best_guess
+    outputs["full_system"] = (bg.model if bg else GLM, _bg_attempt(full), full.usd,
+                              {"decision": full.decision, "decision_reason": full.reason, "reached_select": full.selection is not None,
+                               "v4_at_select": full.v4})
+    rows = []
+    for c in CONFIGS:
+        if c not in outputs:
+            rows.append(base | {"config": c, "status": "not_run"})
+            continue
+        model, a, cost, info = outputs[c]
+        row = base | {"config": c, "model": model, "usd": round(cost, 9), **info}
+        row |= score_one(a, gt=inst.gt, ctx=inst.ctx, pages=inst.pages, meta=inst.meta, engine=engine, eia_price=inst.eia)
+        canon = _canon(a, inst.meta)
+        v2f = row["v2"]["failures"] if row.get("v0_ok") else 0
+        item = Candidate(c, model, FAMILY[model], canon, v2f, order=99)
+        d4 = v4(item, refs, cmp, REF_FAMILIES)
+        v5f = int(row.get("v5", {}).get("status") == "flag")
+        hf = int(bool(row["hard_fail"]))
+        row |= {"v4": d4, "S": [hf, v2f, d4, v5f], "S_prime": [hf, d4, v5f]}
+        if c == f"B2|{GLM}" and (inst.label, 1) in src.b2n:
+            s1 = _canon(final_attempt(_attempts(src.b2n[(inst.label, 1)]), "B2"), inst.meta)
+            row["v4_same_model_proxy"] = cmp.d(item, Candidate("s1", GLM, "z-ai", s1, 0, order=1))
+        rows.append(row)
+    return {"label": inst.label, "rows": rows, "loop_outcome": loop.as_dict(), "full_outcome": full.as_dict()}
+
+
+def tau_coverage(outcomes: list[Outcome]) -> dict[float | None, float]:
+    """coverage(tau) = share of instances reaching Select with V4 <= tau (None: reaching Select)."""
+    n = len(outcomes)
+    cov: dict[float | None, float] = {}
+    for t in m4plan.TAU_GRID:
+        cov[t] = sum(o.selection is not None and (t is None or (o.v4 is not None and o.v4 <= t)) for o in outcomes) / n
+    return cov
+
+
+def choose_tau(plan: dict[str, Any], m3plan: dict[str, Any], insts: list[Inst], src: Sources, template: dict[str, str],
+               engine: BillEngine, r_max: int) -> dict[str, Any]:
+    outs = [replay_full(i, src, plan, m3plan, template, r_max, None, engine) for i in insts]
+    cov = tau_coverage(outs)
+    tau = m4plan.choose_tau(cov)
+    return {"tau_v4": tau, "coverage_by_tau": {str(k): round(v, 4) for k, v in cov.items()},
+            "rule": plan["procedures"]["tau_v4"]}
+
+
+# --- summaries ----------------------------------------------------------------------------------------------------------
+
+def _key(field: str) -> Callable[[dict[str, Any]], tuple[float, ...]]:
+    return lambda r: tuple(float(x) for x in r[field])
+
+
+def selective(rows: list[dict[str, Any]], field: str, target: float = TARGET_COVERAGE) -> dict[str, Any] | None:
+    """Accuracy on the items whose score is <= the strictest threshold that covers >= ``target`` of the items."""
+    if not rows:
+        return None
+    key = _key(field)
+    n = len(rows)
+    for t in sorted({key(r) for r in rows}):
+        acc = [r for r in rows if key(r) <= t]
+        if len(acc) / n >= target - 1e-12:
+            return {"coverage": round(len(acc) / n, 4), "threshold": jsonable(list(t)),
+                    "accuracy": stats.rate(sum(r["status"] == "correct" for r in acc), len(acc))}
+    return None
+
+
+def curve(rows: list[dict[str, Any]], field: str) -> list[dict[str, Any]]:
+    key = _key(field)
+    n = len(rows)
+    pts = []
+    for t in sorted({key(r) for r in rows}):
+        acc = [r for r in rows if key(r) <= t]
+        k = sum(r["status"] == "correct" for r in acc)
+        pts.append({"threshold": jsonable(list(t)), "coverage": round(len(acc) / n, 4), "k": k, "n": len(acc),
+                    "selective_accuracy": round(k / len(acc), 4)})
+    return pts
+
+
+def _auroc(rows: list[dict[str, Any]], score: Callable[[dict[str, Any]], Any]) -> dict[str, Any]:
+    run = [r for r in rows if r["status"] in ("correct", "incorrect")]
+    a = stats.auroc([score(r) for r in run], [r["status"] == "incorrect" for r in run])
+    return {"auroc": None if a is None else round(a, 4), "items": len(run), "errors": sum(r["status"] == "incorrect" for r in run)}
+
+
+def summarize(items: list[dict[str, Any]]) -> dict[str, Any]:
+    by: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for it in items:
+        for r in it["rows"]:
+            by[r["config"]].append(r)
+    table: dict[str, Any] = {}
+    for c in CONFIGS:
+        rs = [r for r in by.get(c, []) if r["status"] not in ("gt_unavailable", "not_run")]
+        if not rs:
+            table[c] = {"n": 0, "not_run": sum(r["status"] == "not_run" for r in by.get(c, []))}
+            continue
+        t = {"n": len(rs), "correct_at_full_coverage": stats.rate(sum(r["status"] == "correct" for r in rs), len(rs)),
+             "hard_fail": stats.rate(sum(bool(r["hard_fail"]) for r in rs), len(rs)),
+             "usd_per_instance": round(sum(r["usd"] for r in rs) / len(rs), 9),
+             "selective_at_80_S": selective(rs, "S"), "selective_at_80_S_prime": selective(rs, "S_prime"),
+             "auroc_S": _auroc(rs, _key("S")), "auroc_S_prime": _auroc(rs, _key("S_prime")),
+             "auroc_v4_two_family": _auroc(rs, lambda r: r["v4"]),
+             "reasons": dict(sorted(Counter(r["reason"] for r in rs).items()))}
+        if any("v4_same_model_proxy" in r for r in rs):
+            t["auroc_v4_same_model_proxy"] = _auroc([r for r in rs if "v4_same_model_proxy" in r],
+                                                    lambda r: r["v4_same_model_proxy"])
+        if c == "full_system":
+            acc = [r for r in rs if r.get("decision") == "accept"]
+            t["accepted"] = {"coverage": stats.rate(len(acc), len(rs)),
+                             "accuracy": stats.rate(sum(r["status"] == "correct" for r in acc), len(acc)),
+                             "decisions": dict(sorted(Counter(f"{r['decision']}:{r['decision_reason']}" for r in rs).items()))}
+            t["risk_coverage_S"], t["risk_coverage_S_prime"] = curve(rs, "S"), curve(rs, "S_prime")
+        if c == "loop":
+            t["risk_coverage_S"], t["risk_coverage_S_prime"] = curve(rs, "S"), curve(rs, "S_prime")
+        if c == "B2-n":
+            t["selection_reasons"] = dict(sorted(Counter(r["b2n_selection"] for r in rs).items()))
+        table[c] = t
+    return jsonable({"instances": len(items), "utilities": len({it["rows"][0]["eiaid"] for it in items if it["rows"]}),
+                     "table": table})
+
+
+def _pct(rate: dict[str, Any] | None) -> str:
+    if not rate or not rate.get("n"):
+        return "—"
+    lo, hi = rate["wilson95"]
+    return f"{100 * rate['rate']:.1f}% ({rate['k']}/{rate['n']}; {100 * lo:.1f}–{100 * hi:.1f}%)"
+
+
+def _sel(s: dict[str, Any] | None) -> str:
+    return "—" if not s else f"{_pct(s['accuracy'])} at {100 * s['coverage']:.0f}%"
+
+
+def _au(a: dict[str, Any] | None) -> str:
+    return "—" if not a or a.get("auroc") is None else f"{a['auroc']:.3f} ({a['errors']}/{a['items']})"
+
+
+LABELS = {f"B1|{GLM}": "B1 GLM", f"B1|{DEEPSEEK}": "B1 DeepSeek", f"B2|{GLM}": "B2 GLM", f"B2|{DEEPSEEK}": "B2 DeepSeek",
+          "loop": "Repair loop (GLM, H1)", "B2-n": "B2-n (GLM)", "full_system": "Full system (two families, no escalation)"}
+
+
+def render(summary: dict[str, Any], derivation: dict[str, Any], tau: dict[str, Any], meta: dict[str, Any]) -> str:
+    t = summary["table"]
+    lines = [
+        "# M4 dev results: repair loop, B2-n and the full system on dev GT-R (generated by `utc m4-dev-score`, $0)",
+        "",
+        f"Instances {summary['instances']} in {summary['utilities']} utilities (the M3 dev instances). Runs: "
+        f"{meta.get('runs')}. Cache misses during replay: {meta.get('cache_misses')}.",
+        "",
+        "Dev only, descriptive: Wilson 95% on item counts, not clustered by utility. Two models only (hillclimb §2.3): "
+        "**two-family V4** (one cross-family comparator, not the spec's two); no Qwen; no escalation to mid (the "
+        "guard refuses it), so the full system abstains where the spec would escalate. $ = list price from reported "
+        "usage, cached calls counted. Selective accuracy at 80%: items ranked by the score, the strictest threshold "
+        "covering >= 80% (achieved coverage shown). AUROC over runnable items (errors/items).",
+        "",
+        f"Pre-registered dev parameters (prereg/m4-dev-plan.json): R_max = **{derivation.get('r_max')}** "
+        f"(correct by R_max {derivation.get('correct_by_r')}; loop mean $ by R_max {derivation.get('loop_mean_usd_by_r')}); "
+        f"n = **{derivation.get('n')}** (loop mean ${derivation.get('loop_mean_usd')}, GLM B2 mean "
+        f"${derivation.get('b2_glm_mean_usd')}); tau_v4 = **{tau.get('tau_v4')}** (coverage by tau "
+        f"{tau.get('coverage_by_tau')}).",
+        "",
+        "| Config | n | Correct @ full coverage | Hard-fail | $ / instance | Sel. acc. @80% (S) | Sel. acc. @80% (S') "
+        "| AUROC S | AUROC S' | AUROC two-family V4 |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for c in CONFIGS:
+        r = t.get(c, {})
+        if not r.get("n"):
+            lines.append(f"| {LABELS[c]} | not run | | | | | | | | |")
+            continue
+        lines.append(f"| {LABELS[c]} | {r['n']} | {_pct(r['correct_at_full_coverage'])} | {_pct(r['hard_fail'])} | "
+                     f"{r['usd_per_instance']:.6f} | {_sel(r['selective_at_80_S'])} | {_sel(r['selective_at_80_S_prime'])} | "
+                     f"{_au(r['auroc_S'])} | {_au(r['auroc_S_prime'])} | {_au(r['auroc_v4_two_family'])} |")
+    fs = t.get("full_system", {})
+    if fs.get("n"):
+        lines += ["", f"Full system decisions at tau_v4 = {tau.get('tau_v4')}: accepted {_pct(fs['accepted']['coverage'])}, "
+                      f"accuracy on accepted {_pct(fs['accepted']['accuracy'])}; {fs['accepted']['decisions']}."]
+    g = t.get(f"B2|{GLM}", {})
+    if g.get("auroc_v4_same_model_proxy"):
+        lines += ["", f"Same-model proxy (GLM B2 sample 0 vs sample 1, never mixed into two-family V4): AUROC "
+                      f"{_au(g['auroc_v4_same_model_proxy'])}."]
+    for c in ("loop", "full_system"):
+        r = t.get(c, {})
+        if r.get("n"):
+            lines += ["", f"Risk–coverage on dev, {LABELS[c]} (coverage → selective accuracy):", "",
+                      "| Score | Points |", "| --- | --- |"]
+            for f, name in (("risk_coverage_S", "S"), ("risk_coverage_S_prime", "S'")):
+                pts = ", ".join(f"{100 * p['coverage']:.0f}% → {100 * p['selective_accuracy']:.1f}%" for p in r[f])
+                lines.append(f"| {name} | {pts} |")
+    lines += ["", "Reason codes per config:", ""]
+    for c in CONFIGS:
+        if t.get(c, {}).get("n"):
+            lines.append(f"- {LABELS[c]}: {t[c]['reasons']}")
+    return "\n".join(lines) + "\n"
+

@@ -1,0 +1,43 @@
+# ADR-006: Deterministic orchestrator, selection and two-family V4
+
+Status: provisional, built in M4 (2026-12-01). Ratification: delegated (owner queue Q30–Q38 in DECISIONS.md).
+Code: `src/tariff_compiler/orchestrator/` (`machine.py`, `select.py`, `trace.py`); dev runs `src/tariff_compiler/devrun/m4*.py`;
+plan `prereg/m4-dev-plan.json`.
+
+## Decision
+
+The compile loop is spec §8.1's state machine, implemented once (`Orchestrator.run`) and driven by a `send(messages, k)`
+callable per tier. The same code makes paid calls (`ClientSender`: guard, ledger, cache, run slice), replays a finished
+run at $0 (`CacheSender`: cache only; a request the run never made is a counted `cache_miss`, never a call) and runs on
+fake senders in tests. Every transition records a reason code; transitions, verifications, selections and outcomes are
+JSONL spans that `orchestrator.trace.load_spans` loads into DuckDB.
+
+| Item | Rule |
+| --- | --- |
+| Clean | V0 passes, no V1 finding, runnable (P + canonicalization accept it), 0 V2 failures, and no V5 flag when V5 is on |
+| Repair feedback | the pinned M3 prompt's retry section with the previous reply and its failed checks: V0/V1 lines exactly as B2's retry (so a V0/V1-only repair replays B2's cached call), then `runnable (P): <reason>` when V1 is clean, `provenance (V2): <code> at <path> (value <v> <unit>; cited page <p>)`, and the V5 line. No document text |
+| CompileFailed | no reply (`api_error`, `refused:<guard>`, `not_sent:<why>`), or a V0 failure with no repair left (`schema_retries_exhausted`) |
+| Best guess | the selected candidate at the highest tier reached, else that tier's latest compile **with a reply**; a tier is reached when a compile there returned a reply |
+| Fan-out | the reference set is B2 config, sample 0, per family, compiled once per instance (cache). At the cheap tier the system's candidate stands for its own family; at an escalated tier every family is a reference |
+| Equivalence | `contract.score(a, b, symmetric_sizing=True).correct` (§13.0, bill-immaterial differences equivalent) |
+| Clusters | connected components of equivalence among runnable candidates (chaining is a known, pre-registered limitation) |
+| Selection | largest cluster; ties: fewest V2 failures (cluster's best member), cheapest model (in + out list $ per 1M tokens), candidate order. Representative inside the winner by the same keys |
+| V4 | `d = 0` if equivalent else `max(1, floor(ratio))`, ratio = max(panel, probe) tolerance ratio; worst (`inf`) if a side is not runnable. Reference-family item: max d over the other families' members. Other item: mean over leave-one-family-out groups |
+| Select → Accept (cheap tier) | V4 of the selected candidate ≤ tau_v4 |
+| Tier precedence (escalated tiers) | the escalated output is selected; Accept iff its cluster holds ≥ 1 reference member |
+| Hard limits | calls per instance, list-price $ per instance (spent $ from reported usage, cached calls included, so a replay takes the run's path), wall-clock per instance, global guard (a `refused` attempt ends all calls for the instance). They gate Repair, FanOut and Escalate; the first compile is gated by the global guard |
+| Escalation | built and tested on fake senders only. The real sender refuses `openai/gpt-6.1-terra` (and every model but GLM and DeepSeek) as a `refused:ModelNotAllowed` attempt before anything is reserved or sent (hillclimb §2.1). The escalation context (`ESCALATION_NOTE`) is not part of a pinned prompt |
+
+## Two families only (hillclimb §2.3)
+
+V4 has one cross-family comparator and is reported as **two-family V4**. A second GLM sample is reported beside it as a
+same-model proxy and never mixed in. With two outputs that disagree, selection is always a tie and the tie-break decides.
+The dev full system has one tier (no escalation): where the spec would escalate, it abstains (`v4_over_tau`).
+
+## Consequences
+
+- R_max, n (B2-n) and tau_v4 are chosen on dev by the rules written in `prereg/m4-dev-plan.json` before any M4 paid call.
+- The spike's V4 (`spike/score.py`, `contract.compare`) counts a bill-immaterial difference as disagreement; M4's V4
+  counts it as 0. Spike numbers are not recomputed.
+- Static HTML traces (`utc m4-traces`) show transitions, calls, verification codes and the verdict: IDs, codes and
+  numbers only.
