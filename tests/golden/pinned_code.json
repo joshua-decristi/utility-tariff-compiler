@@ -1,0 +1,22 @@
+{
+  "reference": "tag contraction-done (commit 5f11263)",
+  "python": "3.13",
+  "hash": "sha256 of tests/test_pinned_sources.py code_only(source), UTF-8",
+  "code_sha256": {
+    "src/tariff_compiler/bench/lexicon.py": "6c2fa00640e99229b1963909c40bd2d9cb1888e741cb7b404549030202743548",
+    "src/tariff_compiler/bench/gtr.py": "f155404520fd730cb7cb12bf885169c41aa07fce9a2ebc5d0100c8c4ff8b96f9",
+    "src/tariff_compiler/bench/build.py": "98e22204a901fc675f8af58c562a231b5b8052703a991f3bb93b13ad596338ea",
+    "src/tariff_compiler/bench/split.py": "034c95975d175f1a348225c1f1c022d288bfb1e767ee464b35a7144f80a475e0",
+    "src/tariff_compiler/bench/plan.py": "c62ed287c7e10289b76d241e27c47dc8090a28d1e295bb2092222d4552cb1d5e",
+    "src/tariff_compiler/data/extract.py": "346c56c1d69939d82a780c28916ce69367af2e608f42e2be43d8dbfd1e8ce597",
+    "src/tariff_compiler/data/urdb.py": "36a7c202fb94c03e684f2369eddf9990a882a1cdb43e582e9898bc76934ab0a6",
+    "src/tariff_compiler/data/corpus.py": "9a2e88156b8c0bc50ddc99ec86f2833a4b89ab9da55eef10cc47c07cbde87043",
+    "src/tariff_compiler/engine/canon.py": "6cf42647a365ea006e434cf2159337003d47caa3465f24c52e810d4753c61da7",
+    "src/tariff_compiler/engine/contract.py": "333e9d6160c65fc6634c7dc08ccead0fc76da1f13a43d857ef619483ccb056b1",
+    "src/tariff_compiler/engine/engine.py": "02a685f3bff3c316b62e9da78bcccd0a0e17e411da4674e987081f1bf39a9369",
+    "src/tariff_compiler/engine/pysam_worker.py": "adc4ff965ff6b230baf1a2705e20742167c5075d2777994081ca88243963975d",
+    "src/tariff_compiler/engine/panels.py": "5de978b3979e42d4cd5d54489d83fdbe1a9ddb6fba3c8dec415fe1b4feb89091",
+    "src/tariff_compiler/engine/mutate.py": "d2ee433e8c097434163a2ce98f0afbc5726971803cff13cd51c24ea201749911",
+    "src/tariff_compiler/engine/sensitivity.py": "7e4715746f3f336d5a6de2accef99398d01173e84b2605eb5f3a9ba3608c62c8"
+  }
+}

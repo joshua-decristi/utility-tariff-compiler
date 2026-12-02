@@ -2,20 +2,24 @@
 
 ``tests/test_prereg.py`` pins each file's bytes, so any edit there needs an amendment. This test says what kind of
 edit it was: each file's syntax tree with docstrings removed (comments never reach the tree, and line numbers are not
-compared) must equal the tree of the same file at ``REFERENCE``, the last commit whose pinned code was ratified. A
-change to code fails here even when its amendment updated the byte hash.
+compared) must hash to the value committed in ``tests/golden/pinned_code.json``, computed once from the last commit
+whose pinned code was ratified. The reference is a committed file, not a git tag, so the test runs in a shallow or
+tagless checkout and cannot be moved by retagging. A change to code fails here even when its amendment updated the
+byte hash; replace a value only with an amendment that changes pinned code.
 """
 
 from __future__ import annotations
 
 import ast
-import subprocess
+import hashlib
+import json
+import sys
 
 import pytest
 
 from tariff_compiler import paths, prereg
 
-REFERENCE = "contraction-done"  # move only with an amendment that changes pinned code
+REFERENCE = json.loads((paths.ROOT / "tests/golden/pinned_code.json").read_text())
 
 
 def code_only(source: str) -> str:
@@ -30,17 +34,22 @@ def code_only(source: str) -> str:
     return ast.dump(tree)
 
 
-def _at_reference(path: str) -> str:
-    out = subprocess.run(["git", "show", f"{REFERENCE}:{path}"], cwd=paths.ROOT, capture_output=True, text=True,
-                         timeout=30)
-    assert out.returncode == 0, f"cannot read {path} at {REFERENCE}: {out.stderr.strip()}"
-    return out.stdout
+def code_hash(source: str) -> str:
+    return hashlib.sha256(code_only(source).encode()).hexdigest()
+
+
+def test_reference_covers_every_pinned_source_under_the_same_python():
+    # ast.dump's text differs between Python minor versions, so a hash is comparable only under the version that made it
+    assert sorted(REFERENCE["code_sha256"]) == sorted(prereg.SOURCES)
+    assert REFERENCE["python"] == f"{sys.version_info[0]}.{sys.version_info[1]}", \
+        "reference hashes were computed under another Python; recompute them from the reference commit"
 
 
 @pytest.mark.parametrize("path", prereg.SOURCES)
 def test_pinned_source_code_is_unchanged_since_the_reference(path):
     now = (paths.ROOT / path).read_text()
-    assert code_only(now) == code_only(_at_reference(path)), f"{path}: code changed since {REFERENCE}, not only prose"
+    assert code_hash(now) == REFERENCE["code_sha256"][path], \
+        f"{path}: code changed since {REFERENCE['reference']}, not only prose"
 
 
 ORIGINAL = '''"""Module doc."""
