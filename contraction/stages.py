@@ -29,8 +29,10 @@ What it owns
   Both counts, or counts + fixed: work list. Both note, or note + fixed: a note. Counts + note: the third reviewer rules
   once on all such findings together (``counts`` | ``note``). Cells left with no open finding are locked.
 * **Work list**: one item per finding (``worklist --group`` joins findings one change would fix), with the package of
-  its file after following ``contraction/rename_map.json`` (``pairs``, then module renames); an item that crosses
-  packages is flagged and ``worklist --assign`` moves it to the package that will hold the single definition.
+  its file after following ``contraction/rename_map.json`` (``pairs``, then module renames). An item whose files are in
+  two packages, or that comes from a whole-repo cell, is flagged ``crosses``; no batch starts until ``worklist
+  --assign W=pkg`` puts it with the package that will hold the single definition (``assign_due`` lists them). In C3 a
+  package is a test file, and ``--assign`` is how several test files form one batch.
 * **Sweep**: a batch is the items of one package and takes the next unused cycle number. A reverted batch is retried
   once, split by cost (the finding's category; ``--split-by file`` at init for C3). A finding in two reverted batches is
   blocked. An item is done when a kept commit names it, when it is blocked, or when a ruling settles it.
@@ -40,7 +42,12 @@ What it owns
   straight to the work list (never triaged, never a note).
 * **Endings**: Clean (no finding open), Structural clean (no structural finding open), Plateau (a stage-1 run ended on
   a plateau), Blocked (no plateau, every open structural finding blocked); with every cell below 5, its open findings
-  and why they did not move, and the number of notes.
+  and why they did not move, and the number of notes. An open structural finding that is not blocked, with no plateau
+  (e.g. a small finding ruled up after stage 1), fits no row: ``ending`` is null and ``outside_table`` lists those
+  findings (owner queue Q53).
+* **Merges**: ``record --merge new=old1,old2`` seeds the new cell's best grade with the lowest best of the cells it
+  replaced, whether or not another command ran between the scorecard's ingest and ``record``; it is refused if the new
+  cell was graded in an earlier cycle.
 
 Filter (before ``tools/scorecard.py ingest``)
 ---------------------------------------------
@@ -61,7 +68,7 @@ Commands (all take ``--state PATH``; output is JSON)::
     stages.py triage list
     stages.py triage ingest ANSWERS.json [ANSWERS.json ...]  # {"reviewer": id, "answers": {"F7": "counts" | {...}}}
     stages.py triage rule RULING.json                  # third reviewer: {"F7": "counts" | "note", ...}
-    stages.py worklist [--group F1,F2] [--assign W3=devrun]
+    stages.py worklist [--group F1,F2] [--assign W3=devrun ...]   # also lists assign_due
     stages.py sweep next                               # start (or show) the next batch
     stages.py sweep done --cycle N [--items W1,W2]     # batch kept; the commit named these items (default: all)
     stages.py sweep reverted --cycle N                 # batch reverted (do not run scorecard.py revert for it)
@@ -71,7 +78,11 @@ Commands (all take ``--state PATH``; output is JSON)::
 
 Sequence for one stage-1 cycle: ``filter`` both reviews -> ``scorecard.py ingest --cycle N`` on the filtered files ->
 (on a failed gate ``scorecard.py revert``) -> ``record --cycle N --named ...``. ``status`` gives the stage, the plateau
-count, the workable structural ids, whether stage 1 is over, the next cycle number and the next action.
+count, the workable structural ids, whether stage 1 is over, the next cycle number and the next action, one of:
+``cycle`` (grade cycle N), ``triage-answers`` (findings still without two answers), ``triage-rule`` (the split
+findings for the third reviewer), ``worklist-assign`` (crossing items), ``sweep-next``, ``sweep-gate`` (a batch waits
+for its gate result: ``sweep done`` or ``sweep reverted``), ``closing-start``, ``closing-grade`` (its cycle and cells)
+and ``ending``.
 """
 
 from __future__ import annotations
@@ -126,7 +137,7 @@ sc = _load_scorecard()
 
 def new_stages(split_by: str = "cost") -> dict[str, Any]:
     return {"stage": "structural", "run": 1, "floor": 0, "split_by": split_by, "cycles": {}, "low": None, "best": {},
-            "stage1_ends": [], "notes": {}, "triage": None, "items": {}, "next_item": 1, "batches": [],
+            "best_from": {}, "stage1_ends": [], "notes": {}, "triage": None, "items": {}, "next_item": 1, "batches": [],
             "retry_queue": [], "batch_reverts": {}, "closed_small": [], "kind_rulings": {}, "named": {},
             "used_cycles": [], "closing": None, "ending": None, "warnings": []}
 
@@ -265,11 +276,16 @@ def _evaluate_cycle(state: dict[str, Any], st: dict[str, Any], rec: dict[str, An
     return entry
 
 
-def _move_marks(st: dict[str, Any], count: int | None, grades: dict[str, int]) -> None:
+def _move_marks(st: dict[str, Any], count: int | None, grades: dict[str, int], cycle: int) -> None:
+    """``cycle``: the ledger cycle these grades come from; a cell's first best records it (see ``record``'s merge)."""
     if count is not None:
         st["low"] = count if st["low"] is None else min(st["low"], count)
     for cell, g in grades.items():
-        st["best"][cell] = g if st["best"].get(cell) is None else max(st["best"][cell], g)
+        if st["best"].get(cell) is None:
+            st["best"][cell] = g
+            st.setdefault("best_from", {})[cell] = cycle
+        else:
+            st["best"][cell] = max(st["best"][cell], g)
 
 
 def _record_closing(state: dict[str, Any], st: dict[str, Any], rec: dict[str, Any]) -> None:
@@ -310,7 +326,7 @@ def _record_cycles(state: dict[str, Any], st: dict[str, Any]) -> None:
         # only the newest cycle can be pending, so the ledger as it stands is the state after it
         count = rec["open_structural"] if st["floor"] == 0 else len(counted_structural(state, st))
         st["cycles"][str(n)] = _evaluate_cycle(state, st, rec, count)
-        _move_marks(st, count, rec.get("grades", {}))
+        _move_marks(st, count, rec.get("grades", {}), n)
 
 
 def _settle_items(state: dict[str, Any], st: dict[str, Any]) -> None:
@@ -355,7 +371,8 @@ def sync(state: dict[str, Any], root: Path = REPO) -> dict[str, Any]:
     st = _st(state)
     _record_cycles(state, st)
     if any(e["run"] == st["run"] for e in st["cycles"].values()):  # marks start at the run's first grading
-        _move_marks(st, len(counted_structural(state, st)), live_grades(state))
+        _move_marks(st, len(counted_structural(state, st)), live_grades(state),
+                    max((c["cycle"] for c in state["cycles"]), default=0))
     _settle_items(state, st)
     _end_stage1(state, st, root)
     if st["stage"] == "triage":
@@ -446,9 +463,7 @@ def record(state: dict[str, Any], facts: CycleFacts, root: Path = REPO) -> dict[
     """After ``scorecard.py ingest`` (and ``revert``) of a cycle: its progress, the findings its change named."""
     st = _st(state)
     for new, olds in facts.merge.items():
-        bests = [st["best"][o] for o in olds if st["best"].get(o) is not None]
-        if bests and new not in st["best"]:
-            st["best"][new] = min(bests)
+        _seed_merged(st, new, olds, facts.cycle)
     for fid in facts.named:
         _finding(state, fid)
         if facts.cycle not in st["named"].setdefault(fid, []):
@@ -461,6 +476,23 @@ def record(state: dict[str, Any], facts: CycleFacts, root: Path = REPO) -> dict[
         entry["reverted"] = True
         sync(state, root)
     return entry
+
+
+def _seed_merged(st: dict[str, Any], new: str, olds: list[str], cycle: int) -> None:
+    """A merged package's cell starts from the lowest best grade of the cells it replaced (§12.6). The same result
+    whether or not another command already synced cycle ``cycle``: a best derived from that cycle's grades or later is
+    raised to the seed, never kept below it."""
+    bests = [st["best"][o] for o in olds if st["best"].get(o) is not None]
+    if not bests:
+        return
+    since = st.setdefault("best_from", {}).get(new)
+    if new not in st["best"]:
+        st["best"][new], st["best_from"][new] = min(bests), cycle
+    elif since is not None and since >= cycle:
+        st["best"][new] = max(min(bests), st["best"][new])
+    else:
+        raise StagesError(f"{new} was graded before cycle {cycle}: a merge names the new package's cell in the cycle "
+                          f"of its first grading")
 
 
 # --- triage ----------------------------------------------------------------------------------------------------------
@@ -596,20 +628,31 @@ def _item_of(st: dict[str, Any], fid: str) -> str | None:
     return next((iid for iid, it in st["items"].items() if fid in it["findings"]), None)
 
 
-def add_item(state: dict[str, Any], st: dict[str, Any], fids: list[str], root: Path,
-             ruled_down: bool = False) -> str:
+def _item_shape(state: dict[str, Any], fids: list[str], root: Path) -> dict[str, Any]:
+    """Where an item's findings live now, its package, and whether it crosses packages (then ``--assign`` is due)."""
     rmap = _rename_map(root)
     files = {fid: resolve_file(state["findings"][fid].get("file") or "", rmap, root) for fid in fids}
     pkgs = sorted({package_of_file(p) for p in files.values()})
     cells = {sc.package_of(state["findings"][fid]["cell"]) for fid in fids}
+    return {"package": pkgs[0] if pkgs else "toplevel", "files": files,
+            "crosses": len(pkgs) > 1 or "whole-repo" in cells, "assigned": False}
+
+
+def add_item(state: dict[str, Any], st: dict[str, Any], fids: list[str], root: Path,
+             ruled_down: bool = False) -> str:
     iid = f"W{st['next_item']}"
     st["next_item"] += 1
     blocked = all(state["findings"][fid]["status"] == "blocked" for fid in fids)
-    st["items"][iid] = {"id": iid, "findings": list(fids), "package": pkgs[0] if pkgs else "toplevel",
-                        "files": files, "crosses": len(pkgs) > 1 or "whole-repo" in cells,
+    st["items"][iid] = {"id": iid, "findings": list(fids), **_item_shape(state, fids, root),
                         "cost": state["findings"][fids[0]]["cell"].rsplit("/", 1)[1], "ruled_down": ruled_down,
                         "status": "blocked" if blocked else "todo", "batches": [], "retry": False, "commit": None}
     return iid
+
+
+def assign_due(st: dict[str, Any]) -> list[str]:
+    """Items that cross packages and still wait for ``worklist --assign`` to the package of the single definition."""
+    return [iid for iid, it in st["items"].items()
+            if it["crosses"] and not it.get("assigned") and it["status"] == "todo"]
 
 
 def worklist(state: dict[str, Any], group: list[str] | None, assign: dict[str, str], root: Path = REPO
@@ -623,14 +666,15 @@ def worklist(state: dict[str, Any], group: list[str] | None, assign: dict[str, s
         keep, *rest = iids
         for iid in rest:
             st["items"][keep]["findings"] += st["items"].pop(iid)["findings"]
+        st["items"][keep] |= _item_shape(state, st["items"][keep]["findings"], root)
     for iid, pkg in assign.items():
         if iid not in st["items"]:
             raise StagesError(f"unknown work-list item {iid}")
-        st["items"][iid]["package"] = pkg
+        st["items"][iid] |= {"package": pkg, "assigned": True}
     by_pkg: dict[str, list[dict[str, Any]]] = {}
     for it in st["items"].values():
         by_pkg.setdefault(it["package"], []).append(it)
-    return {"stage": st["stage"], "packages": by_pkg}
+    return {"stage": st["stage"], "packages": by_pkg, "assign_due": assign_due(st)}
 
 
 def _sweep_over(st: dict[str, Any]) -> bool:
@@ -668,6 +712,9 @@ def sweep_next(state: dict[str, Any], root: Path = REPO) -> dict[str, Any] | Non
     pending = [b for b in st["batches"] if b["outcome"] is None]
     if pending:
         return dict(pending[0])
+    if assign_due(st):
+        raise StagesError(f"items {assign_due(st)} cross packages: `worklist --assign` each to the package that will "
+                          f"hold the single definition first")
     batch = _retry_batch(st) or _fresh_batch(st)
     if batch is None:
         return None
@@ -781,19 +828,14 @@ def rule_kind(state: dict[str, Any], fid: str, kind: str, disputed_in: int | Non
     st["kind_rulings"][fid] = {"from": f["kind"], "to": kind, "disputed_in": when, "after_cycle": last_cycle(state, st)}
     f["kind"] = kind
     tri = st["triage"]
-    if kind == "small":
-        if tri is not None and fid in tri["findings"]:
-            tri["findings"].remove(fid)
-        if tri is not None and tri["done"]:
-            add_item(state, st, [fid], root, ruled_down=True)
-    else:
-        if tri is not None and fid in tri["findings"]:
-            tri["findings"].remove(fid)
-        iid = _item_of(st, fid)
-        if iid:
-            st["items"][iid]["findings"].remove(fid)
-        if tri is not None and tri["done"] and st["stage"] != "sweep":
+    if tri is not None and fid in tri["findings"]:
+        tri["findings"].remove(fid)  # a finding ruled either way is not triaged: its answers are not applied
+    if kind == "small" and tri is not None and tri["done"]:
+        add_item(state, st, [fid], root, ruled_down=True)
+        if st["stage"] != "sweep":
             st["warnings"].append(f"{fid} was ruled down after the sweep: it is on the work list, unswept")
+    if kind == "structural" and st["stage"] not in STRUCTURAL_STAGES:  # its work-list item drops it on the sync
+        st["warnings"].append(f"{fid} was ruled up to structural after stage 1: no structural cycle will work it")
     sync(state, root)
     return {"finding": fid, "kind": kind, "stage": st["stage"], "item": _item_of(st, fid)}
 
@@ -829,21 +871,30 @@ def ending(state: dict[str, Any], st: dict[str, Any]) -> dict[str, Any]:
     small = sorted((f["id"] for f in open_f if f["kind"] == "small"), key=lambda x: int(x[1:]))
     blocked = sorted((f["id"] for f in open_f if f["status"] == "blocked"), key=lambda x: int(x[1:]))
     plateau = any(e["reason"] == "plateau" for e in st["stage1_ends"])
+    unblocked = [fid for fid in structural if fid not in blocked]
+    name: str | None
+    outside = None
     if not open_f:
         name = "Clean"
     elif not structural:
         name = "Structural clean"
     elif plateau:
         name = "Plateau"
-    else:
+    elif not unblocked:
         name = "Blocked"
+    else:  # §12.6's table has no row for this (owner queue Q53): reported, never labelled
+        name = None
+        outside = {"unblocked_open_structural": unblocked,
+                   "why": "no stage-1 run ended on a plateau and these open structural findings are not blocked: no "
+                          "row of the §12.6 ending table fits (owner queue Q53)"}
     below = {}
     for cell, g in sorted(live_grades(state).items()):
         if g < 5:
             below[cell] = {"grade": g, "open": [{"id": f["id"], "kind": f["kind"], "status": f["status"],
                                                  "why": _why(st, f)}
                                                 for f in sc.cell_findings(state, cell) if is_open(f)]}
-    return {"ending": name, "final": st["stage"] == "done", "open_structural": structural, "open_small": small,
+    return {"ending": name, "outside_table": outside, "final": st["stage"] == "done", "open_structural": structural,
+            "open_small": small,
             "blocked": blocked, "all_open_structural_blocked": set(structural) <= set(blocked),
             "stage1_ends": st["stage1_ends"], "below_5": below, "notes": len(st["notes"]),
             "triage": (st["triage"] or {}).get("counts"),
@@ -866,7 +917,9 @@ def _next_step_action(st: dict[str, Any]) -> dict[str, Any]:
     stage = st["stage"]
     if stage == "sweep":
         pending = [b["cycle"] for b in st["batches"] if b["outcome"] is None]
-        return {"do": "sweep-gate", "cycle": pending[0]} if pending else {"do": "sweep-next"}
+        if pending:
+            return {"do": "sweep-gate", "cycle": pending[0]}
+        return {"do": "worklist-assign", "items": assign_due(st)} if assign_due(st) else {"do": "sweep-next"}
     if stage == "closing":
         if not st["closing"]:
             return {"do": "closing-start"}
