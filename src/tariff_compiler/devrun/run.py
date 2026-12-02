@@ -58,7 +58,7 @@ def run_dev(deps: DevDeps, *, resume: bool = False, workers: int = 4,
     """``validate`` is the plan's own validator (M3's by default; B3 passes its own, ``devrun/b3.py``)."""
     plan = deps.plan
 
-    def calls(docs: dict[str, list[str]]) -> lifecycle.Calls:
+    def calls(docs: dict[str, list[str]]) -> lifecycle.Calls[Job]:
         template = prompt_mod.load_template(deps.root / plan["prompt"]["path"])
         retry_overhead = plan["prompt"]["retry_overhead_tokens_est"]
         retries = plan["max_schema_retries"]
@@ -88,7 +88,8 @@ def run_dev(deps: DevDeps, *, resume: bool = False, workers: int = 4,
                     "instruction_hits": n_hits, "attempts": [a.as_dict() for a in attempts]}
 
         return lifecycle.Calls(plan["experiment"], plan["slice_usd"], jobs, worst, one, call_name,
-                               lambda recs: summarize_run(recs, guard.held_usd), marker_head=lifecycle.plan_pins(plan))
+                               lambda recs: lifecycle.Summary.of(summarize_run(recs, guard.held_usd)),
+                               marker_head=lifecycle.plan_pins(plan))
 
     return lifecycle.execute(deps, lifecycle.open_run(deps, Path(deps.out_dir), validate, resume=resume), calls,
                              workers=workers)

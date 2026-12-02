@@ -41,6 +41,8 @@ M4_DIR = paths.ROOT / "runs" / "m4-dev"
 LOOP, B2N = "loop", "b2n"
 DERIVATION = "derivation.json"
 GLM_FAMILY = "z-ai"
+LoopJob = tuple[dict[str, Any], list[dict[str, str]]]  # (instance, first prompt)
+B2nJob = tuple[dict[str, Any], list[dict[str, str]], int]  # (instance, first prompt, sample index)
 
 __all__ = ["B2N", "LOOP", "M4Deps", "M4_DIR", "glm_tier", "loop_config", "run_b2n", "run_loop"]
 
@@ -82,17 +84,18 @@ def _first(deps: M4Deps, template: dict[str, str], inst: dict[str, Any], pages: 
 def run_loop(deps: M4Deps, *, resume: bool = False, workers: int = 4) -> dict[str, Any]:
     plan = deps.plan
 
-    def calls(docs: dict[str, list[str]]) -> lifecycle.Calls:
+    def calls(docs: dict[str, list[str]]) -> lifecycle.Calls[LoopJob]:
         template = prompt_mod.load_template(deps.root / plan["prompt"]["path"])
         ro, r_max = plan["prompt"]["retry_overhead_tokens_est"], plan["loop"]["r_max_run"]
-        jobs, worst = [], 0.0
+        jobs: list[LoopJob] = []
+        worst = 0.0
         for inst in plan["instances"]:
             first = _first(deps, template, inst, docs[inst["doc_sha256"]], LOOP)
             worst += m3plan.call_worst_usd(m4plan.GLM, estimate_prompt_tokens(first), ro, r_max)
             jobs.append((inst, first))
         guard, stop = SliceGuard(plan["loop"]["slice_usd"]), threading.Event()
 
-        def one(job: tuple[dict[str, Any], list[dict[str, str]]]) -> dict[str, Any]:
+        def one(job: LoopJob) -> dict[str, Any]:
             inst, first = job
             send = ClientSender(deps.client, m4plan.EXPERIMENT, m4plan.GLM, plan["settings"], 0.0, 0, guard, stop)
             verify = InstanceVerifier(docs[inst["doc_sha256"]], deps.meta_of(inst["label"]))  # V5 disabled (H1)
@@ -104,7 +107,7 @@ def run_loop(deps: M4Deps, *, resume: bool = False, workers: int = 4) -> dict[st
                     "complete": all(a["status"] == "ok" for a in d["attempts"])}
 
         return lifecycle.Calls(m4plan.EXPERIMENT, plan["loop"]["slice_usd"], jobs, worst, one, lambda r: "loop",
-                               lambda recs: summarize_loop(recs, guard.held_usd),
+                               lambda recs: lifecycle.Summary.of(summarize_loop(recs, guard.held_usd)),
                                marker_tail={"run": "loop", "r_max_run": r_max})
 
     opened = lifecycle.open_run(deps, Path(deps.out_dir) / LOOP, m4plan.validate_plan, resume=resume)
@@ -150,11 +153,12 @@ def run_b2n(deps: M4Deps, *, resume: bool = False, workers: int = 4) -> dict[str
     opened = lifecycle.open_run(deps, base / B2N, m4plan.validate_plan, resume=resume)
     n = derived_n(base, plan)
 
-    def calls(docs: dict[str, list[str]]) -> lifecycle.Calls:
+    def calls(docs: dict[str, list[str]]) -> lifecycle.Calls[B2nJob]:
         template = prompt_mod.load_template(deps.root / plan["prompt"]["path"])
         ro, temp = plan["prompt"]["retry_overhead_tokens_est"], plan["b2n"]["temperature_samples_1_plus"]
         retries = plan["b2n"]["max_schema_retries"]
-        jobs, worst = [], 0.0
+        jobs: list[B2nJob] = []
+        worst = 0.0
         for inst in plan["instances"]:
             first = _first(deps, template, inst, docs[inst["doc_sha256"]], B2N)
             for s in range(1, n):
@@ -162,7 +166,7 @@ def run_b2n(deps: M4Deps, *, resume: bool = False, workers: int = 4) -> dict[str
                 jobs.append((inst, first, s))
         guard, stop = SliceGuard(plan["b2n"]["slice_usd"]), threading.Event()
 
-        def one(job: tuple[dict[str, Any], list[dict[str, str]], int]) -> dict[str, Any]:
+        def one(job: B2nJob) -> dict[str, Any]:
             inst, first, s = job
             send = ClientSender(deps.client, m4plan.EXPERIMENT, m4plan.GLM, plan["settings"], temp, s, guard, stop)
             atts = compile_b2(send, template, first, deps.meta_of(inst["label"]), retries)
@@ -172,7 +176,7 @@ def run_b2n(deps: M4Deps, *, resume: bool = False, workers: int = 4) -> dict[str
 
         return lifecycle.Calls(m4plan.EXPERIMENT, plan["b2n"]["slice_usd"], jobs, worst, one,
                                lambda r: f"glm-s{r['sample_index']}",
-                               lambda recs: summarize_run(recs, guard.held_usd) | {"n": n},
+                               lambda recs: lifecycle.Summary.of(summarize_run(recs, guard.held_usd) | {"n": n}),
                                marker_tail={"run": "b2n", "n": n})
 
     return lifecycle.execute(deps, opened, calls, workers=workers)

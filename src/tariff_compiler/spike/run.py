@@ -129,7 +129,7 @@ def _finish_reason(raw: dict[str, Any]) -> str | None:
 def run_spike(deps: SpikeDeps, *, resume: bool = False, workers: int = 4) -> dict[str, Any]:
     plan = deps.plan
 
-    def calls(docs: dict[str, list[str]]) -> lifecycle.Calls:
+    def calls(docs: dict[str, list[str]]) -> lifecycle.Calls[Job]:
         template = prompt_mod.load_template(deps.root / plan["prompt"]["path"])
         jobs: list[Job] = []
         hits_total = 0
@@ -178,7 +178,8 @@ def run_spike(deps: SpikeDeps, *, resume: bool = False, workers: int = 4) -> dic
                           "parse_reason": parse(r.content, finish).reason, "content": r.content}
 
         return lifecycle.Calls(EXPERIMENT, None, jobs, worst, one, call_name,
-                               lambda recs: summarize_run(recs, hits_total), marker_head=lifecycle.plan_pins(plan))
+                               lambda recs: lifecycle.Summary.of(summarize_run(recs, hits_total)),
+                               marker_head=lifecycle.plan_pins(plan))
 
     opened = lifecycle.open_run(deps, Path(deps.out_dir), validate_plan, resume=resume, dirty_detail=list(WATCHED))
     return lifecycle.execute(deps, opened, calls, workers=workers)

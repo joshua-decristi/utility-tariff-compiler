@@ -16,7 +16,7 @@ without a slice (the P0.5 spike) is held to the sub-budget's headroom alone and 
 resume keeps ``started_at`` and counts ``resumes``), every call on a worker pool through the guard and the response
 cache, the call records (``records.py``), the marker ``completed`` once every call is, and ``summary.json`` (aggregates
 and identifiers only). A run cut short stays ``started`` and resumes on the same commit, replaying finished calls from
-the cache at $0.
+the cache at $0. The marker's times come from ``execute``'s clock.
 """
 
 from __future__ import annotations
@@ -24,11 +24,11 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 from tariff_compiler import viewer
 from tariff_compiler.llm.client import KeyNotFound, OpenRouterClient, PaidCallsDisabled
@@ -39,11 +39,15 @@ MARKER = "run_marker.json"
 SUMMARY = "summary.json"
 
 Validator = Callable[[dict[str, Any], Path, str], list[str]]  # (plan, root, split sha256) -> problem codes
+Pins = Mapping[str, str | int]  # identifiers and parameters a run adds to its marker
+Status = Literal["started", "completed"]
 
 
 class Inputs(Protocol):
     """What a run reads: its plan, the bench it is checked against, the documents, the client, the tree."""
 
+    # The plan's JSON as read: the marker's plan_sha256 is the hash of exactly this, and the run's own validator and
+    # check_dev read it; the lifecycle itself reads only its instances' labels and documents. A run parses the rest.
     plan: dict[str, Any]
     split: dict[str, Any]
     index: viewer.Index
@@ -61,28 +65,71 @@ class Inputs(Protocol):
 
 
 @dataclass(frozen=True)
+class Resume:
+    """What a resumed run carries over from its ``started`` marker."""
+
+    started_at: str
+    resumes: int  # resumes before this one
+
+
+@dataclass(frozen=True)
 class Opened:
     """A run that passed its preflight: where it writes, the commit and plan it runs, the marker a resume continues."""
 
     out: Path
     commit: str
     plan_sha256: str
-    previous: dict[str, Any] | None
+    previous: Resume | None
 
 
 @dataclass(frozen=True)
-class Calls:
-    """The calls of a run, built once its documents have loaded."""
+class Summary:
+    """A run's ``summary.json`` (aggregates and identifiers only), and whether every call finished, which turns the
+    marker ``completed``. ``of`` takes that from the summary's own ``complete``, so the file and the marker agree."""
+
+    complete: bool
+    body: Mapping[str, Any]
+
+    @classmethod
+    def of(cls, body: Mapping[str, Any]) -> Summary:
+        return cls(bool(body["complete"]), body)
+
+
+@dataclass(frozen=True)
+class Calls[J]:
+    """The calls of a run, built once its documents have loaded: its jobs (of the run's own type) and their sender."""
 
     experiment: str  # the ledger sub-budget every call is charged to
     slice_usd: float | None  # the run's own cap within it; None: the sub-budget's headroom alone
-    jobs: Sequence[Any]
+    jobs: Sequence[J]
     worst_usd: float  # summed worst case of every job, with the real prompts
-    send: Callable[[Any], records.Record]  # one job -> its record; runs on a worker thread
+    send: Callable[[J], records.Record]  # one job -> its record; runs on a worker thread
     record_name: Callable[[records.Record], str]  # the record's file name under calls/<label>/
-    summarize: Callable[[list[records.Record]], dict[str, Any]]  # needs ``complete``
-    marker_head: dict[str, Any] = field(default_factory=dict)  # pinned identifiers, after plan_sha256
-    marker_tail: dict[str, Any] = field(default_factory=dict)  # the run's own parameters, after the worst case
+    summarize: Callable[[list[records.Record]], Summary]
+    marker_head: Pins = field(default_factory=dict)  # pinned identifiers, after plan_sha256
+    marker_tail: Pins = field(default_factory=dict)  # the run's own parameters, after the worst case
+
+
+@dataclass(frozen=True)
+class RunMarker:
+    """``<run dir>/run_marker.json`` as this run writes it: ``started`` before the first call, ``completed`` (with
+    ``completed_at``) once every call is. ``to_json`` gives its keys in the file's order."""
+
+    commit: str
+    plan_sha256: str
+    head: Pins
+    started_at: str
+    resumes: int
+    preflight_worst_case_usd: float
+    tail: Pins
+    status: Status = "started"
+    completed_at: str | None = None
+
+    def to_json(self) -> dict[str, Any]:
+        return {"status": self.status, "commit": self.commit, "plan_sha256": self.plan_sha256, **self.head,
+                "started_at": self.started_at, "resumes": self.resumes,
+                "preflight_worst_case_usd": self.preflight_worst_case_usd, **self.tail,
+                **({} if self.completed_at is None else {"completed_at": self.completed_at})}
 
 
 def _now() -> str:
@@ -93,12 +140,13 @@ def sha256_json(obj: Any) -> str:
     return hashlib.sha256(json.dumps(obj, sort_keys=True).encode()).hexdigest()
 
 
-def plan_pins(plan: dict[str, Any]) -> dict[str, Any]:
+def plan_pins(plan: dict[str, Any]) -> dict[str, str]:
     """The prompt and split sha256 a plan pins, for a marker that records them."""
     return {"prompt_sha256": plan["prompt"]["sha256"], "split_sha256": plan["split_sha256"]}
 
 
-def _marker(out: Path, commit: str, plan_sha: str, resume: bool) -> dict[str, Any] | None:
+def _marker(out: Path, commit: str, plan_sha: str, resume: bool) -> Resume | None:
+    """The refusals the run's marker on disk gives, read where its JSON is read, or what a resume carries over."""
     path = out / MARKER
     if path.exists():
         m: dict[str, Any] = json.loads(path.read_text())
@@ -108,7 +156,7 @@ def _marker(out: Path, commit: str, plan_sha: str, resume: bool) -> dict[str, An
             raise RunRefused("already_started", {"commit": m.get("commit"), "started_at": m.get("started_at")})
         if (m.get("commit"), m.get("plan_sha256")) != (commit, plan_sha):
             raise RunRefused("resume_mismatch", {"marker_commit": m.get("commit"), "commit": commit})
-        return m
+        return Resume(m["started_at"], m.get("resumes", 0))
     if resume:
         raise RunRefused("nothing_to_resume")
     return None
@@ -140,7 +188,7 @@ def _transport(client: OpenRouterClient) -> None:
         raise RunRefused("key_not_found") from None
 
 
-def _headroom(client: OpenRouterClient, calls: Calls) -> None:
+def _headroom[J](client: OpenRouterClient, calls: Calls[J]) -> None:
     budget = client.ledger.budgets().get(calls.experiment, 0.0)
     t = client.ledger.totals(calls.experiment)
     headroom = budget - t.committed_usd - t.held_usd
@@ -151,37 +199,43 @@ def _headroom(client: OpenRouterClient, calls: Calls) -> None:
         raise RunRefused(reason, {"worst_case_usd": round(calls.worst_usd, 6), "headroom_usd": round(headroom, 6)})
 
 
-def _start(opened: Opened, calls: Calls) -> dict[str, Any]:
+def _write_marker(out: Path, marker: RunMarker) -> None:
+    (out / MARKER).write_text(json.dumps(marker.to_json(), indent=2) + "\n")
+
+
+def _start[J](opened: Opened, calls: Calls[J], now: Callable[[], str]) -> RunMarker:
     opened.out.mkdir(parents=True, exist_ok=True)
-    marker = {"status": "started", "commit": opened.commit, "plan_sha256": opened.plan_sha256, **calls.marker_head,
-              "started_at": _now(), "resumes": 0, "preflight_worst_case_usd": round(calls.worst_usd, 6),
-              **calls.marker_tail}
-    if opened.previous is not None:
-        marker |= {"started_at": opened.previous["started_at"], "resumes": opened.previous.get("resumes", 0) + 1}
-    (opened.out / MARKER).write_text(json.dumps(marker, indent=2) + "\n")
+    prev = opened.previous
+    marker = RunMarker(opened.commit, opened.plan_sha256, calls.marker_head,
+                       now() if prev is None else prev.started_at, 0 if prev is None else prev.resumes + 1,
+                       round(calls.worst_usd, 6), calls.marker_tail)
+    _write_marker(opened.out, marker)
     return marker
 
 
-def _finish(out: Path, marker: dict[str, Any], recs: list[records.Record], calls: Calls) -> dict[str, Any]:
+def _finish[J](out: Path, marker: RunMarker, recs: list[records.Record], calls: Calls[J],
+               now: Callable[[], str]) -> dict[str, Any]:
     records.write(out, recs, calls.record_name)
     summary = calls.summarize(recs)
-    marker |= {"status": "completed" if summary["complete"] else "started"} | (
-        {"completed_at": _now()} if summary["complete"] else {})
-    (out / MARKER).write_text(json.dumps(marker, indent=2) + "\n")
-    (out / SUMMARY).write_text(json.dumps(summary | {"commit": marker["commit"], "plan_sha256": marker["plan_sha256"]},
+    if summary.complete:
+        marker = replace(marker, status="completed", completed_at=now())
+    _write_marker(out, marker)
+    (out / SUMMARY).write_text(json.dumps({**summary.body, "commit": marker.commit, "plan_sha256": marker.plan_sha256},
                                           indent=2) + "\n")
-    return summary | {"marker": marker}
+    return {**summary.body, "marker": marker.to_json()}
 
 
-def execute(inputs: Inputs, opened: Opened, build: Callable[[dict[str, list[str]]], Calls], *,
-            workers: int) -> dict[str, Any]:
-    """The run after its preflight: ``build`` turns the loaded documents into the run's calls."""
+def execute[J](inputs: Inputs, opened: Opened, build: Callable[[dict[str, list[str]]], Calls[J]], *,
+               workers: int, now: Callable[[], str] | None = None) -> dict[str, Any]:
+    """The run after its preflight: ``build`` turns the loaded documents into the run's calls. ``now`` is the clock
+    the marker's times are read from (the wall clock, ISO seconds in UTC, by default)."""
+    clock = now or _now
     docs = load_documents(inputs.plan, inputs.load_pages)  # before the switch: a $0 invocation checks every document
     _transport(inputs.client)
     calls = build(docs)
     _headroom(inputs.client, calls)
-    marker = _start(opened, calls)
+    marker = _start(opened, calls, clock)
     with ThreadPoolExecutor(max(1, workers)) as ex:
         recs = list(ex.map(calls.send, calls.jobs))
-    return _finish(opened.out, marker, recs, calls)
+    return _finish(opened.out, marker, recs, calls, clock)
 

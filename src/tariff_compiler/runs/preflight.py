@@ -16,7 +16,7 @@ and ``worst_case_differs`` plus the rules of that plan.
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -29,12 +29,14 @@ from tariff_compiler.llm.models import ModelNotAllowed, price_for
 BENCH_FILES = ("bench-v0/split.json", "bench-v0/instances.jsonl")  # keys of prereg/hashes.json "artifacts"
 HASHES = "prereg/hashes.json"
 
+type Detail = str | int | float | bool | None | Sequence[Detail] | Mapping[str, Detail]  # JSON: IDs, codes, counts
+
 
 class RunRefused(RuntimeError):
     """A run, or the scoring of one, refused before it sent or wrote anything: ``reason`` is a fixed code and
     ``detail`` holds IDs only."""
 
-    def __init__(self, reason: str, detail: Any = None) -> None:
+    def __init__(self, reason: str, detail: Detail = None) -> None:
         super().__init__(f"run refused: {reason}" + (f" {json.dumps(detail, default=str)}" if detail else ""))
         self.reason = reason
         self.detail = detail
