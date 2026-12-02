@@ -203,3 +203,29 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
     before any E5 paid call;
   - B3 runner code (`src/tariff_compiler/devrun/b3.py`), refused by the guard; no B3 plan is committed or run.
 - **Admitted counts: unchanged** (GT-R, split, labels and scoring code untouched).
+
+## Amendment 10 (2026-12-01, M5 fix run 2, test review M5-round1 F1/F2): runbook re-pin; GT-P validators re-read the new form
+
+- **What (runbook).** `prereg/hashes.json` `untracked[".agent/project/hillclimb.md"]` `ac182bd6…6eb8df8` ->
+  `80dd1409…57531ac`. No other entry changed. The git-ignored runbook changed after amendment 9's pin (file mtime
+  2026-12-01 20:53 EST); its status line now reads "v9 (2026-12-01)": §12 (the contraction) is rewritten as two
+  graded loops, "nothing outside §12 changed except the references to it in §9". M5's scope is unaffected.
+  `tests/test_prereg.py::test_pinned_spec_and_runbook_hash` failed in this run (492 passed, 1 failed). The
+  implementer did not edit the runbook. **For the orchestrator to confirm** that v9 is the owner's text.
+- **What (GT-P validators, `src/tariff_compiler/gtp/ops.py`, pinned for E5 by amendment 9).** No op, seed, set rule
+  or reason code changed; the validators now check what their docstrings and spec §12 say they check:
+  - op 1 (`validate_cents_dollars`) and op 2 (`validate_per_day_month`) are callable functions that re-read the new
+    pages **at each re-printed span** (new `apply_edits_spans` gives the spans): `value_preserved` reads the number
+    printed there (op 1: cents x 0.01 or the dollar amount equals the value; op 2: the amount converts back at the
+    printed precision). Before, op 1's `value_preserved` was a tautology (the numbers it checked had been selected
+    by value), and op 2 selected its numbers by value too. `new_present`: one number per span in the new form (op 1:
+    the new denomination; op 2: followed by the new period word).
+  - op 4 (`validate_held_out`) `new_present`: each break sits strictly inside its occurrence and the number's two
+    halves are printed on either side of it. Before, it was `len(inserts) == len(occs)`, always True when called.
+  - Fixtures (invented, `tests/test_gtp.py`): one hand-made bad output per check for ops 1-4 (old form left, one
+    re-print short, a cent off, a period word or cents mark not changed, a re-print V2 reads with another code, a
+    break outside or at the edge of the number). Before: the op 1/op 2 validators did not exist as functions and the
+    op 4 break rows returned `new_present` True; after: each row fails exactly the listed checks.
+- **Admitted counts: unchanged.** E5 dry run (`utc gtp-e5-dry-run`, $0) before and after: 148 items, 129 ok, 19
+  skipped (tune 118 / 106 ok, holdout 30 / 23 ok); `runs/gtp-e5/dry-run.json` and the git-ignored item manifest are
+  byte-identical (compared with `cmp`, not opened). GT-R, split, labels and scoring code untouched.

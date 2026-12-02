@@ -606,8 +606,10 @@ def test_m4_score_wiring_on_the_committed_plan_with_fake_replies(tmp_path, monke
     sent = len(t.calls)
     der = m4wiring.derive_n()
     assert (der["correct_by_r"], der["r_max"], der["replay_differs_from_run"]) == ({"1": 0, "2": 0, "3": 0}, 1, [])
+    assert der["replay_differs_from_run_holdout_withheld"] == 0
     assert sum(der["cache_misses"].values()) == 0 and der["n"] == 3 and der["record_replay"]["m3"]["missing_in_cache"] == 0
     out = m4wiring.m4_score()
+    assert out["derivation"]["replay_differs_from_run_holdout_withheld"] == 0
     assert len(t.calls) == sent  # every replay came from the cache
     assert out["instances"] == 74 and sum(out["meta"]["cache_misses"].values()) == 0
     for c in m4score.CONFIGS:
@@ -625,3 +627,15 @@ def test_m4_score_wiring_on_the_committed_plan_with_fake_replies(tmp_path, monke
     first = min(i["label"] for i in deps.plan["instances"] if str(i["eiaid"]) not in lock.holdout)
     assert traces == {"repair_fixed": None, "correct_abstain": first, "escalation_fake": "synthetic",
                       "holdout_withheld": 15, "lock_on": True}
+    # a holdout instance whose replay differs is counted, never named, in the derivation both commands write while
+    # the committed lock is on; a tune one is named. Injected into the real derivation (a fake replay cannot differ).
+    held = min(i["label"] for i in deps.plan["instances"] if str(i["eiaid"]) in lock.holdout)
+    real_derive = m4score.derive
+    monkeypatch.setattr(m4score, "derive", lambda *a, **kw: real_derive(*a, **kw) | {"replay_differs_from_run": [held, first]})
+    # (booleans only: a failure must not print the holdout label)
+    der = m4wiring.derive_n()
+    named = held in (m4run.M4_DIR / m4run.DERIVATION).read_text()
+    assert (der["replay_differs_from_run"] == [first], der["replay_differs_from_run_holdout_withheld"], named) == (True, 1, False)
+    der = m4wiring.m4_score()["derivation"]
+    named = held in m4wiring.SCORE.read_text() or held in (tmp_path / "results.md").read_text()
+    assert (der["replay_differs_from_run"] == [first], der["replay_differs_from_run_holdout_withheld"], named) == (True, 1, False)

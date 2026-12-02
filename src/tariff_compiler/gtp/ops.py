@@ -130,19 +130,28 @@ def _quote(text: str, start: int, end: int) -> str:
 
 def apply_edits(pages: list[str], edits: list[tuple[int, int, int, str]]) -> list[str]:
     """Replace (page, start, end) spans with new text; spans may not overlap."""
+    return apply_edits_spans(pages, edits)[0]
+
+
+def apply_edits_spans(pages: list[str], edits: list[tuple[int, int, int, str]]) -> tuple[list[str], list[tuple[int, int, int]]]:
+    """``apply_edits``, plus where each edit's new text sits in the new pages: (page, start, end), in ``edits`` order."""
     out = list(pages)
-    by_page: dict[int, list[tuple[int, int, str]]] = {}
-    for p, s, e, t in edits:
-        by_page.setdefault(p, []).append((s, e, t))
+    spans: list[tuple[int, int, int]] = [(0, 0, 0)] * len(edits)
+    by_page: dict[int, list[tuple[int, int, str, int]]] = {}
+    for k, (p, s, e, t) in enumerate(edits):
+        by_page.setdefault(p, []).append((s, e, t, k))
     for p, es in by_page.items():
         es.sort()
         if any(a[1] > b[0] for a, b in itertools.pairwise(es)):
             raise ValueError("overlapping edits")
-        text = out[p]
-        for s, e, t in reversed(es):
-            text = text[:s] + t + text[e:]
-        out[p] = text
-    return out
+        text, parts, pos, shift = out[p], [], 0, 0
+        for s, e, t, k in es:
+            parts += [text[pos:s], t]
+            spans[k] = (p, s + shift, s + shift + len(t))
+            shift += len(t) - (e - s)
+            pos = e
+        out[p] = "".join(parts) + text[pos:]
+    return out, spans
 
 
 def occurrences_of(pages: list[str], dollars: Decimal) -> list[lx.Occurrence]:
@@ -359,17 +368,36 @@ def format_cents_dollars(gt: RateProgram, pages: list[str], label: str) -> Item:
                 mark = _CENTS_PER_KWH.match(text[o.end:])
                 assert mark is not None
                 edits.append((o.page, o.start, o.end + len(mark.group(1)), "$" + fmt(v, _decimals(t) + 2)))
-        out = apply_edits(pages, edits)
-        new_occ = lx.occurrences(out)
-        moved = [o for o in new_occ if o.dollars() == v and o.cents == to_cents]
-        checks = {"old_absent": not any(o.dollars() == v and o.cents != to_cents for o in new_occ),
-                  "new_present": len(moved) == len(occs),
-                  "value_preserved": all(o.dollars() == v for o in moved)}
-        checks["v2_same_as_original"] = _v2_same(kind, v, unit, pages, occs, out, moved,
-                                                 *((v * 100, "¢/kWh") if to_cents else (v, "$/kWh")))
+        out, spans = apply_edits_spans(pages, edits)
+        checks = validate_cents_dollars(pages, out, occs, spans, kind, v, unit, to_cents)
         return _finish(op, out, gt, checks, {"kind": kind, "occurrences": len(occs),
                                              "direction": "dollars_to_cents" if to_cents else "cents_to_dollars"})
     return _skip(op, reasons, "no_energy_price")
+
+
+def _at(new_occ: list[lx.Occurrence], spans: list[tuple[int, int, int]]) -> list[list[lx.Occurrence]]:
+    """The numbers the lexicon reads inside each re-printed span of the new pages."""
+    return [[o for o in new_occ if o.page == p and s <= o.start and o.end <= e] for p, s, e in spans]
+
+
+def validate_cents_dollars(pages: list[str], out: list[str], occs: list[lx.Occurrence], spans: list[tuple[int, int, int]],
+                           kind: str, v: Decimal, unit: str, to_cents: bool) -> dict[str, bool]:
+    """Op 1, re-read from the new pages at each re-printed span (``spans``, one per original occurrence ``occs``):
+    the old denomination of ``v`` is printed nowhere; each span holds exactly one number, in the new denomination
+    (a cents mark, or a "$" before a plain number); that number, read in dollars, is ``v`` (cents x 0.01 or the
+    dollar amount, exact: the re-print keeps every printed digit); and a faithful transcription of each re-print gets
+    the same V2 code as the GT constant citing the original printing (V2 also checks the unit kept its keyword)."""
+    new_occ = lx.occurrences(out)
+    at = _at(new_occ, spans)
+
+    def new_form(o: lx.Occurrence) -> bool:
+        return o.cents if to_cents else not o.cents and bool(_DOLLAR_BEFORE.search(out[o.page][:o.start]))
+    moved = [a[0] for a in at if len(a) == 1 and new_form(a[0])]
+    return {"old_absent": not any(o.dollars() == v and o.cents != to_cents for o in new_occ),
+            "new_present": len(spans) == len(occs) and len(moved) == len(occs),
+            "value_preserved": all(len(a) == 1 and a[0].dollars() == v for a in at),
+            "v2_same_as_original": _v2_same(kind, v, unit, pages, occs, out, moved,
+                                            *((v * 100, "¢/kWh") if to_cents else (v, "$/kWh")))}
 
 
 def _v2_same(kind: str, v: Decimal, unit: str, pages: list[str], occs: list[lx.Occurrence], out: list[str],
@@ -424,22 +452,35 @@ def format_per_day_month(gt: RateProgram, pages: list[str], label: str) -> Item:
             assert m is not None
             w0, w1 = o.end + m.start(1), o.end + m.end(1)
             edits += [(o.page, o.start, o.end, fmt(new, d, text[o.start:o.end])), (o.page, w0, w1, "day" if to_day else "month")]
-        out = apply_edits(pages, edits)
-        new_occ = lx.occurrences(out)
-        word = "day" if to_day else "month"
-        moved = [o for o in new_occ if o.value == new and not o.cents
-                 and (m := _PER_PERIOD.match(out[o.page][o.end:])) and m.group(1).lower() == word]
-        back = Decimal(365) / Decimal(12) if to_day else Decimal(12) / Decimal(365)
-        places = max(2, _decimals(str(v)))
-        checks = {"old_absent": not any(o.dollars() == v for o in new_occ),
-                  "new_present": len(moved) == len(occs),
-                  "value_preserved": all((o.value * back).quantize(Decimal(1).scaleb(-places))
-                                         == v.quantize(Decimal(1).scaleb(-places)) for o in moved)}
-        checks["v2_same_as_original"] = _v2_same(kind, v, unit, pages, occs, out, moved, new,
-                                                 "$/day" if to_day else "$/month")
+        out, spans = apply_edits_spans(pages, edits)
+        checks = validate_per_day_month(pages, out, occs, spans[0::2], kind, v, unit, to_day)
         return _finish(op, out, gt, checks, {"kind": kind, "occurrences": len(occs),
                                              "direction": "month_to_day" if to_day else "day_to_month"})
     return _skip(op, reasons, "no_fixed_or_minimum_charge")
+
+
+def validate_per_day_month(pages: list[str], out: list[str], occs: list[lx.Occurrence],
+                           spans: list[tuple[int, int, int]], kind: str, v: Decimal, unit: str,
+                           to_day: bool) -> dict[str, bool]:
+    """Op 2, re-read from the new pages at each re-printed number span (``spans``, one per original occurrence): ``v``
+    is printed nowhere; each span holds exactly one plain number followed by "per <new period>" (or "/<new period>");
+    that number converts back to ``v`` at ``v``'s printed precision (at least cents); and a faithful transcription of
+    each re-print (``_convert``'s amount in the new unit) gets the same V2 code as the original printing."""
+    new_occ = lx.occurrences(out)
+    word = "day" if to_day else "month"
+
+    def new_form(o: lx.Occurrence) -> bool:
+        m = _PER_PERIOD.match(out[o.page][o.end:])
+        return not o.cents and bool(m) and m.group(1).lower() == word  # type: ignore[union-attr]
+    at = _at(new_occ, spans)
+    moved = [a[0] for a in at if len(a) == 1 and new_form(a[0])]
+    back = Decimal(365) / Decimal(12) if to_day else Decimal(12) / Decimal(365)
+    q = Decimal(1).scaleb(-max(2, _decimals(str(v))))
+    new, _ = _convert(v, to_day)
+    return {"old_absent": not any(o.dollars() == v for o in new_occ),
+            "new_present": len(spans) == len(occs) and len(moved) == len(occs),
+            "value_preserved": all(len(a) == 1 and (a[0].value * back).quantize(q) == v.quantize(q) for a in at),
+            "v2_same_as_original": _v2_same(kind, v, unit, pages, occs, out, moved, new, "$/day" if to_day else "$/month")}
 
 
 def split_label(line: str, number_at: int) -> tuple[str, str]:
@@ -556,8 +597,9 @@ def format_held_out(gt: RateProgram, pages: list[str], label: str) -> Item:
 def validate_held_out(pages: list[str], out: list[str], inserts: list[tuple[int, int]], kind: str, v: Decimal,
                       unit: str, occs: list[lx.Occurrence]) -> dict[str, bool]:
     """Format-aware: removing the inserted line breaks restores the original text exactly (the number is the same
-    digits); the old printing is gone; and the pinned V2 reads no ``ok`` from the split number, by identity or by
-    unit conversion."""
+    digits); the old printing is gone; the new form is there (each break, paired with its occurrence in ``occs``
+    order, sits strictly inside that number, and the number's two halves are printed on either side of it); and the
+    pinned V2 reads no ``ok`` from the split number, by identity or by unit conversion."""
     restored, breaks_ok, v2_rejects = list(out), True, True
     for p in sorted({p for p, _ in inserts}):
         at = [i + k for k, i in enumerate(sorted(i for q, i in inserts if q == p))]  # positions in the new text
@@ -568,8 +610,13 @@ def validate_held_out(pages: list[str], out: list[str], inserts: list[tuple[int,
         for j in reversed(at):
             breaks_ok &= restored[p][j:j + 1] == "\n"
             restored[p] = restored[p][:j] + restored[p][j + 1:]
+    halves = len(inserts) == len(occs)
+    for (p, i), o in zip(inserts, occs, strict=False):
+        j = i + sum(q == p and x < i for q, x in inserts)  # the break's position in the new text
+        halves &= p == o.page and o.start < i < o.end and out[p][j:j + 1] == "\n" \
+            and out[p][j - (i - o.start):j] + out[p][j + 1:j + 1 + o.end - i] == pages[p][o.start:o.end]
     return {"value_preserved": breaks_ok and restored == pages, "old_absent": not occurrences_of(out, v),
-            "new_present": len(inserts) == len(occs), "v2_does_not_recognize": v2_rejects}
+            "new_present": halves, "v2_does_not_recognize": v2_rejects}
 
 
 OPS: dict[str, Callable[[RateProgram, list[str], str], Item]] = {

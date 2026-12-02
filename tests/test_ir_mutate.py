@@ -117,6 +117,17 @@ def test_breakpoint_move_takes_the_nearest_on_page_number_that_keeps_tiers_incre
     assert m.name == "breakpoint_move:500->400"  # 400 and 600 tie at 100 away: the smaller wins
     assert diff(P, m.program) == {"/energy/0/tiers/0/max/value": (500.0, 400.0), "/energy/1/tiers/0/max/value": (500.0, 400.0)}
     assert mu.breakpoint_move(P, [Decimal("500"), Decimal("0")]) == []
+    # two maxima (500 < 1000): each moves only to a number between its neighbours. 500 may move to 450 (in (0, 1000));
+    # 1000 may not take 450 (the nearer number, but below 500: the ladder would read [500, 450]); it takes 1600.
+    two = import_record({"label": "L2", "eiaid": 1, "sector": "Residential", "name": "Schedule R-2",
+                         "energyratestructure": [[{"rate": 0.10, "max": 500}, {"rate": 0.12, "max": 1000}, {"rate": 0.15}]],
+                         "energyweekdayschedule": [[0] * 24 for _ in range(12)],
+                         "energyweekendschedule": [[0] * 24 for _ in range(12)]}).program
+    assert two is not None
+    ms = mu.breakpoint_move(two, [Decimal("450"), Decimal("1600")])
+    assert [m.name for m in ms] == ["breakpoint_move:500->450", "breakpoint_move:1000->1600"]
+    assert [diff(two, m.program) for m in ms] == [{"/energy/0/tiers/0/max/value": (500.0, 450.0)},
+                                                  {"/energy/0/tiers/1/max/value": (1000.0, 1600.0)}]
 
 
 def test_sibling_variant_takes_the_siblings_constants_with_the_siblings_importer_provenance():
