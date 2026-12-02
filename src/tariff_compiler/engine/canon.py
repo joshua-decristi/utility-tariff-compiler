@@ -1,4 +1,4 @@
-"""Projection P + unit canonicalization + tier-count padding in URDB-JSON space (spec §7.2, §7.3).
+"""Projection P + unit canonicalization + tier-count padding in URDB-JSON space.
 
 Both sides of every comparison (GT record and candidate) pass through exactly this code.
 
@@ -37,7 +37,7 @@ class NotScorable(ValueError):
 
 
 def lossy_reasons(r: dict[str, Any]) -> list[str]:
-    """URDB-field lossy detector (P0.2). The MVP importer drop report must agree with this list."""
+    """URDB-field lossy detector, used by the benchmark build. The IR importer's drop report must agree with this list."""
     out: list[str] = []
     if (r.get("lookbackpercent") or 0) > 0 or (r.get("lookbackrange") or 0) > 0 or any(
         str(r.get(f"lookbackmonth{i}", "")).lower() in ("true", "1") for i in range(12)):

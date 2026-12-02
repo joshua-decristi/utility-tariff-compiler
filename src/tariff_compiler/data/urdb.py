@@ -1,4 +1,4 @@
-"""Frozen URDB snapshot (P0.1): download once, hash, write a manifest, load from the blob.
+"""Frozen URDB snapshot: download once, hash, write a manifest, load from the blob.
 
 The dump is a gzipped CSV whose nested fields are flattened as e.g.
 ``energyratestructure/period0/tier0rate``. ``row_to_urdb_json`` rebuilds the URDB API v8

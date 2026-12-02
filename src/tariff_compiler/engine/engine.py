@@ -1,4 +1,4 @@
-"""Parent side of the PySAM subprocess (spec §7.3, §15): wall-clock timeout + RSS watchdog
+"""Parent side of the PySAM subprocess: wall-clock timeout + RSS watchdog
 (RLIMIT_AS is unreliable on macOS), restart on violation, and a bill cache keyed by
 (canonical program hash, job key) so probes are computed once per program.
 

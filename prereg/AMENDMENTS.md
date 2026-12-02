@@ -360,3 +360,31 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
   verifiers are word for word what was pinned before. The plan's changes from v12 follow an independent review of
   the reorganised files.
 - **Admitted counts: unchanged** (no code path, pinned source, parameter or benchmark definition changed).
+
+## Amendment 17 (2026-12-02, implementer): comments and docstrings of thirteen pinned sources reworded
+
+- **What.** Comments and docstrings only, in 13 of the 15 pinned sources: citations of the git-ignored steering
+  files, of their section numbers, of phase and milestone names and of review ids were replaced by the reason in
+  plain words. No code line changed. `bench/lexicon.py` was left untouched (any edit to it goes to the owner first)
+  and `engine/pysam_worker.py` had nothing to change.
+- **Proof that only prose changed.** `tests/test_pinned_sources.py` compares each pinned file's syntax tree, with
+  docstrings removed, against the same file at tag `contraction-done` (5f11263); all 15 are equal. Nothing in `src/`
+  reads a module's `__doc__`. The test fails on any changed code line (checked by changing one constant in
+  `bench/split.py` and undoing it).
+- **Hashes** (`prereg/hashes.json` `sources`, `src/tariff_compiler/` omitted):
+  - `bench/gtr.py` `f25b5d8d…14b2c277` -> `dbc8a3ed…c9838f64`
+  - `bench/build.py` `976e8459…67652729` -> `02b7fb65…84a6c771`
+  - `bench/split.py` `2fdcadbf…97a19f3f` -> `c11cfdac…67068eac`
+  - `bench/plan.py` `bb8a9ec0…2639ced9` -> `a158e5fe…33c0594d`
+  - `data/extract.py` `1e8d5344…abd6be1c` -> `e1258797…d649fc23`
+  - `data/urdb.py` `bbbe93bc…3e76456f` -> `d8c6f17d…83c2dd86`
+  - `data/corpus.py` `646dd0b0…e613ba1e` -> `60d749ba…c092ab55`
+  - `engine/canon.py` `a89e117c…cf04834d` -> `531d96d4…5c0e763f`
+  - `engine/contract.py` `bf4322bd…766851a6` -> `a0409793…ce88f490`
+  - `engine/engine.py` `7060ffff…a92dd476` -> `e8fa6433…40fef9f8`
+  - `engine/panels.py` `55f680c3…163a8959` -> `b47d3ac9…c25a3f47`
+  - `engine/mutate.py` `014ff5a6…7fe78f29` -> `8098fec2…7af95e7b`
+  - `engine/sensitivity.py` `7b68276b…4bda0dda` -> `291270ec…872460c0`
+- **Admitted counts: unchanged**, recounted after the edit from `bench-v0/split.json` and the instance table (totals
+  only): GT-R dev 113 instances / 49 documents / 20 utilities, test 137 / 74 / 33; GT-R-unknown dev 16 / 2 / 1,
+  test 10 / 6 / 3. Same as before. Every pinned artifact, version and parameter hash is unchanged.

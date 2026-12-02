@@ -1,4 +1,4 @@
-"""Working corpus selection and source-document fetching (P0.1).
+"""Working corpus selection and source-document fetching.
 
 Docs are fetched once, stored content-addressed, and recorded in an append-only JSONL
 manifest (url, final url, fetch time, sha256, size, content type, Wayback ID, source).

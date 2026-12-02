@@ -1,4 +1,4 @@
-"""Label sensitivity test + compute gate (P0.4, spec §10.4). Must pass before P0.5:
+"""Label sensitivity test + compute gate. It had to pass before the first paid run (the spike):
 >= 95% of material provenance-preserving mutants labeled incorrect, and 100% of identity
 re-encodings labeled correct. Immaterial mutants (< 4% relative price change and < $0.50/month
 fixed/min change) are excluded from the denominator and counted.
@@ -140,7 +140,7 @@ def write_artifact(path: Path, summary: dict[str, Any]) -> None:
 
 def compute_gate(summary: dict[str, Any], *, test_instances: int, candidates_per_instance: int = 15,
                  comparisons_per_candidate: int = 4, budget_hours: float = 8.0) -> dict[str, Any]:
-    """Project Target-run scoring CPU from the measured per-simulation cost (spec §10.4 compute gate).
+    """Project Target-run scoring CPU from the measured per-simulation cost (the compute gate).
 
     Uses ``runtime.cold.jobs_per_comparison`` (every distinct job requested, i.e. both sides with no cache at
     all), so the projection is an upper bound: in the Target run GT and reference bills are cached.

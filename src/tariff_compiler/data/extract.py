@@ -1,4 +1,4 @@
-"""Per-page text extraction (spec §6.1, §15, hillclimb R6): every untrusted document (PDF or HTML) is
+"""Per-page text extraction: every untrusted document (PDF or HTML) is
 parsed in a subprocess with a wall-clock cap, a page cap (PDF) and an output-size cap (RLIMIT_FSIZE on
 the child's stdout file, checked again by the parent). HTML is reduced to visible text as a single page.
 Text under the caps is byte-identical to the earlier in-process HTML path, so EXTRACTOR_VERSION is unchanged.
@@ -54,7 +54,7 @@ class Doc:
         return instruction_hits(self.pages)
 
 
-# Instruction-like passages addressed to a model (R6). Linear patterns only (no nested quantifiers).
+# Instruction-like passages addressed to a model: documents are data, so these are reported, never obeyed. Linear patterns only (no nested quantifiers).
 _INSTRUCTION_PATTERNS = (
     ("ignore_instructions", re.compile(r"\bignore\s+(?:all\s+|any\s+)?(?:the\s+)?(?:previous|prior|above|earlier)\s+instructions\b", re.I)),
     ("disregard_instructions", re.compile(r"\bdisregard\s+(?:all\s+|any\s+)?(?:the\s+)?(?:previous|prior|above|earlier)\b", re.I)),

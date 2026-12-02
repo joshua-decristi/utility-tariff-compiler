@@ -1,4 +1,4 @@
-"""P0.2 benchmark builder: every working record -> one reason-coded row (GT-R, GT-R-unknown, or
+"""Benchmark builder: every working record -> one reason-coded row (GT-R, GT-R-unknown, or
 excluded), plus yield and complexity mix. Deterministic; no model decides anything here.
 
 Exclusion reasons are assigned in this order (the first that applies wins):

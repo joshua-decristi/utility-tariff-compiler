@@ -1,12 +1,12 @@
-"""Stratified utility-level dev/test split (spec §12): dev 30 / test 70, frozen before any paid call.
+"""Stratified utility-level dev/test split: dev 30 / test 70, frozen before any paid call.
 
 Units are utilities (EIA id). Strata = (instance-count bucket, dominant complexity) over GT-R
 instances; utilities with only GT-R-unknown instances form their own stratum so that those
 instances follow the split too. Inside a stratum, utilities are ordered by a seeded hash and
 assigned by systematic sampling with a seeded offset, so every stratum is ~30% dev.
 
-Overlay (hillclimb v6 §3 step 2): utilities an agent has inspected individually move from test to dev,
-never the other way. ``apply_overlay`` takes the frozen stratified split and a {eiaid: reason} map (from
+Overlay: utilities an agent has inspected individually move from test to dev, since what was seen can no
+longer be a blind test item; never the other way. ``apply_overlay`` takes the frozen stratified split and a {eiaid: reason} map (from
 ``bench-v0/preinspected.json``) and returns a new split that records its base split's hash and every move.
 The base is kept as ``split-v0.json``; ``split.json`` is the overlaid split that everything else reads.
 """
@@ -25,7 +25,7 @@ from tariff_compiler import paths
 SPLIT_PATH = paths.BENCH / "split.json"
 SPLIT_V0_PATH = paths.BENCH / "split-v0.json"
 PREINSPECTED_PATH = paths.BENCH / "preinspected.json"
-MIN_TEST_GTR_DOCS = 40  # spec §13.4 / §4 floor for the test split
+MIN_TEST_GTR_DOCS = 40  # floor on the test split's size, so a test estimate stays usable
 MIN_TEST_UTILITIES = 15
 SEED = "utc-split-v1"
 DEV_FRACTION = 0.30

@@ -1,7 +1,7 @@
-"""Minimal mutation operators and identity re-encodings on URDB JSON (P0.4; seeds the MVP
-mutation library). Every operator is deterministic and returns (name, mutated_record) pairs.
+"""Minimal mutation operators and identity re-encodings on URDB JSON, for the label sensitivity test (the IR
+mutation library in ``ir/mutate.py`` grew from them). Every operator is deterministic and returns (name, mutated_record) pairs.
 
-Provenance-preserving operators (spec §10.3): TOU window +-1 h, season swap, swap two on-page
+Provenance-preserving operators (the mutant still cites only numbers printed in the document): TOU window +-1 h, season swap, swap two on-page
 constants between fields, move a breakpoint to another on-page number.
 Identity re-encodings (must always be scored correct): fixed charge per-day, energy prices in
 cents, explicit tier padding, period reordering.

@@ -1,10 +1,10 @@
-"""Scoring contract §13.0 in URDB-JSON space: sector panel bills + sized differential probes.
+"""The scoring contract in URDB-JSON space: sector panel bills + sized differential probes.
 
 Correct iff, after both sides go through canonicalize -> pad -> PySAM:
   1. every panel monthly bill agrees within eps = max(0.5% of the larger bill, $0.50), and
   2. every probe's differential bill agrees within eps_d = max(1% of the larger differential, $0.05).
 
-Probes (§10.4) sit on the sector's first panel profile (the probe base):
+Probes sit on the sector's first panel profile (the probe base):
   * hour probes: for each side of every hour boundary in either program (energy or demand
     schedules) and each daytype, add the rung's kWh at that hour, spread over that daytype's
     days, in all 12 months at once (monthly bills are independent, so one annual simulation);
@@ -99,7 +99,7 @@ def boundary_sides(canon: dict[str, Any], keys: Sequence[str] = ("energy", "dema
 
 def demand_period_hours(canon: dict[str, Any]) -> set[tuple[str, int]]:
     """One (daytype, hour) per demand period used on that daytype: the period's first hour in its
-    first month (§10.4 "a spike in each demand period", so a weekend-only period gets a weekend spike)."""
+    first month (every demand period gets a spike, so a weekend-only period gets a weekend spike)."""
     out: dict[tuple[str, int], tuple[str, int]] = {}
     for daytype, mat in _rows(canon, "demand_tou"):
         for row in mat:
@@ -233,11 +233,11 @@ def _panel_jobs(ctx: ProbeContext) -> list[Job]:
 
 
 def score(engine: BillEngine, gt: dict[str, Any], cand: dict[str, Any], ctx: ProbeContext, *, symmetric_sizing: bool = False) -> Verdict:
-    """The scoring entry point (§13.0): the bill comparison, except that a bill-immaterial error (every
+    """The scoring entry point: the bill comparison, except that a bill-immaterial error (every
     price within 4.0% relative and fixed/minimum within $0.50/month, but not identical) is scored correct
     by design and flagged ``bill_immaterial`` so it is counted. The ratios still report what the bills said.
 
-    The label sensitivity test (§10.4) uses ``compare`` directly: there immaterial mutants are excluded
+    The label sensitivity test uses ``compare`` directly: there immaterial mutants are excluded
     from the denominator, and an identity re-encoding must pass on its bills, not on this rule."""
     v = compare(engine, gt, cand, ctx, symmetric_sizing=symmetric_sizing)
     material, rel = is_material(gt, cand)
@@ -270,7 +270,7 @@ def compare(engine: BillEngine, gt: dict[str, Any], cand: dict[str, Any], ctx: P
     return Verdict(panel_ratio <= 1.0 and probe_ratio <= 1.0, panel_ratio, probe_ratio, len(probes), log, worst)
 
 
-# --- materiality (§10.4) ----------------------------------------------------------------------
+# --- materiality ---------------------------------------------------------------------------------
 
 def _price_at(tiers: list[tuple[float, float]], level: float) -> float:
     for mx, rate in tiers:

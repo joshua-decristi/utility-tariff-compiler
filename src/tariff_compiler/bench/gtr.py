@@ -1,7 +1,7 @@
-"""GT-R filter (spec §12, §12.1): role-based matching of a URDB record against its cited document,
+"""GT-R filter: role-based matching of a URDB record against its cited document,
 presence check, strict-rule sensitivity flag and the cheap GT-R+ upper-bound flag.
 
-Interpretation notes (recorded in progress.md):
+Interpretation notes:
 * URDB stores *cumulative* tier maxima; documents usually print block sizes ("Next 450 kWh").
   A tier maximum matches if either its cumulative value or its block size appears with the
   small-quantity lexicon.

@@ -1,4 +1,4 @@
-"""Sector load panels (spec §10.4).
+"""Sector load panels: the load profiles every bill comparison is computed on.
 
 Residential: ResStock 2024 AMY2018 release 2 climate-zone aggregates (CC-BY-4.0) for
 single-family detached and multi-family 5+ in a hot (2A) and a cold (5A) zone, each with and
