@@ -147,6 +147,8 @@ def test_the_audit_writes_one_summary_line_with_counts_only(tmp_path):
     assert summary.pop("agent")
     assert summary == {"kind": "audit", "decision": "summary", "passed": True,
                        "counts": {"records": {"non_dev": 1, "refused": 1, "loaded": 0},
-                                  "docs": {"non_dev": 1, "refused": 1, "loaded": 0}},
+                                  "docs": {"non_dev": 1, "refused": 1, "loaded": 0},
+                                  "outputs": {"non_dev": 1, "refused": 1, "loaded": 0}},
                        "holdout_counts": {"records": {"holdout_locked": 1, "refused": 1, "loaded": 0},
-                                          "docs": {"holdout_locked": 1, "refused": 1, "loaded": 0}}}
+                                          "docs": {"holdout_locked": 1, "refused": 1, "loaded": 0},
+                                          "outputs": {"holdout_locked": 1, "refused": 1, "loaded": 0}}}

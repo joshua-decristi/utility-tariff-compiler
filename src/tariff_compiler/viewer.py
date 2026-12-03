@@ -82,6 +82,14 @@ class Index:
     def holdout_locked(self, eiaids: Iterable[str]) -> list[str]:
         return sorted(u for u in eiaids if u in self.locked_utilities)
 
+    def output_utilities(self, label: str) -> list[str]:
+        """The utilities a saved output of ``label`` is tied to: its own, and every one citing its document, since an
+        output quotes its document. Empty for an unknown label."""
+        u = self.eiaid_of_label.get(label)
+        if u is None:
+            return []
+        return sorted({u} | self.eiaids_of_doc.get(self.doc_of_label.get(label, ""), set()))
+
 
 def _log(log: Path, entry: dict[str, Any]) -> None:
     entry = {"ts": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"), "agent": os.environ.get("UTC_AGENT", "unknown"),
@@ -152,10 +160,9 @@ def view_output(run: str, label: str, config: str, index: Index,
     which are listed and logged, never obeyed."""
     log = log or INSPECT_LOG
     item = f"{run}/{label}/{config}"
-    u = index.eiaid_of_label.get(label)
-    if u is None:
+    us = index.output_utilities(label)
+    if not us:
         raise _refuse(log, "output", item, "unknown_label", [])
-    us = sorted({u} | index.eiaids_of_doc.get(index.doc_of_label.get(label, ""), set()))
     if bad := index.non_dev(us):
         raise _refuse(log, "output", item, "not_dev", bad)
     if locked := index.holdout_locked(us):
@@ -176,14 +183,15 @@ class _Loaded(Exception):
 
 
 def audit_non_dev(index: Index, log: Path | None = None) -> dict[str, Any]:
-    """``utc inspect-audit``: every non-dev record label and document, and every dev one tied to a holdout utility
-    while the lock is on, goes through ``view_record`` / ``view_doc`` with a loader that only counts and aborts, so
+    """``utc inspect-audit``: every non-dev record label, document and saved output, and every dev one tied to a
+    holdout utility while the lock is on, goes through ``view_record`` / ``view_doc`` / ``view_output`` (by the
+    output rule, for any run and configuration) with a loader that only counts and aborts, so
     nothing is opened and no item is chosen by an agent. Per-item entries go to a scratch log (counted, then
     discarded); the inspect log gets one summary line. Passes iff every such item is refused, logged, and never
     loaded."""
     log = log or INSPECT_LOG
 
-    def never(_item: str) -> NoReturn:
+    def never(*_item: str) -> NoReturn:
         raise _Loaded
 
     def sweep(items: list[str], view: Callable[[str, Path], Any], scratch: Path) -> dict[str, Any]:
@@ -205,25 +213,35 @@ def audit_non_dev(index: Index, log: Path | None = None) -> dict[str, Any]:
     docs = sorted(sha for sha, us in index.eiaids_of_doc.items() if index.non_dev(us))
     h_labels = sorted(lab for lab, u in index.eiaid_of_label.items() if not index.non_dev([u]) and index.holdout_locked([u]))
     h_docs = sorted(sha for sha, us in index.eiaids_of_doc.items() if not index.non_dev(us) and index.holdout_locked(us))
+    outs = sorted(lab for lab in index.eiaid_of_label if index.non_dev(index.output_utilities(lab)))
+    h_outs = sorted(lab for lab in index.eiaid_of_label
+                    if not index.non_dev(index.output_utilities(lab)) and index.holdout_locked(index.output_utilities(lab)))
+
+    def out_view(lab: str, lg: Path) -> str:  # the refusal comes before any run or configuration is looked at
+        return view_output("audit", lab, "any", index, never, lg)
     with tempfile.TemporaryDirectory() as d:
         records = sweep(labels, lambda lab, lg: view_record(lab, index, never, lg), Path(d) / "records.jsonl")
         documents = sweep(docs, lambda sha, lg: view_doc(sha, index, never, log=lg), Path(d) / "docs.jsonl")
         h_records = sweep(h_labels, lambda lab, lg: view_record(lab, index, never, lg), Path(d) / "h_records.jsonl")
         h_documents = sweep(h_docs, lambda sha, lg: view_doc(sha, index, never, log=lg), Path(d) / "h_docs.jsonl")
-    for c in (h_records, h_documents):
+        outputs = sweep(outs, out_view, Path(d) / "outputs.jsonl")
+        h_outputs = sweep(h_outs, out_view, Path(d) / "h_outputs.jsonl")
+    for c in (h_records, h_documents, h_outputs):
         c["holdout_locked"] = c.pop("non_dev")
     dev = {"records": len(index.eiaid_of_label) - len(labels), "docs": len(index.eiaids_of_doc) - len(docs)}
-    passed = all(c["refused"] == c["non_dev"] == c["logged"] and c["loaded"] == 0 for c in (records, documents)) and \
+    passed = all(c["refused"] == c["non_dev"] == c["logged"] and c["loaded"] == 0
+                 for c in (records, documents, outputs)) and \
         all(c["refused"] == c["holdout_locked"] == c["logged"] and c["loaded"] == 0 and set(c["reasons"]) <= {HOLDOUT_LOCKED}
-            for c in (h_records, h_documents))
-    out = {"records": records, "docs": documents, "dev": dev,
-           "holdout": {"lock_on": bool(index.locked_utilities), "records": h_records, "docs": h_documents},
+            for c in (h_records, h_documents, h_outputs))
+    out = {"records": records, "docs": documents, "outputs": outputs, "dev": dev,
+           "holdout": {"lock_on": bool(index.locked_utilities), "records": h_records, "docs": h_documents,
+                       "outputs": h_outputs},
            "passed": passed}
     _log(log, {"kind": "audit", "decision": "summary", "passed": passed,
                "counts": {k: {x: c[x] for x in ("non_dev", "refused", "loaded")}
-                          for k, c in (("records", records), ("docs", documents))},
+                          for k, c in (("records", records), ("docs", documents), ("outputs", outputs))},
                "holdout_counts": {k: {x: c[x] for x in ("holdout_locked", "refused", "loaded")}
-                                  for k, c in (("records", h_records), ("docs", h_documents))}})
+                                  for k, c in (("records", h_records), ("docs", h_documents), ("outputs", h_outputs))}})
     return out
 
 

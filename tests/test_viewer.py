@@ -192,8 +192,21 @@ def test_holdout_items_are_refused_with_a_logged_reason_while_the_lock_is_on_and
                               "records": {"holdout_locked": 1, "refused": 1, "loaded": 0, "logged": 1,
                                           "reasons": {"holdout_locked": 1}},
                               "docs": {"holdout_locked": 1, "refused": 1, "loaded": 0, "logged": 1,
-                                       "reasons": {"holdout_locked": 1}}}
+                                       "reasons": {"holdout_locked": 1}},
+                              # saved outputs by the output rule (own utility and every utility citing the
+                              # document): Ldev and Ldev3, since doc_dev is cited by holdout utility 3
+                              "outputs": {"holdout_locked": 2, "refused": 2, "loaded": 0, "logged": 2,
+                                          "reasons": {"holdout_locked": 2}}}
     assert out["passed"] is True and out["records"]["non_dev"] == 3
+    # Non-dev outputs: Ltest, Lshared_dev and Lshared_test (doc_shared is cited by test utility 2), and Lout. The
+    # sweep checks the output refusals over the real bench without anyone choosing a label.
+    assert out["outputs"] == {"non_dev": 4, "refused": 4, "loaded": 0, "logged": 4, "reasons": {"not_dev": 4}}
+    real_out = viewer.view_output  # a saved-output viewer that shows a holdout output fails the audit
+    monkeypatch.setattr(viewer, "view_output", lambda run, label, config, index, load, log: (
+        load(run, label, config) if label == "Ldev" else real_out(run, label, config, index, load, log)))
+    out = viewer.audit_non_dev(locked, tmp_path / "audit3.jsonl")
+    assert (out["holdout"]["outputs"]["loaded"], out["outputs"]["loaded"], out["passed"]) == (1, 0, False)
+    monkeypatch.setattr(viewer, "view_output", real_out)
     # a viewer that shows a holdout item fails the audit (the holdout sweep loads it)
     real_view = viewer.view_record
     monkeypatch.setattr(viewer, "view_record", lambda label, index, load, log: (
