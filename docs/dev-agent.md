@@ -22,19 +22,19 @@ The agent rows are the driver on every tune instance with each prompt version; t
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | short | Agent, prompt v0 | 59 | 62.7% (37/59; 50.0–73.9%) | 15.3% (9/59; 8.2–26.5%) | 9.2 | 34,722 | 3,212 | $0.003592 |
 | short | Agent, prompt v1 | 59 | 69.5% (41/59; 56.9–79.7%) | 11.9% (7/59; 5.9–22.5%) | 8.8 | 34,533 | 3,318 | $0.003643 |
-| short | Agent, prompt v2 | — | not run yet | — | — | — | — | — |
+| short | Agent, prompt v2 | — | dropped by the plan's shrink rule | — | — | — | — | — |
 | short | Single call (B2) | 59 | 69.5% (41/59; 56.9–79.7%) | 0.0% (0/59; 0.0–6.1%) | — | 5,028 | 827 | $0.000725 |
 | short | Self-consistency (3 samples, existing runs) | — | no data | — | — | — | — | — |
 | short | Self-consistency (3 samples, equal-spend run) | — | no equal-spend baseline | — | — | — | — | — |
 | long | Agent, prompt v0 | 39 | 25.6% (10/39; 14.6–41.1%) | 56.4% (22/39; 41.0–70.7%) | 14.7 | 67,413 | 3,311 | $0.005315 |
 | long | Agent, prompt v1 | 24 | 41.7% (10/24; 24.5–61.2%) | 41.7% (10/24; 24.5–61.2%) | 12.8 | 59,453 | 2,778 | $0.004607 |
-| long | Agent, prompt v2 | — | not run yet | — | — | — | — | — |
+| long | Agent, prompt v2 | — | dropped by the plan's shrink rule | — | — | — | — | — |
 | long | Single call (B2) | — | no data | — | — | — | — | — |
 | long | Self-consistency (3 samples, existing runs) | — | no data | — | — | — | — | — |
 | long | Self-consistency (3 samples, equal-spend run) | — | no equal-spend baseline | — | — | — | — | — |
 | all | Agent, prompt v0 | 98 | 48.0% (47/98; 38.3–57.7%) | 31.6% (31/98; 23.3–41.4%) | 11.4 | 47,732 | 3,251 | $0.004278 |
 | all | Agent, prompt v1 | 83 | 61.4% (51/83; 50.7–71.2%) | 20.5% (17/83; 13.2–30.4%) | 9.9 | 41,739 | 3,162 | $0.003922 |
-| all | Agent, prompt v2 | — | not run yet | — | — | — | — | — |
+| all | Agent, prompt v2 | — | dropped by the plan's shrink rule | — | — | — | — | — |
 | all | Single call (B2) | 59 | 69.5% (41/59; 56.9–79.7%) | 0.0% (0/59; 0.0–6.1%) | — | 5,028 | 827 | $0.000725 |
 | all | Self-consistency (3 samples, existing runs) | — | no data | — | — | — | — | — |
 | all | Self-consistency (3 samples, equal-spend run) | — | no equal-spend baseline | — | — | — | — | — |

@@ -507,6 +507,9 @@ def test_scorer_rows_and_summary_from_hand_counts(tmp_path):
     assert s["charged_usd"]["total"] == 0.0
     text = score_mod.render(s, {"commit": "c0ffee", "status": "completed", "plan_sha256": "p"})
     assert f"| B1 | {GLM} | 2 | 50.0% (1/2; 9.4–90.5%) |" in text and "Schedule" not in text
+    assert "Two models only." in text  # GLM and DeepSeek
+    one = {"table": {k: v for k, v in s["table"].items() if k.endswith(GLM)}}
+    assert "One model only." in score_mod.render(s | one, {"commit": "c", "status": "completed", "plan_sha256": "p"})
 
 
 def test_a_runnable_output_with_a_v1_finding_is_a_hard_fail_and_a_gt_leg_mismatch_is_reported(tmp_path, monkeypatch):

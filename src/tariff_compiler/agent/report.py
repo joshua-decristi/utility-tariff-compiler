@@ -1,8 +1,8 @@
 """``docs/dev-agent.md`` and each agent run's ``results.md``, from committed files only (plans, scores, the
-equal-spend decision): nothing is re-scored here. A run not made yet reads 'not run yet'; an equal-spend baseline the
-rule declined reads 'no equal-spend baseline'; a scored run that holds no row for a length group (long documents
-shrunk away, or no existing single call on them) reads 'no data'. Every rate is dev, with its Wilson 95% interval on
-the instance count; holdout appears as counts only.
+equal-spend decision): nothing is re-scored here. A run not made yet reads 'not run yet', and a prompt revision the
+shrink order dropped says so; an equal-spend baseline the rule declined reads 'no equal-spend baseline'; a scored
+run that holds no row for a length group (long documents shrunk away, or no existing single call on them) reads 'no
+data'. Every rate is dev, with its Wilson 95% interval on the instance count; holdout appears as counts only.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ from typing import Any
 
 from tariff_compiler.agent import plans
 from tariff_compiler.agent import prompt as prompt_mod
+from tariff_compiler.diagnosis.report import DROPPED
 from tariff_compiler.runs.preflight import GROUPS
 from tariff_compiler.runs.stats import exact_pct
 
@@ -51,9 +52,9 @@ class Inputs:
                    _read(root / plans.DECISION), _read(root / plans.EQUAL_SPEND_PLAN[1] / "score.json"))
 
 
-def _cells(row: Mapping[str, Any] | None, scored: bool = False) -> list[str]:
+def _cells(row: Mapping[str, Any] | None, scored: bool = False, dropped: bool = False) -> list[str]:
     if row is None:
-        return [NO_DATA if scored else NOT_RUN] + ["—"] * (len(COLUMNS) - 1)
+        return [NO_DATA if scored else DROPPED if dropped else NOT_RUN] + ["—"] * (len(COLUMNS) - 1)
     steps = row.get("steps_per_instance")
     return [exact_pct(row["correct_at_full_coverage"]), exact_pct(row["hard_fail"]),
             "—" if steps is None else f"{steps:g}", f"{row['prompt_tokens_per_instance']:,.0f}",
@@ -92,6 +93,13 @@ def _driver_section(inp: Inputs) -> list[str]:
     return [*lines, "", f"Driver: {driver if driver else NOT_RUN}.", ""]
 
 
+def _dropped(inp: Inputs, version: int) -> bool:
+    """A revision committed with its plan but never scored once the holdout plan exists: the shrink order runs the
+    revisions before the holdout and refuses a revision after it, so that revision was dropped, not pending."""
+    plan, score = inp.tune[version]
+    return version > 0 and plan is not None and score is None and inp.holdout_plan is not None
+
+
 def _sc(inp: Inputs, group: str, driver: str | None) -> list[str]:
     if inp.decision is not None and inp.decision.get("decision") != "run":
         return [NO_BASELINE] + ["—"] * (len(COLUMNS) - 1)
@@ -115,7 +123,7 @@ def _comparison(inp: Inputs) -> list[str]:
                 continue
             row = _row(score, "by_length", g, driver)
             lines.append(_line([g, f"Agent, prompt v{v}", str(row["n"]) if row else "—",
-                                *_cells(row, score is not None)]))
+                                *_cells(row, score is not None, _dropped(inp, v))]))
         single = _row(inp.tune[0][1], "single_call", g, driver)
         lines.append(_line([g, "Single call (B2)", str(single["n"]) if single else "—",
                             *_cells(single, inp.tune[0][1] is not None)]))

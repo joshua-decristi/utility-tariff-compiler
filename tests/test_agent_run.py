@@ -482,9 +482,11 @@ def test_the_report_renders_not_run_yet_rows_and_a_declined_baseline_and_holds_n
     c = _context(tooling, engine)
     s = score.summarize(plan, score.agent_rows(plan, recs, c, deps.client.cache)[0], recs, c, deps.lock)
     decision = plans.equal_spend_decision(0.01, 0.001, plans.BaselineFit(0.0, 0.0, 0, 0), 1.0)
-    page, facts = report.render(report.Inputs(None, None, {0: (plan, s), 1: (None, None), 2: (None, None)}, None,
+    page, facts = report.render(report.Inputs(None, None, {0: (plan, s), 1: (None, None), 2: (plan, None)}, None,
                                               None, decision, None))
     assert facts["driver"] == GLM and facts["equal_spend"] == "no_equal_spend_baseline"
+    # a revision with a plan and no score, before any holdout plan, may still run
+    assert "| all | Agent, prompt v2 | — | not run yet |" in page
     assert "| all | Agent, prompt v0 | 2 | 50.0% (1/2; 9.5–90.5%) |" in page
     assert page.count(report.NO_BASELINE) == 4  # three length rows and the decision
     assert "Instance `L1`" in page and "| 5 | 5 | submit |" in page
@@ -510,7 +512,7 @@ def test_the_report_command_reads_each_committed_file_from_its_own_path(tmp_path
     put(plans.DRIVER_PLAN[0], {"selection": {"n": 10}, "calls_per_instance": [{"model": GLM}, {"model": ds}]})
     put(f"{plans.DRIVER_PLAN[1]}/score.json", {"by_model": {GLM: {"jobs": 10, "valid": 7, "charged_usd": 0.012345},
                                                             ds: {"jobs": 10, "valid": 6, "charged_usd": 0.023456}}})
-    for v in (0, 1):
+    for v in (0, 1, 2):  # v2 is committed with its plan and never scored
         put(plans.tune_plan(v)[0], {"calls_per_instance": [{"model": GLM}]})
     trace = [{"turn": 1, "cache_key": "k"}, {"step": 1, "turn": 1, "tool": "check", "clean": False}]
     put(f"{plans.tune_plan(0)[1]}/score.json", {"by_length": {"all": {GLM: _length_row(5, 20, 0.001111)}},
@@ -545,6 +547,9 @@ def test_the_report_command_reads_each_committed_file_from_its_own_path(tmp_path
     # reads 'no data', not 'not run yet'
     assert "| long | Self-consistency (3 samples, equal-spend run) | — | no data |" in page
     assert "| short | Single call (B2) | — | no data |" in page and "| long | Agent, prompt v1 | — | no data |" in page
+    # once the holdout plan exists no revision can run, so the unscored v2 was dropped by the shrink order
+    assert all(f"| {g} | Agent, prompt v2 | — | dropped by the plan's shrink rule |" in page
+               for g in ("short", "long", "all"))
     assert f"- {GLM}, prompt v1: 8 of 15 correct at full coverage, 2 hard fails, $0.004444 per instance." in page
     assert ("Decision: run. Agent $0.005555 per instance against 3 single calls $0.006666; baseline worst case "
             "$0.070000 ($0.012300 without its long documents) against $1.200000 of room; 17 of the 39 instances it "

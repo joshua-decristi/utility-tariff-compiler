@@ -2,7 +2,7 @@
 
 Run: commit `3e52e889082a1ef647dd0f629ec2ba45ae939a4f`, marker status `completed`, plan sha256 `2a9004a072cb36cebf23ccdf73daa636f8956dfd46b1ad5e26eece6a842f2bc3`. Instances 74 in 15 utilities. GT through importer -> IR -> P (identical to the raw leg for 148 of 148 rows).
 
-Correct at full coverage: everything but a correct verdict counts as wrong. Rates are Wilson 95% on the item count, dev only, not clustered by utility. Two models only.
+Correct at full coverage: everything but a correct verdict counts as wrong. Rates are Wilson 95% on the item count, dev only, not clustered by utility. One model only.
 
 | Baseline | Model | n | Correct @ full coverage | Hard-fail | V0 fail | V1 fail (V0-ok) | V2 ≥1 failure (V0-ok) | V2 failures / number | V5 flag (measured) | V5 abstain |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
