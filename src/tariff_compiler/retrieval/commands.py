@@ -105,8 +105,12 @@ def retrieval_report(out: Path | None = None) -> dict[str, Any]:
     if (root / plans.DEFAULT_PLAN[0]).exists():
         ran = [(f, d) for f, d in (plans.DEFAULT_PLAN, plans.FALLBACK_PLAN) if (root / d / "score.json").exists()]
         plan_file, run_dir = ran[-1] if ran else plans.DEFAULT_PLAN
-        default = {"k": json.loads((root / plan_file).read_text())["retrieval"]["k"], "plan": plan_file,
-                   "by_length": (_json(root / run_dir / "score.json") or {}).get("by_length")}
+        plan, score = json.loads((root / plan_file).read_text()), _json(root / run_dir / "score.json") or {}
+        called = {c["model"] for c in plan["calls_per_instance"]}
+        # the shrink rule's casualties: models --shrink dropped from this run, and those the plan run does not call
+        dropped = set((score.get("run") or {}).get("dropped_models") or ()) | (set(report.MODEL_NAME) - called)
+        default = {"k": plan["retrieval"]["k"], "plan": plan_file, "by_length": score.get("by_length"),
+                   "dropped_models": sorted(dropped)}
     whole = report.whole_document(_json(root / "runs" / "dev-baselines" / "summary.json"),
                                   {name: _json(root / "runs" / name / "summary.json")
                                    for name in report.WHOLE_RUNS.values()})

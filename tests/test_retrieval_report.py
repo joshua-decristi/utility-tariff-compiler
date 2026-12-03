@@ -156,8 +156,10 @@ def _cells(text, prefix):
 
 def test_the_report_fills_the_default_k_rows_per_model_and_names_the_fallback_when_only_it_ran(tmp_path, monkeypatch):
     """The default plan (k = 10) and its fallback (k = 5) are written; first the default run is scored (GLM and
-    DeepSeek), then, in its place, only the fallback run (GLM alone, with A now wrong). Values by hand from ITEMS and
-    RECORDS: A is short; B and C are long; DeepSeek's C has no answer-key program and is left out."""
+    DeepSeek), then scored again with DeepSeek dropped by --shrink, then, in its place, only the fallback run (GLM
+    alone, with A now wrong). Values by hand from ITEMS and RECORDS: A is short; B and C are long; DeepSeek's C has no
+    answer-key program and is left out. A model the shrink rule dropped, or one the fallback plan does not call, is
+    no pending run and says so."""
     from tariff_compiler.retrieval import commands, plans
 
     root = tmp_path
@@ -168,8 +170,8 @@ def test_the_report_fills_the_default_k_rows_per_model_and_names_the_fallback_wh
                      ("runs/dev-baselines/summary.json", BASELINES),
                      ("runs/m3-dev/summary.json", RUN_SUMMARIES["m3-dev"]),
                      ("runs/long-dev/summary.json", RUN_SUMMARIES["long-dev"]),
-                     (plans.DEFAULT_PLAN[0], {"retrieval": {"k": 10}}),
-                     (plans.FALLBACK_PLAN[0], {"retrieval": {"k": 5}}),
+                     (plans.DEFAULT_PLAN[0], {"retrieval": {"k": 10}, "calls_per_instance": PLAN["calls_per_instance"]}),
+                     (plans.FALLBACK_PLAN[0], {"retrieval": {"k": 5}, "calls_per_instance": [{"model": GLM}]}),
                      (f"{plans.DEFAULT_PLAN[1]}/score.json", {"by_length": score_mod.by_length(PLAN, ITEMS, RECORDS)})):
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         (root / rel).write_text(json.dumps(obj))
@@ -194,6 +196,14 @@ def test_the_report_fills_the_default_k_rows_per_model_and_names_the_fallback_wh
         assert (cells[0], cells[1].startswith(correct), cells[2].startswith(hard), cells[3]) == (str(n), True, True,
                                                                                                 tokens)
         assert float(cells[4].lstrip("$")) == pytest.approx(usd, abs=5e-6)
+    # the default run again, with --shrink having dropped DeepSeek (its score's run lists it; its rows are GLM's only)
+    (root / plans.DEFAULT_PLAN[1] / "score.json").write_text(json.dumps(
+        {"by_length": score_mod.by_length(glm_only, ITEMS, RECORDS), "run": {"dropped_models": [DS]}}))
+    commands.retrieval_report()
+    text = (root / "docs" / "dev-retrieval.md").read_text()
+    assert _cells(text, "| all | top k pages | GLM |")[1].startswith("66.7% (2/3;")
+    for group in ("up to 20k tokens", "over 20k tokens", "all"):
+        assert _cells(text, f"| {group} | top k pages | DeepSeek |")[0] == "dropped by the plan's shrink rule"
     (root / plans.DEFAULT_PLAN[1] / "score.json").unlink()
     (root / plans.FALLBACK_PLAN[1]).mkdir(parents=True)
     (root / plans.FALLBACK_PLAN[1] / "score.json").write_text(
@@ -204,8 +214,8 @@ def test_the_report_fills_the_default_k_rows_per_model_and_names_the_fallback_wh
     assert _cells(text, "| up to 20k tokens | top k pages | GLM |")[:3] == ["1", "0.0% (0/1; 0.0–79.3%)",
                                                                            "100.0% (1/1; 20.7–100.0%)"]
     assert _cells(text, "| all | top k pages | GLM |")[1].startswith("33.3% (1/3;")
-    for group in ("up to 20k tokens", "over 20k tokens", "all"):
-        assert _cells(text, f"| {group} | top k pages | DeepSeek |")[0] == "not run yet"
+    for group in ("up to 20k tokens", "over 20k tokens", "all"):  # the fallback plan calls GLM alone
+        assert _cells(text, f"| {group} | top k pages | DeepSeek |")[0] == "dropped by the plan's shrink rule"
 
 def test_dev_score_of_a_further_plan_uses_its_own_validator_and_adds_the_length_rows(tmp_path, monkeypatch):
     """`utc dev-score --plan` on a further plan's run, with the scorer's inputs stubbed: a retrieval plan is checked
