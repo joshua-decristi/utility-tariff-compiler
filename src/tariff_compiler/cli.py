@@ -263,7 +263,9 @@ def cmd_plan_agent(args: argparse.Namespace) -> None:
     from tariff_compiler.agent import commands
 
     step = {"plan-agent-driver": commands.plan_agent_driver, "plan-agent-tune": commands.plan_agent_tune,
-            "plan-agent-holdout": commands.plan_agent_holdout, "plan-agent-baseline": commands.plan_agent_baseline}
+            "plan-agent-holdout": commands.plan_agent_holdout, "plan-agent-baseline": commands.plan_agent_baseline,
+            "plan-code-mode-smoke": commands.plan_code_mode_smoke, "plan-code-mode-tune": commands.plan_code_mode_tune,
+            "plan-code-mode-holdout": commands.plan_code_mode_holdout}
     out = commands.plan_agent_revision(args.version) if args.step == "plan-agent-revision" else step[args.step]()
     print(json.dumps(out, indent=2, default=str))
 
@@ -604,6 +606,12 @@ def main(argv: list[str] | None = None) -> None:
         "plan-agent-baseline": "($0, once the holdout run has completed) decide the equal-spend baseline by the "
                                "plan's rule; writes runs/agent-equal-spend/decision.json and, if it says run, "
                                "prereg/agent-equal-spend-plan.json",
+        "plan-code-mode-smoke": "($0) write prereg/code-mode-smoke-plan.json: the agent's driver with run_python on "
+                                "the first 5 tune dev instances (refused if the prompt holds document text)",
+        "plan-code-mode-tune": "($0, after a clean smoke run) write prereg/code-mode-tune-plan.json: run_python on "
+                               "every tune dev instance (refused if the prompt changed since the smoke plan)",
+        "plan-code-mode-holdout": "($0, after the tune run is scored) write prereg/code-mode-holdout-plan.json: the "
+                                  "holdout, once; totals only",
     }
     for name, text in agent_plans.items():
         a = sub.add_parser(name, help=text)

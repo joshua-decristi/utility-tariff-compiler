@@ -144,11 +144,11 @@ class Sources:
 _INSTANCE_KEYS = ("label", "eiaid", "doc_sha256", "complexity", "approx_tokens", "n_pages")
 
 
-def _instances(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+def instance_rows(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
     return [{k: r[k] for k in _INSTANCE_KEYS} for r in rows]
 
 
-def _selection(rule: str, rows: Sequence[Mapping[str, Any]], refused: int, holdout: int) -> dict[str, Any]:
+def selection(rule: str, rows: Sequence[Mapping[str, Any]], refused: int, holdout: int) -> dict[str, Any]:
     return {"rule": rule, "n": len(rows), "refused_by_dev_check": refused,
             "long": sum(preflight.group_of(r) == "long" for r in rows), "docs": len({r["doc_sha256"] for r in rows}),
             "utilities": len({str(r["eiaid"]) for r in rows}), "holdout_instances": holdout}
@@ -176,7 +176,7 @@ def _plan(src: Sources, spec: _Spec) -> dict[str, Any]:
     path = prompt_mod.path_of(spec.version)
     wc = worst_case(len(spec.rows), spec.models)
     return {"kind": spec.kind, "experiment": EXPERIMENT, "split_sha256": src.bench.split["sha256"],
-            "order": "sha256(label)", "instances": _instances(spec.rows), "selection": spec.selection,
+            "order": "sha256(label)", "instances": instance_rows(spec.rows), "selection": spec.selection,
             "calls_per_instance": [{"model": m} for m in spec.models],
             "models": {m: dict(SETTINGS[m]) for m in spec.models},
             "agent": {"prompt": {"path": path, "sha256": sha256_file(src.root / path), "version": spec.version},
@@ -203,7 +203,7 @@ def holdout_reserve(src: Sources) -> float:
 def build_driver_plan(src: Sources) -> dict[str, Any]:
     rows, refused = src.checked()
     tune = src.split(rows)[0][:DRIVER_N]
-    sel = _selection(f"the first {DRIVER_N} tune instances (dev GT-R passing the dev check, holdout utilities left "
+    sel = selection(f"the first {DRIVER_N} tune instances (dev GT-R passing the dev check, holdout utilities left "
                      "out) in sha256(label) order", tune, refused, 0)
     return {"plan": f"Agent driver choice: prompt v0 on {DRIVER_N} tune dev instances with each of GLM, DeepSeek and "
                     "Qwen", "name": "agent-driver", "run_dir": DRIVER_PLAN[1],
@@ -219,7 +219,7 @@ def build_tune_plan(src: Sources, driver: str, version: int, driver_choice: Mapp
     """The driver on every tune instance with prompt ``version``; the second revision is shrunk as a whole run."""
     rows, refused = src.checked()
     tune = src.split(rows)[0]
-    sel = _selection("every tune instance (dev GT-R passing the dev check, holdout utilities left out), long "
+    sel = selection("every tune instance (dev GT-R passing the dev check, holdout utilities left out), long "
                      "documents included; sha256(label) order", tune, refused, 0)
     shrink = [WHOLE_RUN] if version == prompt_mod.MAX_REVISION else [LONG]
     return {"plan": f"Agent tune run: the driver on every tune dev instance, prompt v{version}",
@@ -236,7 +236,7 @@ def choose_prompt(correct_by_version: Mapping[int, int]) -> int:
 def build_holdout_plan(src: Sources, driver: str, version: int, prompt_choice: Mapping[str, Any]) -> dict[str, Any]:
     rows, refused = src.checked()
     hold = src.split(rows)[1]
-    sel = _selection("every dev holdout instance passing the dev check; sha256(label) order; reported as totals only",
+    sel = selection("every dev holdout instance passing the dev check; sha256(label) order; reported as totals only",
                      hold, refused, len(hold))
     return {"plan": f"Agent holdout run, once: the driver and the final prompt v{version} on the dev holdout",
             "name": "agent-holdout", "run_dir": HOLDOUT_PLAN[1],
@@ -286,13 +286,13 @@ def build_equal_spend_plan(src: Sources, driver: str, prompt_est: Callable[[dict
     baselines_plan = src.baselines_plan
     rows, refused = src.checked()
     tune = src.split(rows)[0]
-    insts = [i | {"prompt_tokens_est": prompt_est(r)} for i, r in zip(_instances(tune), tune, strict=True)]
+    insts = [i | {"prompt_tokens_est": prompt_est(r)} for i, r in zip(instance_rows(tune), tune, strict=True)]
     settings = {driver: dict(SETTINGS[driver])}
     calls = [{"model": driver, "sample_index": s, "temperature": 0.0 if s == 0 else SAMPLE_TEMPERATURE}
              for s in range(SAMPLES)]
     one = plan_mod.worst_by_model(insts, [driver], settings, baselines_plan["prompt"]["retry_overhead_tokens_est"])
     wc = {driver: round(SAMPLES * one[driver], 6), "total": round(SAMPLES * one[driver], 6)}
-    sel = _selection("every tune instance (dev GT-R passing the dev check, holdout utilities left out); sha256(label) "
+    sel = selection("every tune instance (dev GT-R passing the dev check, holdout utilities left out); sha256(label) "
                      "order", tune, refused, 0)
     return {"plan": f"Equal-spend baseline: {SAMPLES} samples of the driver's retry baseline (B1 and B2) on every tune "
                     "dev instance", "name": "agent-equal-spend", "run_dir": EQUAL_SPEND_PLAN[1],
@@ -311,12 +311,13 @@ def _settings_problems(model: str, settings: dict[str, Any]) -> list[str]:
     return [] if settings == SETTINGS.get(model) else [f"model_settings_not_pinned:{model}"]
 
 
-def _common_problems(plan: Mapping[str, Any], root: Path, split_sha256: str) -> list[str]:
-    """The rules every agent plan shares: experiment and split, pinned models and settings, sha256(label) order,
-    the stated rules, the sub-budget, a slice that fits it, and no instance on the wrong side of the holdout."""
+def common_problems(plan: Mapping[str, Any], root: Path, split_sha256: str, *, experiment: str = EXPERIMENT,
+                    rules: Mapping[str, Any] = RULES) -> list[str]:
+    """The rules every agent plan shares: ``experiment`` and split, pinned models and settings, sha256(label) order,
+    the stated ``rules``, the sub-budget, a slice that fits it, and no instance on the wrong side of the holdout."""
     from tariff_compiler import holdout
 
-    problems = preflight.identity_problems(dict(plan), EXPERIMENT, split_sha256)
+    problems = preflight.identity_problems(dict(plan), experiment, split_sha256)
     models = [c.get("model") for c in plan.get("calls_per_instance", [])]
     settings = plan.get("models") or {}
     problems += preflight.model_problems([str(m) for m in dict.fromkeys(models)], lambda m: settings.get(m) or {},
@@ -324,7 +325,7 @@ def _common_problems(plan: Mapping[str, Any], root: Path, split_sha256: str) -> 
     labels = [i["label"] for i in plan.get("instances", [])]
     if labels != sorted(labels, key=plan_mod.sha_order) or len(set(labels)) != len(labels):
         problems.append("instances_not_in_sha256_order")
-    if plan.get("rules") != RULES or plan.get("sub_budget_usd") != SUB_BUDGET_USD:
+    if plan.get("rules") != rules or plan.get("sub_budget_usd") != SUB_BUDGET_USD:
         problems.append("rules_changed")
     if not 0 < plan.get("slice_usd", 0) <= SUB_BUDGET_USD:
         problems.append("slice_over_limit")
@@ -337,7 +338,7 @@ def _common_problems(plan: Mapping[str, Any], root: Path, split_sha256: str) -> 
 
 def validate_agent_plan(plan: dict[str, Any], root: Path, split_sha256: str) -> list[str]:
     """Problems that make an agent plan unrunnable (codes only)."""
-    problems = _common_problems(plan, root, split_sha256)
+    problems = common_problems(plan, root, split_sha256)
     agent = plan.get("agent") or {}
     pr = agent.get("prompt") or {}
     if pr.get("path") != prompt_mod.path_of(pr.get("version", -1)) or not 0 <= pr.get("version", -1) <= \
@@ -364,7 +365,7 @@ def validate_agent_plan(plan: dict[str, Any], root: Path, split_sha256: str) -> 
 
 def validate_equal_spend_plan(plan: dict[str, Any], root: Path, split_sha256: str) -> list[str]:
     """Problems that make the equal-spend plan unrunnable (codes only)."""
-    problems = _common_problems(plan, root, split_sha256)
+    problems = common_problems(plan, root, split_sha256)
     calls = plan.get("calls_per_instance", [])
     driver = calls[0].get("model") if calls else None
     want = [{"model": driver, "sample_index": s, "temperature": 0.0 if s == 0 else SAMPLE_TEMPERATURE}

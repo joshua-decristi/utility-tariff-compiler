@@ -1,9 +1,11 @@
 """The agent's commands, wired to the pinned bench, the extracted pages, the committed plans and the response cache.
 Plans ($0, each written once to ``prereg/``): ``utc plan-agent-driver``, ``utc plan-agent-tune`` (after the
 driver-choice run is scored), ``utc plan-agent-revision --version N``, ``utc plan-agent-holdout`` and ``utc
-plan-agent-baseline`` (the equal-spend decision, and its plan when the rule says run). Runs and scores are the
-existing runner's (``utc dev-run --plan``, ``utc dev-score --plan``), which hand agent plans to ``run`` and ``score``
-here. ``utc dev-agent-report`` writes ``docs/dev-agent.md``.
+plan-agent-baseline`` (the equal-spend decision, and its plan when the rule says run); Code Mode's ``utc
+plan-code-mode-smoke``, ``utc plan-code-mode-tune`` (after a clean smoke run) and ``utc plan-code-mode-holdout``
+(after the tune run is scored). Runs and scores are the existing runner's (``utc dev-run --plan``, ``utc dev-score
+--plan``), which hand agent plans to ``run`` and ``score`` here. ``utc dev-agent-report`` writes
+``docs/dev-agent.md``.
 
 Dev instances only: every plan and score re-checks the split before a document is loaded. Outputs are IDs, counts and
 numbers; holdout instances appear in totals only.
@@ -17,7 +19,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from tariff_compiler import holdout, paths, pipeline
-from tariff_compiler.agent import plans, report
+from tariff_compiler.agent import code_plans, plans, report
 from tariff_compiler.agent import prompt as prompt_mod
 from tariff_compiler.agent import run as run_mod
 from tariff_compiler.agent import score as score_mod
@@ -57,10 +59,10 @@ def _write(plan_file: str, plan: dict[str, Any], root: Path | None = None) -> di
             "shrink_order": plan["shrink_order"]}
 
 
-def prompt_document_lines(version: int, src: plans.Sources) -> int:
-    """Lines of prompt ``version`` found word for word on a page of any document the bench's instance table names,
-    test documents included (a count only: no text, no document id, is returned or logged); a document that cannot be
-    loaded is skipped."""
+def prompt_document_lines(path: str, src: plans.Sources) -> int:
+    """Lines of the prompt file ``path`` found word for word on a page of any document the bench's instance table
+    names, test documents included (a count only: no text, no document id, is returned or logged); a document that
+    cannot be loaded is skipped."""
     load = spike_wiring.pages_loader()
     docs = []
     for sha in sorted({r["doc_sha256"] for r in src.bench.rows if r.get("doc_sha256")}):
@@ -68,19 +70,19 @@ def prompt_document_lines(version: int, src: plans.Sources) -> int:
             docs.append(load(sha))
         except preflight.DocumentUnavailable:
             continue
-    return prompt_mod.document_text_lines((paths.ROOT / prompt_mod.path_of(version)).read_text(), docs)
+    return prompt_mod.document_text_lines((src.root / path).read_text(), docs)
 
 
-def _clean_prompt(version: int, src: plans.Sources) -> None:
-    if not (paths.ROOT / prompt_mod.path_of(version)).exists():
-        raise RunRefused("prompt_missing", prompt_mod.path_of(version))
-    if found := prompt_document_lines(version, src):
+def _clean_prompt(path: str, src: plans.Sources) -> None:
+    if not (src.root / path).exists():
+        raise RunRefused("prompt_missing", path)
+    if found := prompt_document_lines(path, src):
         raise RunRefused("prompt_has_document_text", {"lines": found})
 
 
 def plan_agent_driver() -> dict[str, Any]:
     src = _sources()
-    _clean_prompt(0, src)
+    _clean_prompt(prompt_mod.path_of(0), src)
     return _write(plans.DRIVER_PLAN[0], plans.build_driver_plan(src))
 
 
@@ -118,7 +120,7 @@ def plan_agent_revision(version: int) -> dict[str, Any]:
         raise RunRefused("holdout_planned", plans.HOLDOUT_PLAN[0])
     completed_score(*plans.tune_plan(version - 1))
     src = _sources()
-    _clean_prompt(version, src)
+    _clean_prompt(prompt_mod.path_of(version), src)
     v0 = json.loads((paths.ROOT / plans.tune_plan(0)[0]).read_text())
     return _write(plans.tune_plan(version)[0],
                   plans.build_tune_plan(src, v0["calls_per_instance"][0]["model"], version, v0["driver_choice"]))
@@ -144,6 +146,33 @@ def plan_agent_holdout() -> dict[str, Any]:
     v0 = json.loads((paths.ROOT / plans.tune_plan(0)[0]).read_text())
     return _write(plans.HOLDOUT_PLAN[0], plans.build_holdout_plan(_sources(), v0["calls_per_instance"][0]["model"],
                                                                   choice["version"], choice))
+
+
+# --- Code Mode -------------------------------------------------------------------------------------------------------
+
+def plan_code_mode_smoke(src: plans.Sources | None = None) -> dict[str, Any]:
+    """The smoke plan, from a prompt with no document text."""
+    src = src or _sources()
+    _clean_prompt(code_plans.PROMPT, src)
+    return _write(code_plans.SMOKE_PLAN[0], code_plans.build_smoke_plan(src, code_plans.driver(src.root)), src.root)
+
+
+def plan_code_mode_tune(src: plans.Sources | None = None) -> dict[str, Any]:
+    """The tune plan, once the smoke run is clean and with the prompt the smoke plan pinned."""
+    src = src or _sources()
+    if not code_plans.smoke_clean(src.root):
+        raise RunRefused("smoke_not_clean", code_plans.SMOKE_PLAN[1])
+    code_plans.check_prompt_unchanged(src.root, [code_plans.SMOKE_PLAN[0]])
+    return _write(code_plans.TUNE_PLAN[0], code_plans.build_tune_plan(src, code_plans.driver(src.root)), src.root)
+
+
+def plan_code_mode_holdout(src: plans.Sources | None = None) -> dict[str, Any]:
+    """The holdout plan, once the tune run is scored and with the prompt the smoke and tune plans pinned."""
+    src = src or _sources()
+    completed_score(*code_plans.TUNE_PLAN, root=src.root)
+    code_plans.check_prompt_unchanged(src.root, [code_plans.SMOKE_PLAN[0], code_plans.TUNE_PLAN[0]])
+    return _write(code_plans.HOLDOUT_PLAN[0], code_plans.build_holdout_plan(src, code_plans.driver(src.root)),
+                  src.root)
 
 
 # --- the existing single-call records -------------------------------------------------------------------------------

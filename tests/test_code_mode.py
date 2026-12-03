@@ -5,8 +5,11 @@ lines. No network, no key, no spend. Expected values are worked out by hand from
 
 from __future__ import annotations
 
+import hashlib
 import json
+import shutil
 import sqlite3
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -14,14 +17,22 @@ import pytest
 from agent_world import FIRST, PAGES, SETTINGS, TURN_USD, Model, make_ws, tc
 from sandbox_world import READY, FakeBackend, FakeProcess, LocalBackend, done, line
 from scripted_world import GLM, GOOD_L1, client
-from tariff_compiler.agent import code_tool, tools
+from tariff_compiler import holdout, paths, viewer
+from tariff_compiler.agent import code_plans, code_tool, commands, plans, tools
+from tariff_compiler.agent import prompt as agent_prompt
 from tariff_compiler.agent.code_tool import DEFAULT_LIMITS, RUN_PYTHON, TOOLSET, CodeSession
 from tariff_compiler.agent.loop import CacheChat, ClientChat, Limits, Task, run_agent
+from tariff_compiler.bench.plan import DEEPSEEK
 from tariff_compiler.compiler.baselines import SliceGuard
+from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.llm.cache import ResponseCache
+from tariff_compiler.runs import lifecycle
+from tariff_compiler.runs.preflight import Bench, RunRefused
+from tariff_compiler.sandbox import container
 from tariff_compiler.sandbox.cache import SandboxCache
 from tariff_compiler.sandbox.container import DockerBackend
+from tariff_compiler.spike import wiring as spike_wiring
 
 LIMITS = Limits(max_steps=20, max_usd=0.05, wall_clock_s=60.0, clock=lambda: 0.0)
 VERSIONS = {"ir_version": "0", "engine_version": "e1"}
@@ -304,3 +315,208 @@ def test_a_forged_done_cannot_end_the_run_submitted(tmp_path, ws, cache):
     # the container ended, so the model is told its variables are gone
     assert r.text == "[no output]\n[run_python 1 of 20; API calls used 0 of 20; stopped: sandbox protocol error; " \
         "sandbox reset]"
+
+
+# --- the plans and the prompt -----------------------------------------------------------------------------------------
+# An invented bench: utilities 1 to 4 are dev tune, 5 is dev holdout, 6 is test; 12 GT-R instances, two of them on
+# documents over 20k tokens. Expected orders come from sha256(label) computed here, dollars from $0.01 per job by hand.
+
+PLAN_LABELS = [f"C{i:02d}" for i in range(12)]
+PLAN_UTILITY = {lab: (5 if i in (2, 9) else 6 if i == 11 else 1 + i % 4) for i, lab in enumerate(PLAN_LABELS)}
+PLAN_LONG = {"C01", "C06"}
+PLAN_ROWS = [{"label": lab, "eiaid": PLAN_UTILITY[lab], "doc_sha256": f"d{lab}", "status": "gtr", "complexity": "flat",
+              "approx_tokens": 30_000 if lab in PLAN_LONG else 500, "n_pages": 3, "utility": f"U{PLAN_UTILITY[lab]}",
+              "sector": "Residential", "name": f"Schedule {lab}"} for lab in PLAN_LABELS]
+PLAN_SPLIT = {"sha256": "S" * 64, "utilities": {str(u): "test" if u == 6 else "dev" for u in range(1, 7)},
+              "instances": {lab: "test" if PLAN_UTILITY[lab] == 6 else "dev" for lab in PLAN_LABELS}}
+
+
+def _sha_order(lab: str) -> str:
+    return hashlib.sha256(lab.encode()).hexdigest()
+
+
+PLAN_TUNE = sorted((lab for lab in PLAN_LABELS if PLAN_UTILITY[lab] <= 4), key=_sha_order)
+PLAN_HOLDOUT = sorted((lab for lab in PLAN_LABELS if PLAN_UTILITY[lab] == 5), key=_sha_order)
+
+
+@pytest.fixture
+def root(tmp_path) -> Path:
+    r = tmp_path / "root"
+    (r / "prereg").mkdir(parents=True)
+    shutil.copy(paths.ROOT / code_plans.PROMPT, r / code_plans.PROMPT)
+    (r / holdout.HOLDOUT_FILE).write_text(json.dumps({"version": holdout.VERSION, "holdout_utilities": [5]}))
+    (r / code_plans.DRIVER_PLAN).write_text(json.dumps({"calls_per_instance": [{"model": DEEPSEEK}]}))
+    return r
+
+
+@pytest.fixture
+def src(root, monkeypatch) -> plans.Sources:
+    monkeypatch.setattr(spike_wiring, "_pages_loader", lambda: lambda sha: ["Schedule. Energy 10.0¢ per kWh"])
+    bench = Bench(PLAN_SPLIT, PLAN_ROWS, viewer.Index.build(PLAN_SPLIT, PLAN_ROWS), {})
+    return plans.Sources(bench, frozenset({"5"}), json.loads((paths.ROOT / plan_mod.PLAN_FILE).read_text()), root)
+
+
+def _labels(plan: dict[str, Any]) -> list[str]:
+    return [i["label"] for i in plan["instances"]]
+
+
+def _refused(fn, *args) -> str:
+    with pytest.raises(RunRefused) as e:
+        fn(*args)
+    return e.value.reason
+
+
+def _committed(root: Path, plan_file: str) -> dict[str, Any]:
+    return json.loads((root / plan_file).read_text())
+
+
+def test_the_code_mode_plans_take_their_instances_driver_and_money_from_the_rules(src, root):
+    commands.plan_code_mode_smoke(src)
+    smoke = _committed(root, code_plans.SMOKE_PLAN[0])
+    tune, hold = code_plans.build_tune_plan(src, DEEPSEEK), code_plans.build_holdout_plan(src, DEEPSEEK)
+    assert (_labels(smoke), _labels(tune), _labels(hold)) == (PLAN_TUNE[:5], PLAN_TUNE, PLAN_HOLDOUT)
+    # $0.01 per job; the plans before the holdout keep its 2 jobs ($0.02) out of their headroom
+    assert [p["worst_case_usd"] for p in (smoke, tune, hold)] == [
+        {DEEPSEEK: 0.05, "total": 0.05}, {DEEPSEEK: 0.09, "total": 0.09}, {DEEPSEEK: 0.02, "total": 0.02}]
+    assert [(p["slice_usd"], p["reserve_usd"], p["shrink_order"]) for p in (smoke, tune, hold)] == [
+        (0.05, 0.02, []), (0.09, 0.02, ["long_documents"]), (0.02, 0.0, [])]
+    assert [p["run_dir"] for p in (smoke, tune, hold)] == ["runs/code-mode-smoke", "runs/code-mode-tune",
+                                                            "runs/code-mode-holdout"]
+    for p in (smoke, tune, hold):
+        assert (p["experiment"], p["sub_budget_usd"], p["calls_per_instance"]) == ("code_mode", 1.5,
+                                                                                   [{"model": DEEPSEEK}])
+        assert p["models"] == {DEEPSEEK: {"reasoning": {"enabled": False}, "max_tokens": 4096}}
+        assert p["agent"]["tools"] == ["run_python"] and p["agent"]["api"] == list(tools.TOOL_NAMES)
+        assert p["agent"]["limits"] == {"max_steps": 20, "max_usd_per_instance": 0.01, "wall_clock_s": 600.0}
+        assert p["agent"]["prompt"]["path"] == "prereg/code-mode-prompt-v0.md"
+        assert {k: p["sandbox"][k] for k in ("runtime", "context", "per", "host_v")} == {
+            "runtime": "docker", "context": "orbstack", "per": "instance", "host_v": code_tool.HOST_V}
+        assert p["sandbox"]["limits"]["wall_s"] == 120 and p["sandbox"]["image"] == container.IMAGE_REF
+        assert code_plans.validate_code_plan(p, root, PLAN_SPLIT["sha256"]) == []
+        # the tool-calling agent's validator would refuse it: the run path must choose this one
+        assert plans.validate_agent_plan(p, root, PLAN_SPLIT["sha256"]) != []
+
+
+@pytest.mark.parametrize(("change", "code"), [
+    (lambda p: p.update(experiment="agent"), "experiment:agent"),
+    (lambda p: p["rules"]["comparisons"].pop(), "rules_changed"),
+    (lambda p: p["instances"].reverse(), "instances_not_in_sha256_order"),
+    (lambda p: p["models"][DEEPSEEK].update(max_tokens=99), "model_settings_not_pinned:" + DEEPSEEK),
+    (lambda p: p["agent"]["prompt"].update(path="prereg/agent-prompt-v1.md"), "prompt_not_code_mode"),
+    (lambda p: p["agent"]["prompt"].update(version=1), "prompt_not_code_mode"),
+    (lambda p: p["agent"]["limits"].update(max_steps=40), "agent_settings_changed"),
+    (lambda p: p["agent"].update(tools=list(tools.TOOL_NAMES)), "agent_settings_changed"),
+    (lambda p: p["agent"]["api"].pop(), "agent_settings_changed"),
+    (lambda p: p["agent"]["caps"].update(page_chars=9000), "agent_settings_changed"),
+    (lambda p: p["sandbox"].update(image_id="sha256:" + "0" * 64), "sandbox_settings_changed"),
+    (lambda p: p["sandbox"].update(host_v=code_tool.HOST_V + 1), "sandbox_settings_changed"),
+    (lambda p: p["sandbox"]["limits"].update(wall_s=600), "sandbox_settings_changed"),
+    (lambda p: p["endpoint_check"]["tools"][DEEPSEEK].update(endpoint="other"), "endpoints_changed"),
+    (lambda p: p.update(run_dir="runs/code-mode-tune"), "run_dir_invalid"),
+    (lambda p: p.update(kind="driver"), "run_dir_invalid"),
+    (lambda p: p["worst_case_usd"].update(total=0.01), "worst_case_mismatch"),
+    (lambda p: p.update(shrink_order=["long_documents"]), "shrink_order_invalid"),
+    (lambda p: p.update(slice_usd=2.0), "slice_over_limit"),
+])
+def test_the_validator_refuses_each_changed_field(src, root, change, code):
+    p = json.loads(json.dumps(code_plans.build_smoke_plan(src, DEEPSEEK)))
+    change(p)
+    assert code in code_plans.validate_code_plan(p, root, PLAN_SPLIT["sha256"])
+
+
+def test_the_validator_checks_the_prompt_file_against_its_pin(src, root):
+    p = code_plans.build_smoke_plan(src, DEEPSEEK)
+    with open(root / code_plans.PROMPT, "a") as f:
+        f.write(" ")
+    assert "prompt_sha256_mismatch" in code_plans.validate_code_plan(p, root, PLAN_SPLIT["sha256"])
+    (root / code_plans.PROMPT).unlink()
+    assert "prompt_missing" in code_plans.validate_code_plan(p, root, PLAN_SPLIT["sha256"])
+
+
+def test_the_smoke_plan_is_refused_for_a_prompt_holding_document_text(src, root, monkeypatch):
+    line = next(x for x in (root / code_plans.PROMPT).read_text().splitlines() if len(x) > 60)
+    monkeypatch.setattr(spike_wiring, "_pages_loader", lambda: lambda sha: ["Schedule. " + line.upper()])
+    assert _refused(commands.plan_code_mode_smoke, src) == "prompt_has_document_text"
+    assert not (root / code_plans.SMOKE_PLAN[0]).exists()
+
+
+def _smoke_ran(root: Path, status: str, ends: dict[str, int], sandbox_status: dict[str, int] | None = None) -> None:
+    run_dir = root / code_plans.SMOKE_PLAN[1]
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / lifecycle.MARKER).write_text(json.dumps({"status": status}))
+    m: dict[str, Any] = {"ends": ends} | ({"sandbox": {"status": sandbox_status}} if sandbox_status else {})
+    (run_dir / lifecycle.SUMMARY).write_text(json.dumps({"by_model": {DEEPSEEK: m}}))
+
+
+@pytest.mark.parametrize(("status", "ends", "sandbox_status"), [
+    ("started", {"submitted": 5}, None),  # not completed
+    ("completed", {"submitted": 4, "sandbox:state_mismatch": 1}, None),
+    ("completed", {"submitted": 1, "limit:steps": 4}, {"submitted": 1, "protocol_error": 1}),
+    ("completed", {"unknown_tool": 5}, None),  # nothing submitted
+])
+def test_the_tune_plan_waits_for_a_clean_smoke_run(src, root, status, ends, sandbox_status):
+    commands.plan_code_mode_smoke(src)
+    assert _refused(commands.plan_code_mode_tune, src) == "smoke_not_clean"  # before the smoke run
+    _smoke_ran(root, status, ends, sandbox_status)
+    assert _refused(commands.plan_code_mode_tune, src) == "smoke_not_clean"
+    assert not (root / code_plans.TUNE_PLAN[0]).exists()
+
+
+def test_the_tune_and_holdout_plans_keep_the_smoke_prompt_and_the_holdout_waits_for_the_tune_score(src, root):
+    commands.plan_code_mode_smoke(src)
+    _smoke_ran(root, "completed", {"submitted": 1, "limit:steps": 4}, {"submitted": 1, "ok": 7})
+    text = (root / code_plans.PROMPT).read_text()
+    (root / code_plans.PROMPT).write_text(text + " ")
+    assert _refused(commands.plan_code_mode_tune, src) == "prompt_changed"
+    (root / code_plans.PROMPT).write_text(text)
+    assert commands.plan_code_mode_tune(src)["path"] == code_plans.TUNE_PLAN[0]
+
+    assert _refused(commands.plan_code_mode_holdout, src) == "run_not_scored"
+    tune = _committed(root, code_plans.TUNE_PLAN[0])
+    (root / code_plans.TUNE_PLAN[1]).mkdir(parents=True)
+    (root / code_plans.TUNE_PLAN[1] / "score.json").write_text(json.dumps(
+        {"run": {"status": "completed", "plan_sha256": lifecycle.sha256_json(tune)}}))
+    (root / code_plans.PROMPT).write_text(text + " ")
+    assert _refused(commands.plan_code_mode_holdout, src) == "prompt_changed"
+    (root / code_plans.PROMPT).write_text(text)
+    commands.plan_code_mode_holdout(src)
+    assert _labels(_committed(root, code_plans.HOLDOUT_PLAN[0])) == PLAN_HOLDOUT
+
+
+# Lines of the tool-calling agent's final prompt kept whole (by line number), and the sentences kept from the lines it
+# adapts: dropping or rewording any would make the comparison measure the prompt, not the architecture.
+KEPT_V1_LINES = [2, 13, 14, 17, 19, *range(21, 56), 57, 58, 59, 61]
+KEPT_SENTENCES = [
+    "The task ends at submit, or when the step, cost or time limit is reached; a task that ends without submit has no "
+    "output.",
+    'ranks the document\'s pages for keywords (schedule name, "energy charge", "customer charge", "summer", "kWh") and '
+    "returns page numbers with scores.",
+    "the text of one page, behind a [page N of M] header.",
+    "runs the checks on a program: schema, invariants, whether it can be billed, and whether every number's quote is "
+    "on its cited page.",
+    "the program's twelve monthly bills in dollars on one of the loads listed in the task. Use it to see whether the "
+    "bills are plausible.",
+    "the final program. Call it once, when check returns clean or you cannot improve the program further.",
+    "Search first, then read only the two or three best pages; read another page only if the schedule's prices are not "
+    "on those.",
+    "Write the whole program in your first check call. Call check at most three times and bill at most once, then "
+    "submit.",
+    "Use only these top-level fields. Leave out any component the schedule does not have.",
+]
+
+
+def test_the_prompt_keeps_the_agents_guidance_and_fills_every_placeholder():
+    text = (paths.ROOT / code_plans.PROMPT).read_text()
+    v1 = (paths.ROOT / "prereg/agent-prompt-v1.md").read_text().splitlines()
+    lines = set(text.splitlines())
+    assert [n for n in KEPT_V1_LINES if v1[n - 1] not in lines] == []
+    assert [s for s in KEPT_SENTENCES if s not in text] == []
+    desc = {"utility": "U1", "eiaid": 1, "sector": "Residential", "schedule": "Schedule R"}
+    messages = agent_prompt.first_messages(agent_prompt.load(paths.ROOT / code_plans.PROMPT), desc, 3, ["flat"], 20)
+    assert [m["content"] for m in messages if "{{" in m["content"]] == []
+    assert "run_python at most 20 times" in messages[1]["content"]
+
+
+def test_the_rules_cite_nothing_outside_themselves():
+    text = json.dumps(code_plans.RULES, ensure_ascii=False)
+    assert [w for w in ("§", "plan §", "spec", "sub-step", "A3", "A5") if w in text] == []
