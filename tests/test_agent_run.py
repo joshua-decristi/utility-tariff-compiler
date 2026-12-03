@@ -308,9 +308,14 @@ def test_the_self_correction_trace_is_the_first_tune_job_in_plan_order_that_a_ch
 
 def test_scores_compare_the_agent_with_the_single_call_and_self_consistency_on_the_same_instances(
         root, tmp_path, engine):
-    plan = _plan(root)
-    deps = _deps(root, tmp_path / "a", plan, World())
+    model = World()
+    model.usage = model.usage | {"cost": 0.0001}  # the provider's charge per reply, over its $0.00004375 list price
     tooling = _tooling(tmp_path, engine)
+    earlier = _deps(root, tmp_path / "a", _plan(root, ("L1",)), model)
+    earlier.out_dir = tmp_path / "earlier"
+    run_agent_plan(earlier, tooling)  # L1's replies are in the cache before the scored run
+    plan = _plan(root)
+    deps = _deps(root, tmp_path / "a", plan, model)
     run_agent_plan(deps, tooling)
     recs = records.load(deps.out_dir)
     def ok(content: str) -> list[Attempt]:
@@ -323,6 +328,11 @@ def test_scores_compare_the_agent_with_the_single_call_and_self_consistency_on_t
     assert missing == 0 and sorted((r["label"], r["status"], r["end"]) for r in rows) == [
         ("L1", "correct", "submitted"), ("L2", "incorrect", "submitted")]
     s = score.summarize(plan, rows, recs, c, deps.lock)
+    # what the driver rule reads: L1 replayed from the cache is charged $0; L2's two replies $0.0001 each
+    assert s["by_model"] == {GLM: {"jobs": 2, "valid": 2, "charged_usd": 0.0002}}
+    l2 = next(r for r in rows if r["label"] == "L2")
+    invalid = l2 | {"valid": False}  # a submitted program that fails V0 or V1 is a job, not a valid submission
+    assert score.by_model([*rows, invalid])[GLM] == {"jobs": 3, "valid": 2, "charged_usd": 0.0004}
     agent = s["by_length"]["all"][GLM]
     assert agent["correct_at_full_coverage"] == {"k": 1, "n": 2, "rate": 0.5, "wilson95": [0.0945, 0.9055]}
     assert (agent["valid_submissions"], agent["steps_per_instance"], agent["turns_per_instance"]) == (2, 3.5, 3.5)
