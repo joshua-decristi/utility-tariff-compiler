@@ -10,10 +10,12 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sqlite3
 import subprocess
 import sys
 import threading
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -676,3 +678,25 @@ def test_cli_probe_reads_another_plans_probes_and_its_fallback_only_when_asked(t
         cli.main(["probe", "--model", GLM, "--plan", str(plan)])
     assert ei.value.code == 1 and len(t.calls) == 2
 
+
+
+_ISSUED_KEY = re.compile(r"sk-or-v1-[0-9a-f]{64}")
+
+
+def _files_with_issued_keys(repo, paths) -> list[str]:
+    """Paths (never contents) whose text holds a string in the shape OpenRouter issues keys in."""
+    return [p for p in paths if _ISSUED_KEY.search((repo / p).read_bytes().decode("utf-8", "replace"))]
+
+
+def test_no_tracked_file_holds_a_key_in_the_issued_shape(tmp_path):
+    """The suite's own key strings are invented sentinels (short, upper-case words); a key OpenRouter issues is
+    ``sk-or-v1-`` and 64 lower-case hex digits. No file git tracks may hold one. The scan is shown to find a planted
+    key-shaped string in an invented file, so an empty result means none, not a blind scan."""
+    repo = Path(__file__).resolve().parents[1]
+    tracked = subprocess.run(["git", "ls-files", "-z"], cwd=repo, capture_output=True, check=True).stdout
+    paths = [p for p in tracked.decode().split("\0") if p and (repo / p).is_file()]
+    assert len(paths) > 100
+    assert _files_with_issued_keys(repo, paths) == []
+    (tmp_path / "planted.txt").write_text("x " + "sk-or-v1-" + "0a" * 32 + " y")
+    (tmp_path / "sentinel.txt").write_text(SENTINEL_KEY)
+    assert _files_with_issued_keys(tmp_path, ["planted.txt", "sentinel.txt"]) == ["planted.txt"]
