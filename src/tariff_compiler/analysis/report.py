@@ -48,7 +48,8 @@ def _arms(s: Mapping[str, Any]) -> list[str]:
         h = a["holdout"]
         lines.append(_line([f"{a['name']} ({a['architecture']})", POP[a["population"]], n_cell(a),
                             exact_pct(a["correct_at_full_coverage"]), exact_pct(a["hard_fail"]),
-                            f"${a['usd_per_instance']:.6f}", *[_sel(a["selective"][str(c)]) for c in COVERAGES],
+                            "—" if a["usd_per_instance"] is None else f"${a['usd_per_instance']:.6f}",
+                            *[_sel(a["selective"][str(c)]) for c in COVERAGES],
                             f"{h['correct']} of {h['n']}" + (f" (`{h['run']}`)" if "run" in h else "")
                             if h["n"] else "—"]))
     lines += ["", "Not run, so no row: " + "; ".join(f"{x['arm']}: {x['why']}" for x in s["not_run"]) + ".", ""]

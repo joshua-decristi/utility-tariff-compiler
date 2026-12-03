@@ -13,7 +13,8 @@ utility-clustered bootstrap, run on dev tune instances. A rehearsal of the metho
   carry a reference set (B2 GLM, B2 DeepSeek, the repair loop), its bootstrap interval and the one-sided bootstrap
   p-value of AUROC > 0.65; the corpus floor is checked and the outputs are not deduplicated by behavioural class
   (the rows do not store the classes).
-* **Holm** across the two confirmatory p-values (the verifier score's, the repair loop's McNemar).
+* **Holm** across the two confirmatory p-values (the verifier score's, the repair loop's McNemar); a p-value that
+  could not be computed counts as 1, so the family keeps both members.
 """
 
 from __future__ import annotations
@@ -164,7 +165,7 @@ def summarize(outcomes: Mapping[str, list[Outcome]], holdout_runs: Mapping[str, 
                          "auroc_floor": AUROC_FLOOR, "coverages": list(COVERAGES)},
             "arms": arms, "pairs": pairs, "verifier": verifier,
             "holm": {"p": confirm, "adjusted": {k: _r(v) for k, v in stats.holm(
-                {k: v for k, v in confirm.items() if v is not None}).items()}},
+                {k: 1.0 if v is None else v for k, v in confirm.items()}).items()}},
             "not_run": [{"arm": a, "why": w} for a, w in NOT_RUN]}
 
 

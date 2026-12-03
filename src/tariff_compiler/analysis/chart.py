@@ -4,7 +4,8 @@ One panel per population (short documents, long documents, every dev instance), 
 instances are not comparable on one axis. In each: mean list-price $ per instance (log scale) across, correct at full
 coverage down the side with its Wilson 95% interval as a whisker, one dot per arm coloured by architecture and
 numbered; the numbers are keyed under the panel, with each arm's n (and its planned count when it is
-partial). Every chart carries the rehearsal mark in its title.
+partial). An arm with no scored tune instance has no cost or rate and is not drawn. Every chart carries the
+rehearsal mark in its title.
 """
 
 from __future__ import annotations
@@ -40,7 +41,7 @@ def render(summary: Mapping[str, Any], mark: str) -> str:
     costs = [a["usd_per_instance"] for a in arms.values() if a["usd_per_instance"]]
     ticks = _ticks(min(costs), max(costs))
     lx, hx = math.log10(ticks[0]), math.log10(ticks[-1])
-    keyed = {p: [k for k, a in arms.items() if a["population"] == p] for p, _ in PANELS}
+    keyed = {p: [k for k, a in arms.items() if a["population"] == p and a["usd_per_instance"]] for p, _ in PANELS}
     height = TOP + PH + 50 + KEY_LINE * max(len(v) for v in keyed.values()) + 20 + 26 * 2
     css = "\n".join(f".a{i} {{ fill: {c[0]}; stroke: {c[0]}; }}" for i, c in enumerate(COLOURS.values()))
     dark = "\n".join(f".a{i} {{ fill: {c[1]}; stroke: {c[1]}; }}" for i, c in enumerate(COLOURS.values()))

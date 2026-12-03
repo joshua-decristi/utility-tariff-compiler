@@ -116,11 +116,15 @@ def _record_usd(root: Path, run: str, baseline: str) -> dict[tuple[str, str], fl
 
 
 def single_call(run: str, baseline: str, model: str) -> Loader:
-    """One baseline and model of a single-call run (whole document or retrieved pages)."""
+    """One baseline and model of a single-call run (whole document or retrieved pages). A scored row whose call
+    record is missing is an error, not a free call."""
     def load(root: Path) -> list[Outcome]:
         usd, groups = _record_usd(root, run, baseline), _groups(root)
-        return [_outcome(r, groups[r["label"]], usd.get((r["label"], model), 0.0)) for r in _items(root, run)
+        rows = [r for r in _items(root, run)
                 if r["baseline"] == baseline and r["model"] == model and r["status"] in SCORED]
+        if missing := sum((r["label"], model) not in usd for r in rows):  # never priced at $0 in silence
+            raise ValueError(f"{run}: {missing} scored {baseline} rows of {model} have no call record")
+        return [_outcome(r, groups[r["label"]], usd[r["label"], model]) for r in rows]
     return load
 
 

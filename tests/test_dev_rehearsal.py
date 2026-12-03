@@ -125,6 +125,31 @@ def test_single_call_cost_is_b1s_first_call_or_every_b2_attempt_and_the_group_co
     assert (b2[0].group, b2[0].score) == ("long", (0.0, 2.0, 1.0))  # gt_unavailable left out
 
 
+def test_a_scored_single_call_row_without_its_call_record_is_an_error_not_a_free_call(tmp_path):
+    _write(tmp_path / arms.GROUP_PLAN, json.dumps({"instances": [{"label": "L1", "approx_tokens": 100}]}))
+    row = {"label": "L1", "eiaid": 1, "baseline": "B2", "model": GLM, "status": "correct", "hard_fail": False, "S": []}
+    _write(tmp_path / "runs/x/items.jsonl", json.dumps(row) + "\n")
+    (tmp_path / "runs/x/calls").mkdir()
+    with pytest.raises(ValueError, match="1 scored B2 rows"):
+        arms.single_call("runs/x", "B2", GLM)(tmp_path)
+
+
+def test_an_arm_with_no_tune_instance_renders_dashes_and_holm_keeps_both_hypotheses():
+    outcomes = {a.key: [_o(lab, u, True) for lab, u in TUNE] for a in arms.ARMS}
+    outcomes["b2n-glm-short"] = [_o(lab, u, False) for lab, u in TUNE]  # the loop alone right on all 12
+    outcomes["b1-qwen-short"] = [_o(lab, u, True) for lab, u in HELD]  # holdout only: nothing on tune
+    s = rehearsal.summarize(outcomes, {run: [] for _, run, _ in arms.HOLDOUT_RUNS}, LOCK,
+                            {a.key: PLANNED for a in arms.ARMS})
+    assert s["arms"]["b1-qwen-short"]["usd_per_instance"] is None
+    page, svg = report.render(s), chart.render(s, rehearsal.MARK)  # neither crashes
+    assert "| B1 Qwen (single call, whole document) | up to 20k tokens | 0 of 12 planned, partial |" in page
+    assert "B1 Qwen" not in svg
+    # the verifier corpus has no error, so no AUROC and no H4 p-value; H1 (McNemar 12 to 0, one-sided: 1/4096) is
+    # still adjusted as one of two hypotheses, H4 counting as p = 1: 2/4096, not 1/4096
+    assert s["holm"]["p"]["H4"] is None and s["holm"]["p"]["H1"] == pytest.approx(1 / 4096, abs=1e-4)
+    assert s["holm"]["adjusted"] == {"H1": pytest.approx(2 / 4096, abs=1e-4), "H4": 1.0}
+
+
 def test_loop_rows_drop_v4_from_the_shared_score_and_read_worst_as_infinite(tmp_path):
     row = {"label": "L1", "eiaid": 1, "config": "loop", "status": "incorrect", "hard_fail": False, "usd": 0.002,
            "S": [0, 1, "worst", 1], "S_prime": [0, "worst", 1]}
