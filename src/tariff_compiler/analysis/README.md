@@ -15,7 +15,7 @@ every page and chart it writes says "DEV REHEARSAL, not a result".
 - `rehearsal.py`: the summary: per arm on tune instances, the fixed list of pairs on their shared tune instances,
   the verifier score's AUROC against the 0.65 floor, Holm across the two confirmatory p-values; holdout as counts.
 - `chart.py`, `report.py`, `commands.py`: `docs/dev-rehearsal-cost-quality.svg`, `docs/dev-rehearsal.md` and
-  `runs/dev-rehearsal/summary.json`, written by `utc dev-rehearsal`.
+  `runs/dev-rehearsal/summary.json`, written by `utc dev-rehearsal` (`--out DIR` writes them under DIR instead).
 
 ## Public interface
 

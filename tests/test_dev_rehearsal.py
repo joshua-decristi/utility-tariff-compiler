@@ -170,3 +170,24 @@ def test_holm_takes_the_verifier_p_value_from_s_not_s_prime():
     assert (v["S"]["auroc"], v["S_prime"]["auroc"]) == (1.0, 0.5)
     assert v["S"]["p_above_floor"] < 0.01 < v["S_prime"]["p_above_floor"]
     assert s["holm"]["p"]["H4"] == v["S"]["p_above_floor"]
+
+
+def test_out_writes_the_three_files_under_the_given_directory_and_leaves_the_project_copies(monkeypatch, tmp_path,
+                                                                                            capsys):
+    from tariff_compiler import cli, paths
+    from tariff_compiler.analysis import commands
+
+    repo, out = tmp_path / "repo", tmp_path / "out"
+    files = (commands.SUMMARY, commands.PAGE, commands.CHART)
+    for p in files:
+        _write(repo / p, "committed copy")
+    s = _summary({})
+    monkeypatch.setattr(paths, "ROOT", repo)
+    monkeypatch.setattr(rehearsal, "load_all", lambda root: ({a.key: [] for a in arms.ARMS}, {}))
+    monkeypatch.setattr(commands.holdout, "load", lambda root: LOCK)
+    monkeypatch.setattr(rehearsal, "summarize", lambda *a: s)
+    cli.main(["dev-rehearsal", "--out", str(out)])
+    for p in files:
+        assert (repo / p).read_text() == "committed copy"
+        assert rehearsal.MARK in (out / p).read_text()
+    assert json.loads(capsys.readouterr().out)["written"] == [str(out / p) for p in files]

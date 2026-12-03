@@ -415,7 +415,7 @@ def cmd_dev_reports(args: argparse.Namespace) -> None:
 def cmd_dev_rehearsal(args: argparse.Namespace) -> None:
     from tariff_compiler.analysis.commands import dev_rehearsal
 
-    print(json.dumps(dev_rehearsal(), indent=2))
+    print(json.dumps(dev_rehearsal(out=args.out), indent=2))
 
 
 def _target_deps(plan: Mapping[str, Any]) -> Any:
@@ -650,10 +650,12 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--run", default="runs/m3-dev", help="a single-call run directory (default: runs/m3-dev)")
     s.add_argument("--model", default="deepseek/deepseek-v4.1-flash")
     s.set_defaults(fn=cmd_rate_sheet_counts)
-    sub.add_parser("dev-rehearsal", help="($0) the analysis rehearsed on dev tune instances: every arm's accuracy, "
-                   "cost and risk-coverage curve, the paired tests and the utility-clustered bootstrap; writes "
-                   "runs/dev-rehearsal/summary.json, docs/dev-rehearsal.md and its chart"
-                   ).set_defaults(fn=cmd_dev_rehearsal)
+    s = sub.add_parser("dev-rehearsal", help="($0) the analysis rehearsed on dev tune instances: every arm's "
+                       "accuracy, cost and risk-coverage curve, the paired tests and the utility-clustered bootstrap; "
+                       "writes runs/dev-rehearsal/summary.json, docs/dev-rehearsal.md and its chart")
+    s.add_argument("--out", type=Path, default=None, help="write the three files under this directory instead of the "
+                   "project root (same relative paths); the committed copies are left as they are")
+    s.set_defaults(fn=cmd_dev_rehearsal)
     s = sub.add_parser("target-run", help="run a plan on test-split instances; refuses (exit 2) unless "
                        "UTC_ALLOW_TEST=1 and prereg/analysis-plan.md is committed, and refuses any dev instance")
     # not required by argparse: the refusal must come first and name each missing condition
