@@ -1,6 +1,6 @@
 # ADR-003: Sandbox for model-written code (Code Mode)
 
-- Status: Proposed (draft, awaiting owner decision). No Code Mode code is written until the owner picks an option.
+- Status: Accepted (2026-12-03). The owner approved the recommended option: a fresh Docker container per instance on OrbStack.
 - Host: macOS 27 on Apple Silicon. Found installed (2026-12-03): Docker 29.8 with OrbStack (current context) and
   Docker Desktop contexts, Podman 5.8 (`applehv` machine), Node 22, `/usr/bin/sandbox-exec`. Not installed: colima,
   Apple `container`, wasmtime, Deno.
