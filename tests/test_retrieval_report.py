@@ -76,7 +76,7 @@ def test_whole_document_rows_come_from_the_baselines_summary_and_the_two_run_sum
     assert w["all"][GLM]["prompt_tokens_per_instance"] == pytest.approx(54_000 / 3, abs=0.1)
     assert w["all"][GLM]["usd_per_instance"] == pytest.approx((54_000 * 0.0356 + 1500 * 0.0815) / 1e6 / 3, abs=1e-6)
     assert (w["long"][GLM]["correct_at_full_coverage"]["k"], w["long"][GLM]["hard_fail"]["k"]) == (0, 1)
-    assert w["long"][DS] == {"not_run": True} and w["all"][DS] == {"not_run": True}  # dropped by the A1 shrink rule
+    assert w["long"][DS] == {"not_run": True} and w["all"][DS] == {"not_run": True}  # dropped by the long plan's shrink rule
     assert report.whole_document(BASELINES, {"m3-dev": RUN_SUMMARIES["m3-dev"], "long-dev": None})["long"][GLM] == {
         "not_run": True}
 

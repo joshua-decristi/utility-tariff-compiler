@@ -22,7 +22,7 @@ Source: `runs/dev-retrieval/recall.json` (`utc retrieval-recall`). Answer-key pa
 | holdout (totals, in the rows above) | 10 | 15 | 100.0% (17/17; 81.6–100.0%) | 100.0% (15/15; 79.6–100.0%) | 100.0% (15/15; 79.6–100.0%) |
 
 Page recall at k = 10 over all dev instances is 85.2% (178/209; 79.7–89.3%), under the 90% floor.
-Keyword search misses too many schedule pages: **embedding search is listed for the owner** (not built in this milestone).
+Keyword search misses too many schedule pages: **embedding search is listed for the owner** (not built yet).
 
 ## k on the long tune instances, GLM (dev)
 

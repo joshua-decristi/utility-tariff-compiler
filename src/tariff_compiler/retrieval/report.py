@@ -120,7 +120,7 @@ def _recall_lines(recall: Mapping[str, Any]) -> list[str]:
               f"{100 * recall['recall_floor']:.0f}% floor."]
     if recall["under_floor_at_largest_k"]:
         lines.append("Keyword search misses too many schedule pages: **embedding search is listed for the owner** "
-                     "(not built in this milestone).")
+                     "(not built yet).")
     return lines
 
 
