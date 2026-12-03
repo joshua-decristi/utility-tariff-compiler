@@ -64,11 +64,14 @@ SUBMITTED = "submitted"
 @dataclass(frozen=True)
 class Toolset:
     """The tools one kind of run may call: the schemas every request carries, the function that runs a call
-    (workspace, name, arguments as the model sent them) and the tool whose call ends the run with its result."""
+    (workspace, name, arguments as the model sent them) and the tool whose call ends the run with its result.
+    ``ending``, when set, decides instead from each result: the end code (``SUBMITTED`` takes the result's program),
+    or '' to go on."""
 
     schemas: list[dict[str, Any]]
     call: Callable[[Any, str, Any], tools_mod.ToolResult]
     end: str
+    ending: Callable[[str, tools_mod.ToolResult], str] | None = None
 
 
 AGENT_TOOLS = Toolset(TOOL_SCHEMAS, tools_mod.call, "submit")
@@ -316,8 +319,11 @@ class _Run:
                 name, result = self.step(call)
             except ToolError as e:
                 return self.outcome(e.code)
-            if name == self.toolset.end:
-                return self.outcome(SUBMITTED, result.program, bool(result.codes.get("valid")))
+            end = self.toolset.ending(name, result) if self.toolset.ending else \
+                (SUBMITTED if name == self.toolset.end else "")
+            if end:
+                return self.outcome(end, result.program if end == SUBMITTED else None,
+                                    bool(result.codes.get("valid")))
             self.messages.append({"role": "tool", "tool_call_id": call["id"], "content": result.text})
         return None
 
