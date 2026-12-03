@@ -1,0 +1,64 @@
+{
+  "jobs": 30,
+  "complete": true,
+  "by_model": {
+    "deepseek/deepseek-v4.1-flash": {
+      "jobs": 10,
+      "valid": 6,
+      "ends": {
+        "limit:usd": 2,
+        "submitted": 6,
+        "truncated": 2
+      },
+      "turns": 88,
+      "steps": 117,
+      "prompt_tokens": 554136,
+      "completion_tokens": 43192,
+      "usd": 0.0527508,
+      "charged_usd": 0.0527508,
+      "cached_turns": 0,
+      "instruction_hits": 0,
+      "prompt_tokens_over_estimate": 0
+    },
+    "qwen/qwen3.8-flash": {
+      "jobs": 10,
+      "valid": 2,
+      "ends": {
+        "limit:usd": 7,
+        "malformed_tool_call": 1,
+        "submitted": 2
+      },
+      "turns": 70,
+      "steps": 88,
+      "prompt_tokens": 352317,
+      "completion_tokens": 13377,
+      "usd": 0.05913474,
+      "charged_usd": 0.05913474,
+      "cached_turns": 0,
+      "instruction_hits": 0,
+      "prompt_tokens_over_estimate": 0
+    },
+    "z-ai/glm-5.3-flash": {
+      "jobs": 10,
+      "valid": 5,
+      "ends": {
+        "limit:steps": 5,
+        "submitted": 5
+      },
+      "turns": 126,
+      "steps": 135,
+      "prompt_tokens": 1016479,
+      "completion_tokens": 61255,
+      "usd": 0.041178936,
+      "charged_usd": 0.041178936,
+      "cached_turns": 0,
+      "instruction_hits": 0,
+      "prompt_tokens_over_estimate": 0
+    }
+  },
+  "unfinished": [],
+  "unfinished_holdout_withheld": 0,
+  "slice_held_usd": 0.153064,
+  "commit": "37a923c71afaba49201fcad2cff504a0b0e5c931",
+  "plan_sha256": "f67c10c951a50298654b1cdbe7624a244535aaa35e85e26025a6ae07d0d149d6"
+}
