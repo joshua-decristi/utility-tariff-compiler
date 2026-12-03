@@ -1,5 +1,6 @@
 """The dev rehearsal on invented outcomes: the holdout stays out of every rate and test, pairs use only shared
-instances, per-instance $ comes from the right calls, and every page and chart carries the rehearsal mark."""
+instances, per-instance $ comes from the right calls, the verifier score's AUROC, corpus floor and Holm input are
+worked by hand, and every page and chart carries the rehearsal mark."""
 
 from __future__ import annotations
 
@@ -113,3 +114,59 @@ def test_loop_rows_drop_v4_from_the_shared_score_and_read_worst_as_infinite(tmp_
     _write(tmp_path / "runs/m4-dev/items.jsonl", json.dumps({"label": "L1", "rows": [row]}) + "\n")
     (o,) = arms.loop_runs("loop")(tmp_path)
     assert o.score == (0.0, 1.0, 1.0) and o.s_v4 == (0.0, 1.0, float("inf"), 1.0)
+
+
+def _v(label: str, eiaid: int, status: str, s_v4: tuple[float, ...], s_prime: tuple[float, ...]) -> Outcome:
+    return Outcome(label, eiaid, "short", status, False, (0.0, 0.0, 0.0), 0.001, s_v4=s_v4, s_prime=s_prime)
+
+
+def test_the_verifier_floors_are_the_pinned_ones():
+    # H4: AUROC > 0.65; confirmatory only with >= 60 distinct errors across >= 30 instances in >= 15 utilities
+    assert rehearsal.AUROC_FLOOR == 0.65
+    assert rehearsal.CORPUS_FLOOR == {"errors": 60, "instances": 30, "utilities": 15}
+
+
+def test_verifier_auroc_of_s_and_s_prime_by_hand(monkeypatch):
+    monkeypatch.setattr(rehearsal, "N_BOOT", 50)
+    corpus = [_v("L0", 1, "correct", (0, 0, 0, 0), (0, 1, 0)),  # A
+              _v("L2", 2, "correct", (0, 1, 0, 0), (0, 0, 0)),  # B
+              _v("L1", 1, "incorrect", (0, 2, 0, 0), (0, 0, 0)),  # C
+              _v("L1", 2, "incorrect", (0, 0, 1, 0), (0, 0, 1)),  # D
+              _v("L3", 3, "compile_failed", (1, 0, 0, 0), (1, 0, 0))]  # not runnable: left out
+    v = rehearsal.verifier_summary(corpus)
+    # S orders A < D < B < C; errors C, D against correct A, B: C>A, C>B, D>A, D<B -> 3 of 4
+    assert v["S"]["auroc"] == pytest.approx(0.75)
+    # S' orders B = C < D < A: C<A, C=B (1/2), D<A, D>B -> 1.5 of 4
+    assert v["S_prime"]["auroc"] == pytest.approx(0.375)
+    # two errors on one instance (L1) in two utilities; four runnable outputs
+    assert (v["items"], v["errors"], v["error_instances"], v["error_utilities"]) == (4, 2, 1, 2)
+    assert v["meets_floor"] is False and v["deduplicated"] is False
+
+
+def _errors(n: int, instances: int, utilities: int) -> list[Outcome]:
+    """``n`` errors spread over ``instances`` labels and ``utilities`` utilities, plus one correct output."""
+    rows = [_v(f"L{j % instances}", (j % instances) % utilities, "incorrect", (0, 1, 0, 0), (0, 1, 0))
+            for j in range(n)]
+    return rows + [_v("C", 0, "correct", (0, 0, 0, 0), (0, 0, 0))]
+
+
+@pytest.mark.parametrize(("shape", "meets"), [((60, 30, 15), True), ((59, 30, 15), False), ((60, 29, 15), False),
+                                              ((60, 30, 14), False)])
+def test_the_corpus_floor_is_met_at_60_errors_30_instances_15_utilities_and_not_one_short(monkeypatch, shape, meets):
+    monkeypatch.setattr(rehearsal, "N_BOOT", 5)
+    v = rehearsal.verifier_summary(_errors(*shape))
+    assert (v["errors"], v["error_instances"], v["error_utilities"]) == shape
+    assert v["meets_floor"] is meets
+
+
+def test_holm_takes_the_verifier_p_value_from_s_not_s_prime():
+    # S separates errors (V2 failure) from correct outputs perfectly; S' ties them all
+    outcomes = {}
+    for a in arms.ARMS:
+        outcomes[a.key] = [_v(lab, u, "correct" if i % 2 else "incorrect", (0, 0 if i % 2 else 1, 0, 0), (0, 0, 0))
+                           for i, (lab, u) in enumerate(TUNE)]
+    s = rehearsal.summarize(outcomes, {run: [] for _, run, _ in arms.HOLDOUT_RUNS}, LOCK)
+    v = s["verifier"]
+    assert (v["S"]["auroc"], v["S_prime"]["auroc"]) == (1.0, 0.5)
+    assert v["S"]["p_above_floor"] < 0.01 < v["S_prime"]["p_above_floor"]
+    assert s["holm"]["p"]["H4"] == v["S"]["p_above_floor"]
