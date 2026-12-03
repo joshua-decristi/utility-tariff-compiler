@@ -76,6 +76,8 @@ COMMANDS: list[tuple[str, list[str], list[str]]] = [
     ("plan-retrieval", [], ["prereg/retrieval-k3-plan.json", "prereg/retrieval-k5-plan.json",
                             "prereg/retrieval-k10-plan.json"]),
     ("dev-retrieval-report", [], ["docs/dev-retrieval.md"]),
+    ("plan-agent-driver", [], ["prereg/agent-driver-plan.json"]),
+    ("dev-agent-report", [], ["docs/dev-agent.md"]),
     ("inspect-audit", [], []),  # its appended audit line compared with the last committed one
 ]
 # Not re-run: ``sensitivity``. Each run of the label sensitivity test is an event counted in
@@ -85,7 +87,8 @@ COMMANDS: list[tuple[str, list[str], list[str]]] = [
 # compared file is the scratch copy. The removal below makes them write it afresh, so the comparison means something.
 REWRITE_FRESH = {"prereg/p05-plan.json", "prereg/m3-dev-plan.json", "prereg/m4-dev-plan.json", "bench-v0/books.json",
                  "docs/ir/rate-program-v0.schema.json", "prereg/qwen-dev-plan.json", "prereg/long-dev-plan.json",
-                 "prereg/retrieval-k3-plan.json", "prereg/retrieval-k5-plan.json", "prereg/retrieval-k10-plan.json"}
+                 "prereg/retrieval-k3-plan.json", "prereg/retrieval-k5-plan.json", "prereg/retrieval-k10-plan.json",
+                 "prereg/agent-driver-plan.json"}
 
 # git-ignored per-item rows each scoring command rewrites, compared byte for byte with the working tree's copy (counts only)
 ITEM_OUTPUTS = {"spike-score": ["runs/p06/items.jsonl"], "dev-score": ["runs/m3-dev/items.jsonl"],
