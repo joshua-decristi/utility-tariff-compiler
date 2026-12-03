@@ -53,7 +53,7 @@ def worst(model, est, retry):
     return (est * pin + mt * pout) / 1e6 + ((est + 2 * mt + retry) * pin + mt * pout) / 1e6
 
 
-def _m3(root):
+def _baselines_plan(root):
     """The baselines plan on L1 and L2 (its prompt, versions and V5 source are what the retrieval plans reuse)."""
     rows = [r for r in ROWS if r["label"] in ("L1", "L2")]
     return plan_mod.build_plan(rows, SPLIT, viewer.Index.build(SPLIT, rows), root=root, descriptor_of=desc,
@@ -64,7 +64,7 @@ def _sources(tmp_path, rows=RROWS, split=RSPLIT):
     root = _root(tmp_path)
     _write_bench(root, split, rows)
     loads = Spy(DOCS.__getitem__)
-    return plans.Sources(load_bench(root), _m3(root), desc, HOLDOUT, loads, root), loads
+    return plans.Sources(load_bench(root), _baselines_plan(root), desc, HOLDOUT, loads, root), loads
 
 
 def test_k_plans_take_the_long_tune_instances_and_pin_the_pages_each_sends(tmp_path):
@@ -260,8 +260,8 @@ def test_the_default_plan_counts_cached_jobs_at_zero_and_shrinks_deepseek_first(
     led.set_budget("dev_runs", 1.0)
     led.set_budget("retrieval", 0.60)
     t = Fake()
-    m3 = _deps(tmp_path, src.m3, (t, led), rows=rows, name="m3")
-    run_dev(m3, workers=1)
+    whole = _deps(tmp_path, src.baselines_plan, (t, led), rows=rows, name="whole")
+    run_dev(whole, workers=1)
     run_dev(_deps(tmp_path, plans.build_k_plans(src)[3], (t, led), rows=rows, name="k3"), workers=1,
             validate=plans.validate_retrieval_plan)
     sent_before = len(t.calls)

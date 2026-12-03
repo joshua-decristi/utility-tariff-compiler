@@ -73,7 +73,7 @@ class Sources:
     for instances that passed the dev check)."""
 
     bench: preflight.Bench
-    m3: Mapping[str, Any]
+    baselines_plan: Mapping[str, Any]
     descriptor_of: Callable[[dict[str, Any]], Descriptor]
     holdout_utilities: frozenset[str]
     pages_of: Callable[[str], list[str]]
@@ -90,7 +90,7 @@ class Sources:
 
     def instances(self, rows: list[dict[str, Any]], k: int) -> list[dict[str, Any]]:
         """Each row's plan entry, with the pages retrieval sends and the estimator size of its real first prompt."""
-        template = prompt_mod.load_template(self.root / self.m3["prompt"]["path"])
+        template = prompt_mod.load_template(self.root / self.baselines_plan["prompt"]["path"])
         out = []
         for r in rows:
             desc, pages = self.descriptor_of(r), self.pages_of(r["doc_sha256"])
@@ -103,10 +103,10 @@ class Sources:
 
     def common(self) -> dict[str, Any]:
         """The fields every retrieval plan shares."""
-        m3 = self.m3
+        base = self.baselines_plan
         return {"experiment": EXPERIMENT, "split_sha256": self.bench.split["sha256"], "baselines": list(BASELINES),
                 "max_schema_retries": plan_mod.MAX_SCHEMA_RETRIES, "samples": 1, "order": "sha256(label)",
-                "prompt": dict(m3["prompt"]), "versions": dict(m3["versions"]), "v5_source": dict(m3["v5_source"]),
+                "prompt": dict(base["prompt"]), "versions": dict(base["versions"]), "v5_source": dict(base["v5_source"]),
                 "sub_budget_usd": SUB_BUDGET_USD, "failure_rule": FAILURE_RULE, "default_k_rule": DEFAULT_K_RULE,
                 "shrink_rule": SHRINK_RULE, "worst_case_rule": WORST_CASE_RULE, "cached_jobs_free": True,
                 "run_once": True}

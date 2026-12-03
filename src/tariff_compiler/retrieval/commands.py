@@ -64,7 +64,7 @@ def _sources() -> plans.Sources:
     """The real inputs of a retrieval plan; documents are loaded (through the run's own loader) only for instances
     that passed the dev check, since the builders ask for no other."""
     bench = wiring.pinned_bench()
-    m3 = json.loads((paths.ROOT / plan_mod.PLAN_FILE).read_text())
+    baselines_plan = json.loads((paths.ROOT / plan_mod.PLAN_FILE).read_text())
     load = spike_wiring.pages_loader()
     docs: dict[str, list[str]] = {}
 
@@ -73,7 +73,7 @@ def _sources() -> plans.Sources:
             docs[sha] = load(sha)
         return docs[sha]
 
-    return plans.Sources(bench, m3, wiring.row_descriptor, holdout.load().holdout, pages_of)
+    return plans.Sources(bench, baselines_plan, wiring.row_descriptor, holdout.load().holdout, pages_of)
 
 
 def _write(plan_file: str, plan: dict[str, Any]) -> dict[str, Any]:
