@@ -24,6 +24,10 @@ replays from the cache to the same outcome.
 
 ``agent_send`` puts the loop where a compile goes: an ``orchestrator`` tier whose send runs the agent, so its
 submitted program enters the existing verify, repair, select and abstain machine unchanged.
+
+The loop is not tied to the agent's five tools: a ``Toolset`` gives the tool schemas sent with every request, the
+function that runs a call, and the tool whose call ends the run (``AGENT_TOOLS``, the default: ``submit``). Another
+worker passes its own (its chat sends the same schemas, so its requests are keyed by them).
 """
 
 from __future__ import annotations
@@ -36,7 +40,7 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from tariff_compiler.agent import tools as tools_mod
-from tariff_compiler.agent.tools import TOOL_SCHEMAS, ToolError, Workspace
+from tariff_compiler.agent.tools import TOOL_SCHEMAS, ToolError
 from tariff_compiler.compiler.baselines import CACHE_MISS, Attempt, Send, SliceExhausted, SliceGuard
 from tariff_compiler.llm.cache import ResponseCache
 from tariff_compiler.llm.client import (
@@ -54,6 +58,19 @@ from tariff_compiler.llm.ledger import BudgetRefused
 from tariff_compiler.llm.models import ListPrice, price_for
 
 SUBMITTED = "submitted"
+
+
+@dataclass(frozen=True)
+class Toolset:
+    """The tools one kind of run may call: the schemas every request carries, the function that runs a call
+    (workspace, name, arguments as the model sent them) and the tool whose call ends the run with its result."""
+
+    schemas: list[dict[str, Any]]
+    call: Callable[[Any, str, Any], tools_mod.ToolResult]
+    end: str
+
+
+AGENT_TOOLS = Toolset(TOOL_SCHEMAS, tools_mod.call, "submit")
 
 
 @dataclass(frozen=True)
@@ -93,6 +110,9 @@ class Chat(Protocol):
     @property
     def max_tokens(self) -> int: ...
 
+    @property
+    def schemas(self) -> list[dict[str, Any]]: ...
+
     def __call__(self, messages: list[dict[str, Any]]) -> Turn: ...
 
 
@@ -108,6 +128,7 @@ class ClientChat:
     settings: dict[str, Any]  # {"reasoning": ..., "max_tokens": ...} from the plan
     guard: SliceGuard
     stop: threading.Event = field(default_factory=threading.Event)
+    schemas: list[dict[str, Any]] = field(default_factory=lambda: TOOL_SCHEMAS)
 
     @property
     def max_tokens(self) -> int:
@@ -116,7 +137,7 @@ class ClientChat:
     def __call__(self, messages: list[dict[str, Any]]) -> Turn:
         if self.stop.is_set():
             return Turn("not_sent", error="run_stopped")
-        worst = price_for(self.model).worst_case_usd(estimate_prompt_tokens(messages, TOOL_SCHEMAS), self.max_tokens)
+        worst = price_for(self.model).worst_case_usd(estimate_prompt_tokens(messages, self.schemas), self.max_tokens)
         try:
             self.guard.hold(worst)
         except SliceExhausted as e:
@@ -125,7 +146,7 @@ class ClientChat:
         try:
             r = self.client.chat(experiment=self.experiment, model=self.model, messages=messages,
                                  max_tokens=self.max_tokens, temperature=0.0, reasoning=self.settings["reasoning"],
-                                 tools=TOOL_SCHEMAS)
+                                 tools=self.schemas)
         except BudgetRefused as e:
             self.guard.release(worst)
             self.stop.set()
@@ -145,6 +166,7 @@ class CacheChat:
     settings: dict[str, Any]
     url: str = CHAT_URL
     misses: int = 0
+    schemas: list[dict[str, Any]] = field(default_factory=lambda: TOOL_SCHEMAS)
 
     @property
     def max_tokens(self) -> int:
@@ -152,7 +174,7 @@ class CacheChat:
 
     def __call__(self, messages: list[dict[str, Any]]) -> Turn:
         _, key = request_material(self.url, self.model, messages, max_tokens=self.max_tokens, temperature=0.0,
-                                  sample_index=0, reasoning=self.settings["reasoning"], tools=TOOL_SCHEMAS)
+                                  sample_index=0, reasoning=self.settings["reasoning"], tools=self.schemas)
         hit = self.cache.get(key)
         if hit is None:
             self.misses += 1
@@ -206,11 +228,13 @@ def _assistant(msg: dict[str, Any], calls: list[dict[str, Any]]) -> dict[str, An
 
 @dataclass(frozen=True)
 class Task:
-    """One instance as the loop gets it: its tools' workspace, the prompt's first messages, and its label (spans)."""
+    """One instance as the loop gets it: its tools' workspace, the prompt's first messages, its label (spans) and
+    the tools it may call."""
 
-    ws: Workspace
+    ws: Any  # what ``tools.call`` runs on: a ``Workspace`` for the agent's tools
     first: list[dict[str, Any]]
     label: str = ""
+    tools: Toolset = AGENT_TOOLS
 
 
 class _Run:
@@ -218,6 +242,7 @@ class _Run:
 
     def __init__(self, chat: Chat, task: Task, limits: Limits, emit: Emit) -> None:
         self.chat, self.ws, self.limits, self.emit, self.label = chat, task.ws, limits, emit, task.label
+        self.toolset = task.tools
         self.price: ListPrice = price_for(chat.model)
         self.messages: list[dict[str, Any]] = list(task.first)
         self.turns = self.steps = self.cached = self.prompt_tokens = self.completion_tokens = 0
@@ -233,7 +258,8 @@ class _Run:
 
     def limit(self) -> str:
         """'' if the next model call fits every limit, else its end code."""
-        worst = self.price.worst_case_usd(estimate_prompt_tokens(self.messages, TOOL_SCHEMAS), self.chat.max_tokens)
+        worst = self.price.worst_case_usd(estimate_prompt_tokens(self.messages, self.chat.schemas),
+                                          self.chat.max_tokens)
         if self.usd + worst > self.limits.max_usd + 1e-12:
             return "limit:usd"
         if self.limits.clock() - self.t0 > self.limits.wall_clock_s:
@@ -242,7 +268,7 @@ class _Run:
 
     def turn(self) -> tuple[str, list[dict[str, Any]]]:
         """One model call: ('', its tool calls, appended to the history) or (its end code, [])."""
-        est = estimate_prompt_tokens(self.messages, TOOL_SCHEMAS)  # what the guard reserved for: checked per run
+        est = estimate_prompt_tokens(self.messages, self.chat.schemas)  # what the guard reserved for: checked per run
         t = self.chat(list(self.messages))  # a copy: the history grows after the call, the request must not
         self.turns += 1
         usd = self.price.usage_usd(t.prompt_tokens, t.completion_tokens) if t.status == "ok" else 0.0
@@ -276,7 +302,7 @@ class _Run:
         name = str(call["function"].get("name"))
         self.steps += 1
         self.tools[name] += 1
-        result = tools_mod.call(self.ws, name, call["function"].get("arguments"))
+        result = self.toolset.call(self.ws, name, call["function"].get("arguments"))
         entry = {"step": self.steps, "turn": self.turns, "tool": name, **result.codes,
                  "result_sha": tools_mod.program_id(result.text)}
         self.trace.append(entry)
@@ -294,7 +320,7 @@ class _Run:
                 name, result = self.step(call)
             except ToolError as e:
                 return self.outcome(e.code)
-            if name == "submit":
+            if name == self.toolset.end:
                 return self.outcome(SUBMITTED, result.program, bool(result.codes.get("valid")))
             self.messages.append({"role": "tool", "tool_call_id": call["id"], "content": result.text})
         return None

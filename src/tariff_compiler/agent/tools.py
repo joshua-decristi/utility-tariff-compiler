@@ -216,18 +216,28 @@ _TOOLS: dict[str, Callable[[Workspace, dict[str, Any]], ToolResult]] = {
     "search": _search, "read_page": _read_page, "check": _check, "bill": _bill, "submit": _submit}
 
 
-def call(ws: Workspace, name: str, arguments: Any) -> ToolResult:
-    """Run one tool call: ``arguments`` as the model sent them (a JSON object's text, or an object)."""
-    if name not in _TOOLS:
-        raise ToolError("unknown_tool")
-    args = arguments
-    if isinstance(arguments, str):
+def parse_arguments(raw: Any) -> dict[str, Any]:
+    """A tool call's arguments as the model sent them (a JSON object's text, or an object), as an object; raises
+    ``ToolError('malformed_tool_call')`` when they are not one."""
+    args = raw
+    if isinstance(raw, str):
         try:
-            args = json.loads(arguments) if arguments.strip() else {}
+            args = json.loads(raw) if raw.strip() else {}
         except ValueError:
             raise ToolError("malformed_tool_call") from None
     if not isinstance(args, dict):
         raise ToolError("malformed_tool_call")
-    result = _TOOLS[name](ws, args)
+    return args
+
+
+def capped(result: ToolResult) -> ToolResult:
+    """``result`` with its text cut at ``RESULT_CHARS`` and its size in its codes."""
     return ToolResult(_capped(result.text), result.codes | {"result_chars": len(_capped(result.text))},
                       result.program, result.hits)
+
+
+def call(ws: Workspace, name: str, arguments: Any) -> ToolResult:
+    """Run one tool call: ``arguments`` as the model sent them (a JSON object's text, or an object)."""
+    if name not in _TOOLS:
+        raise ToolError("unknown_tool")
+    return capped(_TOOLS[name](ws, parse_arguments(arguments)))
