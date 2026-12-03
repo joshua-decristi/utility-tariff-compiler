@@ -106,6 +106,20 @@ def test_limits_and_malformed_calls_end_the_run_as_a_hard_fail_never_retried(tmp
     assert (o.end, len(model.bodies), o.program, o.hard_fail) == (*want, None, True)
 
 
+def test_the_cost_cap_counts_what_the_run_has_already_spent(tmp_path, ws):
+    """Each reply reports 100,000 prompt and 1,000 completion tokens: (100000 x 0.0356 + 1000 x 0.0815) / 1e6 =
+    $0.0036415 at GLM's list price. A call's worst case is at least max_tokens at the output price, 16384 x 0.0815 /
+    1e6 = $0.0013353, and at most a few thousand prompt tokens more here. Under a $0.008 cap the first two calls fit
+    (at most about $0.0017 and $0.0053), and the third does not ($0.007283 spent + at least $0.0013353), though its
+    worst case alone would."""
+    model = Model(GOOD_RUN)
+    model.usage = {"prompt_tokens": 100_000, "completion_tokens": 1000}
+    chat, _ = _chat(tmp_path, model)
+    o = run_agent(chat, Task(ws, FIRST), Limits(10, 0.008, 60.0, lambda: 0.0))
+    assert (o.end, len(model.bodies), o.turns, o.program) == ("limit:usd", 2, 2, None)
+    assert o.usd == pytest.approx(2 * 0.0036415)
+
+
 def test_a_submitted_program_that_fails_v0_or_v1_is_an_output_and_a_hard_fail(tmp_path, ws):
     chat, _ = _chat(tmp_path, Model([[tc(0, "submit", {"program": {"seasons": "all year"}})]]))
     o = run_agent(chat, Task(ws, FIRST), LIMITS)
