@@ -102,6 +102,18 @@ def test_the_report_renders_not_run_yet_rows_before_any_paid_run():
     assert text.splitlines()[2].startswith("Dev only.") and "Wilson" in text
 
 
+def test_rates_are_shown_from_their_counts_not_rerounded_from_the_stored_four_decimals():
+    """73/74 = 98.6486% shows as 98.6%, not 98.7% (its stored 0.9865 rounded again). Wilson 95% by hand: 73/74 is
+    92.73–99.76%; 91/91 has lower bound (1 + z²/182 - z·sqrt(z²/33124)) / (1 + z²/91) = 0.95950, so 95.9%, not the
+    96.0% its stored 0.9595 rounds to again."""
+    found = [recall.Found("short", False, 74, {3: 73, 5: 73, 10: 73}),
+             recall.Found("long", False, 91, {3: 91, 5: 91, 10: 91})]
+    text = report.render(recall.summarize(found) | {"answer_key_pages": "invented"}, {3: None, 5: None, 10: None},
+                         None, report.whole_document(BASELINES, RUN_SUMMARIES))
+    assert "| up to 20k tokens | 10 | 1 | 98.6% (73/74; 92.7–99.8%) |" in text
+    assert "| over 20k tokens | 10 | 1 | 100.0% (91/91; 95.9–100.0%) |" in text
+
+
 def test_the_report_command_reads_the_committed_files_and_fills_a_scored_arm(tmp_path, monkeypatch):
     from tariff_compiler.retrieval import commands
 

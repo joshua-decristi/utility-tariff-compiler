@@ -51,6 +51,16 @@ def pct(r: Mapping[str, Any] | None) -> str:
     return "—" if not r or not r.get("n") else share(r)
 
 
+def exact_pct(r: Mapping[str, Any] | None) -> str:
+    """Like ``pct``, but each figure is rounded once, from the rate's own k and n: ``pct`` rounds the stored
+    four-decimal values a second time, which moves the last digit (73/74 shows as 98.7% instead of 98.6%)."""
+    if not r or not r.get("n"):
+        return "—"
+    k, n = int(r["k"]), int(r["n"])
+    lo, hi = wilson(k, n) or (0.0, 0.0)
+    return f"{100 * k / n:.1f}% ({k}/{n}; {100 * lo:.1f}–{100 * hi:.1f}%)"
+
+
 def auroc(scores: Sequence[float], positive: Sequence[bool]) -> float | None:
     """P(score of a random positive > score of a random negative), ties counted 1/2 (Mann-Whitney U / n1 n0).
     None unless both classes are present. Scores may be ``math.inf`` (e.g. V4 with no valid comparator)."""

@@ -23,7 +23,7 @@ from tariff_compiler.devrun.run import SavedB2Job
 from tariff_compiler.llm.models import price_for
 from tariff_compiler.retrieval.recall import GROUPS, K_GRID
 from tariff_compiler.runs import stats
-from tariff_compiler.runs.stats import pct
+from tariff_compiler.runs.stats import exact_pct
 
 NOT_RUN = "not run yet"
 GROUP_NAME = {"short": "up to 20k tokens", "long": "over 20k tokens", "all": "all"}
@@ -89,7 +89,7 @@ def whole_document(baselines: Mapping[str, Any], run_summaries: Mapping[str, Map
 def _cells(r: Mapping[str, Any] | None) -> str:
     if not r or r.get("not_run"):
         return f"{NOT_RUN} | | | | |"
-    return (f"{r['n']} | {pct(r['correct_at_full_coverage'])} | {pct(r['hard_fail'])} | "
+    return (f"{r['n']} | {exact_pct(r['correct_at_full_coverage'])} | {exact_pct(r['hard_fail'])} | "
             f"{r['prompt_tokens_per_instance']:,.0f} | ${r['usd_per_instance']:.5f} |")
 
 
@@ -108,15 +108,15 @@ def _recall_lines(recall: Mapping[str, Any]) -> list[str]:
     for g in GROUPS:
         for k in K_GRID:
             t = recall["table"][g][str(k)]
-            lines.append(f"| {GROUP_NAME[g]} | {k} | {t['instances']} | {pct(t['page_recall'])} | "
-                         f"{pct(t['all_pages'])} | {pct(t['any_page'])} |")
+            lines.append(f"| {GROUP_NAME[g]} | {k} | {t['instances']} | {exact_pct(t['page_recall'])} | "
+                         f"{exact_pct(t['all_pages'])} | {exact_pct(t['any_page'])} |")
     for k in K_GRID:
         t = recall["holdout_totals"][str(k)]
-        lines.append(f"| holdout (totals, in the rows above) | {k} | {t['instances']} | {pct(t['page_recall'])} | "
-                     f"{pct(t['all_pages'])} | {pct(t['any_page'])} |")
+        lines.append(f"| holdout (totals, in the rows above) | {k} | {t['instances']} | {exact_pct(t['page_recall'])} | "
+                     f"{exact_pct(t['all_pages'])} | {exact_pct(t['any_page'])} |")
     top = recall["table"]["all"][str(recall["largest_k"])]["page_recall"]
     verdict = "under" if recall["under_floor_at_largest_k"] else "at or over"
-    lines += ["", f"Page recall at k = {recall['largest_k']} over all dev instances is {pct(top)}, {verdict} the "
+    lines += ["", f"Page recall at k = {recall['largest_k']} over all dev instances is {exact_pct(top)}, {verdict} the "
               f"{100 * recall['recall_floor']:.0f}% floor."]
     if recall["under_floor_at_largest_k"]:
         lines.append("Keyword search misses too many schedule pages: **embedding search is listed for the owner** "
