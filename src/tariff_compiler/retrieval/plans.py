@@ -106,7 +106,8 @@ class Sources:
         base = self.baselines_plan
         return {"experiment": EXPERIMENT, "split_sha256": self.bench.split["sha256"], "baselines": list(BASELINES),
                 "max_schema_retries": plan_mod.MAX_SCHEMA_RETRIES, "samples": 1, "order": "sha256(label)",
-                "prompt": dict(base["prompt"]), "versions": dict(base["versions"]), "v5_source": dict(base["v5_source"]),
+                "prompt": dict(base["prompt"]), "versions": dict(base["versions"]),
+                "v5_source": dict(base["v5_source"]),
                 "sub_budget_usd": SUB_BUDGET_USD, "failure_rule": FAILURE_RULE, "default_k_rule": DEFAULT_K_RULE,
                 "shrink_rule": SHRINK_RULE, "worst_case_rule": WORST_CASE_RULE, "cached_jobs_free": True,
                 "run_once": True}
