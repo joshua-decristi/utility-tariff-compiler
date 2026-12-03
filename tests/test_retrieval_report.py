@@ -90,7 +90,9 @@ def _recall_file():
 
 def test_the_report_renders_not_run_yet_rows_before_any_paid_run():
     whole = report.whole_document(BASELINES, RUN_SUMMARIES)
-    text = report.render(_recall_file(), {3: None, 5: None, 10: None}, None, whole)
+    text = report.render(_recall_file(), {3: None, 5: None, 10: None}, None, whole,
+                         {"n": 7, "holdout_left_out": 2})
+    assert "GLM's retry baseline on the 7 dev instances over 20k tokens (tune only: 2 holdout left out)" in text
     assert "| over 20k tokens | 10 | 1 | 75.0% (3/4; " in text  # page recall, with its Wilson interval
     # the holdout instance (page recall 3 of 4 at k = 10) is shown as counts only, without a rate or interval
     assert "| holdout (counts only, in the rows above) | 10 | 1 | 3/4 | 0/1 | 1/1 |" in text
@@ -111,7 +113,7 @@ def test_rates_are_shown_from_their_counts_not_rerounded_from_the_stored_four_de
     found = [recall.Found("short", False, 74, {3: 73, 5: 73, 10: 73}),
              recall.Found("long", False, 91, {3: 91, 5: 91, 10: 91})]
     text = report.render(recall.summarize(found) | {"answer_key_pages": "invented"}, {3: None, 5: None, 10: None},
-                         None, report.whole_document(BASELINES, RUN_SUMMARIES))
+                         None, report.whole_document(BASELINES, RUN_SUMMARIES), None)
     assert "| up to 20k tokens | 10 | 1 | 98.6% (73/74; 92.7–99.8%) |" in text
     assert "| over 20k tokens | 10 | 1 | 100.0% (91/91; 95.9–100.0%) |" in text
 

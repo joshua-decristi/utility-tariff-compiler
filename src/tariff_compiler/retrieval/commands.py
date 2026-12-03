@@ -111,7 +111,8 @@ def retrieval_report(out: Path | None = None) -> dict[str, Any]:
                                   {name: _json(root / "runs" / name / "summary.json")
                                    for name in report.WHOLE_RUNS.values()})
     out = root / REPORT if out is None else out
-    out.write_text(report.render(_json(root / RECALL), k_arms, default, whole))
+    k_selection = (_json(root / plans.K_PLANS[min(plans.K_PLANS)][0]) or {}).get("selection")
+    out.write_text(report.render(_json(root / RECALL), k_arms, default, whole, k_selection))
     return {"k_runs_scored": sorted(k for k, a in k_arms.items() if a),
             "default_k": None if default is None else default["k"],
             "default_scored": bool(default and default["by_length"])}
