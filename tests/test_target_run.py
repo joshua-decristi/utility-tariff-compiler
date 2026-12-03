@@ -187,11 +187,11 @@ def test_a_loop_plan_with_an_unknown_part_is_refused_before_a_runner(tmp_path, m
     assert (e.value.reason, e.value.detail) == ("unknown_loop_part", "b2")
 
 
-@pytest.mark.parametrize(("env", "commit_plan", "reasons"), [
-    ({}, True, ["allow_test_not_set"]),
-    (ALLOWED, False, ["analysis_plan_missing"]),
+@pytest.mark.parametrize(("env", "commit_plan", "reasons", "requires"), [
+    ({}, True, ["allow_test_not_set"], ["UTC_ALLOW_TEST=1"]),
+    (ALLOWED, False, ["analysis_plan_missing"], ["prereg/analysis-plan.md committed"]),
 ])
-def test_a_test_plan_given_to_a_dev_runner_is_refused_by_the_lifecycle(tmp_path, env, commit_plan, reasons):
+def test_a_test_plan_given_to_a_dev_runner_is_refused_by_the_lifecycle(tmp_path, env, commit_plan, reasons, requires):
     t = Fake()
     deps, _ = _test_world(tmp_path, t)
     if commit_plan:
@@ -199,7 +199,7 @@ def test_a_test_plan_given_to_a_dev_runner_is_refused_by_the_lifecycle(tmp_path,
     deps.env = env
     with pytest.raises(RunRefused) as e:
         run_dev(deps)
-    assert (e.value.reason, e.value.detail) == ("test_not_allowed", reasons)
+    assert (e.value.reason, e.value.detail, e.value.requires) == ("test_not_allowed", reasons, requires)
     assert t.calls == [] and deps.load_pages.calls == [] and not deps.out_dir.exists()
 
 
@@ -241,3 +241,5 @@ def test_the_command_refuses_in_this_repository_without_the_variable_or_the_plan
     assert e.value.code == 2
     err = json.loads(capsys.readouterr().err)
     assert (err["refused"], err["detail"]) == ("test_not_allowed", ["allow_test_not_set", "analysis_plan_missing"])
+    # a person reading the refusal learns what to set and what to commit, not only the codes
+    assert err["requires"] == ["UTC_ALLOW_TEST=1", "prereg/analysis-plan.md committed"]

@@ -205,7 +205,7 @@ def target_run(env: Mapping[str, str], plan_path: Path | None, *, root: Path | N
     run slice and the sub-budget's headroom, the run marker, per-call records and resume."""
     root = paths.ROOT if root is None else root
     if reasons := preflight.target_refusals(env, root):
-        raise RunRefused("test_not_allowed", reasons)
+        raise preflight.refuse_test_run(reasons)
     if plan_path is None:
         raise RunRefused("run_plan_not_given")
     if not preflight.targets_test(json.loads(plan_path.read_text())):

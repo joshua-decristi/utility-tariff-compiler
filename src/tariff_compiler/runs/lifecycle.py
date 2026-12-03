@@ -37,7 +37,7 @@ from tariff_compiler import paths, viewer
 from tariff_compiler.llm.client import KeyNotFound, OpenRouterClient, PaidCallsDisabled
 from tariff_compiler.runs import records
 from tariff_compiler.runs.preflight import (RunRefused, check_dev, check_test, load_documents, require_pinned,
-                                            target_refusals, targets_test)
+                                            refuse_test_run, target_refusals, targets_test)
 
 MARKER = "run_marker.json"
 SUMMARY = "summary.json"
@@ -203,7 +203,7 @@ def open_run(inputs: Inputs, out: Path, validate: Validator, *, resume: bool,
     plan = inputs.plan
     test = targets_test(plan)
     if test and (reasons := target_refusals(env or {}, inputs.root)):
-        raise RunRefused("test_not_allowed", reasons)
+        raise refuse_test_run(reasons)
     require_pinned(inputs.root, inputs.bench_sha256)
     if problems := validate(plan, inputs.root, inputs.split["sha256"]):
         raise RunRefused("plan_invalid", problems)

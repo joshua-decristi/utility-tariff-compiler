@@ -15,7 +15,8 @@ A plan that says ``"split": "test"`` takes the test side instead of ``check_dev`
 
 - ``test_not_allowed`` (``target_refusals``): ``UTC_ALLOW_TEST`` is ``1`` in the environment the run is given (an
   argument, so tests never set the real variable) and ``prereg/analysis-plan.md`` is tracked by git and unchanged
-  from ``HEAD``, so the analysis is fixed before any test output exists. Every missing condition is named;
+  from ``HEAD``, so the analysis is fixed before any test output exists. Every missing condition is named, by
+  code and, in ``requires``, by the variable or file to set;
 - ``non_test_instance`` (``check_test``): every instance's label and utility are test in ``split.json`` and its
   document is one the instance table knows.
 
@@ -52,10 +53,11 @@ class RunRefused(RuntimeError):
     """A run, or the scoring of one, refused before it sent or wrote anything: ``reason`` is a fixed code and
     ``detail`` holds IDs only."""
 
-    def __init__(self, reason: str, detail: Detail = None) -> None:
+    def __init__(self, reason: str, detail: Detail = None, requires: Sequence[str] = ()) -> None:
         super().__init__(f"run refused: {reason}" + (f" {json.dumps(detail, default=str)}" if detail else ""))
         self.reason = reason
         self.detail = detail
+        self.requires = list(requires)  # what to set or commit so the refusal clears, in words a person acts on
 
 
 class DocumentUnavailable(Exception):
@@ -139,6 +141,15 @@ def committed(root: Path, rel: str) -> bool:
         except (subprocess.TimeoutExpired, OSError):
             return False
     return ok("ls-files", "--error-unmatch", "--", rel) and ok("diff", "--quiet", "HEAD", "--", rel)
+
+
+TEST_REQUIRES = {"allow_test_not_set": f"{ALLOW_TEST}=1", "analysis_plan_missing": f"{ANALYSIS_PLAN} committed",
+                 "analysis_plan_not_committed": f"{ANALYSIS_PLAN} committed"}
+
+
+def refuse_test_run(reasons: Sequence[str]) -> RunRefused:
+    """``test_not_allowed`` naming each missing condition by code and, in ``requires``, by variable and file."""
+    return RunRefused("test_not_allowed", list(reasons), requires=[TEST_REQUIRES[r] for r in reasons])
 
 
 def target_refusals(env: Mapping[str, str], root: Path) -> list[str]:

@@ -20,7 +20,8 @@ def _refusable(fn: Command) -> Command:  # a refusal prints its reason code and 
         try:
             fn(args)
         except RunRefused as e:
-            print(json.dumps({"refused": e.reason, "detail": e.detail}, default=str), file=sys.stderr)
+            print(json.dumps({"refused": e.reason, "detail": e.detail} | ({"requires": e.requires} if e.requires else {}),
+                             default=str), file=sys.stderr)
             sys.exit(2)
     return wrapped
 
