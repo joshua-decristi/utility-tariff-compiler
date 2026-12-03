@@ -175,6 +175,32 @@ def test_reading_the_k_scores_refuses_a_missing_or_stale_score(tmp_path):
     assert {k: f["correct"] for k, f in got.items()} == {3: 4, 5: 6, 10: 5}
 
 
+
+@pytest.mark.parametrize(("k10", "refusal"), [
+    # the k = 10 run stopped at its ceiling and was scored with --allow-incomplete: 14 of 30 beat k = 5's 15 of 39 as a
+    # rate, so comparing the raw counts would be unfair
+    ({"status": "started", "correct": 14, "n": 30}, ("k_run_not_completed", [10])),
+    # a completed run on another population (n 38): the counts are not comparable either
+    ({"status": "completed", "correct": 14, "n": 38}, ("k_runs_not_same_n", {"3": 39, "5": 39, "10": 38})),
+])
+def test_reading_the_k_scores_refuses_a_partial_run_or_unequal_populations(tmp_path, k10, refusal):
+    from tariff_compiler.runs.lifecycle import sha256_json
+
+    root = tmp_path
+    (root / "prereg").mkdir()
+    facts = {3: {"status": "completed", "correct": 12, "n": 39}, 5: {"status": "completed", "correct": 15, "n": 39},
+             10: k10}
+    for k, (plan_file, run_dir) in plans.K_PLANS.items():
+        (root / plan_file).write_text(json.dumps({"k": k}))
+        (root / run_dir).mkdir(parents=True)
+        f = facts[k]
+        score = {"table": {f"B2|{GLM}": {"correct_at_full_coverage": {"k": f["correct"], "n": f["n"]}}},
+                 "run": {"status": f["status"], "plan_sha256": sha256_json({"k": k})}}
+        (root / run_dir / "score.json").write_text(json.dumps(score))
+    with pytest.raises(RunRefused) as e:
+        plans.read_k_scores(root)
+    assert (e.value.reason, e.value.detail) == refusal
+
 # --- the existing runner on a retrieval plan, fake transport ----------------------------------------------------------
 
 class Fake:

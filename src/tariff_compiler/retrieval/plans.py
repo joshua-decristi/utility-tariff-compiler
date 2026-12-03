@@ -155,7 +155,8 @@ def fallback_k(k: int) -> int | None:
 
 def build_default_plans(src: Sources, k_scores: Mapping[int, Mapping[str, Any]]) -> dict[str, dict[str, Any]]:
     """The default-k plan (and, when the default k is the largest, the fallback plan), by name. ``k_scores``: per k,
-    the k run's committed score facts (``read_k_scores``); the rule reads ``correct`` only."""
+    the k run's committed score facts (``read_k_scores``, which refuses partial runs and unequal populations); the
+    rule reads ``correct`` only."""
     k = choose_k({kk: int(f["correct"]) for kk, f in k_scores.items()})
     chosen, refused = src.dev_checked()
     selection = {"rule": "every dev GT-R instance (status gtr) passing the dev check, holdout included; "
@@ -238,7 +239,9 @@ def _money_problems(plan: dict[str, Any], root: Path, models: list[str]) -> list
 def read_k_scores(root: Path = paths.ROOT) -> dict[int, dict[str, Any]]:
     """Per k, the facts the default-k rule reads from the k run's committed score (``<run dir>/score.json``):
     GLM B2 correct at full coverage, n, the run's status and plan sha256. Refuses ``k_run_not_scored`` (with the
-    k values missing) unless every k run has a score of its own plan."""
+    k values missing) unless every k run has a score of its own plan, ``k_run_not_completed`` for a run scored
+    while incomplete (a run its ceiling stopped is not resumed), and ``k_runs_not_same_n`` when the scored
+    populations differ: the rule compares raw counts, which is fair only on the same instances."""
     out: dict[int, dict[str, Any]] = {}
     missing = []
     for k, (plan_file, run_dir) in K_PLANS.items():
@@ -259,4 +262,8 @@ def read_k_scores(root: Path = paths.ROOT) -> dict[int, dict[str, Any]]:
              if f["plan_sha256"] != lifecycle.sha256_json(json.loads((root / K_PLANS[k][0]).read_text()))]
     if stale:
         raise preflight.RunRefused("k_score_not_of_its_plan", stale)
+    if partial := [k for k, f in out.items() if f["status"] != "completed"]:
+        raise preflight.RunRefused("k_run_not_completed", partial)
+    if len({f["n"] for f in out.values()}) != 1:
+        raise preflight.RunRefused("k_runs_not_same_n", {str(k): f["n"] for k, f in out.items()})
     return out
