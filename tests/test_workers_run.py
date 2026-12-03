@@ -480,6 +480,26 @@ def test_each_signal_flags_ranks_and_selects_the_outputs_as_worked_by_hand(signa
     assert (sel["coverage"], sel["threshold"], sel["accuracy"]["k"], sel["accuracy"]["n"]) == (0.8333, threshold, 2, 5)
 
 
+def _review(reason: str, kept: int, score: int | None) -> dict[str, Any]:
+    return {"compile": 1, "reason": reason, "kept": kept, "dropped": 0, "dropped_by": {}, "score": score}
+
+
+# By the signals rule: an output the critic did not review is [1, 10] and flagged, whether no review was made (budget)
+# or the critic ended without one (a limit, no tool call); a review is [kept, 10 - score], an absent score counting 10.
+@pytest.mark.parametrize("review, value, is_flagged", [
+    (None, [1, 10], True),
+    (_review("critic_failed:limit:usd", 0, None), [1, 10], True),
+    (_review("critic_failed:no_tool_call", 0, None), [1, 10], True),
+    (_review("critic_no_findings", 0, 8), [0, 2], False),
+    (_review("critic_findings_dropped", 0, None), [0, 10], False),
+    (_review("critic_findings", 2, 3), [2, 7], True),
+])
+def test_an_output_the_critic_ended_without_reviewing_counts_as_not_reviewed(review, value, is_flagged):
+    assert score_mod.critic_signal(review) == value
+    assert score_mod.flagged("C", value) is is_flagged
+    assert score_mod.reviewed(review) is (review is not None and not review["reason"].startswith("critic_failed"))
+
+
 def test_the_static_trace_is_the_first_repair_that_turned_a_wrong_output_right():
     """In plan order: H (a holdout utility's), R1 (right before and after its repair), W1 (wrong, then right):
     W1 is chosen."""

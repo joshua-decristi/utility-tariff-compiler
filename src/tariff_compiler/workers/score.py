@@ -6,8 +6,9 @@ Per instance (``rows``): the outcome (decision, reason, Locate's reason and page
 took the run's path (decision, reason and transitions equal to the saved record's), the output's status and its
 pinned score fields, and the three signals of ``plans.RULES['signals']``: ``S`` (hard fail, V2 failures, V5 flag),
 ``C`` (the critic alone: kept findings, then 10 minus the overall score, on the final output; [1, 10] when the critic
-did not review it) and ``SC`` (S then C). Also each worker's tokens and list-price $ (cached calls counted) and, when
-the critic's findings started a repair, the status of the output before it.
+did not review it, skipped or ended without a review) and ``SC`` (S then C). Also each worker's tokens and
+list-price $ (cached calls counted) and, when the critic's findings started a repair, the status of the output before
+it.
 
 ``summarize``: correct at full coverage and hard fails (Wilson 95% on the instance count, dev), per signal the wrong
 and right outputs it flags and its AUROC (runnable outputs: correct or incorrect) and its accuracy at 80% coverage,
@@ -37,9 +38,15 @@ NOT_REVIEWED = [1, 10]
 TARGET_COVERAGE = 0.80
 
 
+def reviewed(review: Mapping[str, Any] | None) -> bool:
+    """Whether the critic reviewed the output: a review record exists and the critic ended with a review (a run that
+    stopped on a limit or without its end tool, ``critic_failed:<end>``, reviewed nothing, as a skipped one)."""
+    return review is not None and not str(review["reason"]).startswith("critic_failed")
+
+
 def critic_signal(review: Mapping[str, Any] | None) -> list[int]:
     """C on one output: [kept findings, 10 - score] (an absent score counts 10); [1, 10] when not reviewed."""
-    if review is None:
+    if review is None or not reviewed(review):
         return list(NOT_REVIEWED)
     score = review.get("score")
     return [int(review["kept"]), 10 if score is None else 10 - int(score)]
@@ -100,7 +107,7 @@ def row(inst: Mapping[str, Any], saved: Mapping[str, Any], c: Context, rp: Repla
         if repaired and r.compiler.compiles and r.compiler.compiles[0].status == "ok" else None
     return base | score | {
         "decision": o["decision"], "decision_reason": o["reason"], "located": o.get("located"),
-        "critiques": o.get("critiques", []), "reviewed": review is not None, "repaired": repaired,
+        "critiques": o.get("critiques", []), "reviewed": reviewed(review), "repaired": repaired,
         "status_before_repair": before, "S": s, "C": cv, "SC": [*s, *cv], "by_worker": _usage(o),
         "replay_matches": _replay_matches(saved["outcome"], o), "cache_misses": t.misses}
 
