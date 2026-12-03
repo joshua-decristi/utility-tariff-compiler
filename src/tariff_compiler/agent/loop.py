@@ -27,7 +27,8 @@ submitted program enters the existing verify, repair, select and abstain machine
 
 The loop is not tied to the agent's five tools: a ``Toolset`` gives the tool schemas sent with every request, the
 function that runs a call, and the tool whose call ends the run (``AGENT_TOOLS``, the default: ``submit``). Another
-worker passes its own (its chat sends the same schemas, so its requests are keyed by them).
+worker passes its own. The loop hands the toolset's schemas to the chat with each request, so the tools a request
+offers, its cache key and its worst case all come from that one list (a chat holds no tool list of its own).
 """
 
 from __future__ import annotations
@@ -110,10 +111,7 @@ class Chat(Protocol):
     @property
     def max_tokens(self) -> int: ...
 
-    @property
-    def schemas(self) -> list[dict[str, Any]]: ...
-
-    def __call__(self, messages: list[dict[str, Any]]) -> Turn: ...
+    def __call__(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Turn: ...
 
 
 @dataclass
@@ -128,16 +126,15 @@ class ClientChat:
     settings: dict[str, Any]  # {"reasoning": ..., "max_tokens": ...} from the plan
     guard: SliceGuard
     stop: threading.Event = field(default_factory=threading.Event)
-    schemas: list[dict[str, Any]] = field(default_factory=lambda: TOOL_SCHEMAS)
 
     @property
     def max_tokens(self) -> int:
         return int(self.settings["max_tokens"])
 
-    def __call__(self, messages: list[dict[str, Any]]) -> Turn:
+    def __call__(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Turn:
         if self.stop.is_set():
             return Turn("not_sent", error="run_stopped")
-        worst = price_for(self.model).worst_case_usd(estimate_prompt_tokens(messages, self.schemas), self.max_tokens)
+        worst = price_for(self.model).worst_case_usd(estimate_prompt_tokens(messages, tools), self.max_tokens)
         try:
             self.guard.hold(worst)
         except SliceExhausted as e:
@@ -146,7 +143,7 @@ class ClientChat:
         try:
             r = self.client.chat(experiment=self.experiment, model=self.model, messages=messages,
                                  max_tokens=self.max_tokens, temperature=0.0, reasoning=self.settings["reasoning"],
-                                 tools=self.schemas)
+                                 tools=tools)
         except BudgetRefused as e:
             self.guard.release(worst)
             self.stop.set()
@@ -166,15 +163,14 @@ class CacheChat:
     settings: dict[str, Any]
     url: str = CHAT_URL
     misses: int = 0
-    schemas: list[dict[str, Any]] = field(default_factory=lambda: TOOL_SCHEMAS)
 
     @property
     def max_tokens(self) -> int:
         return int(self.settings["max_tokens"])
 
-    def __call__(self, messages: list[dict[str, Any]]) -> Turn:
+    def __call__(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Turn:
         _, key = request_material(self.url, self.model, messages, max_tokens=self.max_tokens, temperature=0.0,
-                                  sample_index=0, reasoning=self.settings["reasoning"], tools=self.schemas)
+                                  sample_index=0, reasoning=self.settings["reasoning"], tools=tools)
         hit = self.cache.get(key)
         if hit is None:
             self.misses += 1
@@ -258,7 +254,7 @@ class _Run:
 
     def limit(self) -> str:
         """'' if the next model call fits every limit, else its end code."""
-        worst = self.price.worst_case_usd(estimate_prompt_tokens(self.messages, self.chat.schemas),
+        worst = self.price.worst_case_usd(estimate_prompt_tokens(self.messages, self.toolset.schemas),
                                           self.chat.max_tokens)
         if self.usd + worst > self.limits.max_usd + 1e-12:
             return "limit:usd"
@@ -268,8 +264,8 @@ class _Run:
 
     def turn(self) -> tuple[str, list[dict[str, Any]]]:
         """One model call: ('', its tool calls, appended to the history) or (its end code, [])."""
-        est = estimate_prompt_tokens(self.messages, self.chat.schemas)  # what the guard reserved for: checked per run
-        t = self.chat(list(self.messages))  # a copy: the history grows after the call, the request must not
+        est = estimate_prompt_tokens(self.messages, self.toolset.schemas)  # what the guard reserved for
+        t = self.chat(list(self.messages), self.toolset.schemas)  # a copy: the history grows, the request must not
         self.turns += 1
         usd = self.price.usage_usd(t.prompt_tokens, t.completion_tokens) if t.status == "ok" else 0.0
         self.usd += usd

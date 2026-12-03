@@ -14,7 +14,7 @@ from agent_world import FIRST, GOOD_RUN, META, PAGES, SETTINGS, TURN_USD, Model,
 from c0_world import BAD_L1, GLM, GOOD_L1, client
 from tariff_compiler import paths
 from tariff_compiler.agent import tools
-from tariff_compiler.agent.loop import CacheChat, ClientChat, Limits, Task, agent_send, run_agent
+from tariff_compiler.agent.loop import CacheChat, ClientChat, Limits, Task, Toolset, agent_send, run_agent
 from tariff_compiler.compiler import prompt as ir_prompt
 from tariff_compiler.compiler.baselines import SliceGuard
 from tariff_compiler.engine.engine import BillEngine
@@ -86,6 +86,20 @@ def test_a_finished_run_replays_from_the_cache_at_zero_with_no_transport(tmp_pat
     # a request the run never made is a counted miss, never a call
     other = run_agent(replay, Task(ws, [*FIRST, {"role": "user", "content": "more"}]), LIMITS)
     assert (other.end, replay.misses) == ("call_not_sent:cache_miss", 1)
+
+
+def test_every_request_carries_the_task_s_own_tool_list_and_replays_by_it(tmp_path, ws):
+    """The tools a request sends, and is keyed by, are the task's toolset's: a chat holds no tool list of its own, so
+    a chat and a toolset can never disagree on what the model is offered."""
+    narrow = Toolset([s for s in tools.TOOL_SCHEMAS if s["function"]["name"] != "bill"], tools.call, "submit")
+    model = Model(GOOD_RUN)
+    chat, _ = _chat(tmp_path, model)
+    paid = run_agent(chat, Task(ws, FIRST, tools=narrow), LIMITS)
+    assert paid.end == "submitted" and model.bodies
+    assert all(b["tools"] == narrow.schemas for b in model.bodies)
+    replay = CacheChat(ResponseCache(tmp_path / "cache.sqlite"), GLM, SETTINGS)
+    again = run_agent(replay, Task(ws, FIRST, tools=narrow), LIMITS)
+    assert (again.end, replay.misses) == ("submitted", 0)
 
 
 @pytest.mark.parametrize(("script", "limits", "want"), [  # want: (end code, requests sent)

@@ -101,10 +101,10 @@ class Settings:
 
 
 class Transports(Protocol):
-    """How the workers reach the model: a chat for a tool-using worker (its schemas and settings) and a sender for the
-    compile (temperature 0, sample 0)."""
+    """How the workers reach the model: a chat for a tool-using worker (its settings; the loop sends its toolset's
+    schemas with each request) and a sender for the compile (temperature 0, sample 0)."""
 
-    def chat(self, schemas: list[dict[str, Any]], settings: dict[str, Any]) -> Chat: ...
+    def chat(self, settings: dict[str, Any]) -> Chat: ...
 
     def sender(self, settings: dict[str, Any]) -> Send: ...
 
@@ -120,8 +120,8 @@ class ClientTransports:
     guard: SliceGuard
     stop: threading.Event = field(default_factory=threading.Event)
 
-    def chat(self, schemas: list[dict[str, Any]], settings: dict[str, Any]) -> Chat:
-        return ClientChat(self.client, self.experiment, self.model, settings, self.guard, self.stop, schemas)
+    def chat(self, settings: dict[str, Any]) -> Chat:
+        return ClientChat(self.client, self.experiment, self.model, settings, self.guard, self.stop)
 
     def sender(self, settings: dict[str, Any]) -> Send:
         return ClientSender(self.client, self.experiment, self.model, settings, 0.0, 0, self.guard, self.stop)
@@ -137,8 +137,8 @@ class CacheTransports:
     chats: list[CacheChat] = field(default_factory=list)
     senders: list[CacheSender] = field(default_factory=list)
 
-    def chat(self, schemas: list[dict[str, Any]], settings: dict[str, Any]) -> Chat:
-        self.chats.append(CacheChat(self.cache, self.model, settings, self.url, schemas=schemas))
+    def chat(self, settings: dict[str, Any]) -> Chat:
+        self.chats.append(CacheChat(self.cache, self.model, settings, self.url))
         return self.chats[-1]
 
     def sender(self, settings: dict[str, Any]) -> Send:
@@ -234,7 +234,7 @@ class InstanceWorkers:
         else:
             first = locator.first_messages(self.s.locator_prompt, self.m.descriptor, n, self.s.locator.max_steps,
                                            self.s.max_pages)
-            chat = self.transports.chat(locator.SCHEMAS, self.s.locator.settings)
+            chat = self.transports.chat(self.s.locator.settings)
             o = run_agent(chat, Task(locator.workspace(self.m.pages), first, self.m.label,
                                      locator.toolset(self.s.max_pages)), self.s.locator.limits(), self.emit)
             self.located_run, spent = o.as_dict(), run_attempt(o)
@@ -263,7 +263,7 @@ class InstanceWorkers:
         if hits := critic.sent_hits(located, sheet):
             self.emit("critic_instruction_hits", label=self.m.label, hits=hits)
         ws = critic.CriticWorkspace(verification.canon, self.m.loads, self.bills)
-        chat = self.transports.chat(critic.SCHEMAS, self.s.critic.settings)
+        chat = self.transports.chat(self.s.critic.settings)
         o = run_agent(chat, Task(ws, first, self.m.label, critic.TOOLS), self.s.critic.limits(), self.emit)
         self.critic_runs.append(o.as_dict())
         spent = run_attempt(o)
