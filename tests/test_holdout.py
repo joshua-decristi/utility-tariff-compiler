@@ -25,7 +25,7 @@ def _root(tmp_path, draw=DRAW):
     return tmp_path
 
 
-def test_the_lock_is_on_until_a_valid_e3_end_marker_exists_and_fails_closed_otherwise(tmp_path):
+def test_the_lock_is_on_until_a_valid_end_marker_exists_and_fails_closed_otherwise(tmp_path):
     root = _root(tmp_path)
     lock = holdout.load(root)
     assert (lock.holdout, lock.locked, lock.marker_problem) == (frozenset({"7", "8"}), True, None)

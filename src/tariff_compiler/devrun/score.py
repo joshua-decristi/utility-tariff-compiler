@@ -92,11 +92,6 @@ class ScoredRow(_BaselineKeys, ScoreFields):
 ScoreRow = ScoredRow | GtUnavailableRow  # a row of ``score_dev`` as ``items.jsonl`` holds it
 
 
-# contraction/rename_map.json is append-only and maps this module's old ``_attempt`` here; the gate requires the name
-# to stay bound. The reader itself is ``Attempt.from_json``, beside the writer ``Attempt.as_dict``.
-parse_attempt = Attempt.from_json
-
-
 @dataclass(frozen=True)
 class Checks:
     """What the checks found on a reply that passed V0."""

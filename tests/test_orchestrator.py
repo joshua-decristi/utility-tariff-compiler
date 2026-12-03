@@ -22,8 +22,15 @@ from tariff_compiler.llm.cache import ResponseCache
 from tariff_compiler.llm.client import OpenRouterClient
 from tariff_compiler.llm.ledger import Ledger
 from tariff_compiler.obs import SpanWriter
-from tariff_compiler.orchestrator.machine import ESCALATION_NOTE, Config, Limits, Member, Orchestrator, ReferenceSet, Tier
-from tariff_compiler.verify.checks import Verification
+from tariff_compiler.orchestrator.machine import (
+    ESCALATION_NOTE,
+    Config,
+    Limits,
+    Member,
+    Orchestrator,
+    ReferenceSet,
+    Tier,
+)
 from tariff_compiler.orchestrator.select import (
     WORST,
     Candidate,
@@ -33,6 +40,7 @@ from tariff_compiler.orchestrator.select import (
     v4,
 )
 from tariff_compiler.orchestrator.trace import load_spans, render_trace
+from tariff_compiler.verify.checks import Verification
 
 GLM, DS, QWEN, MID = "z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash", "qwen/qwen3.8-flash", "openai/gpt-6.1-terra"
 TEMPLATE = prompt_mod.load_template(paths.ROOT / plan_mod.PROMPT_PATH)

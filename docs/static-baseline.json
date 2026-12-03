@@ -1,5 +1,5 @@
 {
- "recorded": "C0, on the tree tagged contraction-base (tools/gate.py record)",
+ "recorded": "on the tree tagged contraction-base; tools/gate.py static holds the counts to these",
  "mypy_errors": 123,
  "mypy_by_file": {
   "src/tariff_compiler/bench/split.py": 3,

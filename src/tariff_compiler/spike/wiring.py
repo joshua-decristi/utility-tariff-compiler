@@ -69,7 +69,7 @@ def _pages_loader() -> Callable[[str], list[str]]:
 def pages_loader() -> Callable[[str], list[str]]:
     """The document loader every run and scorer reads documents through (the dev runs, their scorers, the GT-P dry
     run): doc sha256 -> page texts, or ``DocumentUnavailable``. It calls ``_pages_loader``, looked up when called:
-    the replay check imports that name (frozen, ``docs/contraction.md``), and the tests substitute their documents
+    the cache-key re-derivation (``replay_keys.py``) imports that name, and the tests substitute their documents
     there."""
     return _pages_loader()
 

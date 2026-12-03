@@ -9,19 +9,26 @@ from __future__ import annotations
 
 import copy
 import json
+import sqlite3
 from decimal import Decimal
 from pathlib import Path
 
 import numpy as np
 import pytest
 
+from tariff_compiler.engine import sensitivity as sens
 from tariff_compiler.engine.canon import NotScorable, canonicalize, lossy_reasons
-from tariff_compiler.engine.contract import ProbeContext, Profile, applicability_scale, compare, is_material, rung, score
+from tariff_compiler.engine.contract import (
+    ProbeContext,
+    Profile,
+    applicability_scale,
+    compare,
+    is_material,
+    rung,
+    score,
+)
 from tariff_compiler.engine.engine import BillEngine, EngineError, Job
 from tariff_compiler.engine.mutate import identity_encodings, material_mutants
-import sqlite3
-
-from tariff_compiler.engine import sensitivity as sens
 from tariff_compiler.engine.sensitivity import summarize
 
 FX = json.loads((Path(__file__).parent / "fixtures" / "pnm_1a.json").read_text())

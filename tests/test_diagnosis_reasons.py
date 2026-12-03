@@ -11,7 +11,7 @@ import pytest
 from tariff_compiler.diagnosis import reasons
 from tariff_compiler.diagnosis.reasons import assign, failing_families, for_unrunnable, program_codes
 from tariff_compiler.engine.canon import INF
-from tariff_compiler.engine.contract import Profile, ProbeContext, compare
+from tariff_compiler.engine.contract import ProbeContext, Profile, compare
 from tariff_compiler.engine.engine import BillEngine
 
 FLAT = [[0] * 24 for _ in range(12)]

@@ -3,8 +3,8 @@
 descriptor and IR meta, from its instance-table row (never from a model); and a run's saved call records with every
 reply text replayed from the response cache ($0).
 
-The replay check imports ``row_descriptor`` and ``row_meta`` under their old names ``_descriptor`` and ``_meta``
-(frozen names, ``docs/contraction.md``), so those names stay bound here.
+The cache-key re-derivation (``replay_keys.py``) imports ``row_descriptor`` and ``row_meta`` under their earlier
+names ``_descriptor`` and ``_meta``, so those names stay bound here.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ def row_meta(row: dict[str, Any]) -> Meta:
                 doc_sha256=row["doc_sha256"])
 
 
-_descriptor, _meta = row_descriptor, row_meta  # frozen names (see above)
+_descriptor, _meta = row_descriptor, row_meta  # the names replay_keys.py imports (see above)
 
 
 @dataclass(frozen=True)

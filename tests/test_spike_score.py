@@ -14,17 +14,17 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+import tariff_compiler.runs.lifecycle as _rn_1
+import tariff_compiler.runs.preflight as _rn_0
 from tariff_compiler import paths
 from tariff_compiler.bench import plan as plan_mod
 from tariff_compiler.engine.contract import Profile
 from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.llm.cache import ResponseCache
-from tariff_compiler.spike import gonogo
 from tariff_compiler.runs import stats
+from tariff_compiler.spike import gonogo
 from tariff_compiler.spike import score as sc
 from tariff_compiler.spike.wiring import load_call_records
-import tariff_compiler.runs.preflight as _rn_0
-import tariff_compiler.runs.lifecycle as _rn_1
 
 GLM, DS = "z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash"
 FLAT = [[0] * 24 for _ in range(12)]

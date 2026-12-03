@@ -22,7 +22,7 @@ from typing import Any
 import numpy as np
 
 from agent_world import tc
-from c0_world import GOOD_L1, ir_reply
+from scripted_world import GOOD_L1, ir_reply
 from tariff_compiler import paths
 from tariff_compiler.bench.plan import DEEPSEEK, MODEL_SETTINGS
 from tariff_compiler.devrun import plan as plan_mod

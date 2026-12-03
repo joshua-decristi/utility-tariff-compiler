@@ -17,23 +17,25 @@ import json
 
 import numpy as np
 import pytest
-from test_devrun import GOOD_L1, GT, PAGES, ROWS, SPLIT, WRONG_L2, Spy, _client, _root, _write_bench, desc, reply
 
+import tariff_compiler.devrun.commands as _rn_0
+import tariff_compiler.devrun.plan as _rn_1
 from tariff_compiler import holdout, paths, viewer
 from tariff_compiler.compiler import prompt as prompt_mod
-from tariff_compiler.devrun import plan as m4plan, m4score
+from tariff_compiler.devrun import m4score
 from tariff_compiler.devrun import plan as m3plan_mod
-from tariff_compiler.devrun.run import RunDeps as M4Deps, run_b2n, run_loop
-from tariff_compiler.runs.preflight import RunRefused
-from tariff_compiler.devrun.run import RunDeps as DevDeps, run_dev
+from tariff_compiler.devrun import plan as m4plan
+from tariff_compiler.devrun.run import RunDeps as DevDeps
+from tariff_compiler.devrun.run import RunDeps as M4Deps
+from tariff_compiler.devrun.run import run_b2n, run_dev, run_loop
 from tariff_compiler.devrun.wiring import load_records
 from tariff_compiler.engine.contract import Profile
 from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.ir.model import Meta
 from tariff_compiler.llm.ledger import Ledger
+from tariff_compiler.runs.preflight import RunRefused
 from tariff_compiler.spike.run import load_bench
-import tariff_compiler.devrun.commands as _rn_0
-import tariff_compiler.devrun.plan as _rn_1
+from test_devrun import GOOD_L1, GT, PAGES, ROWS, SPLIT, WRONG_L2, Spy, _client, _root, _write_bench, desc, reply
 
 GLM, DS = "z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash"
 BAD_L1 = reply(0.12, "$/kWh")  # quotes "Energy Charge: 10.0¢ per kWh": V2 value_not_in_quote
@@ -123,7 +125,7 @@ def test_plan_worst_cases_from_the_listed_price_and_the_rules():
     assert m4plan.choose_tau(cov | {None: 0.6, 10: 0.6, 5: 0.6, 3: 0.6, 2: 0.6, 1: 0.55}) == 2  # target = coverage(None)
 
 
-def test_committed_m4_plan_is_valid_and_rebuilds_from_the_m3_plan():
+def test_committed_loop_plan_is_valid_and_rebuilds_from_the_baselines_plan():
     plan = json.loads(m4plan.LOOP_PLAN_PATH.read_text())
     bench = load_bench(paths.ROOT)
     assert m4plan.validate_loop_plan(plan, paths.ROOT, bench.split["sha256"]) == []
@@ -362,7 +364,7 @@ def test_an_outage_leaves_the_loop_started_and_a_resume_replays_finished_calls(t
     assert out["complete"] and out["decisions"] == {"accept:clean": 2} and len(t.calls) == before + 1
 
 
-def test_m4_loop_wiring_on_the_committed_plan_with_a_fake_transport(tmp_path):
+def test_loop_wiring_on_the_committed_plan_with_a_fake_transport(tmp_path):
     """$0 smoke test of `utc m4-loop-run`'s wiring: the real plan, bench, documents and descriptors; the fake never
     answers JSON, so every instance repairs R_MAX_RUN times. The real prompts' worst case stays within the plan's
     bound. Batch only: aggregates."""
@@ -403,12 +405,12 @@ LOCKED = holdout.Lock(frozenset({"9"}), True)  # synthetic holdout: utility 9; t
 def test_traces_follow_the_pick_rules_and_the_escalation_trace_is_labelled_fake(tmp_path, monkeypatch):
     from tariff_compiler.devrun import commands as m4wiring
 
-    items = [_item("A0", "incorrect", "correct", "correct", False, "accept"),  # fixed, but not by a repair
-             _item("A1", "compile_failed", "correct", "correct", True, "accept"),  # the repair that fixed an error
-             _item("A2", "correct", "correct", "correct", True, "abstain"),  # abstained on a right answer
-             _item("A3", "incorrect", "incorrect", "incorrect", True, "abstain")]  # the correct abstain
+    items = [_item("K0", "incorrect", "correct", "correct", False, "accept"),  # fixed, but not by a repair
+             _item("K1", "compile_failed", "correct", "correct", True, "accept"),  # the repair that fixed an error
+             _item("K2", "correct", "correct", "correct", True, "abstain"),  # abstained on a right answer
+             _item("K3", "incorrect", "incorrect", "incorrect", True, "abstain")]  # the correct abstain
     picked = m4wiring.pick_traces(items, LOCKED)
-    assert (picked["repair_fixed"]["label"], picked["correct_abstain"]["label"]) == ("A1", "A3")
+    assert (picked["repair_fixed"]["label"], picked["correct_abstain"]["label"]) == ("K1", "K3")
     assert m4wiring.pick_traces(items[:1], LOCKED) == {"repair_fixed": None, "correct_abstain": None}
     # a replay that needed a call the run never made shows no decision of the system: never picked, even first
     misses = [_item("A00", "incorrect", "correct", "incorrect", True, "abstain", "replay_cache_miss")]
@@ -427,7 +429,7 @@ def test_traces_follow_the_pick_rules_and_the_escalation_trace_is_labelled_fake(
     with pytest.raises(RunRefused):
         m4wiring.m4_traces(LOCKED)
     (tmp_path / "items.jsonl").write_text("".join(json.dumps(i) + "\n" for i in held + items))
-    assert m4wiring.m4_traces(LOCKED) == {"repair_fixed": "A1", "correct_abstain": "A3", "escalation_fake": "synthetic",
+    assert m4wiring.m4_traces(LOCKED) == {"repair_fixed": "K1", "correct_abstain": "K3", "escalation_fake": "synthetic",
                                           "holdout_withheld": 3, "lock_on": True}
     assert not any(lab in (tmp_path / "traces" / f).read_text() for lab in ("A01", "A02", "A03")
                    for f in ("repair_fixed.html", "correct_abstain.html"))
@@ -438,7 +440,7 @@ def test_traces_follow_the_pick_rules_and_the_escalation_trace_is_labelled_fake(
     assert (esc["decision"], esc["tier_reached"], esc["best_guess"]["id"]) == ("accept", "mid", "system:mid:0")
     html = (tmp_path / "traces" / "escalation_fake.html").read_text()
     assert "FAKE TRANSPORT" in html and "cluster_has_reference" in html
-    assert "A1" in (tmp_path / "traces" / "repair_fixed.html").read_text()
+    assert "K1" in (tmp_path / "traces" / "repair_fixed.html").read_text()
 
 
 def test_derivation_counts_every_call_at_list_price_and_uses_the_chosen_r_max(tmp_path):
@@ -577,13 +579,14 @@ def test_the_verifier_feeds_back_v1_as_b2_does_then_runnable_v2_and_v5_only_when
     assert v0.failing_layers() == ["hard_fail"] and v0.problems == ["format: no_json_object (reply with one JSON object only)"]
 
 
-def test_m4_score_wiring_on_the_committed_plan_with_fake_replies(tmp_path, monkeypatch):
+def test_loop_score_wiring_on_the_committed_plan_with_fake_replies(tmp_path, monkeypatch):
     """$0 smoke test of `utc m4-derive-n`, `utc m4-dev-score` and `utc m4-traces` on the real plan, bench, documents,
     GT records, panels and EIA table: a baselines run and a loop run on a fake transport that never answers JSON fill a
     temporary cache, then every configuration is replayed from it. Batch only: aggregates."""
     from tariff_compiler.data import eia861
-    from tariff_compiler.devrun import run as m4run, commands as m4wiring
+    from tariff_compiler.devrun import commands as m4wiring
     from tariff_compiler.devrun import run as m3run
+    from tariff_compiler.devrun import run as m4run
     from tariff_compiler.devrun import wiring as m3wiring
     from tariff_compiler.engine.panels import PANEL_DIR
 

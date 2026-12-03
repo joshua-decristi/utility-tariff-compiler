@@ -1,6 +1,6 @@
 """Checks for runner behaviour a mutation run found unchecked or checked only by chance.
 
-The scripted world of ``tests/test_c0_e2e.py`` (invented documents, canned replies, fake transport, $0).
+The scripted world of ``tests/test_scripted_runs.py`` (invented documents, canned replies, fake transport, $0).
 """
 
 from __future__ import annotations
@@ -9,13 +9,13 @@ import json
 import threading
 from typing import Any
 
-from c0_world import GLM, PAGES, Scripted, client, desc
+from scripted_world import GLM, PAGES, Scripted, client, desc
 from tariff_compiler.devrun import plan as m4plan
-from tariff_compiler.devrun.run import RunDeps as M4Deps, run_b2n, run_loop
-from tariff_compiler.devrun.run import run_dev
+from tariff_compiler.devrun.run import RunDeps as M4Deps
+from tariff_compiler.devrun.run import run_b2n, run_dev, run_loop
 from tariff_compiler.ir.model import Meta
 from tariff_compiler.llm.ledger import Ledger
-from test_c0_e2e import M4_TABLE, _dev_deps, _m3_world
+from test_scripted_runs import M4_TABLE, _baselines_world, _dev_deps
 
 
 class Overlap:
@@ -48,7 +48,7 @@ class Overlap:
 def test_a_one_worker_b2n_run_sends_one_call_at_a_time(tmp_path):
     t = Scripted(M4_TABLE)
     led = Ledger(tmp_path / "ledger.sqlite")
-    m3, bench, by = _m3_world(tmp_path, t, led)
+    m3, bench, by = _baselines_world(tmp_path, t, led)
     root = tmp_path / "root"
     (root / m4plan.PLAN_FILE).write_text(json.dumps(m3, indent=2) + "\n")
     plan = m4plan.build_loop_plan(m3, root)

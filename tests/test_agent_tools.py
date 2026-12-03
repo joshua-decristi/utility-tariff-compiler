@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 from agent_world import PAGES, make_ws
-from c0_world import BAD_L1, GOOD_L1
+from scripted_world import BAD_L1, GOOD_L1
 from tariff_compiler import paths
 from tariff_compiler.agent import prompt, tools
 from tariff_compiler.agent.tools import ToolError, Workspace

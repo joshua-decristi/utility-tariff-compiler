@@ -313,7 +313,7 @@ def _plan(labels):
     return {"instances": [r for r in ROWS if r["label"] in labels]}
 
 
-def test_e5_set_refuses_non_dev_before_loading_and_rotates_format_ops_in_sha256_label_order(tmp_path, monkeypatch):
+def test_perturbed_set_refuses_non_dev_before_loading_and_rotates_format_ops_in_sha256_label_order(tmp_path, monkeypatch):
     index = viewer.Index.build(SPLIT, ROWS)
     loaded: list[str] = []
 

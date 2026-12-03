@@ -1,4 +1,0 @@
-{
-    "about": "hillclimb v10 \u00a712.2: mutants ruled equivalent by the third reviewer of \u00a712.5 during the loops, keyed by module path then <qualname>#<ordinal>, each with the ruling. Append-only (tools/gate.py checks). Only ruled entries stop counting.",
-    "modules": {}
-}

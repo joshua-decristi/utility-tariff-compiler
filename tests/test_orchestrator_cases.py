@@ -13,9 +13,18 @@ from tariff_compiler import paths
 from tariff_compiler.compiler import prompt as prompt_mod
 from tariff_compiler.compiler.baselines import Attempt
 from tariff_compiler.devrun import plan as plan_mod
-from tariff_compiler.orchestrator.machine import Config, Limits, Member, Orchestrator, Outcome, ReferenceSet, Tier, escalation_messages
-from tariff_compiler.verify.checks import Verification
+from tariff_compiler.orchestrator.machine import (
+    Config,
+    Limits,
+    Member,
+    Orchestrator,
+    Outcome,
+    ReferenceSet,
+    Tier,
+    escalation_messages,
+)
 from tariff_compiler.orchestrator.select import Comparator
+from tariff_compiler.verify.checks import Verification
 
 GLM, MID = "z-ai/glm-5.3-flash", "openai/gpt-6.1-terra"
 TEMPLATE = prompt_mod.load_template(paths.ROOT / plan_mod.PROMPT_PATH)

@@ -6,8 +6,8 @@ import random
 
 import pytest
 
-from tariff_compiler.bench import plan
 import tariff_compiler.spike.wiring as _rn_0
+from tariff_compiler.bench import plan
 
 
 def test_allocation_is_largest_remainder_with_one_per_stratum():

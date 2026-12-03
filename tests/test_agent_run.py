@@ -3,7 +3,7 @@ existing scorer: the run, its records and summary, the $0 replay of a finished r
 answer key, the refusal order with the paid switch off, the shrink rule and the holdout reserve, the scores and the
 comparisons on the same instances, and the report. No network, no key, no spend.
 
-The world (``tests/c0_world.py``): L1 (document d1, $10.00 a month and 10.0¢ per kWh) and L2 (d2, 9.0¢ per kWh, with
+The world (``tests/scripted_world.py``): L1 (document d1, $10.00 a month and 10.0¢ per kWh) and L2 (d2, 9.0¢ per kWh, with
 an instruction-like passage) are dev tune; L4 is a long document of the same utility as L1. The scripted model, on L1,
 checks a program V2 flags, fixes it and submits the right one; on L2 it reads the page and submits a program at the
 wrong price. Answer keys: L1 at $0.10 per kWh plus $10.00 a month, L2 at $0.09 per kWh.
@@ -20,7 +20,7 @@ import numpy as np
 import pytest
 
 from agent_world import Model, tc
-from c0_world import BAD_L1, FLAT, GLM, GOOD_L1, GOOD_L2, PAGES, SPLIT, WRONG_L2, client, desc, write_bench
+from scripted_world import BAD_L1, FLAT, GLM, GOOD_L1, GOOD_L2, PAGES, SPLIT, WRONG_L2, client, desc, write_bench
 from tariff_compiler import holdout, paths, viewer
 from tariff_compiler.agent import commands, plans, report, score
 from tariff_compiler.agent.run import ToolDeps, run_agent_plan

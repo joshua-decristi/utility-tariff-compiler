@@ -18,14 +18,15 @@ from typing import Any
 import numpy as np
 import pytest
 
+import tariff_compiler.devrun.commands as _rn_0
 from tariff_compiler import paths
 from tariff_compiler.compiler import prompt as prompt_mod
 from tariff_compiler.compiler.baselines import Attempt, ClientSender, SliceGuard, compile_b2, final_attempt
 from tariff_compiler.compiler.parse import parse_ir
 from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.devrun import score as score_mod
-from tariff_compiler.devrun.run import RunDeps as DevDeps, run_dev
-from tariff_compiler.runs.preflight import RunRefused
+from tariff_compiler.devrun.run import RunDeps as DevDeps
+from tariff_compiler.devrun.run import run_dev
 from tariff_compiler.engine.contract import Profile
 from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.ir.model import Meta
@@ -33,9 +34,8 @@ from tariff_compiler.llm.cache import ResponseCache
 from tariff_compiler.llm.client import OpenRouterClient, estimate_prompt_tokens
 from tariff_compiler.llm.ledger import Ledger
 from tariff_compiler.obs import SpanWriter
-from tariff_compiler.runs.preflight import DocumentUnavailable
+from tariff_compiler.runs.preflight import DocumentUnavailable, RunRefused
 from tariff_compiler.spike.run import load_bench
-import tariff_compiler.devrun.commands as _rn_0
 
 GLM, DS = "z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash"
 PAGES = {"d1": ["Schedule R. Customer Charge: $10.00 per month", "Energy Charge: 10.0¢ per kWh"],

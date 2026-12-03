@@ -11,7 +11,7 @@ from typing import Any
 
 import numpy as np
 
-from c0_world import BAD_L1, GOOD_L1
+from scripted_world import BAD_L1, GOOD_L1
 from tariff_compiler.agent.tools import Workspace
 from tariff_compiler.engine.contract import Profile
 from tariff_compiler.engine.engine import BillEngine

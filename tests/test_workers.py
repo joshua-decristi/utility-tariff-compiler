@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 
 from agent_world import tc
-from c0_world import GOOD_L1, client, const
+from scripted_world import GOOD_L1, client, const
 from tariff_compiler import holdout
 from tariff_compiler.compiler import prompt as ir_prompt
 from tariff_compiler.compiler.baselines import Attempt, SliceGuard

@@ -17,7 +17,6 @@ import math
 import shutil
 
 import pytest
-from test_devrun import PAGES, ROWS, SPLIT, Spy, _att, _client, _deps, desc
 
 import tariff_compiler.devrun.commands as commands
 from tariff_compiler import paths, viewer
@@ -28,6 +27,7 @@ from tariff_compiler.llm.cache import ResponseCache
 from tariff_compiler.llm.client import estimate_prompt_tokens
 from tariff_compiler.llm.ledger import Ledger
 from tariff_compiler.runs.preflight import RunRefused, load_bench
+from test_devrun import PAGES, ROWS, SPLIT, Spy, _att, _client, _deps, desc
 
 GLM, DS, QWEN = "z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash", "qwen/qwen3.8-flash"
 PRICE = {GLM: (0.0356, 0.0815), DS: (0.051, 0.567), QWEN: (0.15, 0.47)}

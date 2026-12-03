@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 
-from c0_world import client
+from scripted_world import client
 from tariff_compiler import holdout, paths, viewer
 from tariff_compiler.agent import commands, plans
 from tariff_compiler.agent import score as score_mod

@@ -24,10 +24,10 @@ from tariff_compiler.compiler.baselines import Attempt, compile_b2
 from tariff_compiler.devrun import run as m4run
 from tariff_compiler.ir.model import Meta
 from tariff_compiler.llm.client import CHAT_URL, request_material
-from tariff_compiler.verify.checks import InstanceVerifier
 from tariff_compiler.orchestrator.machine import Orchestrator
 from tariff_compiler.spike import prompt as spike_prompt
 from tariff_compiler.spike.run import model_settings
+from tariff_compiler.verify.checks import InstanceVerifier
 
 GLM, DS = "z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash"
 P05 = json.loads((paths.ROOT / "prereg" / "p05-plan.json").read_text())
@@ -205,7 +205,7 @@ B2_KEYS = {
 
 
 @pytest.mark.parametrize("call", SINGLE_CALL_PLAN["calls_per_instance"], ids=lambda c: c["model"])
-def test_m3_first_call_and_b2_retry_keys(call):
+def test_single_call_first_call_and_b2_retry_keys(call):
     send = Recorder(
         call["model"], SINGLE_CALL_PLAN["models"][call["model"]], call["temperature"], call["sample_index"],
         [V1_BAD, V1_BAD],
@@ -222,7 +222,7 @@ B2N_KEYS = [
 ]
 
 
-def test_m4_b2n_sample_key_at_the_plan_temperature():
+def test_b2n_sample_key_at_the_plan_temperature():
     """B2-n samples 1+ (prereg/m4-dev-plan.json ``b2n``): GLM at the loop settings, temperature 0.7, sample 1."""
     send = Recorder(GLM, LOOP_PLAN["settings"], LOOP_PLAN["b2n"]["temperature_samples_1_plus"], 1, [V1_BAD, V1_BAD])
     compile_b2(send, IR_TEMPLATE, FIRST, META, LOOP_PLAN["b2n"]["max_schema_retries"])
@@ -235,8 +235,9 @@ LOOP_KEYS = [
 ]
 
 
-def test_m4_loop_repair_key_carries_the_v2_problem_line():
-    """The H1 loop (GLM, R_max 1): attempt 0 fails V2, the repair prompt carries the V2 line from ``InstanceVerifier``."""
+def test_loop_repair_key_carries_the_v2_problem_line():
+    """The H1 loop (GLM, R_max 1): attempt 0 fails V2; the repair prompt carries the V2 line from
+    ``InstanceVerifier``."""
     send = Recorder(GLM, LOOP_PLAN["settings"], 0.0, 0, [V2_BAD, V2_BAD])
     out = Orchestrator(
         m4run.loop_config(1, 1.0),

@@ -5,8 +5,8 @@ become records parsed once at the edge). A record type that spells ``10`` as ``1
 in insertion order, drops a ``None`` field, writes ``Infinity`` where ``"worst"`` was written, or escapes non-ASCII
 text would change a committed file format. These tests build each format from invented inputs that contain exactly
 those cases and compare the bytes (volatile values masked) with ``tests/golden/``. Run rows and trace spans are
-covered by the scripted runs of ``test_c0_e2e.py``; plans, score rows and report tables are here. Each is serialized
-the way its writer in ``*/wiring.py`` serializes it (plans ``indent=2`` in insertion order; score summaries
+covered by the scripted runs of ``test_scripted_runs.py``; plans, score rows and report tables are here. Each is
+serialized the way its writer in ``*/wiring.py`` serializes it (plans ``indent=2`` in insertion order; score summaries
 ``indent=2, sort_keys``; item rows one ``sort_keys`` line each).
 
 The golden files are **characterization** output recorded before a large refactor.
@@ -20,7 +20,7 @@ import math
 
 import numpy as np
 
-from c0_world import (
+from scripted_world import (
     DS,
     FLAT,
     GLM,
@@ -36,8 +36,9 @@ from c0_world import (
 from tariff_compiler import viewer
 from tariff_compiler.bench import plan as spike_plan_mod
 from tariff_compiler.compiler.baselines import Attempt
-from tariff_compiler.devrun import b3, plan as m4plan, m4score
+from tariff_compiler.devrun import b3, m4score
 from tariff_compiler.devrun import plan as m3plan_mod
+from tariff_compiler.devrun import plan as m4plan
 from tariff_compiler.devrun import score as score_mod
 from tariff_compiler.engine.contract import Profile
 from tariff_compiler.engine.engine import BillEngine
@@ -98,7 +99,7 @@ def _att(i: int, status: str, content: str = "") -> dict:
     ).as_dict()
 
 
-def test_m3_score_rows_summary_and_report_table_keep_their_bytes(tmp_path):
+def test_single_call_score_rows_summary_and_report_table_keep_their_bytes(tmp_path):
     d = tmp_path / "p"
     d.mkdir()
     np.save(d / "c.npy", np.full(8760, 1.0))
@@ -135,7 +136,7 @@ def test_m3_score_rows_summary_and_report_table_keep_their_bytes(tmp_path):
     )
 
 
-def _m4_row(config: str, label: str, status: str, v4: float, s: list, decision: str | None = None) -> dict:
+def _loop_row(config: str, label: str, status: str, v4: float, s: list, decision: str | None = None) -> dict:
     return {
         "config": config,
         "label": label,
@@ -154,13 +155,13 @@ def _m4_row(config: str, label: str, status: str, v4: float, s: list, decision: 
     }
 
 
-def test_m4_summary_and_report_table_keep_their_bytes_with_infinity_and_none():
+def test_loop_summary_and_report_table_keep_their_bytes_with_infinity_and_none():
     """V4 'worst' (an infinite disagreement) must be written as the string ``"worst"``; a ``None`` decision, integer
     dollars and the not-run configurations keep their spelling."""
     items = []
     for label, status, v4 in (("i0", "correct", 0), ("i1", "incorrect", math.inf), ("i2", "compile_failed", 3.0)):
         rows = [
-            _m4_row(c, label, status, v4, [0, 1 if v4 else 0, v4, 0], "accept" if c == "full_system" else None)
+            _loop_row(c, label, status, v4, [0, 1 if v4 else 0, v4, 0], "accept" if c == "full_system" else None)
             for c in ("loop", "full_system", "B2-n", f"B2|{GLM}")
         ]
         items.append({"label": label, "rows": rows})

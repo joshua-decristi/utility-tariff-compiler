@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 
 from agent_world import FIRST, GOOD_RUN, META, PAGES, SETTINGS, TURN_USD, Model, make_ws, tc
-from c0_world import BAD_L1, GLM, GOOD_L1, client
+from scripted_world import BAD_L1, GLM, GOOD_L1, client
 from tariff_compiler import paths
 from tariff_compiler.agent import tools
 from tariff_compiler.agent.loop import CacheChat, ClientChat, Limits, Task, Toolset, agent_send, run_agent

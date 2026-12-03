@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 
 from agent_world import META, PAGES
-from c0_world import BAD_L1, GOOD_L1, ir_reply
+from scripted_world import BAD_L1, GOOD_L1, ir_reply
 from tariff_compiler import paths
 from tariff_compiler.compiler import prompt as ir_prompt
 from tariff_compiler.compiler.baselines import Attempt

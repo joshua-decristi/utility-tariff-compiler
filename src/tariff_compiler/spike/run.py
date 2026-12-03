@@ -16,7 +16,7 @@ The plan is parsed once its checks have passed (``SpikePlan``); a call's record 
 read back, by the run summary and by the scorer (``score.py``), as a ``SavedCall``.
 
 ``load_bench``, ``bench_unpinned`` and ``check_dev`` (``runs/preflight.py``) are imported here because the replay
-check (``replay_keys.py``) imports them from this module (frozen names, docs/contraction.md).
+check (``replay_keys.py``) imports them from this module.
 """
 
 from __future__ import annotations

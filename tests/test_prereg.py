@@ -64,7 +64,8 @@ def test_committed_split_is_the_overlay_rule_applied_to_the_committed_inputs():
     """split.json must be what the rule gives today, not only match its own pinned hash: a utility added to
     preinspected.json without re-running `utc split-overlay` fails here. Batch-only over the real bench:
     failures report booleans and counts, never an item."""
-    from tariff_compiler.bench import build, split as sp
+    from tariff_compiler.bench import build
+    from tariff_compiler.bench import split as sp
 
     keys = ("label", "eiaid", "status", "complexity", "doc_sha256")  # the instance view `utc split-overlay` uses
     inst = [{k: r[k] for k in keys} for r in map(json.loads, build.INSTANCES.read_text().splitlines())

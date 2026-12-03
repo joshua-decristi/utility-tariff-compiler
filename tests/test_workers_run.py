@@ -18,7 +18,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from c0_world import FLAT, GOOD_L1, GOOD_L2, client, write_bench
+from scripted_world import FLAT, GOOD_L1, GOOD_L2, client, write_bench
 from tariff_compiler import holdout, paths, viewer
 from tariff_compiler.agent import score as agent_score
 from tariff_compiler.compiler import prompt as ir_prompt

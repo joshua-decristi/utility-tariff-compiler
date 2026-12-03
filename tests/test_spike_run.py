@@ -14,18 +14,19 @@ from typing import Any
 
 import pytest
 
+import tariff_compiler.runs.lifecycle as _rn_0
 from tariff_compiler import paths
 from tariff_compiler.bench import plan as plan_mod
 from tariff_compiler.llm.cache import ResponseCache
 from tariff_compiler.llm.client import OpenRouterClient
 from tariff_compiler.llm.ledger import Ledger
 from tariff_compiler.obs import SpanWriter
+from tariff_compiler.runs.preflight import DocumentUnavailable
+from tariff_compiler.runs.preflight import RunRefused as SpikeRefused
 from tariff_compiler.spike import prompt as prompt_mod
-from tariff_compiler.spike.parse import parse, scored_numbers
 from tariff_compiler.spike import run as run_mod
-from tariff_compiler.runs.preflight import DocumentUnavailable, RunRefused as SpikeRefused
+from tariff_compiler.spike.parse import parse, scored_numbers
 from tariff_compiler.spike.run import SpikeDeps, load_bench, run_spike, validate_plan
-import tariff_compiler.runs.lifecycle as _rn_0
 
 GLM, DS = "z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash"
 FIXTURES = Path(__file__).parent / "fixtures"

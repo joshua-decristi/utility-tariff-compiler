@@ -16,6 +16,7 @@ import zipfile
 import numpy as np
 import pytest
 
+import tariff_compiler.pipeline as _rn_0
 from tariff_compiler.data import eia861
 from tariff_compiler.engine.canon import canonicalize
 from tariff_compiler.engine.contract import ProbeContext, Profile
@@ -23,9 +24,9 @@ from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.ir.model import Constant, RateProgram
 from tariff_compiler.ir.project import canonical
 from tariff_compiler.verify.v1 import Finding, v1
-from tariff_compiler.verify.v2 import Pages as _Pages, check_constant, locate, v2
+from tariff_compiler.verify.v2 import Pages as _Pages
+from tariff_compiler.verify.v2 import check_constant, locate, v2
 from tariff_compiler.verify.v5 import v5
-import tariff_compiler.pipeline as _rn_0
 
 P = {"spans": [{"page": 1, "quote": "x"}], "op": "identity"}
 

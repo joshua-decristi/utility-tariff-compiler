@@ -1,4 +1,4 @@
-"""The error breakdown on the synthetic loop world of tests/test_m4dev.py (fake transport, invented documents and
+"""The error breakdown on the synthetic loop world of tests/test_loop_runs.py (fake transport, invented documents and
 GT): which outputs are wrong, their reason codes, the verifier layers that fired, what the committed result lists
 and withholds, and the model-read queue. Expected values are derived by hand from that world's script:
 
@@ -15,9 +15,6 @@ from __future__ import annotations
 
 import json
 
-from test_devrun import GT, PAGES, ROWS, desc
-from test_m4dev import Chain, _panel, _sources, _world
-
 import tariff_compiler.devrun.plan as plan_mod
 from tariff_compiler import holdout
 from tariff_compiler.compiler import prompt as prompt_mod
@@ -25,6 +22,8 @@ from tariff_compiler.devrun import m4score
 from tariff_compiler.devrun.run import run_b2n, run_dev, run_loop
 from tariff_compiler.diagnosis import breakdown, misses, outputs
 from tariff_compiler.engine.engine import BillEngine
+from test_devrun import GT, PAGES, ROWS, desc
+from test_loop_runs import Chain, _panel, _sources, _world
 
 GLM, DS = "z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash"
 

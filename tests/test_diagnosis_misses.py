@@ -5,16 +5,16 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from test_devrun import reply
 
 from tariff_compiler.compiler.baselines import Attempt
 from tariff_compiler.diagnosis import misses
 from tariff_compiler.diagnosis.misses import presence_holds, v2_miss, v4_miss
 from tariff_compiler.engine.canon import INF
-from tariff_compiler.engine.contract import Profile, ProbeContext
+from tariff_compiler.engine.contract import ProbeContext, Profile
 from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.ir.model import Constant
 from tariff_compiler.verify.checks import check
+from test_devrun import reply
 
 PAGES = ["Schedule R. Customer Charge: $10.00 per month",
          "Energy Charge: 12.0¢ per kWh (Schedule S, the sibling). Energy Charge: 10.0¢ per kWh (Schedule R).",

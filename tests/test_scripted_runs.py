@@ -3,7 +3,7 @@
 No paid run has exercised escalation, B3, the refusal ladder, resume, the run markers, the hard limits or the budget
 guard's refusals, so a refactor could break any of them unseen. Each test drives one runner (the spike, the baselines
 run with B3, the repair loop + B2-n, and the orchestrator with escalation through the real client) through a fixed
-script of steps on the invented world of ``c0_world`` and a canned transport. Every step's result (the summary it
+script of steps on the invented world of ``scripted_world`` and a canned transport. Every step's result (the summary it
 returned or the refusal reason and detail), the calls that reached the transport, the ledger totals, and every file the
 run wrote (markers, call records, summaries, spans, traces) are compared with ``tests/golden/`` after masking
 timestamps, durations and reservation ids.
@@ -20,7 +20,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from c0_world import (
+from scripted_world import (
     BAD_L1,
     DS,
     GLM,
@@ -44,20 +44,22 @@ from tariff_compiler import viewer
 from tariff_compiler.bench import plan as spike_plan_mod
 from tariff_compiler.compiler import prompt as ir_prompt
 from tariff_compiler.compiler.baselines import ClientSender, SliceGuard
-from tariff_compiler.devrun import b3, plan as m4plan
+from tariff_compiler.devrun import b3
 from tariff_compiler.devrun import plan as m3plan_mod
-from tariff_compiler.devrun.run import RunDeps as M4Deps, run_b2n, run_loop
-from tariff_compiler.devrun.run import RunDeps as DevDeps, run_dev
-from tariff_compiler.runs.preflight import RunRefused
+from tariff_compiler.devrun import plan as m4plan
+from tariff_compiler.devrun.run import RunDeps as DevDeps
+from tariff_compiler.devrun.run import RunDeps as M4Deps
+from tariff_compiler.devrun.run import run_b2n, run_dev, run_loop
 from tariff_compiler.ir.model import Meta
 from tariff_compiler.llm.ledger import Ledger
 from tariff_compiler.obs import SpanWriter
 from tariff_compiler.orchestrator.machine import Config, Limits, Orchestrator, Tier
-from tariff_compiler.verify.checks import InstanceVerifier
 from tariff_compiler.orchestrator.trace import render_trace
+from tariff_compiler.runs.preflight import RunRefused
+from tariff_compiler.runs.preflight import RunRefused as SpikeRefused
 from tariff_compiler.spike import prompt as spike_prompt
 from tariff_compiler.spike.run import SpikeDeps, load_bench, run_spike
-from tariff_compiler.runs.preflight import RunRefused as SpikeRefused
+from tariff_compiler.verify.checks import InstanceVerifier
 
 MID = "openai/gpt-6.1-terra"  # a mid-tier model the guard does not allow
 FLAT = [[0] * 24 for _ in range(12)]
@@ -196,7 +198,7 @@ def test_spike_runner_scripted_run(tmp_path):
 # --- baselines runner (B1/B2) and B3 on it ---------------------------------------------------------------------------
 
 
-def _m3_world(tmp_path: Path, t: Scripted, led: Ledger) -> tuple[dict[str, Any], Any, dict[str, Any]]:
+def _baselines_world(tmp_path: Path, t: Scripted, led: Ledger) -> tuple[dict[str, Any], Any, dict[str, Any]]:
     root = root_with_prompts(tmp_path)
     rows = ROWS[:2]
     plan = m3plan_mod.build_plan(
@@ -236,7 +238,7 @@ M3_TABLE = {
 def test_dev_runner_scripted_run_with_b3(tmp_path):
     t = Scripted(M3_TABLE)
     led = Ledger(tmp_path / "ledger.sqlite")
-    plan, bench, by = _m3_world(tmp_path, t, led)
+    plan, bench, by = _baselines_world(tmp_path, t, led)
     step = Steps(t, led)
     b3_plan = b3.build_plan(plan, slice_usd=1.0)
     step(
@@ -282,10 +284,10 @@ M4_TABLE = M3_TABLE | {
 }
 
 
-def test_m4_loop_and_b2n_runners_scripted_run(tmp_path):
+def test_loop_and_b2n_runners_scripted_run(tmp_path):
     t = Scripted(M4_TABLE)
     led = Ledger(tmp_path / "ledger.sqlite")
-    m3, bench, by = _m3_world(tmp_path, t, led)
+    m3, bench, by = _baselines_world(tmp_path, t, led)
     root = tmp_path / "root"
     (root / m4plan.PLAN_FILE).write_text(json.dumps(m3, indent=2) + "\n")
     plan = m4plan.build_loop_plan(m3, root)
