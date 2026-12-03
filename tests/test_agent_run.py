@@ -395,7 +395,7 @@ def test_the_report_command_reads_each_committed_file_from_its_own_path(tmp_path
     put(plans.DRIVER_PLAN[0], {"selection": {"n": 10}, "calls_per_instance": [{"model": GLM}, {"model": ds}]})
     put(f"{plans.DRIVER_PLAN[1]}/score.json", {"by_model": {GLM: {"jobs": 10, "valid": 7, "charged_usd": 0.012345},
                                                             ds: {"jobs": 10, "valid": 6, "charged_usd": 0.023456}}})
-    for v, k in ((0, 5), (1, 9)):
+    for v in (0, 1):
         put(plans.tune_plan(v)[0], {"calls_per_instance": [{"model": GLM}]})
     trace = [{"turn": 1, "cache_key": "k"}, {"step": 1, "turn": 1, "tool": "check", "clean": False}]
     put(f"{plans.tune_plan(0)[1]}/score.json", {"by_length": {"all": {GLM: _length_row(5, 20, 0.001111)}},
@@ -406,8 +406,8 @@ def test_the_report_command_reads_each_committed_file_from_its_own_path(tmp_path
     put(plans.HOLDOUT_PLAN[0], {"agent": {"prompt": {"version": 1}}})
     put(f"{plans.HOLDOUT_PLAN[1]}/score.json", {"holdout_totals": {"all": {GLM: {"n": 15, "correct": 8, "hard_fail": 2,
                                                                                 "usd_per_instance": 0.004444}}}})
-    put(plans.DECISION, {"decision": "run", "reason": "", "agent_mean_usd": 0.005555, "three_single_calls_usd": 0.006666,
-                         "baseline_worst_usd": 0.07, "room_usd": 1.2})
+    put(plans.DECISION, {"decision": "run", "reason": "", "agent_mean_usd": 0.005555,
+                         "three_single_calls_usd": 0.006666, "baseline_worst_usd": 0.07, "room_usd": 1.2})
     put(f"{plans.EQUAL_SPEND_PLAN[1]}/score.json", {"self_consistency": {"short": {GLM: _length_row(4, 12, 0.000777)}}})
     out = tmp_path / "page.md"
     facts = commands.agent_report(out, root)
