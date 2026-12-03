@@ -1,0 +1,47 @@
+{
+  "jobs": 226,
+  "calls": 310,
+  "by_status": {
+    "ok": 310
+  },
+  "complete": true,
+  "attempt0_parse": {
+    "deepseek/deepseek-v4.1-flash|ok": 92,
+    "deepseek/deepseek-v4.1-flash|v0_invalid": 21,
+    "z-ai/glm-5.3-flash|json_invalid": 1,
+    "z-ai/glm-5.3-flash|ok": 91,
+    "z-ai/glm-5.3-flash|v0_invalid": 21
+  },
+  "retries": {
+    "deepseek/deepseek-v4.1-flash|retries=0": 77,
+    "deepseek/deepseek-v4.1-flash|retries=1": 36,
+    "z-ai/glm-5.3-flash|retries=0": 65,
+    "z-ai/glm-5.3-flash|retries=1": 48
+  },
+  "by_model": {
+    "deepseek/deepseek-v4.1-flash": {
+      "calls": 149,
+      "cached": 91,
+      "prompt_tokens": 646347,
+      "completion_tokens": 100557,
+      "reasoning_tokens": 0,
+      "charged_usd": 0.036881598,
+      "prompt_tokens_over_estimate": 0
+    },
+    "z-ai/glm-5.3-flash": {
+      "calls": 161,
+      "cached": 154,
+      "prompt_tokens": 687060,
+      "completion_tokens": 122777,
+      "reasoning_tokens": 16279,
+      "charged_usd": 0.00180321,
+      "prompt_tokens_over_estimate": 0
+    }
+  },
+  "failed_calls": [],
+  "failed_calls_holdout_withheld": 0,
+  "instruction_hits": 0,
+  "slice_held_usd": 0.173539,
+  "commit": "b45847d8e411ed74d8fa533c8a2e9e59282bb1ab",
+  "plan_sha256": "0ebc106b16e07b905d6fd349990cb5c9149e0cb2800bb13ed010491c2e221f02"
+}

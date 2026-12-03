@@ -31,25 +31,25 @@ Each k run is GLM's retry baseline on the 39 dev instances over 20k tokens (all 
 | Arm | Model | n (dev) | Correct at full coverage (dev) | Hard fail (dev) | Input tokens per instance (dev) | $ per instance (dev, list price) |
 | --- | --- | --- | --- | --- | --- | --- |
 | whole document | GLM | 39 | 43.6% (17/39; 29.3–59.0%) | 0.0% (0/39; 0.0–9.0%) | 53,270 | $0.00197 |
-| top 3 pages | GLM | not run yet | | | | |
-| top 5 pages | GLM | not run yet | | | | |
-| top 10 pages | GLM | not run yet | | | | |
+| top 3 pages | GLM | 39 | 33.3% (13/39; 20.6–49.0%) | 10.3% (4/39; 4.1–23.6%) | 5,492 | $0.00027 |
+| top 5 pages | GLM | 39 | 35.9% (14/39; 22.7–51.6%) | 10.3% (4/39; 4.1–23.6%) | 6,617 | $0.00031 |
+| top 10 pages | GLM | 39 | 35.9% (14/39; 22.7–51.6%) | 0.0% (0/39; 0.0–9.0%) | 11,769 | $0.00049 |
 
 ## Default k on every dev instance, GLM and DeepSeek (dev)
 
-Default k: not run yet (chosen by `utc plan-retrieval-default` once the three k runs are scored: most correct, a tie to the smaller k).
+Default k = 5 (plan `prereg/retrieval-default-plan.json`). Holdout instances are in these totals and never listed.
 
 | Documents | Arm | Model | n (dev) | Correct at full coverage (dev) | Hard fail (dev) | Input tokens per instance (dev) | $ per instance (dev, list price) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | up to 20k tokens | whole document | GLM | 74 | 63.5% (47/74; 52.1–73.6%) | 9.5% (7/74; 4.7–18.3%) | 6,172 | $0.00032 |
-| up to 20k tokens | top k pages | GLM | not run yet | | | | |
+| up to 20k tokens | top k pages | GLM | 74 | 63.5% (47/74; 52.1–73.6%) | 8.1% (6/74; 3.8–16.6%) | 5,797 | $0.00030 |
 | up to 20k tokens | whole document | DeepSeek | 74 | 62.2% (46/74; 50.8–72.4%) | 0.0% (0/74; 0.0–4.9%) | 5,376 | $0.00081 |
-| up to 20k tokens | top k pages | DeepSeek | not run yet | | | | |
+| up to 20k tokens | top k pages | DeepSeek | 74 | 62.2% (46/74; 50.8–72.4%) | 0.0% (0/74; 0.0–4.9%) | 5,314 | $0.00080 |
 | over 20k tokens | whole document | GLM | 39 | 43.6% (17/39; 29.3–59.0%) | 0.0% (0/39; 0.0–9.0%) | 53,270 | $0.00197 |
-| over 20k tokens | top k pages | GLM | not run yet | | | | |
+| over 20k tokens | top k pages | GLM | 39 | 35.9% (14/39; 22.7–51.6%) | 10.3% (4/39; 4.1–23.6%) | 6,617 | $0.00031 |
 | over 20k tokens | whole document | DeepSeek | dropped by the plan's shrink rule | | | | |
-| over 20k tokens | top k pages | DeepSeek | not run yet | | | | |
+| over 20k tokens | top k pages | DeepSeek | 39 | 35.9% (14/39; 22.7–51.6%) | 7.7% (3/39; 2.7–20.3%) | 6,491 | $0.00078 |
 | all | whole document | GLM | 113 | 56.6% (64/113; 47.4–65.4%) | 6.2% (7/113; 3.0–12.2%) | 22,427 | $0.00089 |
-| all | top k pages | GLM | not run yet | | | | |
+| all | top k pages | GLM | 113 | 54.0% (61/113; 44.8–62.9%) | 8.8% (10/113; 4.9–15.5%) | 6,080 | $0.00030 |
 | all | whole document | DeepSeek | dropped by the plan's shrink rule | | | | |
-| all | top k pages | DeepSeek | not run yet | | | | |
+| all | top k pages | DeepSeek | 113 | 53.1% (60/113; 43.9–62.0%) | 2.7% (3/113; 0.9–7.5%) | 5,720 | $0.00080 |
