@@ -215,15 +215,15 @@ def test_ledger_set_soft_cap_raises_a_temp_ledgers_stored_cap_and_refuses_past_t
 
     db = tmp_path / "ledger-openrouter.sqlite"
     Ledger(db, soft_cap_usd=4.75)
-    monkeypatch.setattr(paths, "ROOT", tmp_path)
-    monkeypatch.setattr(paths, "LEDGER_DB", db)
+    monkeypatch.setattr(paths, "LEDGER_DB", db)  # outside the repository: the report must still print, not raise
     monkeypatch.setattr(paths, "LEGACY_OPENCODE_LEDGER_DB", tmp_path / "absent.sqlite")
     with pytest.raises(SystemExit) as e:
         cli.main(["ledger", "set-soft-cap", "--usd", "7.00"])
     assert e.value.code == 2 and "outside" in json.loads(capsys.readouterr().err)["refused"]
     assert Ledger(db).soft_cap() == 4.75
     cli.main(["ledger", "set-soft-cap", "--usd", "6.75"])
-    assert json.loads(capsys.readouterr().out)["soft_cap_usd"] == 6.75
+    out = json.loads(capsys.readouterr().out)
+    assert (out["soft_cap_usd"], out["ledger"]) == (6.75, str(db))
     cli.main(["ledger", "set-budget", "--experiment", "diagnosis", "--usd", "0.80"])
     out = json.loads(capsys.readouterr().out)
     assert out["sub_budgets"]["diagnosis"]["cap_usd"] == 0.80 and Ledger(db).soft_cap() == 6.75
