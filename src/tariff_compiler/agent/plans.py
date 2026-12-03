@@ -256,14 +256,14 @@ def build_equal_spend_plan(src: Sources, driver: str, prompt_est: Callable[[dict
     """The driver's retry baseline, samples 0..2, on every tune instance; built from the baselines plan's prompt,
     versions and V5 source. ``prompt_est``: an instance row's first-prompt estimate (whole document).
     ``reserve_usd``: what its run keeps out of the headroom (the holdout's worst case when not given)."""
-    m3_plan = src.baselines_plan
+    baselines_plan = src.baselines_plan
     rows, refused = src.checked()
     tune = src.split(rows)[0]
     insts = [i | {"prompt_tokens_est": prompt_est(r)} for i, r in zip(_instances(tune), tune, strict=True)]
     settings = {driver: dict(SETTINGS[driver])}
     calls = [{"model": driver, "sample_index": s, "temperature": 0.0 if s == 0 else SAMPLE_TEMPERATURE}
              for s in range(SAMPLES)]
-    one = plan_mod.worst_by_model(insts, [driver], settings, m3_plan["prompt"]["retry_overhead_tokens_est"])
+    one = plan_mod.worst_by_model(insts, [driver], settings, baselines_plan["prompt"]["retry_overhead_tokens_est"])
     wc = {driver: round(SAMPLES * one[driver], 6), "total": round(SAMPLES * one[driver], 6)}
     sel = _selection("every tune instance (dev GT-R passing the dev check, holdout utilities left out); sha256(label) "
                      "order", tune, refused, 0)
@@ -271,9 +271,9 @@ def build_equal_spend_plan(src: Sources, driver: str, prompt_est: Callable[[dict
                     "dev instance", "name": "agent-equal-spend", "run_dir": EQUAL_SPEND_PLAN[1],
             "experiment": EXPERIMENT, "split_sha256": src.bench.split["sha256"], "baselines": list(BASELINES),
             "max_schema_retries": plan_mod.MAX_SCHEMA_RETRIES, "samples": SAMPLES, "order": "sha256(label)",
-            "prompt": dict(m3_plan["prompt"]), "versions": dict(m3_plan["versions"]),
-            "v5_source": dict(m3_plan["v5_source"]), "selection": sel, "instances": insts, "calls_per_instance": calls,
-            "models": settings, "sub_budget_usd": SUB_BUDGET_USD, "worst_case_usd": wc,
+            "prompt": dict(baselines_plan["prompt"]), "versions": dict(baselines_plan["versions"]),
+            "v5_source": dict(baselines_plan["v5_source"]), "selection": sel, "instances": insts,
+            "calls_per_instance": calls, "models": settings, "sub_budget_usd": SUB_BUDGET_USD, "worst_case_usd": wc,
             "slice_usd": min(plan_mod.ceil_cents(wc["total"]), SUB_BUDGET_USD),
             "reserve_usd": holdout_reserve(src) if reserve_usd is None else reserve_usd,
             "cached_jobs_free": True, "shrink_order": [LONG], "rules": dict(RULES), "run_once": True}

@@ -61,9 +61,9 @@ def root(tmp_path) -> Path:
 
 @pytest.fixture
 def src(root) -> Sources:
-    m3 = json.loads((paths.ROOT / plan_mod.PLAN_FILE).read_text())
+    baselines_plan = json.loads((paths.ROOT / plan_mod.PLAN_FILE).read_text())
     bench = Bench(SPLIT, ROWS, viewer.Index.build(SPLIT, ROWS), {})
-    return Sources(bench, frozenset({"6"}), m3, root)
+    return Sources(bench, frozenset({"6"}), baselines_plan, root)
 
 
 TUNE = sorted((lab for lab in LABELS if UTILITY[lab] not in (6, 7)), key=_sha)
@@ -201,9 +201,9 @@ def test_the_driver_and_prompt_choices_read_only_completed_scores_of_their_own_p
 def test_the_committed_driver_plan_is_valid_and_rebuilds_from_the_pinned_bench():
     committed = json.loads((paths.ROOT / plans.DRIVER_PLAN[0]).read_text())
     bench = pinned_bench()
-    m3 = json.loads((paths.ROOT / plan_mod.PLAN_FILE).read_text())
+    baselines_plan = json.loads((paths.ROOT / plan_mod.PLAN_FILE).read_text())
     assert plans.validate_agent_plan(committed, paths.ROOT, bench.split["sha256"]) == []
-    assert plans.build_driver_plan(Sources(bench, holdout.load().holdout, m3)) == committed
+    assert plans.build_driver_plan(Sources(bench, holdout.load().holdout, baselines_plan)) == committed
     assert committed["selection"]["holdout_instances"] == 0 and len(committed["instances"]) == plans.DRIVER_N
 
 

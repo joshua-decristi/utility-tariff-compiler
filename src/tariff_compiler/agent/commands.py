@@ -45,8 +45,8 @@ EXISTING_RUNS = ("runs/m3-dev", "runs/long-dev", "runs/qwen-dev", "runs/m4-dev/b
 
 def _sources() -> plans.Sources:
     bench = wiring.pinned_bench()
-    m3 = json.loads((paths.ROOT / dev_plan.PLAN_FILE).read_text())
-    return plans.Sources(bench, holdout.load().holdout, m3)
+    baselines_plan = json.loads((paths.ROOT / dev_plan.PLAN_FILE).read_text())
+    return plans.Sources(bench, holdout.load().holdout, baselines_plan)
 
 
 def _write(plan_file: str, plan: dict[str, Any], root: Path | None = None) -> dict[str, Any]:

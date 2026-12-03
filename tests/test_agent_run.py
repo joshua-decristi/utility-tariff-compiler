@@ -100,8 +100,8 @@ def root(tmp_path) -> Path:
 def _plan(root: Path, labels: tuple[str, ...] = ("L1", "L2")) -> dict[str, Any]:
     rows = [r for r in ROWS if r["label"] in labels]
     bench = Bench(SPLIT4, rows, viewer.Index.build(SPLIT4, ROWS), {})
-    m3 = json.loads((paths.ROOT / "prereg/m3-dev-plan.json").read_text())
-    return plans.build_tune_plan(plans.Sources(bench, frozenset({"9"}), m3, root), GLM, 0, {"driver": GLM})
+    baselines_plan = json.loads((paths.ROOT / "prereg/m3-dev-plan.json").read_text())
+    return plans.build_tune_plan(plans.Sources(bench, frozenset({"9"}), baselines_plan, root), GLM, 0, {"driver": GLM})
 
 
 def _deps(root: Path, tmp: Path, plan: dict[str, Any], transport: Any, budget: float = 1.50) -> RunDeps:
@@ -257,8 +257,8 @@ def test_the_equal_spend_run_keeps_its_reserve_and_drops_its_long_documents_to_f
     the headroom less the reserve, so it is refused; under --shrink the long document L4 goes and L1, L2 run."""
     template = ir_prompt.load_template(root / dev_plan.PROMPT_PATH)
     bench = Bench(SPLIT4, ROWS, viewer.Index.build(SPLIT4, ROWS), {})
-    m3 = json.loads((paths.ROOT / "prereg/m3-dev-plan.json").read_text())
-    src = plans.Sources(bench, frozenset({"9"}), m3, root)
+    baselines_plan = json.loads((paths.ROOT / "prereg/m3-dev-plan.json").read_text())
+    src = plans.Sources(bench, frozenset({"9"}), baselines_plan, root)
     plan = plans.build_equal_spend_plan(src, GLM, lambda r: dev_plan.first_prompt_est(template, r, desc(r)),
                                         reserve_usd=0.01)
     retry = ir_prompt.retry_overhead_tokens(template)
