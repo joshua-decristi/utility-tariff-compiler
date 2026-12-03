@@ -72,11 +72,14 @@ class Deps:
     log_hits: Callable[[str, str, list[list[Any]]], None]  # (label, doc sha256, [[page, pattern]])
 
 
-def target_run(env: Mapping[str, str], root: Path, plan_path: Path, deps_for: Callable[[Mapping[str, Any]], Deps]
-               ) -> dict[str, Any]:
+def target_run(env: Mapping[str, str], root: Path, plan_path: Path | None,
+               deps_for: Callable[[Mapping[str, Any]], Deps]) -> dict[str, Any]:
+    """The run plan is checked only after both conditions hold, so a bare call still names every missing one."""
     reasons = refusals(env, root)
     if reasons:
         raise TargetRefused(reasons)
+    if plan_path is None:
+        raise TargetRefused(["run_plan_not_given"])
     plan = json.loads(plan_path.read_text())
     split = json.loads((root / SPLIT).read_text())
     not_test = sum(split["instances"].get(i["label"]) != "test" for i in plan["instances"])

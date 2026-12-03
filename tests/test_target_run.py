@@ -66,6 +66,13 @@ def test_each_missing_condition_is_named_and_nothing_is_read(repo, env, plan, re
     assert e.value.reasons == reasons
 
 
+def test_allowed_run_without_a_run_plan_is_refused_by_name(repo):
+    _commit_plan(repo)
+    with pytest.raises(TargetRefused) as e:
+        target_run(ALLOWED, repo, None, _never)
+    assert e.value.reasons == ["run_plan_not_given"]
+
+
 def _deps(sent: list[list[dict[str, str]]], hits: list[tuple[str, list[list[object]]]]) -> Deps:
     def send(messages, k):
         sent.append(messages)
@@ -106,9 +113,12 @@ def test_allowed_run_refuses_a_plan_with_a_dev_instance_before_sending(repo):
     assert e.value.reasons == ["plan_has_non_test_instances"] and e.value.detail == {"count": 1} and sent == []
 
 
-def test_the_command_refuses_in_this_repository_without_the_variable_or_the_plan(monkeypatch, capsys, tmp_path):
+@pytest.mark.parametrize("run_plan", [True, False])
+def test_the_command_refuses_in_this_repository_without_the_variable_or_the_plan(monkeypatch, capsys, tmp_path,
+                                                                                  run_plan):
+    # the refusal comes before argument checks: a bare `utc target-run` names both missing conditions
     monkeypatch.delenv("UTC_ALLOW_TEST", raising=False)
     with pytest.raises(SystemExit) as e:
-        cli.main(["target-run", "--plan", str(tmp_path / "absent.json")])
+        cli.main(["target-run", *(["--plan", str(tmp_path / "absent.json")] if run_plan else [])])
     assert e.value.code == 2
     assert json.loads(capsys.readouterr().out)["refused"] == ["allow_test_not_set", "analysis_plan_missing"]

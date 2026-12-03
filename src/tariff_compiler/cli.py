@@ -656,7 +656,9 @@ def main(argv: list[str] | None = None) -> None:
                    ).set_defaults(fn=cmd_dev_rehearsal)
     s = sub.add_parser("target-run", help="run a plan on test-split instances; refuses (exit 2) unless "
                        "UTC_ALLOW_TEST=1 and prereg/analysis-plan.md is committed, and refuses any dev instance")
-    s.add_argument("--plan", type=Path, required=True, help="the run plan (test instances, model, settings)")
+    # not required by argparse: the refusal must come first and name each missing condition
+    s.add_argument("--plan", type=Path, default=None, help="the run plan (test instances, model, settings); "
+                   "checked only after both conditions hold")
     s.set_defaults(fn=cmd_target_run)
     sub.add_parser("replay-keys", help="($0) re-derive the cache key of every saved call from its plan and document "
                    "and print the saved and derived keys per record (no IDs or text); tools/replay_check.py counts "
