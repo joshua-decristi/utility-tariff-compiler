@@ -16,7 +16,7 @@ Driver: not run yet.
 
 ## Agent against the single call and self-consistency (tune, dev)
 
-The agent rows are the driver on every tune instance with each prompt version; the single call is the driver's retry baseline (B2, sample 0) from the existing runs on the same instances; self-consistency is the equal-spend baseline (3 samples of B2, behavioural-majority selection). $ is list price from the reported usage, cached calls counted.
+The agent rows are the driver on every tune instance with each prompt version; the single call is the driver's retry baseline (B2, sample 0) from the existing runs on the same instances; self-consistency is the equal-spend baseline (3 samples of B2, behavioural-majority selection). $ is list price from the reported usage, cached calls counted. 'no data' marks a scored run with no row for that length group (long documents dropped by the shrink rule, or no existing single call on them).
 
 | Length | Arm | n | Correct @ full coverage | Hard fails | Steps / instance | Input tokens / instance | Output tokens / instance | $ / instance |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |

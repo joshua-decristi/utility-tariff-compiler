@@ -1,7 +1,8 @@
 """``docs/dev-agent.md`` and each agent run's ``results.md``, from committed files only (plans, scores, the
 equal-spend decision): nothing is re-scored here. A run not made yet reads 'not run yet'; an equal-spend baseline the
-rule declined reads 'no equal-spend baseline'. Every rate is dev, with its Wilson 95% interval on the instance count;
-holdout appears as counts only.
+rule declined reads 'no equal-spend baseline'; a scored run that holds no row for a length group (long documents
+shrunk away, or no existing single call on them) reads 'no data'. Every rate is dev, with its Wilson 95% interval on
+the instance count; holdout appears as counts only.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from tariff_compiler.runs.stats import exact_pct
 
 NOT_RUN = "not run yet"
 NO_BASELINE = "no equal-spend baseline"
+NO_DATA = "no data"
 COLUMNS = ("Correct @ full coverage", "Hard fails", "Steps / instance", "Input tokens / instance",
            "Output tokens / instance", "$ / instance")
 TRACE_SKIP = ("cache_key", "result_sha", "status", "cached")
@@ -49,9 +51,9 @@ class Inputs:
                    _read(root / plans.DECISION), _read(root / plans.EQUAL_SPEND_PLAN[1] / "score.json"))
 
 
-def _cells(row: Mapping[str, Any] | None) -> list[str]:
+def _cells(row: Mapping[str, Any] | None, scored: bool = False) -> list[str]:
     if row is None:
-        return [NOT_RUN] + ["—"] * (len(COLUMNS) - 1)
+        return [NO_DATA if scored else NOT_RUN] + ["—"] * (len(COLUMNS) - 1)
     steps = row.get("steps_per_instance")
     return [exact_pct(row["correct_at_full_coverage"]), exact_pct(row["hard_fail"]),
             "—" if steps is None else f"{steps:g}", f"{row['prompt_tokens_per_instance']:,.0f}",
@@ -93,7 +95,7 @@ def _driver_section(inp: Inputs) -> list[str]:
 def _sc(inp: Inputs, group: str, driver: str | None) -> list[str]:
     if inp.decision is not None and inp.decision.get("decision") != "run":
         return [NO_BASELINE] + ["—"] * (len(COLUMNS) - 1)
-    return _cells(_row(inp.equal_spend_score, "self_consistency", group, driver))
+    return _cells(_row(inp.equal_spend_score, "self_consistency", group, driver), inp.equal_spend_score is not None)
 
 
 def _comparison(inp: Inputs) -> list[str]:
@@ -102,16 +104,19 @@ def _comparison(inp: Inputs) -> list[str]:
              "The agent rows are the driver on every tune instance with each prompt version; the single call is the "
              "driver's retry baseline (B2, sample 0) from the existing runs on the same instances; self-consistency is "
              "the equal-spend baseline (3 samples of B2, behavioural-majority selection). $ is list price from the "
-             "reported usage, cached calls counted.", "",
+             "reported usage, cached calls counted. 'no data' marks a scored run with no row for that length group "
+             "(long documents dropped by the shrink rule, or no existing single call on them).", "",
              _line(["Length", "Arm", "n", *COLUMNS]), _line(["---"] * (len(COLUMNS) + 3))]
     for g in GROUPS:
         for v, (plan, score) in inp.tune.items():
             if plan is None and v > 0:
                 continue
             row = _row(score, "by_length", g, driver)
-            lines.append(_line([g, f"Agent, prompt v{v}", str(row["n"]) if row else "—", *_cells(row)]))
+            lines.append(_line([g, f"Agent, prompt v{v}", str(row["n"]) if row else "—",
+                                *_cells(row, score is not None)]))
         single = _row(inp.tune[0][1], "single_call", g, driver)
-        lines.append(_line([g, "Single call (B2)", str(single["n"]) if single else "—", *_cells(single)]))
+        lines.append(_line([g, "Single call (B2)", str(single["n"]) if single else "—",
+                            *_cells(single, inp.tune[0][1] is not None)]))
         sc = _row(inp.equal_spend_score, "self_consistency", g, driver)
         lines.append(_line([g, "Self-consistency (3 samples)", str(sc["n"]) if sc else "—", *_sc(inp, g, driver)]))
     return [*lines, ""]

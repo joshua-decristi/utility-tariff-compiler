@@ -418,6 +418,10 @@ def test_the_report_command_reads_each_committed_file_from_its_own_path(tmp_path
     assert "| all | Agent, prompt v1 | 20 | 45.0% (9/20;" in page and "$0.003333 |" in page
     assert "| all | Single call (B2) | 20 | 15.0% (3/20;" in page and "$0.000222 |" in page
     assert "| short | Self-consistency (3 samples) | 12 | 33.3% (4/12;" in page and "$0.000777 |" in page
+    # a scored run that holds no row for a group (long documents shrunk away, or no existing single call on them)
+    # reads 'no data', not 'not run yet'
+    assert "| long | Self-consistency (3 samples) | — | no data |" in page
+    assert "| short | Single call (B2) | — | no data |" in page and "| long | Agent, prompt v1 | — | no data |" in page
     assert f"- {GLM}, prompt v1: 8 of 15 correct at full coverage, 2 hard fails, $0.004444 per instance." in page
     assert "Decision: run. Agent $0.005555 per instance against 3 single calls $0.006666" in page
     assert "Instance `T7`" in page and "| 1 | 1 | check | clean=False |" in page
