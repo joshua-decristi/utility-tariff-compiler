@@ -426,7 +426,10 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
 - **Sub-budgets (the orchestrator sets them on the live ledger after raising its stored cap).** Named for the work,
   not for a milestone: `diagnosis` $0.80, `retrieval` $0.60, `agent` $1.50, `workers` $1.50, `code_mode` $1.50,
   `rerun_reserve` $0.40 -> $0.60; the unused `e3`, `e4`, `e5`, `e8` -> $0. With `spike` and `dev_runs` at what they
-  spent, the sub-budgets sum to about $6.69, under the $6.75 cap.
+  spent, the sub-budgets sum to about $6.69, under the $6.75 cap. Order: raise the stored cap, then zero `e3`, `e4`,
+  `e5`, `e8`, then set the six; each `set-budget` is checked against the sum at that moment, so setting the new ones
+  first is refused. A ledger whose `spike`, `dev_runs` or `unallocated` caps sit above their spend (a new file is
+  seeded at $1.00, $3.25, $0.50) needs each lowered to its spend first, or the six do not fit.
 - **Why.** The owner raised the run's ceiling to $7.00 (of a $20.00 total) and added a third model family so that
   cross-model agreement can be computed with three families as the design defines it.
 - **Admitted counts: unchanged** (no benchmark definition, split, label, scoring code or filter changed).
