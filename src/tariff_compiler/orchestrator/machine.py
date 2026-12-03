@@ -27,6 +27,23 @@ States and guards, in priority order (each transition records a reason code):
   ``Escalate`` / ``Abstain``.
 * ``Escalate`` -> ``Compile`` at the next tier with a fresh context and the verifier report; R_max resets per tier.
 
+**Workers** (an orchestrator given ``workers``; every guard below is code, no model chooses a state):
+
+* ``Locate`` (the first state): the locator's pages build the first compile request (``Located.reason``:
+  ``located``, ``locate_skipped:<why>`` or ``locate_failed:<end>``, each with the pages the compile gets). ->
+  ``Compile`` if the compile's worst case fits every limit; else ``Abstain`` (``budget:<limit>``; ``guard_refused`` or
+  ``replay_cache_miss`` when the locator's run was refused or its replay missed).
+* ``Compile`` -> ``Critic`` instead of ``Verify1`` once a reply passed the checks' parse (the same verification).
+* ``Critic``: the critic reviews the candidate (``Critique``; its findings are kept only when their quote is on a
+  located page). -> ``Repair`` (``critic_findings``) when at least one finding was kept, a critic repair is left
+  (``Config.critic_repairs``) and the repair's compile and its review fit every limit; otherwise -> ``Verify1``,
+  whose existing guards then decide exactly as without a critic, with the reason the critic did not lead to a repair:
+  ``critic_no_findings``, ``critic_findings_dropped``, ``critic_failed:<end>``, ``critic_repairs_exhausted``,
+  ``critic_repair_<limit>`` or ``critic_skipped:<why>``. The critic's overall score is recorded
+  (``Outcome.critiques``) and never read by a guard.
+* ``Repair`` after ``Critic`` -> ``Compile`` (``critic_feedback``): the previous reply, its failed checks and the
+  kept findings, in the pinned prompt's retry section.
+
 **Best guess (single definition):** the selected candidate at the highest tier reached (a tier is reached when a
 compile there returned a reply), or that tier's latest compile with a reply if Select never ran there. ``Accept``
 and ``Abstain`` both output it (full-coverage scoring); no reply anywhere = no candidate (scored compile_failed).
@@ -43,7 +60,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Final, Literal, NotRequired, TypedDict, Unpack
+from typing import TYPE_CHECKING, Any, Final, Literal, NotRequired, Protocol, TypedDict, Unpack
 
 from tariff_compiler.compiler.baselines import (
     CACHE_MISS,
@@ -69,7 +86,8 @@ REPLAY_CACHE_MISS: Final = "replay_cache_miss"  # reason code: a cache replay ne
 ESCALATION_NOTE = ("A first attempt at this conversion did not pass these checks:\n{problems}\n\n"
                    "Convert the schedule again from the document, as one JSON object in the format above.")
 
-State = Literal["Compile", "CompileFailed", "Verify1", "Repair", "FanOut", "Select", "Escalate", "Accept", "Abstain"]
+State = Literal["Locate", "Compile", "CompileFailed", "Verify1", "Critic", "Repair", "FanOut", "Select", "Escalate",
+                "Accept", "Abstain"]
 Decision = Literal["accept", "abstain"]
 TierName = Literal["cheap", "mid"]
 type Verifier = Callable[[Attempt, bool], Verification]  # (attempt with a reply, V5 enabled) -> Verification
@@ -110,6 +128,7 @@ class Config:
     v5: bool
     tau_v4: float | None  # None: V4 never blocks Accept (used to record V4 on dev before tau is chosen)
     limits: Limits
+    critic_repairs: int = 0  # repairs the critic's kept findings may start (only with workers)
 
 
 @dataclass
@@ -190,6 +209,9 @@ class TransitionDetail(TypedDict, total=False):
     v4: float  # V4 at Select (infinite = worst; written "worst" where the transition leaves as JSON)
     tau: float | None
     model: str  # the next tier's model (Escalate -> Compile)
+    pages: int  # pages the first compile gets (Locate -> Compile)
+    kept: int  # the critic's findings kept by the quote check (Critic -> ...)
+    dropped: int  # and dropped by it
 
 
 _Step = TypedDict("_Step", {"step": int, "tier": TierName, "from": State, "to": State, "reason": str})
@@ -235,9 +257,27 @@ class BestGuessRecord(TypedDict):
     v2_failures: int
 
 
+class LocatedRecord(TypedDict):
+    """What Locate gave the compile: its reason code and the page numbers."""
+    reason: str
+    pages: list[int]
+
+
+class CritiqueRecord(TypedDict):
+    """One review by the critic, as ``Outcome.critiques`` holds it: after which compile (1-based), how it ended, the
+    findings kept and dropped by the quote check (dropped ones by reason) and the overall score (None when the critic
+    gave none). IDs, codes and numbers only."""
+    compile: int
+    reason: str
+    kept: int
+    dropped: int
+    dropped_by: dict[str, int]
+    score: int | None
+
+
 class OutcomeRecord(TypedDict):
     """An outcome as ``Outcome.as_dict`` writes it and the run files and scored items hold it (strict JSON: an
-    infinite V4 is the string ``"worst"``)."""
+    infinite V4 is the string ``"worst"``). ``located`` and ``critiques`` only for a run with workers."""
     decision: Decision
     reason: str
     tier_reached: TierName | None
@@ -248,6 +288,8 @@ class OutcomeRecord(TypedDict):
     usd: float
     transitions: list[Transition]
     attempts: list[AttemptRecord]
+    located: NotRequired[LocatedRecord]
+    critiques: NotRequired[list[CritiqueRecord]]
 
 
 @dataclass(frozen=True)
@@ -282,6 +324,8 @@ class Outcome:
     v4: float | None = None
     selection: SelectRecord | None = None
     references: list[Candidate[Provenance]] = field(default_factory=list)
+    located: LocatedRecord | None = None
+    critiques: list[CritiqueRecord] = field(default_factory=list)
 
     @property
     def best_attempt(self) -> Attempt | None:
@@ -298,6 +342,9 @@ class Outcome:
                                                    "runnable": bg.runnable, "v2_failures": bg.v2_failures},
             "v4": self.v4, "selection": self.selection, "calls": self.calls, "usd": round(self.usd, 9),
             "transitions": self.transitions, "attempts": self.attempts})
+        if self.located is not None:
+            out["located"] = self.located
+            out["critiques"] = list(self.critiques)
         return out
 
 
@@ -306,6 +353,48 @@ Emit = Callable[..., None]
 
 def _noop(kind: str, **fields: Any) -> None:
     return None
+
+
+@dataclass(frozen=True)
+class Located:
+    """What the locator gave: the reason code of the ``Locate`` transition, the page numbers the compile gets, the
+    first compile request built from them, and the locator's run as one attempt (its summed usage; status ``ok``,
+    ``failed``, ``refused`` or ``not_sent`` as its calls ended; None when no model was called)."""
+    reason: str
+    pages: list[int]
+    first: list[dict[str, str]]
+    spent: Attempt | None = None
+
+
+@dataclass(frozen=True)
+class Critique:
+    """One review by the critic: the reason code it gives a transition when no repair follows
+    (``critic_findings`` when a finding was kept), the kept findings as repair feedback lines, the counts, the overall
+    score, and the critic's run as one attempt (as ``Located.spent``)."""
+    reason: str
+    feedback: list[str]
+    kept: int
+    dropped_by: dict[str, int]
+    score: int | None
+    spent: Attempt | None = None
+
+    @property
+    def dropped(self) -> int:
+        return sum(self.dropped_by.values())
+
+
+class Workers(Protocol):
+    """The locator and the critic for one instance, as the machine calls them (both run on ``model`` at ``price``).
+    ``compile_worst_usd``: the worst case of a compile sent from these messages; ``critic_worst_usd``: of a review."""
+    model: str
+    price: ListPrice
+    critic_worst_usd: float
+
+    def locate(self) -> Located: ...
+
+    def compile_worst_usd(self, messages: list[dict[str, str]]) -> float: ...
+
+    def critique(self, attempt: Attempt, verification: Verification) -> Critique: ...
 
 
 def escalation_messages(first: list[dict[str, str]], report: list[str]) -> list[dict[str, str]]:
@@ -317,9 +406,11 @@ def escalation_messages(first: list[dict[str, str]], report: list[str]) -> list[
 # Each state and the states it may move to (the guards that choose among them are in the module docstring).
 # ``Accept`` and ``Abstain`` end the run.
 TRANSITIONS: dict[State, tuple[State, ...]] = {
-    "Compile": ("CompileFailed", "Verify1"),
+    "Locate": ("Compile", "Abstain"),
+    "Compile": ("CompileFailed", "Verify1", "Critic"),
     "CompileFailed": ("Escalate", "Abstain"),
     "Verify1": ("Repair", "FanOut", "Accept", "Escalate", "Abstain"),
+    "Critic": ("Repair", "Verify1"),
     "Repair": ("Compile",),
     "FanOut": ("Select", "Abstain"),
     "Select": ("Accept", "Escalate", "Abstain"),
@@ -335,6 +426,7 @@ class RunState:
     orchestrator holds only its configuration and the reference set (compiled once per instance and reused)."""
     messages: list[dict[str, str]]  # the next compile request
     t0: float  # the run's start on ``Limits.clock`` (wall-clock limit)
+    first: list[dict[str, str]]  # the first compile request (repairs and escalations restart from it)
     ti: int = 0  # the current tier: ``Orchestrator.tiers[ti]``
     repairs: int = 0  # repairs used at this tier (R_max resets per tier)
     k: int = 0  # sample index of the next compile at this tier
@@ -349,16 +441,22 @@ class RunState:
     report: list[str] = field(default_factory=list)  # the verifier report an escalation carries
     v4_value: float | None = None
     selection: SelectRecord | None = None
+    located: LocatedRecord | None = None  # workers: what Locate gave the compile
+    critiques: list[CritiqueRecord] = field(default_factory=list)  # workers: every review, in order
+    critic_repairs: int = 0  # repairs the critic's findings started
+    pending: list[dict[str, str]] | None = None  # the critic repair's compile request, set by Critic for Repair
 
 
 class Orchestrator:
     def __init__(self, config: Config, tiers: Sequence[Tier], template: dict[str, str], first: list[dict[str, str]],
                  verify: Verifier, *, references: ReferenceSet | None = None, comparator: Comparator | None = None,
-                 emit: Emit = _noop, label: str = "") -> None:
+                 emit: Emit = _noop, label: str = "", workers: Workers | None = None) -> None:
+        """With ``workers``, ``first`` is unused: the run starts at ``Locate``, which builds the first request."""
         if config.v4 and (references is None or comparator is None):
             raise ValueError("V4 needs a reference set and a comparator")
         self.cfg, self.tiers, self.template, self.first = config, list(tiers), template, first
         self.verify, self.refs, self.cmp, self.emit, self.label = verify, references, comparator, emit, label
+        self.workers = workers
 
     # -- bookkeeping
     def _tier(self, st: RunState) -> Tier:
@@ -399,15 +497,31 @@ class Orchestrator:
 
     def run(self) -> Outcome:
         handlers: dict[State, Callable[[RunState], State]] = {
-            "Compile": self._compile, "CompileFailed": self._compile_failed, "Verify1": self._verify1,
-            "Repair": self._repair, "FanOut": self._fan_out, "Select": self._select, "Escalate": self._escalate}
-        st = RunState(self.first, self.cfg.limits.clock())
-        state: State = "Compile"
+            "Locate": self._locate, "Compile": self._compile, "CompileFailed": self._compile_failed,
+            "Verify1": self._verify1, "Critic": self._critic, "Repair": self._repair, "FanOut": self._fan_out,
+            "Select": self._select, "Escalate": self._escalate}
+        st = RunState(self.first, self.cfg.limits.clock(), self.first)
+        state: State = "Compile" if self.workers is None else "Locate"
         while state in handlers:  # Accept and Abstain have no handler: they end the run
             state = handlers[state](st)
         return self._finish(st, state)
 
     # -- one handler per state: each moves the run on and returns the next state (through ``_go``)
+    def _locate(self, st: RunState) -> State:
+        assert self.workers is not None
+        w = self.workers
+        loc = w.locate()
+        if loc.spent is not None:
+            self._record(st, w.model, "locate", loc.spent, list_usd(w.price, loc.spent))
+        st.located = {"reason": loc.reason, "pages": list(loc.pages)}
+        if st.halted is not None:
+            return self._go(st, "Locate", "Abstain", REPLAY_CACHE_MISS if st.halted == CACHE_MISS_HALT
+                            else "guard_refused")
+        st.first = st.messages = loc.first
+        if why := self._budget(st, 1, w.compile_worst_usd(st.first)):
+            return self._go(st, "Locate", "Abstain", why)
+        return self._go(st, "Locate", "Compile", loc.reason, pages=len(loc.pages))
+
     def _compile(self, st: RunState) -> State:
         tier = self._tier(st)
         a = tier.send(st.messages, st.k)
@@ -426,7 +540,7 @@ class Orchestrator:
         st.report = list(ver.problems)
         if not ver.v0_ok and st.repairs >= self.cfg.r_max:
             return self._go(st, "Compile", "CompileFailed", "schema_retries_exhausted", parse=ver.parse_reason)
-        return self._go(st, "Compile", "Verify1", "reply")
+        return self._go(st, "Compile", "Verify1" if self.workers is None else "Critic", "reply")
 
     def _compile_failed(self, st: RunState) -> State:
         if st.halted == CACHE_MISS_HALT:
@@ -442,7 +556,7 @@ class Orchestrator:
         a, ver = st.last
         layers = ver.failing_layers()
         why = ""
-        repair_msgs = (retry_messages(self.template, self.first, a.content, ver.problems)
+        repair_msgs = (retry_messages(self.template, st.first, a.content, ver.problems)
                        if layers and ver.problems else None)
         if layers and st.repairs < cfg.r_max and repair_msgs is not None \
                 and not (why := self._budget(st, 1, tier.worst_usd(repair_msgs))):
@@ -459,10 +573,39 @@ class Orchestrator:
             why = "no_feedback"
         return self._go(st, "Verify1", "Abstain", why, layers=layers)
 
+    def _critic(self, st: RunState) -> State:
+        """The critic's review, then Repair with its kept findings or the existing guards (``Verify1``). The
+        review's overall score is recorded and read by no guard here."""
+        assert self.workers is not None and st.last is not None
+        w, (a, ver) = self.workers, st.last
+        if ver.program is None:
+            return self._go(st, "Critic", "Verify1", "critic_skipped:no_program")
+        if why := self._budget(st, 1, w.critic_worst_usd):
+            return self._go(st, "Critic", "Verify1", f"critic_skipped:{why}")
+        c = w.critique(a, ver)
+        if c.spent is not None:
+            self._record(st, w.model, "critic", c.spent, list_usd(w.price, c.spent))
+        st.critiques.append({"compile": st.k, "reason": c.reason, "kept": c.kept, "dropped": c.dropped,
+                             "dropped_by": dict(sorted(c.dropped_by.items())), "score": c.score})
+        counts: TransitionDetail = {"kept": c.kept, "dropped": c.dropped}
+        if not c.kept:
+            return self._go(st, "Critic", "Verify1", c.reason, **counts)
+        if st.critic_repairs >= self.cfg.critic_repairs:
+            return self._go(st, "Critic", "Verify1", "critic_repairs_exhausted", **counts)
+        msgs = retry_messages(self.template, st.first, a.content, [*ver.problems, *c.feedback])
+        if why := self._budget(st, 1, w.compile_worst_usd(msgs) + w.critic_worst_usd):
+            return self._go(st, "Critic", "Verify1", f"critic_repair_{why}", **counts)
+        st.pending = msgs
+        return self._go(st, "Critic", "Repair", "critic_findings", **counts)
+
     def _repair(self, st: RunState) -> State:
         assert st.last is not None
+        if st.pending is not None:  # the critic's repair: its own count, the existing R_max untouched
+            st.critic_repairs += 1
+            st.messages, st.pending = st.pending, None
+            return self._go(st, "Repair", "Compile", "critic_feedback", repair=st.critic_repairs)
         st.repairs += 1
-        st.messages = retry_messages(self.template, self.first, st.last[0].content, st.last[1].problems)
+        st.messages = retry_messages(self.template, st.first, st.last[0].content, st.last[1].problems)
         return self._go(st, "Repair", "Compile", "feedback", repair=st.repairs)
 
     def _fan_out(self, st: RunState) -> State:
@@ -507,7 +650,7 @@ class Orchestrator:
     def _escalate(self, st: RunState) -> State:
         st.ti += 1
         st.repairs, st.k = 0, 0  # R_max resets per tier
-        st.messages = escalation_messages(self.first, st.report)
+        st.messages = escalation_messages(st.first, st.report)
         st.last = None
         return self._go(st, "Escalate", "Compile", "next_tier", model=self._tier(st).model)
 
@@ -518,7 +661,7 @@ class Orchestrator:
         out = Outcome("accept" if state == "Accept" else "abstain", st.transitions[-1]["reason"], best,
                       None if reached is None else self.tiers[reached].name, st.transitions, st.calls,
                       st.usd, st.attempts, st.v4_value, st.selection,
-                      self.refs.candidates(self.refs.families) if self.refs else [])
+                      self.refs.candidates(self.refs.families) if self.refs else [], st.located, st.critiques)
         self.emit("outcome", label=self.label, config=self.cfg.name, **{k: v for k, v in out.as_dict().items()
                                                                        if k not in ("transitions", "attempts")})
         return out
@@ -528,7 +671,7 @@ class Orchestrator:
         if st.ti + 1 >= len(self.tiers):
             return False
         nxt = self.tiers[st.ti + 1]
-        return not self._budget(st, 1, nxt.worst_usd(escalation_messages(self.first, st.report)))
+        return not self._budget(st, 1, nxt.worst_usd(escalation_messages(st.first, st.report)))
 
     def _ref_families(self, st: RunState) -> list[str]:
         """At the cheap tier the system's own candidate stands for its family; at an escalated tier every family's
@@ -543,6 +686,6 @@ class Orchestrator:
 
 
 __all__ = ["CACHE_MISS_HALT", "ESCALATION_NOTE", "REPLAY_CACHE_MISS", "AttemptRecord", "BestGuessRecord", "Config",
-           "Decision", "Halt", "Limits", "Member", "Orchestrator", "Outcome", "OutcomeRecord", "Provenance",
-           "ReferenceSet", "SelectRecord", "State", "Tier", "TierName", "Transition", "TransitionDetail",
-           "escalation_messages"]
+           "Critique", "CritiqueRecord", "Decision", "Halt", "Limits", "Located", "LocatedRecord", "Member",
+           "Orchestrator", "Outcome", "OutcomeRecord", "Provenance", "ReferenceSet", "SelectRecord", "State", "Tier",
+           "TierName", "Transition", "TransitionDetail", "Workers", "escalation_messages"]
