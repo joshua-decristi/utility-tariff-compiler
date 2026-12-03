@@ -480,7 +480,8 @@ def main(argv: list[str] | None = None) -> None:
                     "(prereg/qwen-dev-plan.json, prereg/long-dev-plan.json, prereg/retrieval-*-plan.json, "
                     "prereg/agent-*-plan.json) instead of the baselines plan; it runs into its own run_dir")
     dr.add_argument("--shrink", action="store_true", help="with --plan: drop the plan's shrink_order models, in order, "
-                    "until the worst case fits (the plan's pre-stated rule)")
+                    "or (shrink_order long_documents) its long-document instances, largest worst case first, until "
+                    "the worst case fits (the plan's pre-stated rule)")
     dr.set_defaults(fn=cmd_dev_run)
     ds = sub.add_parser("dev-score", help="score the single-call baselines run from the cache ($0); writes "
                         "runs/m3-dev/score.json and docs/m3-dev-results.md")
