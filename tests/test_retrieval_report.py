@@ -64,7 +64,9 @@ BASELINES = {"table": {
     "long": {GLM: {"n": 1, "correct_at_full_coverage": {"k": 0, "n": 1}, "hard_fail": {"k": 1, "n": 1}},
              DS: {"not_run": True}},
     "all": {GLM: {"n": 3, "correct_at_full_coverage": {"k": 1, "n": 3}, "hard_fail": {"k": 1, "n": 3}},
-            DS: {"not_run": True}}}}
+            DS: {"not_run": True}}},
+    "sources": {"long-dev": {"group": "long", "dropped_models": [DS]}, "m3-dev": {"group": "short",
+                                                                                "dropped_models": []}}}
 RUN_SUMMARIES = {"m3-dev": {"by_model": {GLM: {"prompt_tokens": 4000, "completion_tokens": 600},
                                          DS: {"prompt_tokens": 3000, "completion_tokens": 400}}},
                  "long-dev": {"by_model": {GLM: {"prompt_tokens": 50_000, "completion_tokens": 900}}}}
@@ -77,9 +79,12 @@ def test_whole_document_rows_come_from_the_baselines_summary_and_the_two_run_sum
     assert w["all"][GLM]["prompt_tokens_per_instance"] == pytest.approx(54_000 / 3, abs=0.1)
     assert w["all"][GLM]["usd_per_instance"] == pytest.approx((54_000 * 0.0356 + 1500 * 0.0815) / 1e6 / 3, abs=1e-6)
     assert (w["long"][GLM]["correct_at_full_coverage"]["k"], w["long"][GLM]["hard_fail"]["k"]) == (0, 1)
-    assert w["long"][DS] == {"not_run": True} and w["all"][DS] == {"not_run": True}  # dropped by the long plan's shrink rule
+    # the long plan's shrink rule dropped DeepSeek: that is no pending run, and the row says so
+    assert w["long"][DS] == {"not_run": True, "dropped": True} and w["all"][DS] == {"not_run": True, "dropped": True}
     assert report.whole_document(BASELINES, {"m3-dev": RUN_SUMMARIES["m3-dev"], "long-dev": None})["long"][GLM] == {
         "not_run": True}
+    no_drop = BASELINES | {"sources": {"long-dev": {"group": "long", "dropped_models": []}}}
+    assert report.whole_document(no_drop, RUN_SUMMARIES)["long"][DS] == {"not_run": True}
 
 
 def _recall_file():
@@ -102,7 +107,8 @@ def test_the_report_renders_not_run_yet_rows_before_any_paid_run():
         assert f"| top {k} pages | GLM | not run yet |" in text
     assert "Default k: not run yet" in text
     assert text.count("| top k pages | GLM | not run yet |") == 3
-    assert "| over 20k tokens | whole document | DeepSeek | not run yet |" in text
+    assert "| over 20k tokens | whole document | DeepSeek | dropped by the plan's shrink rule |" in text
+    assert "| all | whole document | DeepSeek | dropped by the plan's shrink rule |" in text
     assert text.splitlines()[2].startswith("Dev only.") and "Wilson" in text
 
 

@@ -47,9 +47,9 @@ Default k: not run yet (chosen by `utc plan-retrieval-default` once the three k 
 | up to 20k tokens | top k pages | DeepSeek | not run yet | | | | |
 | over 20k tokens | whole document | GLM | 39 | 43.6% (17/39; 29.3–59.0%) | 0.0% (0/39; 0.0–9.0%) | 53,270 | $0.00197 |
 | over 20k tokens | top k pages | GLM | not run yet | | | | |
-| over 20k tokens | whole document | DeepSeek | not run yet | | | | |
+| over 20k tokens | whole document | DeepSeek | dropped by the plan's shrink rule | | | | |
 | over 20k tokens | top k pages | DeepSeek | not run yet | | | | |
 | all | whole document | GLM | 113 | 56.6% (64/113; 47.4–65.4%) | 6.2% (7/113; 3.0–12.2%) | 22,427 | $0.00089 |
 | all | top k pages | GLM | not run yet | | | | |
-| all | whole document | DeepSeek | not run yet | | | | |
+| all | whole document | DeepSeek | dropped by the plan's shrink rule | | | | |
 | all | top k pages | DeepSeek | not run yet | | | | |

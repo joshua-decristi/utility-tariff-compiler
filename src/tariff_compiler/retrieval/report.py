@@ -7,7 +7,8 @@ Each retrieval run's rows are its score's ``by_length`` (``devrun.score.by_lengt
 * ``whole_document``: the same quantities for the whole-document retry baseline, from the committed baselines summary
   (``runs/dev-baselines/summary.json``: correct, hard fails) and the two run summaries behind it
   (``runs/m3-dev/summary.json`` for the short documents, ``runs/long-dev/summary.json`` for the long ones: tokens).
-* ``render``: the page. Every number is dev; a rate carries its Wilson interval; an arm not run is "not run yet".
+* ``render``: the page. Every number is dev; a rate carries its Wilson interval; an arm not run is "not run yet",
+  and a whole-document row a plan's shrink rule dropped says so (that run is not pending).
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from typing import Any
 
 from tariff_compiler.bench.plan import DEEPSEEK, GLM
 from tariff_compiler.devrun import score as score_mod
+from tariff_compiler.diagnosis.report import DROPPED, absent_reason
 from tariff_compiler.retrieval.recall import K_GRID
 from tariff_compiler.runs.preflight import GROUPS
 from tariff_compiler.runs.stats import exact_pct
@@ -29,7 +31,8 @@ WHOLE_RUNS = {"short": "m3-dev", "long": "long-dev"}  # the run summary holding 
 
 def whole_document(baselines: Mapping[str, Any], run_summaries: Mapping[str, Mapping[str, Any] | None]
                    ) -> dict[str, dict[str, Any]]:
-    """Per group and model: the whole-document retry baseline's row, or ``{"not_run": True}``. ``run_summaries``:
+    """Per group and model: the whole-document retry baseline's row, or ``{"not_run": True}`` (with ``"dropped":
+    True`` when the baselines summary's sources show a plan's shrink rule dropped that model there). ``run_summaries``:
     the ``summary.json`` of ``WHOLE_RUNS`` by run name (None if absent)."""
     out: dict[str, dict[str, Any]] = {}
     for g in GROUPS:
@@ -39,7 +42,8 @@ def whole_document(baselines: Mapping[str, Any], run_summaries: Mapping[str, Map
             runs = [run_summaries.get(WHOLE_RUNS[x]) for x in (("short", "long") if g == "all" else (g,))]
             per = [((s or {}).get("by_model") or {}).get(m) for s in runs]
             if b.get("not_run") or any(t is None for t in per):
-                out[g][m] = {"not_run": True}
+                dropped = b.get("not_run") and absent_reason(baselines.get("sources", {}), g, m) == DROPPED
+                out[g][m] = {"not_run": True, "dropped": True} if dropped else {"not_run": True}
                 continue
             used = (sum(int(t["prompt_tokens"]) for t in per if t), sum(int(t["completion_tokens"]) for t in per if t))
             out[g][m] = score_mod.length_row(m, b["n"], b["correct_at_full_coverage"]["k"], b["hard_fail"]["k"], used)
@@ -48,7 +52,7 @@ def whole_document(baselines: Mapping[str, Any], run_summaries: Mapping[str, Map
 
 def _cells(r: Mapping[str, Any] | None) -> str:
     if not r or r.get("not_run"):
-        return f"{NOT_RUN} | | | | |"
+        return f"{DROPPED if r and r.get('dropped') else NOT_RUN} | | | | |"
     return (f"{r['n']} | {exact_pct(r['correct_at_full_coverage'])} | {exact_pct(r['hard_fail'])} | "
             f"{r['prompt_tokens_per_instance']:,.0f} | ${r['usd_per_instance']:.5f} |")
 

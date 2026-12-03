@@ -149,7 +149,7 @@ def _metric(m: Mapping[str, Any] | None) -> str:
     return f"wrong flagged {_cell(m['flags_wrong'])}; right flagged {_cell(m['flags_right'])}; AUROC {au}"
 
 
-def _absent(src: Mapping[str, Any], group: str, model: str) -> str:
+def absent_reason(src: Mapping[str, Any], group: str, model: str) -> str:
     """Why a (group, model) cell has no run: a run of that group (any group, for "all") dropped the model, or none ran."""
     dropped = any(v and model in v.get("dropped_models", ()) and group in (v.get("group"), "all") for v in src.values())
     return DROPPED if dropped else NOT_RUN
@@ -176,7 +176,7 @@ def render_baselines(s: Mapping[str, Any]) -> str:
         for m in MODELS:
             r = t[g][m]
             if r.get("not_run"):
-                lines.append(f"| {GROUP_NAME[g]} | {MODEL_NAME[m]} | {_absent(src, g, m)} | | |")
+                lines.append(f"| {GROUP_NAME[g]} | {MODEL_NAME[m]} | {absent_reason(src, g, m)} | | |")
             else:
                 lines.append(f"| {GROUP_NAME[g]} | {MODEL_NAME[m]} | {r['n']} | {_cell(r['correct_at_full_coverage'])} | "
                              f"{_cell(r['hard_fail'])} |")
@@ -193,7 +193,7 @@ def render_baselines(s: Mapping[str, Any]) -> str:
             r = t[g][m]
             for k in SCORES:
                 if r.get("not_run"):
-                    cell = _absent(src, g, m)
+                    cell = absent_reason(src, g, m)
                 elif r.get(k) is not None:
                     cell = _metric(r[k])
                 elif k.endswith("_two") and m not in MODELS[:2]:
