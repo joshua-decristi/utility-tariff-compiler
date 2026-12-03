@@ -44,6 +44,9 @@ def test_holdout_is_counted_and_never_enters_a_rate_or_a_test():
     assert a["holdout"] == {"n": 2, "correct": 2}
     assert s["arms"]["workers-all"]["holdout"] == {"n": 2, "correct": 2, "run": "runs/workers-holdout"}
     assert all(p["n"] == 12 for p in s["pairs"])
+    assert (a["risk_coverage"][-1]["n"], a["risk_coverage"][-1]["k"]) == (12, 6)  # the curve ends on tune alone
+    assert all(p["accuracy"]["n"] <= 12 for p in a["selective"].values())
+    assert s["verifier"]["items"] == 3 * 12  # three configurations, tune instances only
     text = json.dumps(s)
     assert '"H0"' not in text and '"T0"' not in text  # no instance label reaches the summary
 
