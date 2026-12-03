@@ -224,7 +224,8 @@ def test_without_a_critic_repair_the_kept_findings_reach_the_existing_guards(tmp
 
 def test_the_rate_sheet_counts_tool_reports_the_first_parsing_tune_output_by_numbers_only():
     """Records in sha256(label) order R3, R1, R2 (computed here): R3 is a holdout utility's, R1's output does not
-    parse, so R2's sheet is counted; a test-split label and another model are never read."""
+    parse, so R2's sheet is counted; a test-split label and another model are never read. The output names no
+    instance."""
     def rec(label: str, eiaid: int, content: str, model: str = DS) -> dict[str, Any]:
         a = Attempt(0, "ok", content=content, finish_reason="stop")
         return {"label": label, "eiaid": eiaid, "model": model, "sample_index": 0, "attempts": [a.as_dict()]}
@@ -234,5 +235,5 @@ def test_the_rate_sheet_counts_tool_reports_the_first_parsing_tune_output_by_num
             rec("R2", 2, GOOD_L1, model="z-ai/glm-5.3-flash")]
     lock = holdout.Lock(frozenset({"9"}), locked=True)
     out = commands.first_tune_sheet(recs, {"R1", "R2", "R3"}, lock, DS)
-    assert out == {"label": "R2", "model": DS, "lines": 8, "sections": 3, "lines_per_section": [1, 1, 1]}
+    assert out == {"model": DS, "lines": 8, "sections": 3, "lines_per_section": [1, 1, 1]}  # no label: counts only
     assert commands.first_tune_sheet(recs[:1] + recs[2:3], {"R1", "R3"}, lock, DS) is None

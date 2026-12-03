@@ -196,14 +196,15 @@ def score(plan: dict[str, Any], marker: Mapping[str, Any], ctx: _Scoring, output
 def first_tune_sheet(records: list[dict[str, Any]], dev: set[str], lock: holdout.Lock, model: str
                      ) -> dict[str, Any] | None:
     """The rate sheet's counts for the first dev tune instance, in sha256(label) order, whose saved B2 output of
-    ``model`` parses: its label and numbers only (``rate_sheet.counts``), never the sheet."""
+    ``model`` parses: the model and the sheet's counts only (``rate_sheet.counts``), never the sheet or which
+    instance it was."""
     tune, _ = lock.tune_only([r for r in records if r["label"] in dev and r["model"] == model
                               and r.get("sample_index", 0) == 0], lambda r: r.get("eiaid"))
     for r in sorted(tune, key=lambda r: dev_plan.sha_order(r["label"])):
         a = final_attempt([Attempt.from_json(x) for x in r["attempts"]], "B2")
         parsed = None if a is None else parse_ir(a.content, a.finish_reason, None)
         if parsed is not None and parsed.program is not None:
-            return {"label": r["label"], "model": model, **rate_sheet.counts(rate_sheet.render(parsed.program))}
+            return {"model": model, **rate_sheet.counts(rate_sheet.render(parsed.program))}
     return None
 
 
