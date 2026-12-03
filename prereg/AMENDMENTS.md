@@ -433,4 +433,4 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
 - **Why.** The owner raised the run's ceiling to $7.00 (of a $20.00 total) and added a third model family so that
   cross-model agreement can be computed with three families as the design defines it.
 - **Admitted counts: unchanged** (no benchmark definition, split, label, scoring code or filter changed).
-- **Live values** (appended by the orchestrator after running the `utc ledger` commands): _pending_.
+- **Live values** (appended by the orchestrator after running the `utc ledger` commands): set on 2026-12-02 with `utc ledger`: stored soft cap $6.75. Sub-budget caps: diagnosis $0.80, retrieval $0.60, agent $1.50, workers $1.50, code_mode $1.50, rerun_reserve $0.60; e3, e4, e5, e8 and unallocated $0; spike $0.042137 and dev_runs $0.146298 unchanged (both fully spent). Caps sum to $6.688435, under the soft cap. Committed spend at the time: $0.188413, held $0.000022.
