@@ -414,7 +414,8 @@ def dev_baselines(out: Path | None = None) -> dict[str, Any]:
                 info[name] = None
                 continue
             dropped = _dropped(marker)
-            info[name] = {"status": marker.get("status"), "commit": marker.get("commit"), "dropped_models": dropped}
+            info[name] = {"status": marker.get("status"), "commit": marker.get("commit"), "dropped_models": dropped,
+                          "group": group}
             ctx = _scoring(plan, plan, validate)
             records, _ = wiring.load_records(run_dir, cache)
             kept = plan | {"calls_per_instance": [c for c in plan["calls_per_instance"]

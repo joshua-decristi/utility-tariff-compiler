@@ -1,7 +1,7 @@
 """The two dev reports, generated from committed result files only ($0): ``docs/dev-error-breakdown.md`` (from the
 error breakdown, the verifier misses and, once written, the model-read causes) and ``docs/dev-baselines.md`` (from
 the baselines summary). Every number is labelled dev and every rate carries its Wilson 95% interval; a row with no
-run behind it says "not run yet".
+run behind it says "not run yet", or names the shrink rule when the run dropped that model.
 
 **Model-read causes** (``merge_causes``) are one-line causes a model wrote after reading a queued tune output through
 ``utc inspect output``. They are kept in their own file, labelled ``model-read``, and merged here only if each line
@@ -25,6 +25,8 @@ from tariff_compiler.runs.stats import pct
 MODEL_READ = "model-read"
 MAX_CAUSE_CHARS = 160
 NOT_RUN = "not run yet"
+DROPPED = "dropped by the plan's shrink rule"
+NO_FAMILIES = "— (not every family this V4 compares ran on these documents)"
 GROUP_NAME = {"short": "up to 20k tokens", "long": "over 20k tokens", "all": "all"}
 MODEL_NAME = {"z-ai/glm-5.3-flash": "GLM", "deepseek/deepseek-v4.1-flash": "DeepSeek", "qwen/qwen3.8-flash": "Qwen"}
 SCORE_NAME = {"v4_two": "V4 two-family", "v4_three": "V4 three-family", "S_two": "S (two-family V4)",
@@ -147,6 +149,12 @@ def _metric(m: Mapping[str, Any] | None) -> str:
     return f"wrong flagged {_cell(m['flags_wrong'])}; right flagged {_cell(m['flags_right'])}; AUROC {au}"
 
 
+def _absent(src: Mapping[str, Any], group: str, model: str) -> str:
+    """Why a (group, model) cell has no run: a run of that group (any group, for "all") dropped the model, or none ran."""
+    dropped = any(v and model in v.get("dropped_models", ()) and group in (v.get("group"), "all") for v in src.values())
+    return DROPPED if dropped else NOT_RUN
+
+
 def render_baselines(s: Mapping[str, Any]) -> str:
     t = s["table"]
     src = s.get("sources", {})
@@ -168,7 +176,7 @@ def render_baselines(s: Mapping[str, Any]) -> str:
         for m in MODELS:
             r = t[g][m]
             if r.get("not_run"):
-                lines.append(f"| {GROUP_NAME[g]} | {MODEL_NAME[m]} | {NOT_RUN} | | |")
+                lines.append(f"| {GROUP_NAME[g]} | {MODEL_NAME[m]} | {_absent(src, g, m)} | | |")
             else:
                 lines.append(f"| {GROUP_NAME[g]} | {MODEL_NAME[m]} | {r['n']} | {_cell(r['correct_at_full_coverage'])} | "
                              f"{_cell(r['hard_fail'])} |")
@@ -184,8 +192,13 @@ def render_baselines(s: Mapping[str, Any]) -> str:
         for m in MODELS:
             r = t[g][m]
             for k in SCORES:
-                cell = NOT_RUN if r.get("not_run") else _metric(r.get(k))
-                if not r.get("not_run") and r.get(k) is None and k.endswith("_two") and m not in MODELS[:2]:
+                if r.get("not_run"):
+                    cell = _absent(src, g, m)
+                elif r.get(k) is not None:
+                    cell = _metric(r[k])
+                elif k.endswith("_two") and m not in MODELS[:2]:
                     cell = "— (two-family V4 compares GLM and DeepSeek only)"
+                else:
+                    cell = NO_FAMILIES
                 lines.append(f"| {GROUP_NAME[g]} | {MODEL_NAME[m]} | {SCORE_NAME[k]} | {cell} |")
     return "\n".join(lines) + "\n"

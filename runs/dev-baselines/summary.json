@@ -2,13 +2,27 @@
   "label": "dev",
   "note": "Dev only, descriptive. Rates are Wilson 95% on output counts, not clustered by utility. B2 = the retry baseline (one call, one V0/V1 retry), sample 0, temperature 0. A score flags an output when any component is above its best value. AUROC over runnable outputs (errors/items) is a ranking statistic over pairs, so it carries no Wilson interval.",
   "sources": {
-    "long-dev": null,
+    "long-dev": {
+      "commit": "e2a01b1bf5130bb10d4823aa8e20559f106326cb",
+      "dropped_models": [
+        "qwen/qwen3.8-flash",
+        "deepseek/deepseek-v4.1-flash"
+      ],
+      "group": "long",
+      "status": "completed"
+    },
     "m3-dev": {
       "commit": "796f495ff391553b870a485030351efe3a8ac870",
       "dropped_models": [],
+      "group": "short",
       "status": "completed"
     },
-    "qwen-dev": null
+    "qwen-dev": {
+      "commit": "3e52e889082a1ef647dd0f629ec2ba45ae939a4f",
+      "dropped_models": [],
+      "group": "short",
+      "status": "completed"
+    }
   },
   "table": {
     "all": {
@@ -19,7 +33,31 @@
         "not_run": true
       },
       "z-ai/glm-5.3-flash": {
-        "not_run": true
+        "S_prime_three": null,
+        "S_prime_two": null,
+        "S_three": null,
+        "S_two": null,
+        "correct_at_full_coverage": {
+          "k": 64,
+          "n": 113,
+          "rate": 0.5664,
+          "wilson95": [
+            0.4743,
+            0.6541
+          ]
+        },
+        "hard_fail": {
+          "k": 7,
+          "n": 113,
+          "rate": 0.0619,
+          "wilson95": [
+            0.0303,
+            0.1224
+          ]
+        },
+        "n": 113,
+        "v4_three": null,
+        "v4_two": null
       }
     },
     "long": {
@@ -30,12 +68,58 @@
         "not_run": true
       },
       "z-ai/glm-5.3-flash": {
-        "not_run": true
+        "S_prime_three": null,
+        "S_prime_two": null,
+        "S_three": null,
+        "S_two": null,
+        "correct_at_full_coverage": {
+          "k": 17,
+          "n": 39,
+          "rate": 0.4359,
+          "wilson95": [
+            0.293,
+            0.5902
+          ]
+        },
+        "hard_fail": {
+          "k": 0,
+          "n": 39,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.0897
+          ]
+        },
+        "n": 39,
+        "v4_three": null,
+        "v4_two": null
       }
     },
     "short": {
       "deepseek/deepseek-v4.1-flash": {
-        "S_prime_three": null,
+        "S_prime_three": {
+          "auroc": 0.6735,
+          "auroc_errors": 28,
+          "auroc_items": 74,
+          "flags_right": {
+            "k": 10,
+            "n": 46,
+            "rate": 0.2174,
+            "wilson95": [
+              0.1226,
+              0.3557
+            ]
+          },
+          "flags_wrong": {
+            "k": 17,
+            "n": 28,
+            "rate": 0.6071,
+            "wilson95": [
+              0.4241,
+              0.7643
+            ]
+          }
+        },
         "S_prime_two": {
           "auroc": 0.7123,
           "auroc_errors": 28,
@@ -59,7 +143,29 @@
             ]
           }
         },
-        "S_three": null,
+        "S_three": {
+          "auroc": 0.5784,
+          "auroc_errors": 28,
+          "auroc_items": 74,
+          "flags_right": {
+            "k": 21,
+            "n": 46,
+            "rate": 0.4565,
+            "wilson95": [
+              0.3215,
+              0.5982
+            ]
+          },
+          "flags_wrong": {
+            "k": 19,
+            "n": 28,
+            "rate": 0.6786,
+            "wilson95": [
+              0.4934,
+              0.8207
+            ]
+          }
+        },
         "S_two": {
           "auroc": 0.578,
           "auroc_errors": 28,
@@ -102,7 +208,29 @@
           ]
         },
         "n": 74,
-        "v4_three": null,
+        "v4_three": {
+          "auroc": 0.6735,
+          "auroc_errors": 28,
+          "auroc_items": 74,
+          "flags_right": {
+            "k": 10,
+            "n": 46,
+            "rate": 0.2174,
+            "wilson95": [
+              0.1226,
+              0.3557
+            ]
+          },
+          "flags_wrong": {
+            "k": 17,
+            "n": 28,
+            "rate": 0.6071,
+            "wilson95": [
+              0.4241,
+              0.7643
+            ]
+          }
+        },
         "v4_two": {
           "auroc": 0.7123,
           "auroc_errors": 28,
@@ -128,10 +256,122 @@
         }
       },
       "qwen/qwen3.8-flash": {
-        "not_run": true
+        "S_prime_three": {
+          "auroc": 0.8059,
+          "auroc_errors": 25,
+          "auroc_items": 62,
+          "flags_right": {
+            "k": 6,
+            "n": 37,
+            "rate": 0.1622,
+            "wilson95": [
+              0.0765,
+              0.3114
+            ]
+          },
+          "flags_wrong": {
+            "k": 30,
+            "n": 37,
+            "rate": 0.8108,
+            "wilson95": [
+              0.658,
+              0.9052
+            ]
+          }
+        },
+        "S_prime_two": null,
+        "S_three": {
+          "auroc": 0.7492,
+          "auroc_errors": 25,
+          "auroc_items": 62,
+          "flags_right": {
+            "k": 15,
+            "n": 37,
+            "rate": 0.4054,
+            "wilson95": [
+              0.2635,
+              0.5651
+            ]
+          },
+          "flags_wrong": {
+            "k": 32,
+            "n": 37,
+            "rate": 0.8649,
+            "wilson95": [
+              0.7202,
+              0.9409
+            ]
+          }
+        },
+        "S_two": null,
+        "correct_at_full_coverage": {
+          "k": 37,
+          "n": 74,
+          "rate": 0.5,
+          "wilson95": [
+            0.3889,
+            0.6111
+          ]
+        },
+        "hard_fail": {
+          "k": 18,
+          "n": 74,
+          "rate": 0.2432,
+          "wilson95": [
+            0.1598,
+            0.3521
+          ]
+        },
+        "n": 74,
+        "v4_three": {
+          "auroc": 0.7692,
+          "auroc_errors": 25,
+          "auroc_items": 62,
+          "flags_right": {
+            "k": 6,
+            "n": 37,
+            "rate": 0.1622,
+            "wilson95": [
+              0.0765,
+              0.3114
+            ]
+          },
+          "flags_wrong": {
+            "k": 29,
+            "n": 37,
+            "rate": 0.7838,
+            "wilson95": [
+              0.628,
+              0.8861
+            ]
+          }
+        },
+        "v4_two": null
       },
       "z-ai/glm-5.3-flash": {
-        "S_prime_three": null,
+        "S_prime_three": {
+          "auroc": 0.6591,
+          "auroc_errors": 22,
+          "auroc_items": 69,
+          "flags_right": {
+            "k": 13,
+            "n": 47,
+            "rate": 0.2766,
+            "wilson95": [
+              0.1694,
+              0.4176
+            ]
+          },
+          "flags_wrong": {
+            "k": 19,
+            "n": 27,
+            "rate": 0.7037,
+            "wilson95": [
+              0.5152,
+              0.8415
+            ]
+          }
+        },
         "S_prime_two": {
           "auroc": 0.6755,
           "auroc_errors": 22,
@@ -155,7 +395,29 @@
             ]
           }
         },
-        "S_three": null,
+        "S_three": {
+          "auroc": 0.5793,
+          "auroc_errors": 22,
+          "auroc_items": 69,
+          "flags_right": {
+            "k": 26,
+            "n": 47,
+            "rate": 0.5532,
+            "wilson95": [
+              0.4125,
+              0.6859
+            ]
+          },
+          "flags_wrong": {
+            "k": 20,
+            "n": 27,
+            "rate": 0.7407,
+            "wilson95": [
+              0.5532,
+              0.8683
+            ]
+          }
+        },
         "S_two": {
           "auroc": 0.5682,
           "auroc_errors": 22,
@@ -198,7 +460,29 @@
           ]
         },
         "n": 74,
-        "v4_three": null,
+        "v4_three": {
+          "auroc": 0.6262,
+          "auroc_errors": 22,
+          "auroc_items": 69,
+          "flags_right": {
+            "k": 13,
+            "n": 47,
+            "rate": 0.2766,
+            "wilson95": [
+              0.1694,
+              0.4176
+            ]
+          },
+          "flags_wrong": {
+            "k": 18,
+            "n": 27,
+            "rate": 0.6667,
+            "wilson95": [
+              0.4782,
+              0.8136
+            ]
+          }
+        },
         "v4_two": {
           "auroc": 0.6485,
           "auroc_errors": 22,

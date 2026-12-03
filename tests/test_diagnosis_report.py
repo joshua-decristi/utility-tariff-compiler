@@ -1,10 +1,11 @@
 """The report generators on synthetic result files: the model-read causes merge (what is accepted, what is rejected
-and why), the error-breakdown page with and without causes, and the baselines page with cells not run yet."""
+and why), the error-breakdown page with and without causes, the baselines page with cells not run yet, and
+with models a long-document run dropped by its shrink rule."""
 
 from __future__ import annotations
 
 from tariff_compiler.diagnosis import report
-from tariff_compiler.diagnosis.baselines import summarize
+from tariff_compiler.diagnosis.baselines import SCORES, summarize
 from tariff_compiler.runs.stats import rate
 
 GLM, DS, QWEN = "z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash", "qwen/qwen3.8-flash"
@@ -66,3 +67,19 @@ def test_the_baselines_page_says_not_run_yet_for_every_cell_without_a_run():
     s = summarize([], {"short": set(), "long": set()}) | {"sources": {"m3-dev": None}}
     page = report.render_baselines(s)
     assert page.count("not run yet") >= 9 + 9 * 6 and "| over 20k tokens | Qwen | not run yet | | |" in page
+
+
+def test_the_baselines_page_names_the_shrink_rule_for_dropped_models_and_undefined_v4_for_a_lone_family():
+    """A long run that kept GLM alone: its dropped models are named as dropped (on long and all, not on short), and
+    GLM's long V4 cells are undefined rather than "not run yet", since GLM did run there."""
+    glm_long = {"model": GLM, "group": "long", "status": "correct", "hard_fail": False, **{k: None for k in SCORES}}
+    src = {"m3-dev": None, "long-dev": {"status": "completed", "commit": "c", "dropped_models": [QWEN, DS], "group": "long"}}
+    page = report.render_baselines(summarize([glm_long], {"short": set(), "long": {GLM}}) | {"sources": src})
+    for row in ("| over 20k tokens | DeepSeek | dropped by the plan's shrink rule | | |",
+                "| over 20k tokens | Qwen | dropped by the plan's shrink rule | | |",
+                "| all | Qwen | dropped by the plan's shrink rule | | |",
+                "| up to 20k tokens | Qwen | not run yet | | |",
+                "| over 20k tokens | GLM | V4 three-family | — (not every family this V4 compares ran on these documents) |",
+                "| over 20k tokens | Qwen | S (three-family V4) | dropped by the plan's shrink rule |"):
+        assert row in page, row
+    assert "| over 20k tokens | GLM | V4 two-family | not run yet |" not in page
