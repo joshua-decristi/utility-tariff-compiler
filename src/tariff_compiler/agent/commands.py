@@ -57,12 +57,12 @@ def _write(plan_file: str, plan: dict[str, Any], root: Path | None = None) -> di
 
 
 def prompt_document_lines(version: int, src: plans.Sources) -> int:
-    """Lines of prompt ``version`` found word for word on a page of a dev document (a count). Only dev documents are
-    read: no agent that writes a prompt has seen another one."""
-    rows, _ = src.checked()
+    """Lines of prompt ``version`` found word for word on a page of any document the bench's instance table names,
+    test documents included (a count only: no text, no document id, is returned or logged); a document that cannot be
+    loaded is skipped."""
     load = spike_wiring.pages_loader()
     docs = []
-    for sha in sorted({r["doc_sha256"] for r in rows}):
+    for sha in sorted({r["doc_sha256"] for r in src.bench.rows if r.get("doc_sha256")}):
         try:
             docs.append(load(sha))
         except preflight.DocumentUnavailable:

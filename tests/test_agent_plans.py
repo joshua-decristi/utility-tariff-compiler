@@ -24,6 +24,7 @@ from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.llm.client import estimate_prompt_tokens
 from tariff_compiler.runs import lifecycle
 from tariff_compiler.runs.preflight import Bench, RunRefused, pinned_bench
+from tariff_compiler.spike import wiring as spike_wiring
 
 QWEN = plan_mod.QWEN
 LABELS = [f"I{i:02d}" for i in range(15)]
@@ -262,3 +263,45 @@ def test_the_equal_spend_decision_reads_the_tune_score_sample_0_at_list_price_an
     assert d["baseline_worst_usd"] == pytest.approx(want, abs=1e-6)  # nothing in the cache: every job counts
     written = json.loads((root / plans.EQUAL_SPEND_PLAN[0]).read_text())
     assert written["reserve_usd"] == 0.0 and [i["label"] for i in written["instances"]] == TUNE
+
+
+def test_a_revision_is_planned_only_after_the_previous_run_and_only_from_a_prompt_with_no_document_text(
+        src, root, monkeypatch):
+    """The line below is on a page of the test utility's document only (I14, utility 7): the scan reads every
+    document of the instance table and refuses with a count."""
+    copied = "Energy Charge applies to all kilowatt-hours used in the billing month"
+    monkeypatch.setattr(paths, "ROOT", root)
+    monkeypatch.setattr(commands, "_sources", lambda: src)
+    monkeypatch.setattr(spike_wiring, "_pages_loader",
+                        lambda: lambda sha: ["Schedule. " + (copied if sha == "dI14" else "Energy 10.0¢ per kWh")])
+    v0 = (root / "prereg/agent-prompt-v0.md").read_text()
+    for version in (0, 3):
+        with pytest.raises(RunRefused) as e:
+            commands.plan_agent_revision(version)
+        assert e.value.reason == "revision_out_of_range"
+    with pytest.raises(RunRefused) as e:
+        commands.plan_agent_revision(1)
+    assert e.value.reason == "run_not_scored"  # the v0 tune run has not been scored
+    tune0 = plans.build_tune_plan(src, GLM, 0, {"driver": GLM})
+    (root / plans.tune_plan(0)[0]).write_text(json.dumps(tune0))
+    (root / plans.tune_plan(0)[1]).mkdir(parents=True)
+    (root / plans.tune_plan(0)[1] / "score.json").write_text(json.dumps(
+        {"run": {"status": "completed", "plan_sha256": lifecycle.sha256_json(tune0)}}))
+    (root / "prereg/agent-prompt-v1.md").unlink()
+    with pytest.raises(RunRefused) as e:
+        commands.plan_agent_revision(1)
+    assert e.value.reason == "prompt_missing"
+    (root / "prereg/agent-prompt-v1.md").write_text(v0 + "\n" + copied.upper() + "\n")
+    with pytest.raises(RunRefused) as e:
+        commands.plan_agent_revision(1)
+    assert (e.value.reason, e.value.detail) == ("prompt_has_document_text", {"lines": 1})
+    assert not (root / plans.tune_plan(1)[0]).exists()
+    (root / "prereg/agent-prompt-v1.md").write_text(v0 + "\nCheck every price against the page it came from.\n")
+    out = commands.plan_agent_revision(1)
+    written = json.loads((root / plans.tune_plan(1)[0]).read_text())
+    assert (out["path"], written["agent"]["prompt"]["version"], _labels(written)) == (plans.tune_plan(1)[0], 1, TUNE)
+    assert written["calls_per_instance"] == [{"model": GLM}] and written["driver_choice"] == {"driver": GLM}
+    assert plans.validate_agent_plan(written, root, SPLIT["sha256"]) == []
+    with pytest.raises(RunRefused) as e:
+        commands.plan_agent_revision(2)
+    assert e.value.reason == "run_not_scored"  # v1's run has not been scored
