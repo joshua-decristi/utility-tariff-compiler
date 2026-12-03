@@ -354,6 +354,47 @@ def test_the_equal_spend_run_drops_its_long_documents_to_fit(root, tmp_path):
     assert sorted(p.parent.name for p in (deps.out_dir / "calls").glob("*/*.json")) == ["L1"] * 3 + ["L2"] * 3
 
 
+def test_a_resumed_equal_spend_run_sends_only_its_failed_job_and_keeps_its_long_documents_dropped(root, tmp_path):
+    """The equal-spend run starts under --shrink with room for the short instances only, so L4 goes; the first L2
+    request meets an outage. The resume, without --shrink, sends that one job: the five finished ones replay from the
+    cache at $0, L4 stays out as the marker says, and the worst case owed is one L2 sample's."""
+    template = ir_prompt.load_template(root / dev_plan.PROMPT_PATH)
+    bench = Bench(SPLIT4, ROWS, viewer.Index.build(SPLIT4, ROWS), {})
+    baselines_plan = json.loads((paths.ROOT / "prereg/m3-dev-plan.json").read_text())
+    src = plans.Sources(bench, frozenset({"9"}), baselines_plan, root)
+    plan = plans.build_equal_spend_plan(src, GLM, lambda r: dev_plan.first_prompt_est(template, r, desc(r)))
+    retry = ir_prompt.retry_overhead_tokens(template)
+
+    def sample_worst(row: dict[str, Any]) -> float:
+        est = estimate_prompt_tokens(ir_prompt.build_messages(template, desc(row), DOCS[row["doc_sha256"]]))
+        return dev_plan.call_worst_usd(GLM, est, retry, 1, 16384)
+
+    w = {r["label"]: sample_worst(r) for r in ROWS}
+
+    class Outage(Reply):
+        failed = False
+
+        def post_json(self, url: str, body: dict[str, Any], timeout: float) -> tuple[int, dict[str, Any]]:
+            if "Schedule G" in body["messages"][1]["content"] and not self.failed:
+                self.failed = True
+                return 503, {"error": {"code": 503, "message": "upstream unavailable"}}
+            return super().post_json(url, body, timeout)
+
+    deps = _deps(root, tmp_path / "a", plan, Outage(), budget=3 * (w["L1"] + w["L2"]) + 0.005)
+    run_dev(deps, workers=1, validate=plans.validate_equal_spend_plan, shrink=True)
+    marker = json.loads((deps.out_dir / "run_marker.json").read_text())
+    assert (marker["status"], marker["dropped_instances"], marker["dropped_labels"]) == ("started", 1, "L4")
+    model = Reply()
+    deps.client._transport = model
+    run_dev(deps, workers=1, validate=plans.validate_equal_spend_plan, resume=True)
+    marker = json.loads((deps.out_dir / "run_marker.json").read_text())
+    assert (marker["status"], marker["resumes"], marker["dropped_instances"], marker["dropped_labels"]) == (
+        "completed", 1, 1, "L4")
+    assert marker["preflight_worst_case_usd"] == pytest.approx(w["L2"], abs=1e-6)
+    assert [b["messages"][1]["content"].split("Schedule: ")[1][:10] for b in model.bodies] == ["Schedule G"]
+    assert sorted(p.parent.name for p in (deps.out_dir / "calls").glob("*/*.json")) == ["L1"] * 3 + ["L2"] * 3
+
+
 def _job(label: str, eiaid: int, steps: list[dict[str, Any]], end: str = "submitted", valid: bool = True
          ) -> dict[str, Any]:
     trace = [{"turn": 1, "cache_key": "k"}] + [{"step": i + 1, "turn": 1, **e} for i, e in enumerate(steps)]
