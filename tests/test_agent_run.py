@@ -24,7 +24,10 @@ from tariff_compiler import holdout, paths, viewer
 from tariff_compiler.agent import plans, report, score
 from tariff_compiler.agent.run import ToolDeps, run_agent_plan
 from tariff_compiler.compiler.baselines import Attempt
-from tariff_compiler.devrun.run import RunDeps
+from tariff_compiler.compiler import prompt as ir_prompt
+from tariff_compiler.devrun import plan as dev_plan
+from tariff_compiler.devrun.run import RunDeps, run_dev
+from tariff_compiler.llm.client import estimate_prompt_tokens
 from tariff_compiler.engine.contract import Profile
 from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.ir.model import Meta
@@ -189,6 +192,52 @@ def test_a_plan_over_its_room_is_refused_or_shrunk_by_dropping_its_long_document
         run_agent_plan(_deps(root, tmp_path / "c", whole, World(), budget=0.035), _tooling(tmp_path, engine),
                        shrink=True)
     assert e.value.reason == "worst_case_over_headroom"
+
+
+class Reply:
+    """Answers every request with the same program text, and keeps each request's body."""
+
+    def __init__(self) -> None:
+        self.bodies: list[dict[str, Any]] = []
+
+    def post_json(self, url: str, body: dict[str, Any], timeout: float) -> tuple[int, dict[str, Any]]:
+        self.bodies.append(body)
+        return 200, {"choices": [{"message": {"role": "assistant", "content": GOOD_L1}, "finish_reason": "stop"}],
+                     "usage": {"prompt_tokens": 1000, "completion_tokens": 100}, "provider": "Relace"}
+
+
+def test_the_equal_spend_run_keeps_its_reserve_and_drops_its_long_documents_to_fit(root, tmp_path):
+    """Through the single-call runner: three samples of B2 per instance, each instance's worst case from its real
+    prompt; a $0.01 reserve; a sub-budget $0.005 over the whole worst case. The whole plan fits the headroom but not
+    the headroom less the reserve, so it is refused; under --shrink the long document L4 goes and L1, L2 run."""
+    template = ir_prompt.load_template(root / dev_plan.PROMPT_PATH)
+    bench = Bench(SPLIT4, ROWS, viewer.Index.build(SPLIT4, ROWS), {})
+    m3 = json.loads((paths.ROOT / "prereg/m3-dev-plan.json").read_text())
+    src = plans.Sources(bench, frozenset({"9"}), m3, root)
+    plan = plans.build_equal_spend_plan(src, GLM, lambda r: dev_plan.first_prompt_est(template, r, desc(r)),
+                                        reserve_usd=0.01)
+    retry = ir_prompt.retry_overhead_tokens(template)
+
+    def worst(row: dict[str, Any]) -> float:
+        est = estimate_prompt_tokens(ir_prompt.build_messages(template, desc(row), DOCS[row["doc_sha256"]]))
+        return 3 * dev_plan.call_worst_usd(GLM, est, retry, 1, 16384)
+
+    w = {r["label"]: worst(r) for r in ROWS}
+    assert w["L4"] > 0.005  # so dropping L4 brings the rest under the headroom less the reserve
+    budget = sum(w.values()) + 0.005
+    model = Reply()
+    deps = _deps(root, tmp_path / "a", plan, model, budget=budget)
+    with pytest.raises(RunRefused) as e:
+        run_dev(deps, workers=1, validate=plans.validate_equal_spend_plan)
+    assert (e.value.reason, e.value.detail["reserve_usd"], model.bodies) == ("worst_case_over_headroom", 0.01, [])
+    assert e.value.detail["headroom_usd"] == pytest.approx(budget - 0.01, abs=1e-6)
+    out = run_dev(deps, workers=1, validate=plans.validate_equal_spend_plan, shrink=True)
+    marker = json.loads((deps.out_dir / "run_marker.json").read_text())
+    assert (out["jobs"], marker["dropped_instances"]) == (6, 1)
+    assert marker["preflight_worst_case_usd"] == pytest.approx(w["L1"] + w["L2"], abs=1e-6)
+    sent = {b["messages"][1]["content"].split("Schedule: ")[1][:10] for b in model.bodies}
+    assert sent == {"Schedule R", "Schedule G"}
+    assert sorted(p.parent.name for p in (deps.out_dir / "calls").glob("*/*.json")) == ["L1"] * 3 + ["L2"] * 3
 
 
 def _job(label: str, eiaid: int, steps: list[dict[str, Any]], end: str = "submitted", valid: bool = True

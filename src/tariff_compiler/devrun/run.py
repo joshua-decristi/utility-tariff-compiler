@@ -157,8 +157,9 @@ def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
             validate: lifecycle.Validator = plan_mod.validate_plan, shrink: bool = False) -> dict[str, Any]:
     """``validate`` is the plan's own validator (the baselines plan's by default; B3 and the further baseline plans
     pass their own). ``shrink``: when the worst case with the real prompts does not fit min(run slice, the
-    sub-budget's headroom), drop the plan's ``shrink_order`` models in order until it does (the dropped models go
-    into the marker); without it such a run is refused ``worst_case_over_headroom`` as before."""
+    sub-budget's headroom less the plan's ``reserve_usd``), drop the plan's ``shrink_order`` models (or, for
+    ``long_documents``, its long-document instances) in order until it does (what was dropped goes into the marker);
+    without it such a run is refused ``worst_case_over_headroom`` before anything is sent."""
     opened = lifecycle.open_run(deps, Path(deps.out_dir), validate, resume=resume)
     plan = DevPlan.from_json(deps.plan)
     dropped: list[str] = []
@@ -184,8 +185,9 @@ def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
                 by_label[inst.label] = by_label.get(inst.label, 0.0) + w
                 jobs.append(job)
         worst = float(sum(by_model.values()))
+        # a plan's reserve is kept for a later run: this run may not spend into it
+        room = min(plan.slice_usd, deps.client.ledger.totals(plan.experiment).headroom_usd - plan.reserve_usd)
         if shrink and plan.shrink_order:
-            room = min(plan.slice_usd, deps.client.ledger.totals(plan.experiment).headroom_usd)
             if plan.shrink_order == (plan_mod.LONG_DOCUMENTS,):  # whole instances, not models
                 dropped[:] = plan_mod.shrunk_long(deps.plan["instances"], by_label, room)
                 jobs = [j for j in jobs if j[0].label not in dropped]
@@ -194,6 +196,10 @@ def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
                 dropped[:] = plan_mod.shrunk([c.model for c in plan.calls], by_model, list(plan.shrink_order), room)
                 jobs = [j for j in jobs if j[1].model not in dropped]
                 worst = float(sum(v for m, v in by_model.items() if m not in dropped))
+        if plan.reserve_usd and worst > room + 1e-9:
+            raise preflight.RunRefused("worst_case_over_headroom", {"worst_case_usd": round(worst, 6),
+                                                                     "headroom_usd": round(room, 6),
+                                                                     "reserve_usd": plan.reserve_usd})
         by_instance = plan.shrink_order == (plan_mod.LONG_DOCUMENTS,)
         guard = SliceGuard(plan.slice_usd)
         stop = threading.Event()  # a refusal (ledger or slice) stops every job: nothing more is sent

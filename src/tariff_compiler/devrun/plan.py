@@ -144,6 +144,7 @@ class DevPlan:
     retrieval_k: int | None = None  # send only the k pages the page index ranks best (retrieval plans); None: all
     cached_jobs_free: bool = False  # a job the response cache replays whole adds $0 to the worst case (plans saying so)
     pages_sent: Mapping[str, tuple[int, ...]] = field(default_factory=dict)  # label -> the pages a retrieval plan names
+    reserve_usd: float = 0.0  # kept out of the sub-budget's headroom for a later run (plans saying so)
 
     @classmethod
     def from_json(cls, plan: Mapping[str, Any]) -> DevPlan:
@@ -152,7 +153,8 @@ class DevPlan:
                    plan["prompt"]["retry_overhead_tokens_est"], plan["max_schema_retries"], plan["slice_usd"],
                    tuple(plan.get("shrink_order") or ()), (plan.get("retrieval") or {}).get("k"),
                    bool(plan.get("cached_jobs_free", False)),
-                   {i["label"]: tuple(i["pages_sent"]) for i in plan["instances"] if "pages_sent" in i})
+                   {i["label"]: tuple(i["pages_sent"]) for i in plan["instances"] if "pages_sent" in i},
+                   float(plan.get("reserve_usd", 0.0)))
 
     def to_json(self) -> dict[str, Any]:
         def inst(i: Instance) -> dict[str, Any]:
@@ -165,6 +167,7 @@ class DevPlan:
                "max_schema_retries": self.max_schema_retries, "slice_usd": self.slice_usd}
         out |= {"shrink_order": list(self.shrink_order)} if self.shrink_order else {}
         out |= {"cached_jobs_free": True} if self.cached_jobs_free else {}
+        out |= {"reserve_usd": self.reserve_usd} if self.reserve_usd else {}
         return out | ({"retrieval": {"k": self.retrieval_k}} if self.retrieval_k is not None else {})
 
 

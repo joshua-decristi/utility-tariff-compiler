@@ -251,9 +251,11 @@ def equal_spend_decision(agent_mean_usd: float, single_mean_usd: float | None, b
             "rule": RULES["equal_spend"]}
 
 
-def build_equal_spend_plan(src: Sources, driver: str, prompt_est: Callable[[dict[str, Any]], int]) -> dict[str, Any]:
+def build_equal_spend_plan(src: Sources, driver: str, prompt_est: Callable[[dict[str, Any]], int],
+                           reserve_usd: float | None = None) -> dict[str, Any]:
     """The driver's retry baseline, samples 0..2, on every tune instance; built from the baselines plan's prompt,
-    versions and V5 source. ``prompt_est``: an instance row's first-prompt estimate (whole document)."""
+    versions and V5 source. ``prompt_est``: an instance row's first-prompt estimate (whole document).
+    ``reserve_usd``: what its run keeps out of the headroom (the holdout's worst case when not given)."""
     m3_plan = src.baselines_plan
     rows, refused = src.checked()
     tune = src.split(rows)[0]
@@ -272,7 +274,8 @@ def build_equal_spend_plan(src: Sources, driver: str, prompt_est: Callable[[dict
             "prompt": dict(m3_plan["prompt"]), "versions": dict(m3_plan["versions"]),
             "v5_source": dict(m3_plan["v5_source"]), "selection": sel, "instances": insts, "calls_per_instance": calls,
             "models": settings, "sub_budget_usd": SUB_BUDGET_USD, "worst_case_usd": wc,
-            "slice_usd": min(plan_mod.ceil_cents(wc["total"]), SUB_BUDGET_USD), "reserve_usd": holdout_reserve(src),
+            "slice_usd": min(plan_mod.ceil_cents(wc["total"]), SUB_BUDGET_USD),
+            "reserve_usd": holdout_reserve(src) if reserve_usd is None else reserve_usd,
             "cached_jobs_free": True, "shrink_order": [LONG], "rules": dict(RULES), "run_once": True}
 
 
@@ -353,6 +356,9 @@ def validate_equal_spend_plan(plan: dict[str, Any], root: Path, split_sha256: st
     if plan.get("run_dir") != EQUAL_SPEND_PLAN[1] or plan.get("cached_jobs_free") is not True \
             or plan.get("shrink_order") != [LONG]:
         problems.append("run_dir_invalid")
+    reserve = plan.get("reserve_usd")
+    if not isinstance(reserve, (int, float)) or isinstance(reserve, bool) or not 0 <= reserve <= SUB_BUDGET_USD:
+        problems.append("reserve_invalid")
     if driver in SETTINGS and "max_tokens" in (plan.get("models") or {}).get(driver, {}):
         one = plan_mod.worst_by_model(plan.get("instances", []), [driver], plan["models"],
                                       pr.get("retry_overhead_tokens_est", 0))

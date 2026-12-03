@@ -157,8 +157,11 @@ def test_the_equal_spend_plan_draws_three_samples_of_the_retry_baseline_on_every
     one = plan_mod.worst_by_model(p["instances"], [GLM], p["models"], p["prompt"]["retry_overhead_tokens_est"])
     assert p["worst_case_usd"]["total"] == round(3 * one[GLM], 6) and p["cached_jobs_free"] is True
     assert plans.validate_equal_spend_plan(p, root, SPLIT["sha256"]) == []
+    assert p["reserve_usd"] == 0.02  # 2 holdout instances x $0.01, kept out of the headroom it runs on
     p["calls_per_instance"][2]["temperature"] = 0.0
     assert "samples_changed" in plans.validate_equal_spend_plan(p, root, SPLIT["sha256"])
+    p["reserve_usd"] = -0.02
+    assert "reserve_invalid" in plans.validate_equal_spend_plan(p, root, SPLIT["sha256"])
 
 
 def _score(root: Path, plan_file: str, run_dir: str, body: dict[str, Any], status: str = "completed") -> None:
