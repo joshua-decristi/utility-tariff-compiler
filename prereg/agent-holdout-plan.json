@@ -1,0 +1,238 @@
+{
+  "plan": "Agent holdout run, once: the driver and the final prompt v1 on the dev holdout",
+  "name": "agent-holdout",
+  "run_dir": "runs/agent-holdout",
+  "kind": "holdout",
+  "experiment": "agent",
+  "split_sha256": "f255263759c0d4c3007684e85d558d89c12c223ae7f5972b51755fcd2e85a35c",
+  "order": "sha256(label)",
+  "instances": [
+    {
+      "label": "697ba0e8a92c91692f045e1d",
+      "eiaid": 18339,
+      "doc_sha256": "df5dc6bd451a3d23e41687c29152315b3eb38250a21b5dbb37d30da7fbdb76db",
+      "complexity": "tiered",
+      "approx_tokens": 1218,
+      "n_pages": 3
+    },
+    {
+      "label": "677451bcb5f9d561220eceda",
+      "eiaid": 19436,
+      "doc_sha256": "434f54a3d839c38cfc3eec8cc80470f597e89c5cfb2c122f40e6ef43f4a4a4cc",
+      "complexity": "TOU",
+      "approx_tokens": 10383,
+      "n_pages": 16
+    },
+    {
+      "label": "669843f4d0446e33710e3ba4",
+      "eiaid": 15473,
+      "doc_sha256": "c114571a01bc18f2e1f17740a897a15a7ec7cd20fbb818c1ab797790e4a7bc2d",
+      "complexity": "demand",
+      "approx_tokens": 2871,
+      "n_pages": 5
+    },
+    {
+      "label": "67b4fd1ae5073ed70b0e5511",
+      "eiaid": 15473,
+      "doc_sha256": "04d234d9e1b08a4985150a0adc6e4fafcfbd3d98ad93a88203e51f43f2993f49",
+      "complexity": "TOU+tiers",
+      "approx_tokens": 1573,
+      "n_pages": 3
+    },
+    {
+      "label": "69583354dfacdad0ac0c6a09",
+      "eiaid": 4150,
+      "doc_sha256": "e4d579e00fb576b6a51f06dc7d8a7760ab9bc7402746ff247a18f13544c271be",
+      "complexity": "flat",
+      "approx_tokens": 1103,
+      "n_pages": 2
+    },
+    {
+      "label": "669843283e78d26e70039b54",
+      "eiaid": 15473,
+      "doc_sha256": "43939cdad2a63a9d778e0e50969e317d1f0deeb27f57df03b4c3ce670805f798",
+      "complexity": "TOU",
+      "approx_tokens": 1878,
+      "n_pages": 3
+    },
+    {
+      "label": "6698420f8e2f6213880ab6b3",
+      "eiaid": 15473,
+      "doc_sha256": "04d234d9e1b08a4985150a0adc6e4fafcfbd3d98ad93a88203e51f43f2993f49",
+      "complexity": "TOU+tiers",
+      "approx_tokens": 1573,
+      "n_pages": 3
+    },
+    {
+      "label": "669844cbd0446e33710e3ba5",
+      "eiaid": 15473,
+      "doc_sha256": "503e7eb170039ccb4f176f42a56d379c2f1a795aa03a6cc7f5dfa29bc7ff2b23",
+      "complexity": "demand",
+      "approx_tokens": 2897,
+      "n_pages": 5
+    },
+    {
+      "label": "68a628b2260c0709330e55b8",
+      "eiaid": 60402,
+      "doc_sha256": "30c8c338dd41205fcdc7ab6c4143e8c0b3042f38294ab4be565681096d57211e",
+      "complexity": "TOU",
+      "approx_tokens": 976,
+      "n_pages": 3
+    },
+    {
+      "label": "66984374ec6e6d21cd0a9baf",
+      "eiaid": 15473,
+      "doc_sha256": "e6a3d043d393e81bd4c671d80d260464acbd0c9db1b115f4d8dc40ef2fea14be",
+      "complexity": "TOU",
+      "approx_tokens": 2569,
+      "n_pages": 4
+    },
+    {
+      "label": "6939d42324920e38d106730b",
+      "eiaid": 20151,
+      "doc_sha256": "ae0925e03170382676d7aadde36b6408d5a9ae30f17cfb101d13dc08b9ff3b7a",
+      "complexity": "tiered",
+      "approx_tokens": 576,
+      "n_pages": 1
+    },
+    {
+      "label": "6698485a0fac46e0a80b3329",
+      "eiaid": 15473,
+      "doc_sha256": "9375d1fa83833693ddc7bd7787ba2c5c1233ee2fa7c98bafa9c03ca303c0f790",
+      "complexity": "TOU",
+      "approx_tokens": 1662,
+      "n_pages": 3
+    },
+    {
+      "label": "669844d10fac46e0a80b3328",
+      "eiaid": 15473,
+      "doc_sha256": "503e7eb170039ccb4f176f42a56d379c2f1a795aa03a6cc7f5dfa29bc7ff2b23",
+      "complexity": "demand",
+      "approx_tokens": 2897,
+      "n_pages": 5
+    },
+    {
+      "label": "6698427ed0446e33710e3ba2",
+      "eiaid": 15473,
+      "doc_sha256": "5700eb54ed99594c1f8489b4131fa82b9c9945858472fd90f929b68edb13f28e",
+      "complexity": "TOU",
+      "approx_tokens": 1838,
+      "n_pages": 3
+    },
+    {
+      "label": "68a628c3c19e647eed0abdf8",
+      "eiaid": 60402,
+      "doc_sha256": "30c8c338dd41205fcdc7ab6c4143e8c0b3042f38294ab4be565681096d57211e",
+      "complexity": "TOU",
+      "approx_tokens": 976,
+      "n_pages": 3
+    }
+  ],
+  "selection": {
+    "rule": "every dev holdout instance passing the dev check; sha256(label) order; reported as totals only",
+    "n": 15,
+    "refused_by_dev_check": 0,
+    "long": 0,
+    "docs": 12,
+    "utilities": 6,
+    "holdout_instances": 15
+  },
+  "calls_per_instance": [
+    {
+      "model": "deepseek/deepseek-v4.1-flash"
+    }
+  ],
+  "models": {
+    "deepseek/deepseek-v4.1-flash": {
+      "reasoning": {
+        "enabled": false
+      },
+      "max_tokens": 4096
+    }
+  },
+  "agent": {
+    "prompt": {
+      "path": "prereg/agent-prompt-v1.md",
+      "sha256": "03b26cdc8d14a29b6436f5b8040f97fb7cd42d263e3fdbc5bdbf07c2848f6e21",
+      "version": 1
+    },
+    "limits": {
+      "max_steps": 20,
+      "max_usd_per_instance": 0.01,
+      "wall_clock_s": 600.0
+    },
+    "temperature": 0.0,
+    "tools": [
+      "search",
+      "read_page",
+      "check",
+      "bill",
+      "submit"
+    ],
+    "caps": {
+      "search_k": 5,
+      "query_chars": 200,
+      "page_chars": 6000,
+      "result_chars": 8000,
+      "max_problems": 20
+    },
+    "index": "bm25-1"
+  },
+  "versions": {
+    "ir_version": "0.1",
+    "importer_version": "urdb-ir-0.1",
+    "scoring_version": "urdbjson-contract-1",
+    "engine_version": "pysam-7.1.1/rates-1/timed"
+  },
+  "v5_source": {
+    "eia861_zip_sha256": "f59f6c732bf685fe0a1591b32227f5ce572dc0dfd26bb5caaeed128ac4e3a396"
+  },
+  "endpoint_check": {
+    "read_at": "2026-12-03T05:54Z",
+    "source": "https://openrouter.ai/api/v1/models/<id>/endpoints",
+    "tools": {
+      "z-ai/glm-5.3-flash": {
+        "endpoint": "relace/fp4",
+        "tools": true,
+        "tool_choice": true
+      },
+      "deepseek/deepseek-v4.1-flash": {
+        "endpoint": "wafer/us",
+        "tools": true,
+        "tool_choice": true
+      },
+      "qwen/qwen3.8-flash": {
+        "endpoint": "alibaba/us-east-1",
+        "tools": true,
+        "tool_choice": true
+      }
+    }
+  },
+  "sub_budget_usd": 1.5,
+  "worst_case_usd": {
+    "deepseek/deepseek-v4.1-flash": 0.15,
+    "total": 0.15
+  },
+  "slice_usd": 0.15,
+  "reserve_usd": 0.0,
+  "shrink_order": [],
+  "rules": {
+    "driver": "The driver is the model with the most valid submissions on the driver-choice instances (a run that ends with submit and whose program passes V0 schema and V1 invariants); a tie goes to the model whose run was charged less (the ledger's charge, as the run records hold it); a tie in $ goes to the earlier model in the plan's model order. `utc plan-agent-tune` applies this rule to the committed driver-choice score and writes the tune plan.",
+    "prompt": "The first tune run uses prereg/agent-prompt-v0.md. At most two revisions (v1, v2), each a new prompt file committed before its run and holding no text from any bench document (no prompt line of 40 or more characters found word for word on a document page: `utc plan-agent-revision` counts and refuses), each run on the same tune instances and judged on tune only. The final prompt is the version whose completed tune run has the most instances correct at full coverage on the instances every compared run scored; a tie goes to the earlier version.",
+    "holdout": "Once the final prompt is fixed, `utc plan-agent-holdout` writes the holdout plan: the driver and the final prompt on the dev holdout instances, run once; nothing is revised afterwards. Holdout results are reported as totals only.",
+    "equal_spend": "Once the holdout run has completed, `utc plan-agent-baseline` decides at $0: if the agent's mean list-price $ per instance is more than 3 times the driver's single-call retry baseline (B2, sample 0 of the existing runs) mean $ per instance, both means taken on the same instances (the tune instances the v0 run scored that also have a scored single call of the driver; for DeepSeek or Qwen, which have no long single call, the short ones only; cached calls counted), or the baseline's worst case without its long-document instances (a job the response cache replays whole counts $0) does not fit the agent sub-budget's headroom, or the baseline would pay for some instance but none is left once its shrink has left out the long-document instances that do not fit (the run would only replay samples that already exist), the report says 'no equal-spend baseline'. Otherwise it writes the equal-spend plan: 3 samples of the driver's retry baseline (sample 0 at temperature 0, samples 1 and 2 at 0.7, as the existing self-consistency samples) on every tune instance; samples the existing runs already made replay from the cache at $0, so only the instances that lack self-consistency are paid for (for GLM: the long tune instances). The output is the existing behavioural-majority selection among the 3.",
+    "worst_case": "Each (instance, model) job stops before any model call that would take its list-price spend past max_usd_per_instance, so a job costs at most that; worst_case_usd is that cap times the jobs. The runner holds it against min(slice_usd, the agent sub-budget's headroom less reserve_usd), reserve_usd being the holdout run's worst case for every run before the holdout and 0 after it. A resume counts the jobs it keeps as they were at $0.",
+    "failure": "A run that ends without submit (a step, $ or wall-clock limit, a malformed tool call, an unknown tool, a reply with no tool call or cut at max_tokens, a failed call) has no output: compile_failed, a hard fail, never retried shorter. A submitted program that fails V0 or V1 is scored as it is (a hard fail). A provider outage (HTTP 5xx or no endpoint) is retried once by --resume, as for the existing arms; finished jobs replay from the cache at $0.",
+    "shrink": "Shrink order across the agent work: the equal-spend baseline on long documents first; then the second prompt revision; then long documents on the driver's most expensive runs. It holds by the order of the runs: driver choice, the v0 tune run, at most two revisions, the holdout, then the equal-spend baseline (`utc plan-agent-revision` refuses once the holdout plan is written; `utc plan-agent-baseline` refuses until the holdout run has completed). A later step runs only on what the earlier ones left, so money runs short for it first. Under --shrink, a plan whose shrink_order is ['long_documents'] leaves out its long-document instances still owing $, largest worst case first, until its worst case fits (the equal-spend baseline; a tune run only when it does not fit even with every later step given up); the second revision's shrink_order is ['whole_run']: it is refused instead (reported as not run); a plan with no shrink_order is refused when it does not fit."
+  },
+  "run_once": true,
+  "prompt_choice": {
+    "version": 1,
+    "correct_on_common": {
+      "0": 47,
+      "1": 51
+    },
+    "common_instances": 83,
+    "rule": "The first tune run uses prereg/agent-prompt-v0.md. At most two revisions (v1, v2), each a new prompt file committed before its run and holding no text from any bench document (no prompt line of 40 or more characters found word for word on a document page: `utc plan-agent-revision` counts and refuses), each run on the same tune instances and judged on tune only. The final prompt is the version whose completed tune run has the most instances correct at full coverage on the instances every compared run scored; a tie goes to the earlier version."
+  }
+}
