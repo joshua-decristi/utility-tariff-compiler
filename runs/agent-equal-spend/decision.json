@@ -1,0 +1,21 @@
+{
+  "agent_mean_usd": 0.003591779,
+  "baseline_short_worst_usd": 0.688531,
+  "baseline_worst_usd": 2.420861,
+  "cost_basis": {
+    "agent_usd_per_instance": 0.003591779,
+    "long": 0,
+    "n": 59,
+    "short": 59,
+    "single_usd_per_instance": 0.000725086
+  },
+  "decision": "no_equal_spend_baseline",
+  "driver": "deepseek/deepseek-v4.1-flash",
+  "paid_instances": 98,
+  "paid_instances_fitting": 59,
+  "reason": "agent_costs_more_than_3_single_calls",
+  "room_usd": 0.583909,
+  "rule": "Once the holdout run has completed, `utc plan-agent-baseline` decides at $0: if the agent's mean list-price $ per instance is more than 3 times the driver's single-call retry baseline (B2, sample 0 of the existing runs) mean $ per instance, both means taken on the same instances (the tune instances the v0 run scored that also have a scored single call of the driver; for DeepSeek or Qwen, which have no long single call, the short ones only; cached calls counted), or the baseline's worst case without its long-document instances (a job the response cache replays whole counts $0) does not fit the agent sub-budget's headroom, or the baseline would pay for some instance but none is left once its shrink has left out the long-document instances that do not fit (the run would only replay samples that already exist), the report says 'no equal-spend baseline'. Otherwise it writes the equal-spend plan: 3 samples of the driver's retry baseline (sample 0 at temperature 0, samples 1 and 2 at 0.7, as the existing self-consistency samples) on every tune instance; samples the existing runs already made replay from the cache at $0, so only the instances that lack self-consistency are paid for (for GLM: the long tune instances). The output is the existing behavioural-majority selection among the 3.",
+  "three_single_calls_usd": 0.002175258,
+  "tune_score": "runs/agent-tune-v0/score.json"
+}
