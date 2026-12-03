@@ -8,6 +8,7 @@ from __future__ import annotations
 import copy
 import json
 import subprocess
+import types
 from pathlib import Path
 
 import pytest
@@ -45,7 +46,7 @@ def _commit_analysis_plan(root: Path) -> None:
     _git(root, "commit", "-q", "-m", "plan")
 
 
-def _never(**kw):  # a refused run must not reach a runner
+def _never(*a, **kw):  # a refused run must not reach a runner
     raise AssertionError("runner reached for a refused run")
 
 
@@ -125,6 +126,65 @@ def test_an_allowed_test_plan_is_run_once_through_the_lifecycle(tmp_path):
     with pytest.raises(RunRefused) as e:  # run once
         target_run(ALLOWED, plan_path, root=deps.root, run=run)
     assert e.value.reason == "already_run"
+
+
+@pytest.mark.parametrize(("kind", "loop_part", "runner"), [
+    ({"loop": {}, "b2n": {}}, "loop", "loop"),
+    ({"loop": {}, "b2n": {}}, "b2n", "b2n"),
+    ({"workers": {}}, "loop", "workers"),
+    ({"agent": {}}, "loop", "agent"),
+    ({}, "loop", "single"),
+])
+def test_the_command_hands_its_environment_to_the_runner_of_the_plans_kind(tmp_path, monkeypatch, kind, loop_part,
+                                                                         runner):
+    # the default runner, not a stand-in: dev_run must pass the allowed environment on, or the runner's own gate
+    # refuses every allowed test run
+    from tariff_compiler.agent import commands as agent_commands
+    from tariff_compiler.devrun import commands
+    from tariff_compiler.devrun import run as run_mod
+    from tariff_compiler.workers import commands as workers_commands
+
+    repo = _init(tmp_path / "repo")
+    _commit_analysis_plan(repo)
+    plan_path = repo / "test-plan.json"
+    plan_path.write_text(json.dumps({"split": "test", "run_dir": "runs/target", "instances": []} | kind))
+    reached = []
+
+    def recorder(name):
+        def run(deps, **kw):
+            reached.append((name, deps.env, kw))
+            return {"runner": name}
+        return run
+
+    monkeypatch.setattr(commands, "_run_deps", lambda *a: types.SimpleNamespace(env=None))
+    for mod, attr, name in ((run_mod, "run_loop", "loop"), (run_mod, "run_b2n", "b2n"), (run_mod, "run_dev", "single"),
+                            (workers_commands, "run", "workers"), (agent_commands, "run", "agent")):
+        monkeypatch.setattr(mod, attr, recorder(name))
+    env = ALLOWED | {"OTHER": "x"}
+    assert target_run(env, plan_path, root=repo, resume=True, workers=2, shrink=True, loop_part=loop_part) == {
+        "runner": runner}
+    [(name, got_env, kw)] = reached
+    assert (name, got_env) == (runner, env) and (kw["resume"], kw["workers"]) == (True, 2)
+    if runner in ("workers", "agent", "single"):
+        assert kw["shrink"] is True
+    if runner == "single":
+        assert kw["validate"] is plan_mod.validate_baseline_plan
+
+
+def test_a_loop_plan_with_an_unknown_part_is_refused_before_a_runner(tmp_path, monkeypatch):
+    from tariff_compiler.devrun import commands
+    from tariff_compiler.devrun import run as run_mod
+
+    repo = _init(tmp_path / "repo")
+    _commit_analysis_plan(repo)
+    plan_path = repo / "test-plan.json"
+    plan_path.write_text(json.dumps({"split": "test", "run_dir": "runs/target", "loop": {}, "b2n": {}}))
+    monkeypatch.setattr(commands, "_run_deps", lambda *a: types.SimpleNamespace(env=None))
+    for attr in ("run_loop", "run_b2n", "run_dev"):
+        monkeypatch.setattr(run_mod, attr, _never)
+    with pytest.raises(RunRefused) as e:
+        target_run(ALLOWED, plan_path, root=repo, loop_part="b2")
+    assert (e.value.reason, e.value.detail) == ("unknown_loop_part", "b2")
 
 
 @pytest.mark.parametrize(("env", "commit_plan", "reasons"), [
