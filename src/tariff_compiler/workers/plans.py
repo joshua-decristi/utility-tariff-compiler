@@ -94,8 +94,9 @@ RULES = {
     "signals": "Reported per output, never used to route: S, the pinned verifier score without V4 (hard fail, V2 "
                "failures, V5 flag, from the existing scorer); C, the critic alone on the final output (kept "
                "findings, then 10 minus the overall score; an output the critic did not review, because it was "
-               "skipped or its run ended without a review, is [1, 10]); S+C (S then C). An output is flagged by S when any part of S is nonzero, by C when it has a kept finding "
-               "(or no review), by S+C when by either. Separation is reported on the runnable outputs (correct or "
+               "skipped or its run ended without a review, is [1, 10]); S+C (S then C). An output is flagged by S "
+               "when any part of S is nonzero, by C when it has a kept finding (or no review), by S+C when by "
+               "either. Separation is reported on the runnable outputs (correct or "
                "incorrect): wrong and right outputs flagged (Wilson 95%), AUROC with its item counts, and accuracy "
                "on the outputs a score accepts at 80% coverage (the strictest threshold reaching it).",
     "worst_case": "Per instance, at list price, its parts: the locator's $ cap (none when it is skipped); the "
