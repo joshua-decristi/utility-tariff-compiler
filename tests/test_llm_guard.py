@@ -339,6 +339,55 @@ def test_cache_replays_identical_requests_for_free_and_keys_on_full_request(tmp_
     assert client.chat(experiment="spike", model=GLM, messages=MSG, max_tokens=100, read_cache=False).cached is False
 
 
+TOOLS = [{"type": "function", "function": {"name": "read_page", "description": "one page",
+                                           "parameters": {"type": "object", "properties": {"n": {"type": "integer"}}}}}]
+CALL = {"id": "call_1", "type": "function", "function": {"name": "read_page", "arguments": "{\"n\": 2}"}}
+
+
+def test_a_tool_call_reply_round_trips_through_the_cache_and_replays_with_no_transport(tmp_path, ledger):
+    reply = {"choices": [{"message": {"role": "assistant", "content": None, "tool_calls": [CALL]},
+                          "finish_reason": "tool_calls"}],
+             "usage": {"prompt_tokens": 900, "completion_tokens": 40}, "provider": "Relace"}
+    t = FakeTransport(payload=reply)
+    history = [*MSG, {"role": "assistant", "content": None, "tool_calls": [CALL]},
+               {"role": "tool", "tool_call_id": "call_1", "content": "[page 2] Energy 9.0 cents"}]
+    live = make_client(tmp_path, ledger, t)
+    first = live.chat(experiment="spike", model=GLM, messages=MSG, max_tokens=100, tools=TOOLS)
+    after = live.chat(experiment="spike", model=GLM, messages=history, max_tokens=100, tools=TOOLS)
+    assert t.calls[0][1]["tools"] == TOOLS and t.calls[1][1]["messages"] == history
+    assert client_mod.reply_message(first.raw)["tool_calls"] == [CALL] and first.content == ""
+
+    class Disabled:
+        def post_json(self, *a: Any) -> Any:
+            raise AssertionError("a replay must not send")
+
+    replay = make_client(tmp_path, ledger, Disabled())
+    again = [replay.chat(experiment="spike", model=GLM, messages=m, max_tokens=100, tools=TOOLS)
+             for m in (MSG, history)]
+    assert [(r.cached, r.charged_usd, r.cache_key) for r in again] == [(True, 0.0, first.cache_key),
+                                                                        (True, 0.0, after.cache_key)]
+    assert client_mod.reply_message(again[1].raw) == {"role": "assistant", "content": None, "tool_calls": [CALL]}
+    # the same messages without the tools are another request
+    assert live.chat(experiment="spike", model=GLM, messages=MSG, max_tokens=100).cached is False
+
+
+def test_the_reservation_counts_the_tool_schemas_and_the_whole_tool_call_history(tmp_path, ledger):
+    """By hand: each extra field is its sorted-key JSON at 2 bytes per token; the schemas likewise, plus 16."""
+    history = [*MSG, {"role": "assistant", "content": None, "tool_calls": [CALL]},
+               {"role": "tool", "tool_call_id": "call_1", "content": "abcd"}]
+    calls_json = json.dumps({"tool_calls": [CALL]}, sort_keys=True, ensure_ascii=False)
+    id_json = json.dumps({"tool_call_id": "call_1"}, sort_keys=True, ensure_ascii=False)
+    tools_json = json.dumps(TOOLS, sort_keys=True, ensure_ascii=False)
+    want = (1016 + (0 + 16 + -(-len(calls_json) // 2)) + (2 + 16 + -(-len(id_json) // 2))
+            + -(-len(tools_json) // 2) + 16)
+    assert client_mod.estimate_prompt_tokens(history, TOOLS) == want
+    assert client_mod.estimate_prompt_tokens(MSG) == 1016  # a plain message counts as it always did
+    r = make_client(tmp_path, ledger, FakeTransport()).chat(experiment="spike", model=GLM, messages=history,
+                                                             max_tokens=100, tools=TOOLS)
+    assert r.prompt_tokens_est == want
+    assert r.reserved_usd == pytest.approx((want * 0.0356 + 100 * 0.0815) / 1e6)
+
+
 def test_reservation_check_and_insert_are_atomic_across_connections(tmp_path, monkeypatch):
     """Forces another writer to try to reserve *between* the cap check and the insert."""
     Ledger(tmp_path / "ledger.sqlite")

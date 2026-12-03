@@ -74,6 +74,18 @@ def test_the_key_is_sha256_of_the_canonical_request_material():
         json.dumps(material, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     ).hexdigest()
     assert _key(GLM, msgs, {"max_tokens": 16384, "reasoning": {"effort": "low"}}, 0.7, 2) == by_hand
+    # the optional tools field is left out of the body when unset, so no key made before it existed moves
+    no_tools = request_material(CHAT_URL, GLM, msgs, max_tokens=16384, temperature=0.7, sample_index=2,
+                                reasoning={"effort": "low"}, tools=None)
+    assert "tools" not in no_tools[0]["body"] and no_tools[1] == by_hand
+    # given, it travels in the body and so changes the key exactly as the definition says
+    tools = [{"type": "function", "function": {"name": "submit", "parameters": {"type": "object"}}}]
+    with_tools = {**material, "body": {**material["body"], "tools": tools}}
+    by_hand_tools = hashlib.sha256(
+        json.dumps(with_tools, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
+    assert request_material(CHAT_URL, GLM, msgs, max_tokens=16384, temperature=0.7, sample_index=2,
+                            reasoning={"effort": "low"}, tools=tools)[1] == by_hand_tools != by_hand
     # the DeepSeek route is its own pinned endpoint
     material["body"] |= {"model": DS, "provider": {"order": ["wafer/us"], "allow_fallbacks": False}}
     by_hand_ds = hashlib.sha256(

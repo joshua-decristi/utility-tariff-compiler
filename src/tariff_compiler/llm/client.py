@@ -188,26 +188,39 @@ class ChatResult:
     route: dict[str, Any] = field(kw_only=True)  # the pinned ``provider`` object the request carried
 
 
-def estimate_prompt_tokens(messages: list[dict[str, Any]]) -> int:
+def _est(text: str) -> int:
+    return math.ceil(len(text.encode()) / 2)
+
+
+def estimate_prompt_tokens(messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None = None) -> int:
     """Conservative upper estimate without a tokenizer: 1 token per 2 UTF-8 bytes, +16 per message.
 
     Typical English/tariff text runs ~3-4 bytes per token, so this over-reserves; the ledger
     reconciles to provider-reported usage afterwards, and the probe checks the estimate holds.
+
+    A tool-calling conversation is counted whole: a message's fields besides ``role`` and ``content`` (an assistant's
+    ``tool_calls``, a tool result's ``tool_call_id``) as their JSON, an absent or null content as empty, and the
+    ``tools`` schemas as their JSON plus 16. A plain ``{role, content}`` message counts exactly as it always has.
     """
     total = 0
     for m in messages:
         content = m.get("content", "")
-        text = content if isinstance(content, str) else str(content)
-        total += math.ceil(len(text.encode()) / 2) + 16
+        text = "" if content is None else content if isinstance(content, str) else str(content)
+        extra = {k: v for k, v in m.items() if k not in ("role", "content")}
+        total += _est(text) + 16 + (_est(json.dumps(extra, sort_keys=True, ensure_ascii=False)) if extra else 0)
+    if tools is not None:
+        total += _est(json.dumps(tools, sort_keys=True, ensure_ascii=False)) + 16
     return total
 
 
 def request_material(url: str, model: str, messages: list[dict[str, Any]], *, max_tokens: int, temperature: float,
                      sample_index: int, reasoning: Reasoning | None = None,
-                     response_format: dict[str, Any] | None = None) -> tuple[dict[str, Any], str]:
+                     response_format: dict[str, Any] | None = None,
+                     tools: list[dict[str, Any]] | None = None) -> tuple[dict[str, Any], str]:
     """(cache key material, cache key) of one request: the body as sent (pinned route included) and the sample index.
-    ``chat`` and the cache-only replay sender (``compiler.baselines.CacheSender``) share it, so a replay
-    finds exactly the calls a run made."""
+    ``chat`` and the cache-only replay senders (``compiler.baselines.CacheSender``, the agent's cache chat) share it,
+    so a replay finds exactly the calls a run made. ``tools`` (function schemas) goes into the body only when given,
+    so a request without tools has the body, and the key, it always had."""
     body: dict[str, Any] = {
         "model": model, "messages": messages, "max_tokens": max_tokens, "temperature": temperature,
         "provider": price_for(model).route(), "usage": {"include": True},
@@ -216,6 +229,8 @@ def request_material(url: str, model: str, messages: list[dict[str, Any]], *, ma
         body["reasoning"] = reasoning
     if response_format is not None:
         body["response_format"] = response_format
+    if tools is not None:
+        body["tools"] = tools
     material = {"endpoint": url, "body": body, "sample_index": sample_index}
     return material, request_key(material)
 
@@ -258,13 +273,18 @@ class OpenRouterClient:
         reasoning: Reasoning | None = None,
         response_format: dict[str, Any] | None = None,
         read_cache: bool = True,
+        tools: list[dict[str, Any]] | None = None,
     ) -> ChatResult:
+        """One call (or its cached reply). ``tools``: function schemas the model may call; the reply's tool calls are
+        in ``raw`` (``reply_message``), cached with the rest of the reply. The worst case reserved counts the whole
+        message history and the schemas (``estimate_prompt_tokens``)."""
         price = price_for(model)  # ModelNotAllowed before anything else happens
         if price.reasoning_mandatory and disables_reasoning(reasoning):
             raise ReasoningRequired(f"{model}: reasoning is mandatory (OpenRouter listing); refusing reasoning={reasoning}")
         route = price.route()
         key_material, key = request_material(self.url, model, messages, max_tokens=max_tokens, temperature=temperature,
-                                             sample_index=sample_index, reasoning=reasoning, response_format=response_format)
+                                             sample_index=sample_index, reasoning=reasoning, response_format=response_format,
+                                             tools=tools)
         body = key_material["body"]
         span = {"experiment": experiment, "model": model, "cache_key": key, "sample_index": sample_index, "route": route}
 
@@ -277,7 +297,7 @@ class OpenRouterClient:
                               key, hit, route=route)
 
         transport = self.transport  # raises PaidCallsDisabled before anything is reserved
-        prompt_est = estimate_prompt_tokens(messages)
+        prompt_est = estimate_prompt_tokens(messages, tools)
         worst = price.worst_case_usd(prompt_est, max_tokens)
         try:
             rid = self.ledger.reserve(experiment, model, prompt_est, max_tokens, worst, route=json.dumps(route, sort_keys=True))
@@ -329,6 +349,15 @@ class OpenRouterClient:
         provider_cost = float(provider) if isinstance(provider, (int, float)) else None
         return self.ledger.commit(rid, prompt_tokens=pt, completion_tokens=ct, computed_cost_usd=computed,
                                   provider_cost_usd=provider_cost, served_provider=served_by)
+
+
+def reply_message(payload: dict[str, Any]) -> dict[str, Any]:
+    """The message of a reply's first choice (its ``content`` and any ``tool_calls``); empty when it has none."""
+    try:
+        msg = payload["choices"][0]["message"]
+    except (KeyError, IndexError, TypeError):
+        return {}
+    return msg if isinstance(msg, dict) else {}
 
 
 def reply_content(payload: dict[str, Any]) -> str:
