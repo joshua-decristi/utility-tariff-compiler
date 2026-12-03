@@ -104,6 +104,7 @@ def render(program: RateProgram) -> str:
 
 
 def counts(sheet: str) -> dict[str, object]:
-    """A sheet's shape as numbers only: its lines, and per section (by its fixed title) the lines under it."""
-    sections = {block.splitlines()[0]: len(block.splitlines()) - 1 for block in sheet.strip("\n").split("\n\n")}
-    return {"lines": len(sheet.splitlines()), "sections": sections}
+    """A sheet's shape as numbers only: its lines, its sections, and the lines under each section's title in sheet
+    order. No title is printed, so the shape carries no words at all."""
+    under = [len(block.splitlines()) - 1 for block in sheet.strip("\n").split("\n\n")]
+    return {"lines": len(sheet.splitlines()), "sections": len(under), "lines_per_section": under}

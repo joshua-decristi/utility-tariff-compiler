@@ -219,6 +219,5 @@ def test_the_rate_sheet_counts_tool_reports_the_first_parsing_tune_output_by_num
             rec("R2", 2, GOOD_L1, model="z-ai/glm-5.3-flash")]
     lock = holdout.Lock(frozenset({"9"}), locked=True)
     out = commands.first_tune_sheet(recs, {"R1", "R2", "R3"}, lock, DS)
-    assert out == {"label": "R2", "model": DS, "lines": 8,
-                   "sections": {"Seasons": 1, "Periods": 1, "Energy charges": 1}}
+    assert out == {"label": "R2", "model": DS, "lines": 8, "sections": 3, "lines_per_section": [1, 1, 1]}
     assert commands.first_tune_sheet(recs[:1] + recs[2:3], {"R1", "R3"}, lock, DS) is None
