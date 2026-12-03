@@ -159,12 +159,11 @@ def test_recall_totals_by_group_and_k_with_the_holdout_apart_and_the_floor_at_th
 
 
 def test_the_recall_population_is_dev_gtr_passing_the_dev_check(tmp_path):
-    from tariff_compiler.retrieval.commands import dev_rows
-    from tariff_compiler.runs.preflight import load_bench
+    from tariff_compiler.runs.preflight import dev_checked, load_bench
     from test_devrun import ROWS, SPLIT, X9, _root, _write_bench
 
     root = _root(tmp_path)
     for rows, want, refused in ((ROWS, ["L1", "L2", "L4"], 0), (ROWS + [X9], ["L1", "L4"], 1)):
         _write_bench(root, SPLIT, rows)  # L3 is test, L5 is gtr_unknown; X9 (test utility) also cites L2's document
-        got, n_refused = dev_rows(load_bench(root))
+        got, n_refused = dev_checked(load_bench(root))
         assert ([r["label"] for r in got], n_refused) == (want, refused)

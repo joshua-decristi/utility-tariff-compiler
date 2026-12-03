@@ -79,15 +79,6 @@ class Sources:
     pages_of: Callable[[str], list[str]]
     root: Path = paths.ROOT
 
-    def dev_checked(self) -> tuple[list[dict[str, Any]], int]:
-        """Dev GT-R rows passing the dev check, in sha256(label) order, and how many the check refused."""
-        b = self.bench
-        dev = preflight.gtr_on(b.rows, b.split, "dev")
-        probe = {"instances": [{"label": r["label"], "eiaid": r["eiaid"], "doc_sha256": r["doc_sha256"]} for r in dev]}
-        refused = {x["label"] for x in preflight.check_dev(probe, b.split, b.index)}
-        kept = sorted((r for r in dev if r["label"] not in refused), key=lambda r: plan_mod.sha_order(r["label"]))
-        return kept, len(refused)
-
     def instances(self, rows: list[dict[str, Any]], k: int) -> list[dict[str, Any]]:
         """Each row's plan entry, with the pages retrieval sends and the estimator size of its real first prompt."""
         template = prompt_mod.load_template(self.root / self.baselines_plan["prompt"]["path"])
@@ -113,6 +104,12 @@ class Sources:
                 "run_once": True}
 
 
+def _dev_checked(src: Sources) -> tuple[list[dict[str, Any]], int]:
+    """``preflight.dev_checked`` in sha256(label) order."""
+    kept, refused = preflight.dev_checked(src.bench)
+    return sorted(kept, key=lambda r: plan_mod.sha_order(r["label"])), refused
+
+
 def _arm(common: dict[str, Any], k: int, instances: list[dict[str, Any]], models: list[str]) -> dict[str, Any]:
     """A plan's retrieval, instances, calls, settings and worst case (B2 per model, ``devrun.plan.worst_by_model``)."""
     settings = {m: dict(MODEL_SETTINGS[m]) for m in models}
@@ -125,8 +122,8 @@ def _arm(common: dict[str, Any], k: int, instances: list[dict[str, Any]], models
 def build_k_plans(src: Sources) -> dict[int, dict[str, Any]]:
     """One plan per k: GLM's retry baseline on the long tune instances. Each plan's ceiling is its worst case rounded
     up to the cent."""
-    checked, refused = src.dev_checked()
-    over = [r for r in checked if (r.get("approx_tokens") or 0) > DOC_TOKEN_LIMIT]
+    checked, refused = _dev_checked(src)
+    over = [r for r in checked if preflight.group_of(r) == "long"]
     chosen = [r for r in over if str(r["eiaid"]) not in src.holdout_utilities]
     selection = {"rule": "dev GT-R (status gtr) passing the dev check whose document is over doc_token_limit tokens, "
                          "holdout utilities left out; sha256(label) order",
@@ -159,10 +156,10 @@ def build_default_plans(src: Sources, k_scores: Mapping[int, Mapping[str, Any]])
     the k run's committed score facts (``read_k_scores``, which refuses partial runs and unequal populations); the
     rule reads ``correct`` only."""
     k = choose_k({kk: int(f["correct"]) for kk, f in k_scores.items()})
-    chosen, refused = src.dev_checked()
+    chosen, refused = _dev_checked(src)
     selection = {"rule": "every dev GT-R instance (status gtr) passing the dev check, holdout included; "
                          "sha256(label) order", "refused_by_dev_check": refused, "n": len(chosen),
-                 "over_doc_token_limit": sum((r.get("approx_tokens") or 0) > DOC_TOKEN_LIMIT for r in chosen),
+                 "over_doc_token_limit": sum(preflight.group_of(r) == "long" for r in chosen),
                  "docs": len({r["doc_sha256"] for r in chosen}), "utilities": len({str(r["eiaid"]) for r in chosen}),
                  "holdout_instances": sum(str(r["eiaid"]) in src.holdout_utilities for r in chosen)}
     default_k = {"k": k, "k_runs": {str(kk): dict(f) for kk, f in sorted(k_scores.items())}}

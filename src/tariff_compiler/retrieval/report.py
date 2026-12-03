@@ -18,21 +18,18 @@ from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from tariff_compiler.bench.plan import DEEPSEEK, DOC_TOKEN_LIMIT, GLM
+from tariff_compiler.bench.plan import DEEPSEEK, GLM
 from tariff_compiler.devrun.run import SavedB2Job
 from tariff_compiler.llm.models import price_for
-from tariff_compiler.retrieval.recall import GROUPS, K_GRID
+from tariff_compiler.retrieval.recall import K_GRID
 from tariff_compiler.runs import stats
+from tariff_compiler.runs.preflight import GROUPS, group_of
 from tariff_compiler.runs.stats import exact_pct
 
 NOT_RUN = "not run yet"
 GROUP_NAME = {"short": "up to 20k tokens", "long": "over 20k tokens", "all": "all"}
 MODEL_NAME = {GLM: "GLM", DEEPSEEK: "DeepSeek"}
 WHOLE_RUNS = {"short": "m3-dev", "long": "long-dev"}  # the run summary holding each group's whole-document tokens
-
-
-def group_of(approx_tokens: int) -> str:
-    return "long" if approx_tokens > DOC_TOKEN_LIMIT else "short"
 
 
 def _row(model: str, n: int, correct: int, hard: int, tokens: tuple[int, int]) -> dict[str, Any]:
@@ -48,7 +45,7 @@ def arm_summary(plan: Mapping[str, Any], items: Iterable[Mapping[str, Any]], rec
                 ) -> dict[str, dict[str, Any]]:
     """Per group and model (only those the run's ``plan`` calls), from its B2 score rows and its call records; an
     instance whose answer key gives no program (``gt_unavailable``) is left out of every count."""
-    group = {i["label"]: group_of(int(i["approx_tokens"])) for i in plan["instances"]}
+    group = {i["label"]: group_of(i) for i in plan["instances"]}
     models = [c["model"] for c in plan["calls_per_instance"]]
     scored = {(r["label"], r["model"]): r for r in items if r["baseline"] == "B2" and r["status"] != "gt_unavailable"}
     tokens: dict[tuple[str, str], tuple[int, int]] = {}

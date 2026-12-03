@@ -25,19 +25,11 @@ RECALL = Path("runs/dev-retrieval/recall.json")  # under the project root
 REPORT = Path("docs/dev-retrieval.md")
 
 
-def dev_rows(bench: preflight.Bench) -> tuple[list[dict[str, Any]], int]:
-    """The dev GT-R instance rows that pass the dev check (in table order), and how many the check refused."""
-    dev = preflight.gtr_on(bench.rows, bench.split, "dev")
-    probe = {"instances": [{"label": r["label"], "eiaid": r["eiaid"], "doc_sha256": r["doc_sha256"]} for r in dev]}
-    refused = {b["label"] for b in preflight.check_dev(probe, bench.split, bench.index)}
-    return [r for r in dev if r["label"] not in refused], len(refused)
-
-
 def retrieval_recall(out: Path | None = None) -> dict[str, Any]:
     """$0: recall of the answer key's schedule pages in the top k pages (``recall.py``) on every dev GT-R instance,
     as totals by length group, with the holdout's own totals. Writes ``out`` (default ``RECALL``)."""
     bench = wiring.pinned_bench()
-    rows, refused = dev_rows(bench)
+    rows, refused = preflight.dev_checked(bench)
     docs = preflight.load_documents({"instances": rows}, spike_wiring.pages_loader())
     wanted = {r["label"] for r in rows}
     records = {r["label"]: urdb.row_to_urdb_json(r) for r in urdb.iter_snapshot_rows() if r.get("label") in wanted}

@@ -24,12 +24,14 @@ from pathlib import Path
 from typing import Any
 
 from tariff_compiler import paths, viewer
+from tariff_compiler.bench.plan import DOC_TOKEN_LIMIT
 from tariff_compiler.data.blobs import sha256_bytes, sha256_file
 from tariff_compiler.llm.client import disables_reasoning
 from tariff_compiler.llm.models import ModelNotAllowed, price_for
 
 BENCH_FILES = ("bench-v0/split.json", "bench-v0/instances.jsonl")  # keys of prereg/hashes.json "artifacts"
 HASHES = "prereg/hashes.json"
+GROUPS = ("short", "long", "all")  # length groups: up to DOC_TOKEN_LIMIT tokens, over it, both
 
 type Detail = str | int | float | bool | None | Sequence[Detail] | Mapping[str, Detail]  # JSON: IDs, codes, counts
 
@@ -113,6 +115,21 @@ def check_dev(plan: dict[str, Any], split: dict[str, Any], index: viewer.Index) 
 def gtr_on(rows: Iterable[dict[str, Any]], split: Mapping[str, Any], side: str) -> list[dict[str, Any]]:
     """The instance-table rows that are GT-R and whose label the split puts on ``side``, in table order."""
     return [r for r in rows if r["status"] == "gtr" and split["instances"].get(r["label"]) == side]
+
+
+def dev_checked(bench: Bench) -> tuple[list[dict[str, Any]], int]:
+    """The dev GT-R rows that pass ``check_dev`` (in table order), and how many it refused: the population every
+    dev measure and dev plan draws from."""
+    dev = gtr_on(bench.rows, bench.split, "dev")
+    probe = {"instances": [{"label": r["label"], "eiaid": r["eiaid"], "doc_sha256": r["doc_sha256"]} for r in dev]}
+    refused = {b["label"] for b in check_dev(probe, bench.split, bench.index)}
+    return [r for r in dev if r["label"] not in refused], len(refused)
+
+
+def group_of(row: Mapping[str, Any]) -> str:
+    """An instance's length group: ``long`` when its document is over ``DOC_TOKEN_LIMIT`` tokens (the instance
+    table's ``approx_tokens``, which every row has), else ``short``."""
+    return "long" if int(row["approx_tokens"]) > DOC_TOKEN_LIMIT else "short"
 
 
 def load_documents(plan: dict[str, Any], load_pages: Callable[[str], list[str]]) -> dict[str, list[str]]:

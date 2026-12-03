@@ -220,8 +220,8 @@ class LoopPlan:
 
 def select(rows: list[dict[str, Any]], split: dict[str, Any], index: viewer.Index) -> tuple[list[dict[str, Any]], dict[str, int]]:
     dev = preflight.gtr_on(rows, split, "dev")
-    over = [r for r in dev if (r.get("approx_tokens") or 0) > DOC_TOKEN_LIMIT]
-    within = [r for r in dev if (r.get("approx_tokens") or 0) <= DOC_TOKEN_LIMIT]
+    over = [r for r in dev if preflight.group_of(r) == "long"]
+    within = [r for r in dev if preflight.group_of(r) == "short"]
     probe = {"instances": [{"label": r["label"], "eiaid": r["eiaid"], "doc_sha256": r["doc_sha256"]} for r in within]}
     refused = {b["label"] for b in check_dev(probe, split, index)}
     chosen = sorted((r for r in within if r["label"] not in refused), key=lambda r: r["label"])
@@ -531,7 +531,7 @@ def build_baseline_plans(rows: list[dict[str, Any]], split: dict[str, Any], inde
     keys = ("label", "eiaid", "doc_sha256", "complexity", "approx_tokens", "n_pages", "prompt_tokens_est")
     short = sorted(({k: i[k] for k in keys} for i in m3["instances"]), key=lambda i: sha_order(i["label"]))
     dev = preflight.gtr_on(rows, split, "dev")
-    over = [r for r in dev if (r.get("approx_tokens") or 0) > DOC_TOKEN_LIMIT]
+    over = [r for r in dev if preflight.group_of(r) == "long"]
     probe = {"instances": [{"label": r["label"], "eiaid": r["eiaid"], "doc_sha256": r["doc_sha256"]} for r in over]}
     refused = {b["label"] for b in check_dev(probe, split, index)}
     chosen = sorted((r for r in over if r["label"] not in refused), key=lambda r: sha_order(r["label"]))

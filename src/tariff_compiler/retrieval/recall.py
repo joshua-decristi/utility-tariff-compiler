@@ -32,14 +32,13 @@ from typing import Any
 
 from tariff_compiler.bench import gtr
 from tariff_compiler.bench import lexicon as lx
-from tariff_compiler.bench.plan import DOC_TOKEN_LIMIT
 from tariff_compiler.llm.template import Descriptor
 from tariff_compiler.retrieval import query
 from tariff_compiler.runs import stats
+from tariff_compiler.runs.preflight import GROUPS, group_of
 
 K_GRID = (3, 5, 10)
 RECALL_FLOOR = 0.90  # page recall at the largest k under this: the report says so and lists embeddings for the owner
-GROUPS = ("short", "long", "all")
 
 
 def answer_pages(record: Mapping[str, Any], pages: list[str]) -> list[int]:
@@ -102,6 +101,5 @@ def measure(rows: list[dict[str, Any]], *, descriptor_of: Callable[[dict[str, An
     out = []
     for r in rows:
         of, hit = found_in_top(descriptor_of(r), record_of(r["label"]), pages_of(r["doc_sha256"]))
-        group = "long" if int(r["approx_tokens"]) > DOC_TOKEN_LIMIT else "short"
-        out.append(Found(group, str(r["eiaid"]) in holdout_utilities, of, hit))
+        out.append(Found(group_of(r), str(r["eiaid"]) in holdout_utilities, of, hit))
     return out
