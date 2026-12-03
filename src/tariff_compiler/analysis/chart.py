@@ -3,7 +3,8 @@
 One panel per population (short documents, long documents, every dev instance), since arms run on different
 instances are not comparable on one axis. In each: mean list-price $ per instance (log scale) across, correct at full
 coverage down the side with its Wilson 95% interval as a whisker, one dot per arm coloured by architecture and
-numbered; the numbers are keyed under the panel. Every chart carries the rehearsal mark in its title.
+numbered; the numbers are keyed under the panel, with each arm's n (and its planned count when it is
+partial). Every chart carries the rehearsal mark in its title.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from html import escape
 from typing import Any
 
 from tariff_compiler.analysis.arms import AGENT, LOOP, RETRIEVAL, WHOLE, WORKERS
+from tariff_compiler.analysis.report import n_cell
 
 # categorical slots in a fixed order (light, dark), one per architecture
 COLOURS = {WHOLE: ("#2a78d6", "#3987e5"), LOOP: ("#eb6834", "#d95926"), RETRIEVAL: ("#1baf7a", "#199e70"),
@@ -83,7 +85,7 @@ def render(summary: Mapping[str, Any], mark: str) -> str:
                        f'<text class="t1" x="{x + 7:.1f}" y="{y + (-5 if i % 2 == 0 else 13):.1f}" '
                        f'font-size="10">{number}</text></g>')  # alternate above and below: fewer collisions
             out.append(f'<text class="t2" x="{x0}" y="{TOP + PH + 40 + KEY_LINE * i}" font-size="11">'
-                       f'{number}. {escape(a["name"])} (n {a["n"]})</text>')
+                       f'{number}. {escape(a["name"])} (n {escape(n_cell(a))})</text>')
     ly = height - 40
     for i, arch in enumerate(COLOURS):
         x = 16 + i * 200

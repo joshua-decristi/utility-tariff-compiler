@@ -3,7 +3,8 @@ utility-clustered bootstrap, run on dev tune instances. A rehearsal of the metho
 
 * Holdout instances are left out of every rate, test and interval; each arm's holdout appears as counts only.
 * **Per arm:** correct at full coverage and hard fails (Wilson 95% on the instance count), mean list-price $ per
-  instance, the risk-coverage curve of the verifier score without V4, selective accuracy at 60, 80 and 90% coverage.
+  instance, the risk-coverage curve of the verifier score without V4, selective accuracy at 60, 80 and 90% coverage;
+  the tune instances its committed plan named (``planned``), and ``partial`` when it scored fewer.
 * **Per pair** (``PAIRS``, fixed before any number was computed), on the instances both arms scored: McNemar's exact
   test, the utility-clustered paired permutation test, and a utility-clustered bootstrap 95% interval of the
   difference in accuracy. The repair-loop pair is the one confirmatory comparison of the design (one-sided: the
@@ -24,7 +25,7 @@ from typing import Any
 
 from tariff_compiler import holdout
 from tariff_compiler.analysis import stats
-from tariff_compiler.analysis.arms import ARMS, BY_KEY, HOLDOUT_RUNS, NOT_RUN, Arm, Outcome
+from tariff_compiler.analysis.arms import ARMS, BY_KEY, HOLDOUT_RUNS, NOT_RUN, Arm, Outcome, planned
 from tariff_compiler.runs.stats import rate
 
 MARK = "DEV REHEARSAL, not a result"
@@ -78,7 +79,8 @@ def split_holdout(outcomes: list[Outcome], lock: holdout.Lock) -> tuple[list[Out
     return tune, [o for o in outcomes if id(o) not in kept]
 
 
-def arm_summary(arm: Arm, tune: list[Outcome], held: list[Outcome]) -> dict[str, Any]:
+def arm_summary(arm: Arm, tune: list[Outcome], held: list[Outcome], planned_tune: int) -> dict[str, Any]:
+    """``planned_tune``: the tune instances the arm's committed plans named; fewer scored makes the arm partial."""
     n = len(tune)
     items = [(o.score, o.correct) for o in tune]
     sel = {}
@@ -87,7 +89,8 @@ def arm_summary(arm: Arm, tune: list[Outcome], held: list[Outcome]) -> dict[str,
         sel[str(c)] = None if p is None else {"coverage": round(p["coverage"], 4), "threshold": p["threshold"],
                                               "accuracy": rate(p["k"], p["n"])}
     return {"name": arm.name, "architecture": arm.architecture, "model": arm.model, "population": arm.population,
-            "source": arm.source, "n": n, "utilities": len({o.eiaid for o in tune}),
+            "source": arm.source, "n": n, "planned": planned_tune, "partial": n < planned_tune,
+            "utilities": len({o.eiaid for o in tune}),
             "correct_at_full_coverage": rate(sum(o.correct for o in tune), n),
             "hard_fail": rate(sum(o.hard_fail for o in tune), n),
             "usd_per_instance": _r(sum(o.usd for o in tune) / n, 7) if n else None,
@@ -139,15 +142,16 @@ def verifier_summary(corpus: list[Outcome]) -> dict[str, Any]:
     return out
 
 
-def summarize(outcomes: Mapping[str, list[Outcome]], holdout_runs: Mapping[str, list[Outcome]], lock: holdout.Lock
-              ) -> dict[str, Any]:
-    """The rehearsal from each arm's outcomes (``outcomes`` keyed like ``ARMS``) and the holdout-only runs."""
+def summarize(outcomes: Mapping[str, list[Outcome]], holdout_runs: Mapping[str, list[Outcome]], lock: holdout.Lock,
+              plans: Mapping[str, Sequence[Any]]) -> dict[str, Any]:
+    """The rehearsal from each arm's outcomes (``outcomes`` keyed like ``ARMS``), the holdout-only runs and the utility
+    of every instance each arm's committed plans named (``plans``, keyed like ``ARMS``)."""
     tune: dict[str, list[Outcome]] = {}
     arms: dict[str, Any] = {}
     for arm in ARMS:
         t, held = split_holdout(outcomes[arm.key], lock)
         tune[arm.key] = t
-        arms[arm.key] = arm_summary(arm, t, held)
+        arms[arm.key] = arm_summary(arm, t, held, len(lock.tune_only(plans[arm.key], lambda u: u)[0]))
     for key, run, _ in HOLDOUT_RUNS:
         _, held = split_holdout(holdout_runs[run], lock)
         arms[key]["holdout"] = {"n": len(held), "correct": sum(o.correct for o in held), "run": run}
@@ -164,8 +168,10 @@ def summarize(outcomes: Mapping[str, list[Outcome]], holdout_runs: Mapping[str, 
             "not_run": [{"arm": a, "why": w} for a, w in NOT_RUN]}
 
 
-def load_all(root: Path) -> tuple[dict[str, list[Outcome]], dict[str, list[Outcome]]]:
-    return ({a.key: a.load(root) for a in ARMS}, {run: load(root) for _, run, load in HOLDOUT_RUNS})
+def load_all(root: Path) -> tuple[dict[str, list[Outcome]], dict[str, list[Outcome]], dict[str, list[int | None]]]:
+    """Each arm's outcomes, each holdout-only run's, and the utilities each arm's committed plans named."""
+    return ({a.key: a.load(root) for a in ARMS}, {run: load(root) for _, run, load in HOLDOUT_RUNS},
+            {a.key: planned(root, a) for a in ARMS})
 
 
 __all__ = ["BY_KEY", "MARK", "PAIRS", "Pair", "load_all", "summarize"]

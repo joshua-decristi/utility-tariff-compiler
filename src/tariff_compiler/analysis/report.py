@@ -30,16 +30,23 @@ def _sel(s: Mapping[str, Any] | None) -> str:
     return "—" if s is None else f"{exact_pct(s['accuracy'])} at {100 * s['coverage']:.0f}%"
 
 
+def n_cell(a: Mapping[str, Any]) -> str:
+    """An arm's scored count, and its planned count when its run did not reach every planned instance."""
+    return f"{a['n']} of {a['planned']} planned, partial" if a["partial"] else str(a["n"])
+
+
 def _arms(s: Mapping[str, Any]) -> list[str]:
     cols = ["Arm", "Instances", "n", "Correct @ full coverage (dev)", "Hard fails (dev)", "$ / instance",
             *[f"Accuracy at {100 * c:.0f}% coverage (dev)" for c in COVERAGES], "Holdout (counts)"]
     lines = ["## Arms", "", "Each arm on the dev tune instances it ran on. $ is list price from the reported usage, "
              "cached calls counted. Coverage ranks outputs by the verifier score without V4 (hard fail, V2 failures, "
-             "V5 flag), lower first; equal scores enter together, so the coverage reached is printed. Holdout: correct "
-             "of scored, counts only.", "", _line(cols), _line(["---"] * len(cols))]
+             "V5 flag), lower first; equal scores enter together, so the coverage reached is printed. n is the tune "
+             "instances scored; an arm whose run scored fewer than its committed plan named is marked partial, and its "
+             "rates are on what it reached, not on the arm's whole population. Holdout: correct of scored, counts "
+             "only.", "", _line(cols), _line(["---"] * len(cols))]
     for a in s["arms"].values():
         h = a["holdout"]
-        lines.append(_line([f"{a['name']} ({a['architecture']})", POP[a["population"]], str(a["n"]),
+        lines.append(_line([f"{a['name']} ({a['architecture']})", POP[a["population"]], n_cell(a),
                             exact_pct(a["correct_at_full_coverage"]), exact_pct(a["hard_fail"]),
                             f"${a['usd_per_instance']:.6f}", *[_sel(a["selective"][str(c)]) for c in COVERAGES],
                             f"{h['correct']} of {h['n']}" + (f" (`{h['run']}`)" if "run" in h else "")

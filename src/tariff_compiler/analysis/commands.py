@@ -19,8 +19,8 @@ def dev_rehearsal(root: Path | None = None, out: Path | None = None) -> dict[str
     relative paths under ``out`` (default: ``root``), so a check can run it without touching the committed copies.
     Returns counts and the written paths only."""
     root = paths.ROOT if root is None else root
-    outcomes, holdout_runs = rehearsal.load_all(root)
-    s = rehearsal.summarize(outcomes, holdout_runs, holdout.load(root))
+    outcomes, holdout_runs, plans = rehearsal.load_all(root)
+    s = rehearsal.summarize(outcomes, holdout_runs, holdout.load(root), plans)
     base = root if out is None else Path(out)
     for rel in (SUMMARY, PAGE, CHART):
         (base / rel).parent.mkdir(parents=True, exist_ok=True)

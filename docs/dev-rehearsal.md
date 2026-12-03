@@ -6,7 +6,7 @@
 
 ## Arms
 
-Each arm on the dev tune instances it ran on. $ is list price from the reported usage, cached calls counted. Coverage ranks outputs by the verifier score without V4 (hard fail, V2 failures, V5 flag), lower first; equal scores enter together, so the coverage reached is printed. Holdout: correct of scored, counts only.
+Each arm on the dev tune instances it ran on. $ is list price from the reported usage, cached calls counted. Coverage ranks outputs by the verifier score without V4 (hard fail, V2 failures, V5 flag), lower first; equal scores enter together, so the coverage reached is printed. n is the tune instances scored; an arm whose run scored fewer than its committed plan named is marked partial, and its rates are on what it reached, not on the arm's whole population. Holdout: correct of scored, counts only.
 
 | Arm | Instances | n | Correct @ full coverage (dev) | Hard fails (dev) | $ / instance | Accuracy at 60% coverage (dev) | Accuracy at 80% coverage (dev) | Accuracy at 90% coverage (dev) | Holdout (counts) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ Each arm on the dev tune instances it ran on. $ is list price from the reported 
 | Retrieval k=5, B2 GLM (single call, retrieved pages) | every dev instance | 98 | 56.1% (55/98; 46.3–65.5%) | 7.1% (7/98; 3.5–14.0%) | $0.000285 | 59.0% (36/61; 46.5–70.5%) at 62% | 64.2% (52/81; 53.3–73.8%) at 83% | 60.4% (55/91; 50.2–69.9%) at 93% | 6 of 15 |
 | Retrieval k=5, B2 DeepSeek (single call, retrieved pages) | every dev instance | 98 | 56.1% (55/98; 46.3–65.5%) | 3.1% (3/98; 1.0–8.6%) | $0.000746 | 56.9% (37/65; 44.8–68.2%) at 66% | 63.8% (51/80; 52.8–73.4%) at 82% | 61.1% (55/90; 50.8–70.5%) at 92% | 5 of 15 |
 | Agent DeepSeek, prompt v0 (tool-calling agent) | every dev instance | 98 | 48.0% (47/98; 38.3–57.7%) | 31.6% (31/98; 23.3–41.4%) | $0.004278 | 70.1% (47/67; 58.3–79.8%) at 68% | 48.0% (47/98; 38.3–57.7%) at 100% | 48.0% (47/98; 38.3–57.7%) at 100% | — |
-| Agent DeepSeek, prompt v1 (tool-calling agent) | every dev instance | 83 | 61.4% (51/83; 50.7–71.2%) | 20.5% (17/83; 13.2–30.4%) | $0.003922 | 76.2% (48/63; 64.4–85.0%) at 76% | 61.4% (51/83; 50.7–71.2%) at 100% | 61.4% (51/83; 50.7–71.2%) at 100% | 5 of 15 (`runs/agent-holdout`) |
+| Agent DeepSeek, prompt v1 (tool-calling agent) | every dev instance | 83 of 98 planned, partial | 61.4% (51/83; 50.7–71.2%) | 20.5% (17/83; 13.2–30.4%) | $0.003922 | 76.2% (48/63; 64.4–85.0%) at 76% | 61.4% (51/83; 50.7–71.2%) at 100% | 61.4% (51/83; 50.7–71.2%) at 100% | 5 of 15 (`runs/agent-holdout`) |
 | Workers DeepSeek (workers) | every dev instance | 98 | 57.1% (56/98; 47.3–66.5%) | 3.1% (3/98; 1.0–8.6%) | $0.002444 | 60.0% (39/65; 47.9–71.0%) at 66% | 65.0% (52/80; 54.1–74.5%) at 82% | 61.8% (55/89; 51.4–71.2%) at 91% | 5 of 15 (`runs/workers-holdout`) |
 
 Not run, so no row: Agent DeepSeek, prompt v2: committed with its plan, then dropped by the plan's shrink rule; never run; Equal-spend self-consistency for the agent: declined by its committed rule: the agent costs more than 3 single calls (runs/agent-equal-spend/decision.json); Whole document over 20k tokens, DeepSeek and Qwen: dropped by the long-document plan's shrink rule; Code Mode: skipped: it waits on the owner's choice of sandbox (docs/adr/ADR-003-sandbox.md, a draft); Agent driver choice (10 tune instances, three models): a selection run, not an arm: it picked DeepSeek.

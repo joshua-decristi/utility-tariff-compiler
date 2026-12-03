@@ -115,7 +115,7 @@
 <g><title>Agent DeepSeek, prompt v0: 48.0% (47/98), $0.004278 per instance</title><line class="a3" x1="984.4" x2="984.4" y1="196.8" y2="255.0" stroke-width="2" stroke-opacity="0.45"/><circle class="a3" cx="984.4" cy="226.1" r="5" stroke="none"/><text class="t1" x="991.4" y="239.1" font-size="10">18</text></g>
 <text class="t2" x="756" y="455" font-size="11">18. Agent DeepSeek, prompt v0 (n 98)</text>
 <g><title>Agent DeepSeek, prompt v1: 61.5% (51/83), $0.003922 per instance</title><line class="a3" x1="979.1" x2="979.1" y1="156.4" y2="217.9" stroke-width="2" stroke-opacity="0.45"/><circle class="a3" cx="979.1" cy="185.6" r="5" stroke="none"/><text class="t1" x="986.1" y="180.6" font-size="10">19</text></g>
-<text class="t2" x="756" y="470" font-size="11">19. Agent DeepSeek, prompt v1 (n 83)</text>
+<text class="t2" x="756" y="470" font-size="11">19. Agent DeepSeek, prompt v1 (n 83 of 98 planned, partial)</text>
 <g><title>Workers DeepSeek: 57.1% (56/98), $0.002444 per instance</title><line class="a4" x1="950.3" x2="950.3" y1="170.5" y2="228.2" stroke-width="2" stroke-opacity="0.45"/><circle class="a4" cx="950.3" cy="198.6" r="5" stroke="none"/><text class="t1" x="957.3" y="211.6" font-size="10">20</text></g>
 <text class="t2" x="756" y="485" font-size="11">20. Workers DeepSeek (n 98)</text>
 <circle class="a0" cx="21" cy="587" r="5" stroke="none"/><text class="t1" x="31" y="591" font-size="12">single call, whole document</text>

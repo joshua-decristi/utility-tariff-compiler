@@ -18,6 +18,7 @@ from tariff_compiler.bench.plan import GLM
 LOCK = holdout.Lock(frozenset({"99"}), True)
 TUNE = [(f"T{i}", 1 + i // 3) for i in range(12)]  # 12 tune instances in utilities 1..4
 HELD = [("H0", 99), ("H1", 99)]  # two holdout instances
+PLANNED = [u for _, u in TUNE + HELD]  # every arm's committed plan names TUNE and HELD (by utility)
 
 
 def _o(label: str, eiaid: int, correct: bool, score: tuple[float, ...] = (0.0, 0.0, 0.0), usd: float = 0.001
@@ -35,7 +36,7 @@ def _summary(pattern: dict[str, list[bool]]) -> dict:
         outcomes[a.key] = [_o(lab, u, ok) for (lab, u), ok in zip(TUNE, tune, strict=True)] + \
                           [_o(lab, u, True) for lab, u in HELD]
     held = {run: [_o(lab, u, True) for lab, u in HELD] for _, run, _ in arms.HOLDOUT_RUNS}
-    return rehearsal.summarize(outcomes, held, LOCK)
+    return rehearsal.summarize(outcomes, held, LOCK, {a.key: PLANNED for a in arms.ARMS})
 
 
 def test_holdout_is_counted_and_never_enters_a_rate_or_a_test():
@@ -70,8 +71,24 @@ def test_a_pair_uses_only_the_instances_both_arms_scored():
     outcomes = {a.key: [_o(lab, u, True) for lab, u in TUNE] for a in arms.ARMS}
     outcomes["agent-v1-all"] = outcomes["agent-v1-all"][:5]  # the agent scored 5 of the 12
     held = {run: [] for _, run, _ in arms.HOLDOUT_RUNS}
-    s = rehearsal.summarize(outcomes, held, LOCK)
+    s = rehearsal.summarize(outcomes, held, LOCK, {a.key: PLANNED for a in arms.ARMS})
     assert {p["n"] for p in s["pairs"] if "agent-v1-all" in (p["a"], p["b"])} == {5}
+
+
+def test_an_arm_that_scored_fewer_tune_instances_than_its_plan_named_is_marked_partial_everywhere():
+    outcomes = {a.key: [_o(lab, u, True) for lab, u in TUNE + HELD] for a in arms.ARMS}
+    outcomes["agent-v1-all"] = outcomes["agent-v1-all"][:5] + outcomes["agent-v1-all"][-2:]  # 5 of 12 tune, all held
+    planned = {a.key: PLANNED for a in arms.ARMS}
+    planned["agent-v0-all"] = PLANNED + [4]  # its plan named a 13th tune instance it never scored
+    s = rehearsal.summarize(outcomes, {run: [] for _, run, _ in arms.HOLDOUT_RUNS}, LOCK, planned)
+    a = s["arms"]
+    assert (a["agent-v1-all"]["n"], a["agent-v1-all"]["planned"], a["agent-v1-all"]["partial"]) == (5, 12, True)
+    assert (a["agent-v0-all"]["n"], a["agent-v0-all"]["planned"], a["agent-v0-all"]["partial"]) == (12, 13, True)
+    assert (a["workers-all"]["n"], a["workers-all"]["planned"], a["workers-all"]["partial"]) == (12, 12, False)
+    page, svg = report.render(s), chart.render(s, rehearsal.MARK)
+    for text in (page, svg):
+        assert "Agent DeepSeek, prompt v1" in text and "5 of 12 planned, partial" in text
+        assert "12 of 13 planned, partial" in text and text.count("planned, partial") == 2
 
 
 def test_every_page_and_the_chart_carry_the_mark():
@@ -165,7 +182,8 @@ def test_holm_takes_the_verifier_p_value_from_s_not_s_prime():
     for a in arms.ARMS:
         outcomes[a.key] = [_v(lab, u, "correct" if i % 2 else "incorrect", (0, 0 if i % 2 else 1, 0, 0), (0, 0, 0))
                            for i, (lab, u) in enumerate(TUNE)]
-    s = rehearsal.summarize(outcomes, {run: [] for _, run, _ in arms.HOLDOUT_RUNS}, LOCK)
+    s = rehearsal.summarize(outcomes, {run: [] for _, run, _ in arms.HOLDOUT_RUNS}, LOCK,
+                            {a.key: PLANNED for a in arms.ARMS})
     v = s["verifier"]
     assert (v["S"]["auroc"], v["S_prime"]["auroc"]) == (1.0, 0.5)
     assert v["S"]["p_above_floor"] < 0.01 < v["S_prime"]["p_above_floor"]
@@ -183,7 +201,7 @@ def test_out_writes_the_three_files_under_the_given_directory_and_leaves_the_pro
         _write(repo / p, "committed copy")
     s = _summary({})
     monkeypatch.setattr(paths, "ROOT", repo)
-    monkeypatch.setattr(rehearsal, "load_all", lambda root: ({a.key: [] for a in arms.ARMS}, {}))
+    monkeypatch.setattr(rehearsal, "load_all", lambda root: ({a.key: [] for a in arms.ARMS}, {}, {}))
     monkeypatch.setattr(commands.holdout, "load", lambda root: LOCK)
     monkeypatch.setattr(rehearsal, "summarize", lambda *a: s)
     cli.main(["dev-rehearsal", "--out", str(out)])

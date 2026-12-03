@@ -21,6 +21,8 @@
    "population": "short",
    "source": "runs/m4-dev",
    "n": 59,
+   "planned": 59,
+   "partial": false,
    "utilities": 9,
    "correct_at_full_coverage": {
     "k": 26,
@@ -168,6 +170,8 @@
    "population": "short",
    "source": "runs/m4-dev",
    "n": 59,
+   "planned": 59,
+   "partial": false,
    "utilities": 9,
    "correct_at_full_coverage": {
     "k": 33,
@@ -305,6 +309,8 @@
    "population": "short",
    "source": "runs/qwen-dev",
    "n": 59,
+   "planned": 59,
+   "partial": false,
    "utilities": 9,
    "correct_at_full_coverage": {
     "k": 22,
@@ -482,6 +488,8 @@
    "population": "short",
    "source": "runs/m4-dev",
    "n": 59,
+   "planned": 59,
+   "partial": false,
    "utilities": 9,
    "correct_at_full_coverage": {
     "k": 40,
@@ -619,6 +627,8 @@
    "population": "short",
    "source": "runs/m4-dev",
    "n": 59,
+   "planned": 59,
+   "partial": false,
    "utilities": 9,
    "correct_at_full_coverage": {
     "k": 41,
@@ -756,6 +766,8 @@
    "population": "short",
    "source": "runs/qwen-dev",
    "n": 59,
+   "planned": 59,
+   "partial": false,
    "utilities": 9,
    "correct_at_full_coverage": {
     "k": 34,
@@ -943,6 +955,8 @@
    "population": "short",
    "source": "runs/m4-dev",
    "n": 59,
+   "planned": 59,
+   "partial": false,
    "utilities": 9,
    "correct_at_full_coverage": {
     "k": 41,
@@ -1080,6 +1094,8 @@
    "population": "short",
    "source": "runs/m4-dev",
    "n": 59,
+   "planned": 59,
+   "partial": false,
    "utilities": 9,
    "correct_at_full_coverage": {
     "k": 45,
@@ -1207,6 +1223,8 @@
    "population": "short",
    "source": "runs/m4-dev",
    "n": 59,
+   "planned": 59,
+   "partial": false,
    "utilities": 9,
    "correct_at_full_coverage": {
     "k": 41,
@@ -1344,6 +1362,8 @@
    "population": "long",
    "source": "runs/long-dev",
    "n": 39,
+   "planned": 39,
+   "partial": false,
    "utilities": 5,
    "correct_at_full_coverage": {
     "k": 17,
@@ -1511,6 +1531,8 @@
    "population": "long",
    "source": "runs/long-dev",
    "n": 39,
+   "planned": 39,
+   "partial": false,
    "utilities": 5,
    "correct_at_full_coverage": {
     "k": 17,
@@ -1648,6 +1670,8 @@
    "population": "long",
    "source": "runs/retrieval-k3",
    "n": 39,
+   "planned": 39,
+   "partial": false,
    "utilities": 5,
    "correct_at_full_coverage": {
     "k": 13,
@@ -1815,6 +1839,8 @@
    "population": "long",
    "source": "runs/retrieval-k5",
    "n": 39,
+   "planned": 39,
+   "partial": false,
    "utilities": 5,
    "correct_at_full_coverage": {
     "k": 14,
@@ -1962,6 +1988,8 @@
    "population": "long",
    "source": "runs/retrieval-k10",
    "n": 39,
+   "planned": 39,
+   "partial": false,
    "utilities": 5,
    "correct_at_full_coverage": {
     "k": 14,
@@ -2109,6 +2137,8 @@
    "population": "all",
    "source": "runs/m4-dev + runs/long-dev",
    "n": 98,
+   "planned": 98,
+   "partial": false,
    "utilities": 14,
    "correct_at_full_coverage": {
     "k": 57,
@@ -2256,6 +2286,8 @@
    "population": "all",
    "source": "runs/retrieval-default",
    "n": 98,
+   "planned": 98,
+   "partial": false,
    "utilities": 14,
    "correct_at_full_coverage": {
     "k": 55,
@@ -2403,6 +2435,8 @@
    "population": "all",
    "source": "runs/retrieval-default",
    "n": 98,
+   "planned": 98,
+   "partial": false,
    "utilities": 14,
    "correct_at_full_coverage": {
     "k": 55,
@@ -2560,6 +2594,8 @@
    "population": "all",
    "source": "runs/agent-tune-v0",
    "n": 98,
+   "planned": 98,
+   "partial": false,
    "utilities": 14,
    "correct_at_full_coverage": {
     "k": 47,
@@ -2667,6 +2703,8 @@
    "population": "all",
    "source": "runs/agent-tune-v1",
    "n": 83,
+   "planned": 98,
+   "partial": true,
    "utilities": 12,
    "correct_at_full_coverage": {
     "k": 51,
@@ -2785,6 +2823,8 @@
    "population": "all",
    "source": "runs/workers-tune",
    "n": 98,
+   "planned": 98,
+   "partial": false,
    "utilities": 14,
    "correct_at_full_coverage": {
     "k": 56,

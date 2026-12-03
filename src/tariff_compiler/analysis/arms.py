@@ -4,7 +4,8 @@ Each scoring command writes its per-instance rows to ``<run>/items.jsonl`` (git-
 from there and its list-price $ per instance from the row or, for the single-call runs whose rows carry no $, from
 the run's call records (the tokens of B1's one call, or of every B2 attempt, at the model's list price; cached calls
 counted, as everywhere else). Instances whose answer key gives no program, and instances a run did not reach, are
-left out of the arm.
+left out of the arm's outcomes; ``planned`` reads the instances its committed plan named, so an arm that scored fewer
+is reported as partial rather than as a complete population.
 
 ``score`` is the pinned verifier score without V4 (hard fail, V2 failures, V5 flag): the one score every arm has.
 ``s_v4`` and ``s_prime`` (with two-family V4) exist only on the short-document runs that carry a reference set.
@@ -58,6 +59,7 @@ class Arm:
     population: str  # short | long | all: the dev instances the arm was run on
     source: str  # the run directory (or directories) it is read from
     load: Loader
+    plans: tuple[str, ...]  # the committed plan file(s) naming every instance the arm was to run on
 
 
 def _items(root: Path, run: str) -> list[dict[str, Any]]:
@@ -135,6 +137,11 @@ def workers_run(run: str) -> Loader:
     return load
 
 
+def planned(root: Path, arm: Arm) -> list[int | None]:
+    """The utility of every instance the arm's committed plans name (one entry per instance)."""
+    return [i.get("eiaid") for plan in arm.plans for i in json.loads((root / plan).read_text())["instances"]]
+
+
 def union(*loaders: Loader) -> Loader:
     def load(root: Path) -> list[Outcome]:
         return [o for f in loaders for o in f(root)]
@@ -143,36 +150,53 @@ def union(*loaders: Loader) -> Loader:
 
 WHOLE, LOOP, RETRIEVAL, AGENT, WORKERS = ("single call, whole document", "loop and selection",
                                           "single call, retrieved pages", "tool-calling agent", "workers")
+# B1 and B2 ran under the baselines plan, the loop, B2-n and the full system under the loop plan
+SINGLE_PLAN, LOOP_PLAN = ("prereg/m3-dev-plan.json",), ("prereg/m4-dev-plan.json",)
+QWEN_PLAN, LONG_PLAN = ("prereg/qwen-dev-plan.json",), ("prereg/long-dev-plan.json",)
+DEFAULT_K_PLAN = ("prereg/retrieval-default-plan.json",)
 ARMS: tuple[Arm, ...] = (
-    Arm("b1-glm-short", "B1 GLM", WHOLE, GLM, "short", "runs/m4-dev", loop_runs(f"B1|{GLM}")),
-    Arm("b1-deepseek-short", "B1 DeepSeek", WHOLE, DEEPSEEK, "short", "runs/m4-dev", loop_runs(f"B1|{DEEPSEEK}")),
-    Arm("b1-qwen-short", "B1 Qwen", WHOLE, QWEN, "short", "runs/qwen-dev", single_call("runs/qwen-dev", "B1", QWEN)),
-    Arm("b2-glm-short", "B2 GLM", WHOLE, GLM, "short", "runs/m4-dev", loop_runs(f"B2|{GLM}")),
-    Arm("b2-deepseek-short", "B2 DeepSeek", WHOLE, DEEPSEEK, "short", "runs/m4-dev", loop_runs(f"B2|{DEEPSEEK}")),
-    Arm("b2-qwen-short", "B2 Qwen", WHOLE, QWEN, "short", "runs/qwen-dev", single_call("runs/qwen-dev", "B2", QWEN)),
-    Arm("loop-glm-short", "Repair loop GLM", LOOP, GLM, "short", "runs/m4-dev", loop_runs("loop")),
-    Arm("b2n-glm-short", "B2-n GLM (3 samples)", LOOP, GLM, "short", "runs/m4-dev", loop_runs("B2-n")),
-    Arm("full-system-short", "Full system, dev proxy", LOOP, GLM, "short", "runs/m4-dev", loop_runs("full_system")),
-    Arm("b1-glm-long", "B1 GLM", WHOLE, GLM, "long", "runs/long-dev", single_call("runs/long-dev", "B1", GLM)),
-    Arm("b2-glm-long", "B2 GLM", WHOLE, GLM, "long", "runs/long-dev", single_call("runs/long-dev", "B2", GLM)),
+    Arm("b1-glm-short", "B1 GLM", WHOLE, GLM, "short", "runs/m4-dev", loop_runs(f"B1|{GLM}"), SINGLE_PLAN),
+    Arm("b1-deepseek-short", "B1 DeepSeek", WHOLE, DEEPSEEK, "short", "runs/m4-dev", loop_runs(f"B1|{DEEPSEEK}"),
+        SINGLE_PLAN),
+    Arm("b1-qwen-short", "B1 Qwen", WHOLE, QWEN, "short", "runs/qwen-dev", single_call("runs/qwen-dev", "B1", QWEN),
+        QWEN_PLAN),
+    Arm("b2-glm-short", "B2 GLM", WHOLE, GLM, "short", "runs/m4-dev", loop_runs(f"B2|{GLM}"), SINGLE_PLAN),
+    Arm("b2-deepseek-short", "B2 DeepSeek", WHOLE, DEEPSEEK, "short", "runs/m4-dev", loop_runs(f"B2|{DEEPSEEK}"),
+        SINGLE_PLAN),
+    Arm("b2-qwen-short", "B2 Qwen", WHOLE, QWEN, "short", "runs/qwen-dev", single_call("runs/qwen-dev", "B2", QWEN),
+        QWEN_PLAN),
+    Arm("loop-glm-short", "Repair loop GLM", LOOP, GLM, "short", "runs/m4-dev", loop_runs("loop"), LOOP_PLAN),
+    Arm("b2n-glm-short", "B2-n GLM (3 samples)", LOOP, GLM, "short", "runs/m4-dev", loop_runs("B2-n"), LOOP_PLAN),
+    Arm("full-system-short", "Full system, dev proxy", LOOP, GLM, "short", "runs/m4-dev", loop_runs("full_system"),
+        LOOP_PLAN),
+    Arm("b1-glm-long", "B1 GLM", WHOLE, GLM, "long", "runs/long-dev", single_call("runs/long-dev", "B1", GLM),
+        LONG_PLAN),
+    Arm("b2-glm-long", "B2 GLM", WHOLE, GLM, "long", "runs/long-dev", single_call("runs/long-dev", "B2", GLM),
+        LONG_PLAN),
     Arm("retrieval-k3-glm-long", "Retrieval k=3, B2 GLM", RETRIEVAL, GLM, "long", "runs/retrieval-k3",
-        single_call("runs/retrieval-k3", "B2", GLM)),
+        single_call("runs/retrieval-k3", "B2", GLM),
+        ("prereg/retrieval-k3-plan.json",)),
     Arm("retrieval-k5-glm-long", "Retrieval k=5, B2 GLM", RETRIEVAL, GLM, "long", "runs/retrieval-k5",
-        single_call("runs/retrieval-k5", "B2", GLM)),
+        single_call("runs/retrieval-k5", "B2", GLM),
+        ("prereg/retrieval-k5-plan.json",)),
     Arm("retrieval-k10-glm-long", "Retrieval k=10, B2 GLM", RETRIEVAL, GLM, "long", "runs/retrieval-k10",
-        single_call("runs/retrieval-k10", "B2", GLM)),
+        single_call("runs/retrieval-k10", "B2", GLM),
+        ("prereg/retrieval-k10-plan.json",)),
     Arm("b2-glm-all", "B2 GLM, whole document", WHOLE, GLM, "all", "runs/m4-dev + runs/long-dev",
-        union(loop_runs(f"B2|{GLM}"), single_call("runs/long-dev", "B2", GLM))),
+        union(loop_runs(f"B2|{GLM}"), single_call("runs/long-dev", "B2", GLM)), SINGLE_PLAN + LONG_PLAN),
     Arm("retrieval-glm-all", "Retrieval k=5, B2 GLM", RETRIEVAL, GLM, "all", "runs/retrieval-default",
-        single_call("runs/retrieval-default", "B2", GLM)),
+        single_call("runs/retrieval-default", "B2", GLM), DEFAULT_K_PLAN),
     Arm("retrieval-deepseek-all", "Retrieval k=5, B2 DeepSeek", RETRIEVAL, DEEPSEEK, "all", "runs/retrieval-default",
-        single_call("runs/retrieval-default", "B2", DEEPSEEK)),
+        single_call("runs/retrieval-default", "B2", DEEPSEEK), DEFAULT_K_PLAN),
     Arm("agent-v0-all", "Agent DeepSeek, prompt v0", AGENT, DEEPSEEK, "all", "runs/agent-tune-v0",
-        agent_run("runs/agent-tune-v0")),
+        agent_run("runs/agent-tune-v0"),
+        ("prereg/agent-tune-v0-plan.json",)),
     Arm("agent-v1-all", "Agent DeepSeek, prompt v1", AGENT, DEEPSEEK, "all", "runs/agent-tune-v1",
-        agent_run("runs/agent-tune-v1")),
+        agent_run("runs/agent-tune-v1"),
+        ("prereg/agent-tune-v1-plan.json",)),
     Arm("workers-all", "Workers DeepSeek", WORKERS, DEEPSEEK, "all", "runs/workers-tune",
-        workers_run("runs/workers-tune")),
+        workers_run("runs/workers-tune"),
+        ("prereg/workers-tune-plan.json",)),
 )
 BY_KEY = {a.key: a for a in ARMS}
 

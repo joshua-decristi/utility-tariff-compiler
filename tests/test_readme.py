@@ -1,7 +1,7 @@
 """The README quotes results and names commands; neither may be typed by hand.
 
 Its arms table must equal, cell for cell, the arms of the committed rehearsal summary it names, so a number in it can
-only come from that file; no result-shaped number may appear anywhere else in it. The headline and "what didn't work"
+only come from that file, and an arm whose run fell short of its plan is labelled partial there; no result-shaped number may appear anywhere else in it. The headline and "what didn't work"
 are the owner's and hold only their placeholder. Its ``utc`` commands must be subcommands the CLI actually has.
 """
 
@@ -23,11 +23,17 @@ POPULATION = {"short": "up to 20k tokens", "long": "over 20k tokens", "all": "ev
 PLACEHOLDER = "_Left empty on purpose: the owner writes this section._"
 
 
+def _n(a: dict) -> str:
+    """An arm's n; a run that scored fewer tune instances than its committed plan named says so."""
+    assert a["partial"] == (a["n"] < a["planned"]), a["name"]
+    return f"{a['n']} of {a['planned']} planned, partial" if a["partial"] else str(a["n"])
+
+
 def _source_table() -> str:
     arms = json.loads((paths.ROOT / SOURCE).read_text())["arms"]
     out = ["| Arm | Architecture | Documents | n | Correct @ full coverage (dev) | $ / instance (dev) |",
            "| --- | --- | --- | --- | --- | --- |"]
-    out += [f"| {a['name']} | {a['architecture']} | {POPULATION[a['population']]} | {a['n']} | "
+    out += [f"| {a['name']} | {a['architecture']} | {POPULATION[a['population']]} | {_n(a)} | "
             f"{exact_pct(a['correct_at_full_coverage'])} | ${a['usd_per_instance']:.6f} |" for a in arms.values()]
     return "\n".join(out)
 

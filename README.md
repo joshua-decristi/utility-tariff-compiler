@@ -22,10 +22,11 @@ about a real customer's bill.
 
 Each architecture below ran on the same frozen benchmark and the same scoring contract. The table and the chart come
 from `runs/dev-rehearsal/summary.json` (written by `uv run utc dev-rehearsal`; the page with the paired tests, the
-clustered bootstrap and the risk-coverage curves is `docs/dev-rehearsal.md`). They are a dev rehearsal on the dev tune
-instances, not a result; intervals are Wilson 95 percent intervals on the instance count. Code Mode was not built: it waits on the
-owner's choice of sandbox (`docs/adr/ADR-003-sandbox.md`, a draft). The agent's second prompt revision was dropped by
-its plan's shrink rule.
+clustered bootstrap and the risk-coverage curves is `docs/dev-rehearsal.md`). DEV REHEARSAL, not a result: they are a
+rehearsal on the dev tune instances; intervals are Wilson 95 percent intervals on the instance count. An arm whose run
+scored fewer tune instances than its committed plan named is marked partial in the n column, and its rates are on what
+it reached. Code Mode was not built: it waits on the owner's choice of sandbox (`docs/adr/ADR-003-sandbox.md`, a
+draft), so that step was skipped. The agent's second prompt revision was dropped by its plan's shrink rule.
 
 <!-- arms: from runs/dev-rehearsal/summary.json, checked by tests/test_readme.py -->
 | Arm | Architecture | Documents | n | Correct @ full coverage (dev) | $ / instance (dev) |
@@ -48,7 +49,7 @@ its plan's shrink rule.
 | Retrieval k=5, B2 GLM | single call, retrieved pages | every dev instance | 98 | 56.1% (55/98; 46.3–65.5%) | $0.000285 |
 | Retrieval k=5, B2 DeepSeek | single call, retrieved pages | every dev instance | 98 | 56.1% (55/98; 46.3–65.5%) | $0.000746 |
 | Agent DeepSeek, prompt v0 | tool-calling agent | every dev instance | 98 | 48.0% (47/98; 38.3–57.7%) | $0.004278 |
-| Agent DeepSeek, prompt v1 | tool-calling agent | every dev instance | 83 | 61.4% (51/83; 50.7–71.2%) | $0.003922 |
+| Agent DeepSeek, prompt v1 | tool-calling agent | every dev instance | 83 of 98 planned, partial | 61.4% (51/83; 50.7–71.2%) | $0.003922 |
 | Workers DeepSeek | workers | every dev instance | 98 | 57.1% (56/98; 47.3–66.5%) | $0.002444 |
 <!-- end arms -->
 
