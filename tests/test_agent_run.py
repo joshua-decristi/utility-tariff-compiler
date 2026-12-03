@@ -1,6 +1,7 @@
 """An agent plan end to end on an invented bench through the existing run lifecycle, a scripted fake model and the
-existing scorer: the run, its records and summary, the $0 replay of a finished run, the shrink rule, the scores and
-the comparisons on the same instances, and the report. No network, no key, no spend.
+existing scorer: the run, its records and summary, the $0 replay of a finished run, the run's independence from the
+answer key, the shrink rule and the holdout reserve, the scores and the comparisons on the same instances, and the
+report. No network, no key, no spend.
 
 The world (``tests/c0_world.py``): L1 (document d1, $10.00 a month and 10.0¢ per kWh) and L2 (d2, 9.0¢ per kWh, with
 an instruction-like passage) are dev tune; L4 is a long document of the same utility as L1. The scripted model, on L1,
@@ -25,6 +26,8 @@ from tariff_compiler.agent import plans, report, score
 from tariff_compiler.agent.run import ToolDeps, run_agent_plan
 from tariff_compiler.compiler import prompt as ir_prompt
 from tariff_compiler.compiler.baselines import Attempt
+from tariff_compiler.data import urdb
+from tariff_compiler.devrun import commands as dev_commands
 from tariff_compiler.devrun import plan as dev_plan
 from tariff_compiler.devrun.run import RunDeps, run_dev
 from tariff_compiler.engine.contract import Profile
@@ -33,6 +36,7 @@ from tariff_compiler.ir.model import Meta
 from tariff_compiler.llm.client import estimate_prompt_tokens
 from tariff_compiler.runs import records
 from tariff_compiler.runs.preflight import Bench, RunRefused, load_bench
+from tariff_compiler.spike import wiring as spike_wiring
 
 ROWS = [
     {"label": "L1", "eiaid": 1, "doc_sha256": "d1", "status": "gtr", "complexity": "flat", "approx_tokens": 30,
@@ -147,6 +151,47 @@ def test_a_plan_runs_through_the_lifecycle_records_codes_only_and_replays_at_zer
     with pytest.raises(RunRefused) as e:
         run_agent_plan(deps, _tooling(tmp_path, engine))
     assert e.value.reason == "already_run"
+
+
+def _snapshot(l1_rate: str) -> list[dict[str, str]]:
+    """The answer key as the URDB snapshot holds it (flattened rows of strings): L1 at ``l1_rate`` $/kWh plus $10.00 a
+    month, L2 at $0.09 per kWh."""
+    flat = json.dumps(FLAT)
+    return [{"label": "L1", "eiaid": "1", "sector": "Residential", "name": "Schedule R", "fixedchargefirstmeter": "10",
+             "fixedchargeunits": "$/month", "energyratestructure/period0/tier0rate": l1_rate,
+             "energyweekdayschedule": flat, "energyweekendschedule": flat},
+            {"label": "L2", "eiaid": "2", "sector": "Commercial", "name": "Schedule G",
+             "energyratestructure/period0/tier0rate": "0.09", "energyweekdayschedule": flat,
+             "energyweekendschedule": flat}]
+
+
+def test_two_benches_that_differ_only_in_their_answer_key_send_the_same_requests(root, tmp_path, engine, monkeypatch):
+    """The run's own wiring (``utc dev-run --plan``: the bench, instance rows and documents under the project root)
+    on two worlds whose answer keys differ in L1's rate: every request, and so every tool result the model was sent,
+    is the same byte for byte, while the scorer reading each answer key tells them apart."""
+    plan = _plan(root)
+    plan_path = root / plans.tune_plan(0)[0]
+    plan_path.write_text(json.dumps(plan, indent=2) + "\n")
+    monkeypatch.setattr(paths, "ROOT", root)
+    monkeypatch.setattr(spike_wiring, "_pages_loader", lambda: DOCS.__getitem__)
+    tooling = _tooling(tmp_path, engine)
+    sent, statuses = [], []
+    for i, rate in enumerate(("0.10", "0.12")):
+        monkeypatch.setattr(urdb, "iter_snapshot_rows", lambda rate=rate: iter(_snapshot(rate)))
+        model = World()
+        c = client(tmp_path / str(i), model)
+        c.ledger.set_budget("agent", 1.50)
+        deps = dev_commands._run_deps(plan_path, tmp_path / f"out{i}", c, tmp_path / "spans.jsonl")
+        deps.commit = lambda: ("c0ffee", False)  # the invented root is not a git checkout
+        run_agent_plan(deps, tooling)
+        sent.append(sorted(json.dumps(b, sort_keys=True, ensure_ascii=False) for b in model.bodies))  # jobs interleave
+        gt = {r["label"]: urdb.row_to_urdb_json(r) for r in urdb.iter_snapshot_rows()}
+        ctx = score.Context(gt.__getitem__, DOCS.__getitem__, tooling.panels.__getitem__, lambda lab: None,
+                            lambda u, s: None, engine)
+        rows, _ = score.agent_rows(plan, records.load(deps.out_dir), ctx, c.cache)
+        statuses.append({r["label"]: r["status"] for r in rows})
+    assert sent[0] == sent[1] and len(sent[0]) == 7 and sum('"role": "tool"' in b for b in sent[0]) == 5
+    assert statuses == [{"L1": "correct", "L2": "incorrect"}, {"L1": "incorrect", "L2": "incorrect"}]
 
 
 def test_a_sent_prompt_over_its_estimate_is_counted_for_review(root, tmp_path, engine):
@@ -292,7 +337,8 @@ def test_scores_compare_the_agent_with_the_single_call_and_self_consistency_on_t
     trace = s["self_correction"]
     assert trace["label"] == "L1" and [e.get("tool") for e in trace["trace"] if "step" in e] == [
         "read_page", "check", "bill", "check", "submit"]
-    # an answer key the program does not match changes the score, never the run's records
+    # an answer key the program does not match changes the score (the run itself is shown not to depend on the answer
+    # key by the two-bench test above)
     c2 = score.Context(lambda lab: GT[lab] | {"energyratestructure": [[{"rate": 0.11}]]}, DOCS.__getitem__,
                        c.panel_for, c.meta_for, c.eia_price_for, engine)
     assert {r["status"] for r in score.agent_rows(plan, recs, c2, deps.client.cache)[0]} == {"incorrect"}

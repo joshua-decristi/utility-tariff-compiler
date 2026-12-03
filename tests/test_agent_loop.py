@@ -1,6 +1,6 @@
 """The agent loop through a scripted fake model (``tests/agent_world.py``): limits, hard fails, spans, the slice, the
-$0 replay from the cache, the answer key's absence from every tool result, and the agent as a compile of the existing
-machine. No network, no key, no spend.
+$0 replay from the cache, and the agent as a compile of the existing machine. No network, no key, no spend. (That no
+tool result depends on the answer key is shown through the run's own wiring in ``tests/test_agent_run.py``.)
 """
 
 from __future__ import annotations
@@ -11,16 +11,13 @@ from typing import Any
 import pytest
 
 from agent_world import FIRST, GOOD_RUN, META, PAGES, SETTINGS, TURN_USD, Model, make_ws, tc
-from c0_world import BAD_L1, FLAT, GLM, GOOD_L1, client
+from c0_world import BAD_L1, GLM, GOOD_L1, client
 from tariff_compiler import paths
 from tariff_compiler.agent import tools
 from tariff_compiler.agent.loop import CacheChat, ClientChat, Limits, Task, agent_send, run_agent
 from tariff_compiler.compiler import prompt as ir_prompt
-from tariff_compiler.compiler.baselines import Attempt, SliceGuard
-from tariff_compiler.devrun.score import score_one
-from tariff_compiler.engine.contract import ProbeContext
+from tariff_compiler.compiler.baselines import SliceGuard
 from tariff_compiler.engine.engine import BillEngine
-from tariff_compiler.ir.roundtrip import ir_leg
 from tariff_compiler.llm.cache import ResponseCache
 from tariff_compiler.orchestrator.machine import Config, Orchestrator, Tier
 from tariff_compiler.orchestrator.machine import Limits as MachineLimits
@@ -149,26 +146,6 @@ def test_the_slice_keeps_what_a_call_was_charged_and_a_refusal_stops_the_run(tmp
     chat, _ = _chat(tmp_path / "t", model, tight)
     o = run_agent(chat, Task(ws, FIRST), LIMITS)
     assert (o.end, model.bodies, chat.stop.is_set()) == ("call_refused:SliceExhausted", [], True)
-
-
-def test_answer_key_changes_leave_every_tool_result_unchanged(tmp_path, ws, engine):
-    """The tools read the workspace alone; two answer keys for the same instance give the same run, step for step,
-    while scoring tells them apart."""
-    def key(rate: float) -> dict[str, Any]:
-        return {"label": "L1", "eiaid": 1, "sector": "Residential", "name": "Schedule R", "fixedchargefirstmeter": 10.0,
-                "fixedchargeunits": "$/month", "energyratestructure": [[{"rate": rate}]],
-                "energyweekdayschedule": FLAT, "energyweekendschedule": FLAT}
-
-    runs, verdicts = [], []
-    for i, rate in enumerate((0.10, 0.12)):
-        record = key(rate)
-        chat, _ = _chat(tmp_path / str(i), Model(GOOD_RUN))
-        o = run_agent(chat, Task(ws, FIRST), LIMITS)
-        runs.append([{k: v for k, v in e.items() if k != "cache_key"} for e in o.trace])
-        s = score_one(Attempt(0, "ok", content=o.program, finish_reason="stop"), gt=ir_leg(record),
-                      ctx=ProbeContext.build(ws.loads, record), pages=PAGES, meta=META, engine=engine, eia_price=None)
-        verdicts.append(s.status)
-    assert runs[0] == runs[1] and verdicts == ["correct", "incorrect"]
 
 
 def test_the_agent_enters_the_existing_compile_machine_unchanged(tmp_path, ws):
