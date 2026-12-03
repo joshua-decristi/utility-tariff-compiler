@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 
+from agent_world import tc
 from c0_world import GOOD_L1, client, const
 from tariff_compiler import holdout
 from tariff_compiler.compiler import prompt as ir_prompt
@@ -115,6 +116,11 @@ def test_the_quote_check_keeps_a_verbatim_quote_on_a_located_page_and_drops_the_
                        "quote_too_long": 1}
     assert critic.feedback_line(kept[1]) == ('review (critic): page 1: "Customer Charge: $10.00 per month": '
                                              "whitespace folded as V2")
+    # the length cap: a quote of 400 characters is kept, one of 401 dropped
+    long_page = ["x" * 401]
+    kept, dropped = critic.filter_findings([{"page": 1, "quote": "x" * n, "problem": "p"} for n in (400, 401)],
+                                           long_page, [1])
+    assert [len(f.quote) for f in kept] == [400] and dropped == {"quote_too_long": 1}
 
 
 def test_submit_pages_keeps_pages_in_range_without_repeats_up_to_the_cap_in_page_order():
@@ -156,6 +162,15 @@ def test_one_instance_goes_locate_compile_critic_repair_and_is_accepted_with_cod
     assert hits["agent_instruction_hits"]["hits"] == [[4, "ignore_instructions"]]  # the page the locator read
     assert hits["prompt_instruction_hits"]["hits"] == [] and hits["prompt_instruction_hits"]["pages_sent"] == [1, 2]
     assert r.complete
+
+
+def test_an_instruction_on_a_later_located_page_is_logged_by_its_page_number(tmp_path, engine):
+    """The locator submits [2, 4]: page 4's instruction-like passage is logged as page 4, not as the second page."""
+    submit = [tc(0, "submit_pages", {"pages": [2, 4]})]
+    t = _transports(tmp_path, Fake(locate=[submit]))
+    run_instance(settings(), material(tmp_path), t, engine.bills, t.client.spans.write)
+    hits = next(s for s in _spans(tmp_path) if s["kind"] == "prompt_instruction_hits")
+    assert (hits["hits"], hits["pages_sent"]) == ([[4, "ignore_instructions"]], [2, 4])
 
 
 def test_a_finished_instance_replays_from_the_cache_at_zero_to_the_same_route(tmp_path, engine):

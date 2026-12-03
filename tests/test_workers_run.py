@@ -18,9 +18,11 @@ from typing import Any
 import numpy as np
 import pytest
 
-from c0_world import FLAT, GOOD_L2, client, write_bench
+from c0_world import FLAT, GOOD_L1, GOOD_L2, client, write_bench
 from tariff_compiler import holdout, paths, viewer
 from tariff_compiler.agent import score as agent_score
+from tariff_compiler.compiler import prompt as ir_prompt
+from tariff_compiler.compiler.baselines import Attempt
 from tariff_compiler.data import urdb
 from tariff_compiler.devrun import commands as dev_commands
 from tariff_compiler.devrun import plan as plan_mod
@@ -28,7 +30,9 @@ from tariff_compiler.devrun.run import RunDeps
 from tariff_compiler.engine.contract import Profile
 from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.ir.model import Meta
+from tariff_compiler.llm.client import estimate_prompt_tokens
 from tariff_compiler.llm.models import price_for
+from tariff_compiler.retrieval.query import select_pages
 from tariff_compiler.runs import lifecycle, records
 from tariff_compiler.runs.preflight import Bench, RunRefused, load_bench
 from tariff_compiler.spike import wiring as spike_wiring
@@ -36,7 +40,7 @@ from tariff_compiler.workers import commands, plans, report
 from tariff_compiler.workers import run as run_mod
 from tariff_compiler.workers import score as score_mod
 from tariff_compiler.workers.instance import Material
-from workers_world import DOC, Fake
+from workers_world import DOC, NO_FIXED, Fake
 
 DS = "deepseek/deepseek-v4.1-flash"
 
@@ -133,10 +137,8 @@ def _score(plan: dict[str, Any], deps: RunDeps, tooling: run_mod.ToolDeps, engin
 
     c = agent_score.Context((gt or GT).__getitem__, DOCS.__getitem__, tooling.panels.__getitem__, deps.meta_of,
                             lambda u, s: None, engine)
-    recs = records.load(deps.out_dir)
-    rp = commands.replay(plan, marker, deps.root, material, engine.bills)
-    rows = score_mod.rows(plan, recs, c, rp, deps.client.cache)
-    return rows, score_mod.summarize(plan, rows, recs, deps.holdout_lock())
+    return commands.scored(plan, marker, records.load(deps.out_dir),
+                           commands.Scoring(c, material, deps.client.cache, deps.root, deps.holdout_lock()))
 
 
 # --- plans ----------------------------------------------------------------------------------------------------------
@@ -146,19 +148,31 @@ def test_the_tune_and_holdout_plans_split_the_dev_instances_and_state_their_wors
     assert [i["label"] for i in plan["instances"]] == sorted(["W1", "W2", "W4"], key=plan_mod.sha_order)
     assert plans.validate_workers_plan(plan, root, "S" * 64) == []
     assert plan["shrink_order"] == ["critic_repair", "long_documents"] and plan["workers"]["model"] == DS
-    # the rule's arithmetic by hand, for the one-page W2 (no locator) at DeepSeek's list price
+    # the rule's arithmetic by hand, for the one-page W2 (no locator) at DeepSeek's list price: its compile bound is
+    # the estimator's size of the request with its one page, plus 8 for that page's marker
+    template = ir_prompt.load_template(root / plan_mod.PROMPT_PATH)
+
+    def est(label: str, numbers: list[int]) -> int:
+        return estimate_prompt_tokens(ir_prompt.build_messages(template, desc(label), DOCS[label.lower()], numbers))
+
     w2 = next(i for i in plan["instances"] if i["label"] == "W2")
-    e, r = w2["compile_prompt_tokens_est_bound"], plan["workers"]["compiler"]["prompt"]["retry_overhead_tokens_est"]
+    e, r = est("W2", [1]) + 8, plan["workers"]["compiler"]["prompt"]["retry_overhead_tokens_est"]
+    assert w2["compile_prompt_tokens_est_bound"] == e
 
     def call(est: int) -> float:
         return (est * 0.051 + 4096 * 0.567) / 1e6
 
-    compile_usd = call(e) + call(e + 8192 + r)
+    def compile_usd(e: int) -> float:
+        return call(e) + call(e + 8192 + r)
+
     repair_usd = call(e + 8192 + r + 3000) + call(e + 8192 + r + 3000 + 8192 + r) + 0.003
-    assert w2["worst_usd"] == pytest.approx({"locate": 0.0, "compile": compile_usd, "critic": 0.003,
+    assert w2["worst_usd"] == pytest.approx({"locate": 0.0, "compile": compile_usd(e), "critic": 0.003,
                                              "repair": repair_usd})
     w1 = next(i for i in plan["instances"] if i["label"] == "W1")
     assert w1["worst_usd"]["locate"] == 0.002  # four pages: located
+    # W1's bound covers every page set its compile can get: the located pages, the fallback's top 5, all four
+    for numbers in ([1, 2], select_pages(desc("W1"), DOC, 5), [1, 2, 3, 4], [2, 4]):
+        assert w1["compile_prompt_tokens_est_bound"] >= est("W1", numbers)
     # each instance at most its $ limit, $0.013: with the repair every one reaches it, without it none does
     assert all(sum(i["worst_usd"].values()) > 0.013 > sum(i["worst_usd"].values()) - i["worst_usd"]["repair"]
                for i in plan["instances"])
@@ -166,7 +180,11 @@ def test_the_tune_and_holdout_plans_split_the_dev_instances_and_state_their_wors
     assert plan["worst_case_usd"]["without_critic_repair"] == pytest.approx(
         sum(sum(i["worst_usd"].values()) - i["worst_usd"]["repair"] for i in plan["instances"]), abs=1e-6)
     assert plan["slice_usd"] == plan_mod.ceil_cents(plan["worst_case_usd"]["total"])
-    w5_worst = plan["holdout_reserve_usd"]["with_critic_repair"]  # the holdout's one instance, W5
+    # the holdout reserve is W5's worst case (one page, so no locator): at the $0.013 limit with the repair, its
+    # compile and critic parts without it
+    w5_worst = plan["holdout_reserve_usd"]["with_critic_repair"]
+    assert plan["holdout_reserve_usd"] == pytest.approx(
+        {"with_critic_repair": 0.013, "without_critic_repair": compile_usd(est("W5", [1]) + 8) + 0.003}, abs=1e-6)
     hold = plans.build_holdout_plan(_src(root), 0, {"critic_repairs": 0})
     assert [i["label"] for i in hold["instances"]] == ["W5"] and hold["workers"]["machine"]["critic_repairs"] == 0
     assert plans.validate_workers_plan(hold, root, "S" * 64) == []
@@ -191,6 +209,20 @@ def test_the_validator_refuses_a_changed_plan(root, change, code):
     plan = json.loads(json.dumps(plans.build_tune_plan(_src(root))))
     change(plan)
     assert code in plans.validate_workers_plan(plan, root, "S" * 64)
+
+
+@pytest.mark.parametrize("reserve", [
+    {"with_critic_repair": 0.0, "without_critic_repair": 0.0},  # edited out
+    {"with_critic_repair": 0.039, "without_critic_repair": 0.024},  # the tune rows' figures, not the holdout's
+])
+def test_a_tune_plan_whose_holdout_reserve_is_not_the_benchs_is_refused_before_anything_is_sent(
+        root, tmp_path, engine, reserve):
+    """The validator cannot see the holdout's documents, so the runner recomputes the reserve from the bench."""
+    plan = plans.build_tune_plan(_src(root)) | {"holdout_reserve_usd": reserve}
+    model = world()
+    with pytest.raises(RunRefused) as e:
+        run_mod.run_workers_plan(_deps(root, tmp_path / "a", plan, model), _tooling(tmp_path, engine))
+    assert e.value.reason == "holdout_reserve_mismatch" and model.bodies == []
 
 
 def _costs() -> dict[str, Any]:
@@ -272,23 +304,33 @@ def test_a_plan_runs_through_the_lifecycle_records_codes_only_and_scores_from_a_
     assert per["critic"]["usd"] == pytest.approx(6 * p.usage_usd(1000, 100) / 3, abs=1e-9)
 
 
-def test_a_failed_call_leaves_the_run_started_and_a_resume_reruns_only_that_job(root, tmp_path, engine):
+def _tools(body: dict[str, Any]) -> list[str]:
+    return [t["function"]["name"] for t in body.get("tools") or []]
+
+
+@pytest.mark.parametrize("outage", [
+    ("W2", "Schedule G", lambda body: not _tools(body)),  # W2's compile (one page: no locator)
+    ("W1", "Schedule R", lambda body: "submit_review" in _tools(body)),  # W1's critic
+    ("W1", "Schedule R", lambda body: "submit_pages" in _tools(body)),  # W1's locator
+], ids=["compile", "critic", "locator"])
+def test_a_failed_call_leaves_the_run_started_and_a_resume_reruns_only_that_job(root, tmp_path, engine, outage):
+    label, schedule, fails = outage
     plan = plans.build_tune_plan(_src(root))
 
     class Outage(Fake):
         def post_json(self, url: str, body: dict[str, Any], timeout: float) -> tuple[int, dict[str, Any]]:
-            if "Schedule G" in body["messages"][1]["content"]:
+            if schedule in body["messages"][1]["content"] and fails(body):
                 return 503, {"error": {"code": 503, "message": "upstream unavailable"}}
             return world().post_json(url, body, timeout)
 
     deps = _deps(root, tmp_path / "a", plan, Outage())
     out = run_mod.run_workers_plan(deps, _tooling(tmp_path, engine))
-    assert out["complete"] is False and [u["label"] for u in out["unfinished"]] == ["W2"]
+    assert out["complete"] is False and [u["label"] for u in out["unfinished"]] == [label]
     model = world()
     deps = _deps(root, tmp_path / "a", plan, model)  # the same ledger, cache and run directory
     out = run_mod.run_workers_plan(deps, _tooling(tmp_path, engine), resume=True)
-    assert out["complete"] is True
-    assert {b["messages"][1]["content"].count("Schedule G") > 0 for b in model.bodies} == {True}
+    assert out["complete"] is True and model.bodies
+    assert {b["messages"][1]["content"].count(schedule) > 0 for b in model.bodies} == {True}
 
 
 def test_a_plan_over_its_room_is_refused_or_shrunk_and_the_marker_says_what_went(root, tmp_path, engine):
@@ -302,6 +344,10 @@ def test_a_plan_over_its_room_is_refused_or_shrunk_and_the_marker_says_what_went
     out = run_mod.run_workers_plan(deps, _tooling(tmp_path, engine), shrink=True)
     assert out["marker"]["critic_repair"] == "dropped" and "dropped_instances" not in out["marker"]
     assert out["critic_repairs"] == 0 and out["decisions"]["accept:clean"] == 2
+    # scored as it ran: replayed without the critic repair, every request in the cache
+    rows, s = _score(plan, deps, _tooling(tmp_path, engine), engine)
+    assert all(r["replay_matches"] and r["cache_misses"] == 0 for r in rows) and len(rows) == 3
+    assert s["routes"]["repaired"] == 0 and s["run"]["critic_repair"] == "dropped"
 
 
 def test_two_benches_that_differ_only_in_their_answer_key_send_the_same_requests(root, tmp_path, engine, monkeypatch):
@@ -354,6 +400,99 @@ def test_the_holdout_plan_is_written_only_after_the_tune_run_and_at_its_settings
     assert hold["tune_run"]["critic_repairs"] == 0 and [i["label"] for i in hold["instances"]] == ["W5"]
 
 
+def test_the_comparison_arms_are_scored_on_the_workers_instances_they_also_have(root, tmp_path, engine):
+    """Saved single-call jobs (whole document: W1 right, W2 wrong; retrieval: W1 wrong) and an agent v1 plan of W1, W2
+    and the holdout W5 with submissions for W1 (right) and W5: each arm's rows cover only the workers' scored
+    instances (W1, W2, W4) that the arm also has, and the report prints them."""
+    plan = plans.build_tune_plan(_src(root))
+    deps = _deps(root, tmp_path / "a", plan, world())
+    tooling = _tooling(tmp_path, engine)
+    run_mod.run_workers_plan(deps, tooling)
+
+    def b2(run_dir: str, label: str, content: str) -> None:
+        a = Attempt(0, "ok", content=content, finish_reason="stop", prompt_tokens=1000, completion_tokens=100)
+        rec = {"label": label, "eiaid": desc(label)["eiaid"], "model": DS, "sample_index": 0,
+               "attempts": [a.as_dict()]}
+        records.write(root / run_dir, [rec], lambda r: "deepseek-s0")
+
+    b2(commands.SINGLE_WHOLE[0], "W1", GOOD_L1)
+    b2(commands.SINGLE_WHOLE[0], "W2", GOOD_L2)
+    b2(commands.SINGLE_RETRIEVAL[0], "W1", NO_FIXED)
+    agent_plan, agent_dir = commands.AGENT_V1
+    rows = {r["label"]: r for r in ROWS}
+    (root / agent_plan).write_text(json.dumps({"calls_per_instance": [{"model": DS}], "instances": [
+        {k: rows[lab][k] for k in ("label", "eiaid", "doc_sha256", "complexity", "approx_tokens")}
+        for lab in ("W1", "W2", "W5")]}))
+    for label, program in (("W1", GOOD_L1), ("W5", GOOD_L1)):
+        key = f"agent-{label}"
+        submit = {"id": "c0", "type": "function", "function": {"name": "submit",
+                                                               "arguments": json.dumps({"program": program})}}
+        deps.client.cache.put(key, {"label": label}, {"choices": [{"message": {"role": "assistant", "content": None,
+                                                                               "tool_calls": [submit]}}]})
+        outcome = {"end": "submitted", "valid": True, "turns": 1, "steps": 1, "prompt_tokens": 2000,
+                   "completion_tokens": 200, "usd": 0.0002, "charged_usd": 0.0002, "trace": [{"cache_key": key}]}
+        records.write(root / agent_dir, [{"label": label, "model": DS, "outcome": outcome}], lambda r: "deepseek")
+
+    _, s = _score(plan, deps, tooling, engine)
+    arms = {k: v["all"][DS] for k, v in s["comparisons"].items()}
+    assert {k: (a["n"], a["correct_at_full_coverage"]["k"]) for k, a in arms.items()} == {
+        "single_whole": (2, 1), "single_retrieval": (1, 0), "agent_v1": (1, 1)}
+    page, _ = report.render(report.Inputs(plan, s, None, None))
+    assert "| all | Single call, whole document (B2) | 2 | 50.0% (1/2; 9.5–90.5%) |" in page
+    assert "| all | Single call, retrieval k = 5 (B2) | 1 | 0.0% (0/1; 0.0–79.3%) |" in page
+    assert "| all | Tool-calling agent, prompt v1 | 1 | 100.0% (1/1; 20.7–100.0%) | 0.0% (0/1; 0.0–79.3%) | 2,000 | " \
+           "200 |" in page
+
+
+# --- the signals ----------------------------------------------------------------------------------------------------
+
+def _scored_row(label: str, status: str, s: list[float], c: list[int], **more: Any) -> dict[str, Any]:
+    zero = {"prompt_tokens": 0, "completion_tokens": 0, "usd": 0.0}
+    return {"label": label, "eiaid": 1, "group": "short", "status": status, "hard_fail": status == "compile_failed",
+            "decision": "accept", "decision_reason": "clean", "S": s, "C": c, "SC": [*s, *c],
+            "by_worker": {w: dict(zero) for w in score_mod.WORKERS}, "repaired": False} | more
+
+
+# Two right and three wrong runnable outputs, one that did not compile and one not run, where S and C disagree:
+# R1 flagged by C only, R2 by neither, W1 by S only (a V2 failure), W2 by C only, W3 by S only (its V5 flag alone).
+SIGNAL_ROWS = [_scored_row("R1", "correct", [0, 0, 0], [1, 5]), _scored_row("R2", "correct", [0, 0, 0], [0, 1]),
+               _scored_row("W1", "incorrect", [0, 2, 0], [0, 3]), _scored_row("W2", "incorrect", [0, 0, 0], [2, 6]),
+               _scored_row("W3", "incorrect", [0, 0, 1], [0, 2]),
+               _scored_row("F", "compile_failed", [1, 0, 0], [1, 10]),
+               {"label": "N", "eiaid": 1, "group": "short", "status": "not_run"}]
+
+
+# By hand. Flags: S {W1, W3}, C {R1, W2}, SC {R1, W1, W2, W3}. AUROC (wrong over right, ties 1/2, lexicographic):
+# S: W1 and W3 beat both right ones, W2 ties both: 5/6; C: W1 beats R2, W2 beats both, W3 beats R2: 4/6; SC: 6/6.
+# At 80% coverage of the six scored outputs (at least 5 accepted), sorted by the signal, the five lowest are taken:
+# S leaves out F ((0,2,0) the threshold), C leaves out W2 ((1,10)), SC leaves out F ((0,2,0,0,3)); 2 right of 5 each.
+@pytest.mark.parametrize("signal, wrong, right, auroc, threshold", [
+    ("S", 2, 0, 0.8333, [0, 2, 0]),
+    ("C", 1, 1, 0.6667, [1, 10]),
+    ("SC", 3, 1, 1.0, [0, 2, 0, 0, 3]),
+])
+def test_each_signal_flags_ranks_and_selects_the_outputs_as_worked_by_hand(signal, wrong, right, auroc, threshold):
+    got = score_mod.by_length(SIGNAL_ROWS)["all"]["signals"][signal]
+    assert (got["wrong_flagged"]["k"], got["wrong_flagged"]["n"]) == (wrong, 3)
+    assert (got["right_flagged"]["k"], got["right_flagged"]["n"]) == (right, 2)
+    assert (got["auroc"], got["auroc_items"], got["auroc_errors"]) == (auroc, 5, 3)
+    sel = got["selective_at_80"]
+    assert (sel["coverage"], sel["threshold"], sel["accuracy"]["k"], sel["accuracy"]["n"]) == (0.8333, threshold, 2, 5)
+
+
+def test_the_static_trace_is_the_first_repair_that_turned_a_wrong_output_right():
+    """In plan order: H (a holdout utility's), R1 (right before and after its repair), W1 (wrong, then right):
+    W1 is chosen."""
+    rows = [_scored_row("H", "correct", [0, 0, 0], [0, 0], eiaid=9, repaired=True, status_before_repair="incorrect"),
+            _scored_row("R1", "correct", [0, 0, 0], [0, 0], repaired=True, status_before_repair="correct"),
+            _scored_row("W1", "correct", [0, 0, 0], [0, 0], repaired=True, status_before_repair="incorrect")]
+    outcome = {"transitions": [{"step": 1, "from": "Critic", "to": "Repair", "reason": "critic_findings"}],
+               "critiques": [], "attempts": []}
+    recs = [{"label": r["label"], "outcome": outcome} for r in rows]
+    fix = score_mod.critic_fix([r | {"model": DS} for r in rows], recs, holdout.Lock(frozenset({"9"}), locked=True))
+    assert fix is not None and (fix["label"], fix["before"], fix["after"]) == ("W1", "incorrect", "correct")
+
+
 # --- the report -----------------------------------------------------------------------------------------------------
 
 def test_the_report_renders_not_run_yet_rows_then_the_scored_rows_with_no_text(root, tmp_path, engine):
@@ -365,9 +504,8 @@ def test_the_report_renders_not_run_yet_rows_then_the_scored_rows_with_no_text(r
     tooling = _tooling(tmp_path, engine)
     run_mod.run_workers_plan(deps, tooling)
     _, s = _score(plan, deps, tooling, engine)
-    s |= {"comparisons": {}, "run": {"status": "completed"}}
     page, facts = report.render(report.Inputs(plan, s, None, None))
     assert facts["tune_scored"] and "| all | 3 | 33.3% (1/3; 6.1–79.2%) |" in page
     assert "Instance `W1`" in page and "| 2 | Critic | Repair | critic_findings | kept=1, dropped=3 |" in page
     assert not any(t in page for t in (*DOC, "Customer Charge", "9.0¢"))
-    assert report.results_page(plan, s).count("|") > 0
+    assert "| all | 3 | 33.3% (1/3; 6.1–79.2%) |" in report.results_page(plan, s)
