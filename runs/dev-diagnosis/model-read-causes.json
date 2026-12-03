@@ -1,0 +1,546 @@
+{
+ "label": "model-read",
+ "reader": "claude-haiku-5-5, nine readers through `utc inspect` (UTC_AGENT model-read-N)",
+ "causes": [
+  {
+   "run": "m3-dev",
+   "label": "67c229523a832dfd74041ea8",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Energy prices were not keyed to season, so one season and period combination had no price and some hours were left uncovered."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c2402029f0ccbe890b842b",
+   "config": "B1|deepseek/deepseek-v4.1-flash",
+   "cause": "Used summer energy prices for both seasons, dropping the separate winter on-peak and off-peak energy rates."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c5fcc4a5cda132c60f91ec",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Applied the summer energy price to all months and treated the monthly customer charge as a daily charge."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c60b450b46b4b499044e9d",
+   "config": "B1|deepseek/deepseek-v4.1-flash",
+   "cause": "Wrote the off-peak window across midnight as a range ending before it starts, which the schema rejects."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67e1882aba6ade890a066ab0",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Added a time-of-use demand charge per kW in both seasons, though the answer key has no demand charge for this schedule."
+  },
+  {
+   "run": "m3-dev",
+   "label": "6877dda872cfb889f409adc8",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Modeled the free first block of usage as a zero-price energy tier, which the parser rejects."
+  },
+  {
+   "run": "m3-dev",
+   "label": "6877df8065c930276d0ce25e",
+   "config": "B1|deepseek/deepseek-v4.1-flash",
+   "cause": "Modeled the first block of demand as a zero-price tier, which the parser rejects."
+  },
+  {
+   "run": "m3-dev",
+   "label": "699de10523900752150a30bd",
+   "config": "B1|deepseek/deepseek-v4.1-flash",
+   "cause": "Listed two alternative customer charges as if both applied at once, not as one selectable charge."
+  },
+  {
+   "run": "m3-dev",
+   "label": "69b325792cfb6f57f801a86e",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Put the summer and winter energy prices as two unlimited tiers in one period instead of splitting them by season."
+  },
+  {
+   "run": "m3-dev",
+   "label": "69efdbe69c8c5a071f0e879d",
+   "config": "B1|deepseek/deepseek-v4.1-flash",
+   "cause": "Added a minimum bill duplicating the customer charge alongside seasonal tiers, a structure the parser rejects."
+  },
+  {
+   "run": "m3-dev",
+   "label": "6618477b1fedd8fda3076d0c",
+   "config": "B1|deepseek/deepseek-v4.1-flash",
+   "cause": "Invented summer on-peak and off-peak energy periods with a seasonal split; the tariff has one flat energy rate for all hours and months."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c229523a832dfd74041ea8",
+   "config": "B2|z-ai/glm-5.3-flash",
+   "cause": "Demand periods were set for weekdays only, leaving weekend hours with no demand price, so the schedule had uncovered hours."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c240bdd4cc66e93e045d3b",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Summer and winter energy periods shared one name, so the seasonal rate split was not linked cleanly to the correct months."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c5fcc4a5cda132c60f91ec",
+   "config": "B2|deepseek/deepseek-v4.1-flash",
+   "cause": "Booked the fixed service charge as a daily amount instead of monthly and omitted a required charge component."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c60b450b46b4b499044e9d",
+   "config": "B2|deepseek/deepseek-v4.1-flash",
+   "cause": "Applied the summer on-peak and off-peak energy prices to winter months too, instead of the separate winter energy rates."
+  },
+  {
+   "run": "m4-dev",
+   "label": "67e1882aba6ade890a066ab0",
+   "config": "B2-n",
+   "cause": "Ended the summer on-peak season one month early so October fell into winter, and added a demand charge the tariff does not have."
+  },
+  {
+   "run": "m3-dev",
+   "label": "6877dda872cfb889f409adc8",
+   "config": "B2|z-ai/glm-5.3-flash",
+   "cause": "Invented a zero-priced first block of usage and split energy into tiers; the tariff has one flat energy rate for all kWh."
+  },
+  {
+   "run": "m3-dev",
+   "label": "689e5e975dae61518305426e",
+   "config": "B1|deepseek/deepseek-v4.1-flash",
+   "cause": "Tier limit written as a bare number instead of a quantity object, plus an extra minimum charges key, so the structure check failed."
+  },
+  {
+   "run": "m3-dev",
+   "label": "699de10523900752150a30bd",
+   "config": "B2|deepseek/deepseek-v4.1-flash",
+   "cause": "Treated the per-kWh fuel adjustment as unsupported instead of an adjustment on the energy rates, so charge classes did not match convention."
+  },
+  {
+   "run": "m3-dev",
+   "label": "69b32638b1d9b6a59b04abbe",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "An assumption entry used a quote field where the schema expects a note, so the structure check rejected the whole reply."
+  },
+  {
+   "run": "m3-dev",
+   "label": "66a11f2d912026ab9a045e3c",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Invented a block tier and an upper-block energy price the answer key lacks, when the schedule is one flat energy rate."
+  },
+  {
+   "run": "m4-dev",
+   "label": "67c229523a832dfd74041ea8",
+   "config": "loop",
+   "cause": "Applied the summer on-peak energy and demand prices to winter months too, with no season split on those peak rates."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c5f77a52e61d809e033fa8",
+   "config": "B1|deepseek/deepseek-v4.1-flash",
+   "cause": "Took only the summer energy column and applied it to all months, dropping the winter on-peak and off-peak energy rates."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c60b400b46b4b499044e9c",
+   "config": "B1|deepseek/deepseek-v4.1-flash",
+   "cause": "Demand tier cutoffs written as bare values without unit or provenance fields, which broke the required tier format."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c60b4930c04a9a2d01262e",
+   "config": "B1|deepseek/deepseek-v4.1-flash",
+   "cause": "Demand tier cutoffs written as bare values without unit or provenance fields, which broke the required tier format."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67e18a63bdf420032702a938",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Used an energy rate for winter months that the answer key does not carry and split summer into a peak window the key lacks."
+  },
+  {
+   "run": "m4-dev",
+   "label": "6877dda872cfb889f409adc8",
+   "config": "B2-n",
+   "cause": "Added a first thousand kWh tier with no energy charge and split the energy charge into tiers, where the key has one flat rate."
+  },
+  {
+   "run": "m3-dev",
+   "label": "6998d5946f6b18aad80b450f",
+   "config": "B1|deepseek/deepseek-v4.1-flash",
+   "cause": "Tier limit written as a bare value and prices in cents, not the dollar-per-kWh structure with provenance, so validation failed."
+  },
+  {
+   "run": "m3-dev",
+   "label": "69b31d6ca9608156eb096f1e",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Named the winter and summer energy periods the same, so the season-to-rate mapping was ambiguous."
+  },
+  {
+   "run": "m3-dev",
+   "label": "69b42424b45c10dd1006e43d",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Put seasonal demand charges under a nonstandard section with season lists, so the output failed structural validation."
+  },
+  {
+   "run": "m4-dev",
+   "label": "67914e9116b87ef0be0f8d80",
+   "config": "B2-n",
+   "cause": "Invented a two-block energy tier with a lower first block and a higher additional block, but the answer key has one flat energy rate."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c23cf53a832dfd74041ea9",
+   "config": "B1|deepseek/deepseek-v4.1-flash",
+   "cause": "Energy prices were not split by season, so the summer on-peak and off-peak rates were applied to winter months as well."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c5fcbd52e61d809e033fa9",
+   "config": "B1|deepseek/deepseek-v4.1-flash",
+   "cause": "Used a per-day meter-type figure instead of the monthly customer charge, so the fixed component has the wrong unit and amount."
+  },
+  {
+   "run": "m4-dev",
+   "label": "67c60b400b46b4b499044e9c",
+   "config": "loop",
+   "cause": "Schema-invalid output: energy tiers repeated unbounded entries and max fields were objects, so the tariff would not compile."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67e18718ba6ade890a066aae",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Set summer as June through September, so May and October were billed at winter rates instead of summer rates."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67e18e06194063432d0c09b8",
+   "config": "B2|z-ai/glm-5.3-flash",
+   "cause": "Schema-invalid output: seasonal flat energy tiers were given unbounded max objects and the tariff would not compile."
+  },
+  {
+   "run": "m3-dev",
+   "label": "6877df0bffcc8e1d050fa08f",
+   "config": "B2|deepseek/deepseek-v4.1-flash",
+   "cause": "Turned the flat energy charge into two tiers with a zero-priced first block below a threshold, so the energy rate was wrong."
+  },
+  {
+   "run": "m4-dev",
+   "label": "6998d61fc1078d54eb035f8e",
+   "config": "loop",
+   "cause": "Split the energy charge into two tiers with a higher rate above a threshold, though the answer key has one flat energy rate."
+  },
+  {
+   "run": "m3-dev",
+   "label": "69b32179aa74f99fce05780e",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Treated summer weekend hours as off-peak all day, but the rate makes them on-peak all day in summer; weekday windows were right."
+  },
+  {
+   "run": "m4-dev",
+   "label": "69efcd32352bf1ddef00306a",
+   "config": "loop",
+   "cause": "Summed a fuel adjustment of a different amount into the energy price and added demand charges the answer key does not include."
+  },
+  {
+   "run": "m3-dev",
+   "label": "6618365ca6a5bd92950e595c",
+   "config": "B1|deepseek/deepseek-v4.1-flash",
+   "cause": "Invented summer on-peak and off-peak windows with seasonal rates where the tariff has one flat energy rate for all hours."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c229523a832dfd74041ea8",
+   "config": "B1|deepseek/deepseek-v4.1-flash",
+   "cause": "Hour windows left at least one season, day-type and hour combination with no assigned period, so the schedule was incomplete."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c2402029f0ccbe890b842b",
+   "config": "B2|z-ai/glm-5.3-flash",
+   "cause": "Priced the winter on-peak hours at the summer on-peak energy rate because energy prices were not split by season."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c5fcc4a5cda132c60f91ec",
+   "config": "B1|deepseek/deepseek-v4.1-flash",
+   "cause": "Merged the seasonal energy rates into one all-hours period with no season link, so summer and winter prices were not separated."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c60b450b46b4b499044e9d",
+   "config": "B2|z-ai/glm-5.3-flash",
+   "cause": "Summer energy prices were applied to winter months too because the winter energy rates were not tied to the winter season."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67e1882aba6ade890a066ab0",
+   "config": "B1|deepseek/deepseek-v4.1-flash",
+   "cause": "Added a per-kW demand charge in both seasons that the reference rate does not carry, inflating the computed bill."
+  },
+  {
+   "run": "m3-dev",
+   "label": "6877dda872cfb889f409adc8",
+   "config": "B1|deepseek/deepseek-v4.1-flash",
+   "cause": "Energy tier limit written as a bare number instead of a structured value, so the energy schedule failed validation."
+  },
+  {
+   "run": "m3-dev",
+   "label": "689e5e975dae61518305426e",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "First energy tier had a limit but no price attached, leaving the tier structure incomplete and failing validation."
+  },
+  {
+   "run": "m3-dev",
+   "label": "699de10523900752150a30bd",
+   "config": "B2|z-ai/glm-5.3-flash",
+   "cause": "Added a second larger-service customer charge as an extra fixed charge and left the fuel cost adjustment out of energy prices."
+  },
+  {
+   "run": "m3-dev",
+   "label": "69b325792cfb6f57f801a86e",
+   "config": "B2|z-ai/glm-5.3-flash",
+   "cause": "Seasonal energy prices written as two unbounded tiers under one all-hours period with no season link, failing validation."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c20faf2475a8f83b0a8098",
+   "config": "B1|deepseek/deepseek-v4.1-flash",
+   "cause": "Energy prices were keyed only by period, so winter on-peak and off-peak hours carried the summer rates instead of the winter rates."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c2402029f0ccbe890b842b",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Summer weekday late-morning and early-afternoon hours were left without any period, so the schedule did not cover every hour."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c5fcbd52e61d809e033fa9",
+   "config": "B2|z-ai/glm-5.3-flash",
+   "cause": "Used the self-contained meter basic charge as a daily rate, while the record's first-meter charge is a different monthly amount."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c60b450b46b4b499044e9d",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Rate tables were malformed against the required structure, so the tariff failed validation before any bill was computed."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67e187cbb734c7e0380bd748",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Summer and winter energy rates shared one period name, so the seasonal price split was lost when rates were assigned to periods."
+  },
+  {
+   "run": "m4-dev",
+   "label": "67e18e06194063432d0c09b8",
+   "config": "loop",
+   "cause": "Dropped the summer energy price and applied the winter rate to every month, so summer months were billed at the winter energy price."
+  },
+  {
+   "run": "m3-dev",
+   "label": "6877df8065c930276d0ce25e",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Rate tables were malformed against the required structure, so the single all-year tariff failed validation and did not compile."
+  },
+  {
+   "run": "m3-dev",
+   "label": "699de10523900752150a30bd",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Rate tables were malformed against the required structure, so the tiered all-year tariff failed validation and did not compile."
+  },
+  {
+   "run": "m3-dev",
+   "label": "69b32179aa74f99fce05780e",
+   "config": "B1|deepseek/deepseek-v4.1-flash",
+   "cause": "Summer weekend hours were set to off-peak all day, but the record applies the higher summer on-peak rate to those weekend hours."
+  },
+  {
+   "run": "m3-dev",
+   "label": "69efdbe69c8c5a071f0e879d",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Summer and winter energy blocks both used one period name and the winter tier cap was malformed, so the seasonal tier split was lost."
+  },
+  {
+   "run": "m3-dev",
+   "label": "66a11ed879e8d0b0250e905d",
+   "config": "B1|deepseek/deepseek-v4.1-flash",
+   "cause": "Output failed structural validation: energy rate given in cents while fixed and minimum charges used dollars, so units were inconsistent."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c229523a832dfd74041ea8",
+   "config": "B2|deepseek/deepseek-v4.1-flash",
+   "cause": "Applied the summer on-peak energy and demand prices to winter months too, dropping the separate winter on-peak rates."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c5f77a52e61d809e033fa8",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Nested the off-peak energy entry inside the on-peak tier list, leaving the energy brackets unbalanced so the JSON did not parse."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c60b400b46b4b499044e9c",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Gave summer and winter energy prices as two open-ended tiers under one period, creating overlapping tiers that failed validation."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c60b4930c04a9a2d01262e",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Kept only one seasonal energy price per period with no season split, so the schedule failed structural validation."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67e188d37211d04415048bb8",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Both seasons were given the same period name over all hours, so the summer and winter energy prices were not cleanly tied to their months."
+  },
+  {
+   "run": "m3-dev",
+   "label": "6877dda872cfb889f409adc8",
+   "config": "B2|deepseek/deepseek-v4.1-flash",
+   "cause": "Invented a free first-thousand-kWh energy tier and charged the rate only above it, while the record has one flat energy rate."
+  },
+  {
+   "run": "m3-dev",
+   "label": "689e60081ed75c3ad203a250",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Wrote the energy rate in cents while fixed and minimum charges used dollars, so the unit mix failed structural validation."
+  },
+  {
+   "run": "m4-dev",
+   "label": "699de10523900752150a30bd",
+   "config": "loop",
+   "cause": "Listed the larger-service customer charge as a second fixed charge beside the smaller-service one, not as an alternative variant."
+  },
+  {
+   "run": "m3-dev",
+   "label": "69b32769652dc57b320c71cd",
+   "config": "B1|deepseek/deepseek-v4.1-flash",
+   "cause": "Limited the flat demand charge to winter months only, though the record applies the same demand rate in every month."
+  },
+  {
+   "run": "m4-dev",
+   "label": "66a11f2d912026ab9a045e3c",
+   "config": "loop",
+   "cause": "Invented a higher second energy block above a threshold when the schedule has one flat energy rate for all kWh."
+  },
+  {
+   "run": "m4-dev",
+   "label": "67c229523a832dfd74041ea8",
+   "config": "B2-n",
+   "cause": "Applied summer on-peak energy and demand prices to winter months too, with no seasonal split on those on-peak rates."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c5f77a52e61d809e033fa8",
+   "config": "B2|z-ai/glm-5.3-flash",
+   "cause": "Gave energy prices with no seasonal split, so the summer energy rates applied in winter months as well."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c60b400b46b4b499044e9c",
+   "config": "B2|z-ai/glm-5.3-flash",
+   "cause": "Used a meter-configuration basic service charge that does not match the secondary-voltage charge for this schedule."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c60b4930c04a9a2d01262e",
+   "config": "B2|z-ai/glm-5.3-flash",
+   "cause": "Put summer and winter energy prices as unlabeled tiers in the same on-peak period, so the seasons were not tied to their rates."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67e18ac37211d04415048bb9",
+   "config": "B1|deepseek/deepseek-v4.1-flash",
+   "cause": "Declared separate winter and summer energy periods but gave only one energy rate entry, leaving a seasonal period unpriced."
+  },
+  {
+   "run": "m3-dev",
+   "label": "6877df0bffcc8e1d050fa08f",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Gave the first energy block a zero price and a bare limit number, citing a line that only states the price above the limit."
+  },
+  {
+   "run": "m3-dev",
+   "label": "6998d61fc1078d54eb035f8e",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Gave the first energy block limit as a bare number with no unit or source, breaking the required tier format."
+  },
+  {
+   "run": "m3-dev",
+   "label": "69b31d6ca9608156eb096f1e",
+   "config": "B1|deepseek/deepseek-v4.1-flash",
+   "cause": "Two seasonal energy rates share one period name with no season tag, so the winter and summer prices were not tied to their months."
+  },
+  {
+   "run": "m3-dev",
+   "label": "69b424bccdc3e6e8f6072871",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Two seasonal energy rates share one period name with no season tag, so the rates were not tied to their months."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67914c28cbf99770e30b927e",
+   "config": "B1|deepseek/deepseek-v4.1-flash",
+   "cause": "Tier limit written as a bare number rather than the structured limit object, so the output failed schema validation."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c23cf53a832dfd74041ea9",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Gave only summer energy prices and no winter rates, so summer on-peak and off-peak prices applied all year."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c5fcbd52e61d809e033fa9",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Used the self-contained meter service charge rather than the key's charge, and the two energy periods shared one name with no season link."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c60b400b46b4b499044e9c",
+   "config": "B2|deepseek/deepseek-v4.1-flash",
+   "cause": "Gave only summer energy prices and no winter rates, so summer on-peak and off-peak prices applied all year."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67c60b4930c04a9a2d01262e",
+   "config": "B2|deepseek/deepseek-v4.1-flash",
+   "cause": "Gave only summer energy prices and no winter rates, so summer on-peak and off-peak prices applied all year."
+  },
+  {
+   "run": "m3-dev",
+   "label": "67e18e06194063432d0c09b8",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Put the winter and summer energy prices as two unbounded tiers of one flat period instead of attaching each to its season."
+  },
+  {
+   "run": "m3-dev",
+   "label": "6877df0bffcc8e1d050fa08f",
+   "config": "B1|deepseek/deepseek-v4.1-flash",
+   "cause": "Tier limit written as a bare number rather than the structured object, so schema validation failed; the first block was also set to zero."
+  },
+  {
+   "run": "m3-dev",
+   "label": "6998d61fc1078d54eb035f8e",
+   "config": "B2|z-ai/glm-5.3-flash",
+   "cause": "Split the energy charge into two kWh blocks with a higher second rate, though the tariff has one flat energy rate."
+  },
+  {
+   "run": "m3-dev",
+   "label": "69b320fb87487464bd09786d",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Summer and winter energy prices were listed as same-named periods with no season link, so the rates were not tied to their months."
+  },
+  {
+   "run": "m3-dev",
+   "label": "69efcd32352bf1ddef00306a",
+   "config": "B1|z-ai/glm-5.3-flash",
+   "cause": "Summed a separately listed fuel adjustment into the energy price and added demand charges the answer key does not carry."
+  }
+ ]
+}
