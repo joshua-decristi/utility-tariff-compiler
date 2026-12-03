@@ -15,7 +15,7 @@ compiles from those pages only, and a critic reviews the candidate. No model cho
   the existing guards; `ClientTransports` for a run, `CacheTransports` for a $0 replay of the same path.
 - `plans.py`: the tune and holdout plans with their pre-stated `RULES`, worst case per instance, validator.
 - `run.py`: a plan's run through the existing lifecycle (`utc dev-run --plan`), with the shrink order (the critic
-  repair, then long documents) and resume.
+  repair, then long documents) and resume; it recomputes the tune plan's holdout reserve from the bench first.
 - `score.py`: the $0 replay scored by the existing scorer; the pinned score S, the critic alone C and S with C added:
   wrong and right outputs flagged, AUROC, accuracy at 80% coverage; tokens and $ per worker; the critic-fix trace.
 - `report.py`, `commands.py`: `docs/dev-workers.md` and `utc plan-workers-tune`, `utc plan-workers-holdout`,

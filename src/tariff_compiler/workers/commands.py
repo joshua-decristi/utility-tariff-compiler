@@ -12,7 +12,8 @@ and numbers; holdout instances appear in totals only.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -134,6 +135,35 @@ def comparisons(instances: list[Mapping[str, Any]], c: agent_score.Context, cach
     return out
 
 
+@dataclass(frozen=True)
+class Scoring:
+    """What a workers run is scored with: the scorer's context, each instance's material, the response cache, the
+    project root (the committed runs the comparisons read) and the holdout lock."""
+
+    c: agent_score.Context
+    material_for: Callable[[Mapping[str, Any]], Material]
+    cache: ResponseCache
+    root: Path
+    lock: holdout.Lock
+
+
+def scored(plan: Mapping[str, Any], marker: Mapping[str, Any], recs: list[dict[str, Any]], sc: Scoring
+           ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """A workers run's rows and summary, each instance replayed as its marker says the run ran (the comparison arms
+    on the same instances for a tune plan; the marker's facts under ``run``)."""
+    rp = replay(plan, marker, sc.root, sc.material_for, sc.c.engine.bills)
+    rows = score_mod.rows(plan, recs, sc.c, rp, sc.cache)
+    summary = score_mod.summarize(plan, rows, recs, sc.lock)
+    if plan["kind"] == "tune":
+        labels = set(summary["scored_labels"])
+        summary["comparisons"] = comparisons([i for i in plan["instances"] if i["label"] in labels], sc.c, sc.cache,
+                                             sc.root)
+    summary["run"] = {"commit": marker.get("commit"), "status": marker["status"],
+                      "plan_sha256": marker.get("plan_sha256"),
+                      **{k: marker[k] for k in ("dropped_instances", run_mod.DROPPED_REPAIR) if k in marker}}
+    return rows, summary
+
+
 def score(plan: dict[str, Any], marker: Mapping[str, Any], ctx: _Scoring, outputs: ScoreOutputs) -> dict[str, Any]:
     """A workers plan's score, written to ``outputs``."""
     cache = ResponseCache(paths.RESPONSE_CACHE_DB)
@@ -148,15 +178,7 @@ def score(plan: dict[str, Any], marker: Mapping[str, Any], ctx: _Scoring, output
     with BillEngine(cache_path=paths.BILL_CACHE_DB) as engine:
         c = agent_score.Context(ctx.gt.__getitem__, ctx.docs.__getitem__, ctx.panels.__getitem__, ctx.rows.meta,
                                 ctx.table.price, engine)
-        rows = score_mod.rows(plan, recs, c, replay(plan, marker, root, material_for, engine.bills), cache)
-        summary = score_mod.summarize(plan, rows, recs, holdout.load())
-        if plan["kind"] == "tune":
-            scored = set(summary["scored_labels"])
-            summary["comparisons"] = comparisons([i for i in plan["instances"] if i["label"] in scored], c, cache,
-                                                 root)
-    summary["run"] = {"commit": marker.get("commit"), "status": marker["status"],
-                      "plan_sha256": marker.get("plan_sha256"),
-                      **{k: marker[k] for k in ("dropped_instances", run_mod.DROPPED_REPAIR) if k in marker}}
+        rows, summary = scored(plan, marker, recs, Scoring(c, material_for, cache, root, holdout.load()))
     outputs.score.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
     with open(outputs.items, "w") as f:
         for r in rows:

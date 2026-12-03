@@ -3,7 +3,8 @@ refusals, marker, call records, summary and resume) in the plan's own run direct
 
 Per instance, one job: ``instance.run_instance`` with every call through the client, its guard and the run's slice.
 Before anything is sent, each instance's compile bound is recomputed from its document and must equal the plan's
-(``compile_bound_changed`` otherwise: the pages changed since the plan was written). The worst case is the plan's per
+(``compile_bound_changed`` otherwise: the pages changed since the plan was written), and so is the tune plan's holdout
+reserve, from the bench's dev holdout rows (``holdout_reserve_mismatch`` otherwise). The worst case is the plan's per
 instance (a job a resume keeps costs nothing), held by the lifecycle against min(slice, the workers sub-budget's
 headroom less the holdout reserve at the same settings). Under ``shrink`` the plan's shrink order applies: the
 critic repair first (every instance's repair part and the reserve's), then the long-document instances, largest
@@ -18,6 +19,7 @@ scorer replays the texts from the cache). A job with a failed, refused or unsent
 
 from __future__ import annotations
 
+import json
 import threading
 from collections import Counter
 from collections.abc import Mapping, Sequence
@@ -30,10 +32,11 @@ from tariff_compiler.agent.tools import Bills
 from tariff_compiler.compiler import prompt as ir_prompt
 from tariff_compiler.compiler.baselines import SliceGuard
 from tariff_compiler.devrun import plan as plan_mod
+from tariff_compiler.devrun import wiring
 from tariff_compiler.devrun.run import RunDeps
 from tariff_compiler.engine.contract import Profile
 from tariff_compiler.runs import lifecycle, records
-from tariff_compiler.runs.preflight import Instance, RunRefused
+from tariff_compiler.runs.preflight import Instance, RunRefused, load_bench
 from tariff_compiler.workers import plans
 from tariff_compiler.workers.instance import ClientTransports, Material, run_instance
 
@@ -61,6 +64,22 @@ def check_bounds(deps: RunDeps, docs: Mapping[str, list[str]]) -> None:
                != i["compile_prompt_tokens_est_bound"]]
     if changed:
         raise RunRefused("compile_bound_changed", changed)
+
+
+def check_reserve(deps: RunDeps) -> None:
+    """Refuses ``holdout_reserve_mismatch`` when the plan's holdout reserve is not the one the bench's dev holdout
+    rows give now (none for the holdout plan itself): a wrong reserve would let the tune run spend the holdout's
+    share of the sub-budget."""
+    plan = deps.plan
+    if plan["kind"] == "holdout":
+        expected = {"with_critic_repair": 0.0, "without_critic_repair": 0.0}
+    else:
+        src = plans.Sources(load_bench(deps.root), deps.holdout_lock().holdout,
+                            json.loads((deps.root / plan_mod.PLAN_FILE).read_text()), wiring.row_descriptor,
+                            deps.load_pages, deps.root)
+        expected = plans.holdout_reserve(src)
+    if plan["holdout_reserve_usd"] != expected:
+        raise RunRefused("holdout_reserve_mismatch", {"plan": plan["holdout_reserve_usd"], "bench": expected})
 
 
 @dataclass(frozen=True)
@@ -107,6 +126,7 @@ def run_workers_plan(deps: RunDeps, tooling: ToolDeps, *, resume: bool = False, 
 
     def calls(docs: dict[str, list[str]]) -> lifecycle.Calls[Instance]:
         check_bounds(deps, docs)
+        check_reserve(deps)
         kept = {} if opened.previous is None else {lab: r for (lab, _), r in finished(opened.out).items()}
         f = fit(plan, kept, lambda reserve: lifecycle.room_usd(deps.client, plans.EXPERIMENT, plan["slice_usd"],
                                                                reserve),

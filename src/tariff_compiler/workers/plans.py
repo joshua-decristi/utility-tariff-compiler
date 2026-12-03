@@ -252,13 +252,19 @@ def _plan(src: Sources, spec: _Spec) -> dict[str, Any]:
             "rules": dict(RULES), "run_once": True}
 
 
+def holdout_reserve(src: Sources) -> dict[str, float]:
+    """The holdout run's worst case, with and without the critic repair, from the bench's dev holdout rows: what the
+    tune plan keeps out of the headroom it runs on."""
+    wc = totals(_instances(src, src.split(src.checked()[0])[1]))
+    return {"with_critic_repair": wc["total"], "without_critic_repair": wc["without_critic_repair"]}
+
+
 def build_tune_plan(src: Sources) -> dict[str, Any]:
     rows, refused = src.checked()
-    tune, hold = src.split(rows)
+    tune = src.split(rows)[0]
     sel = _selection("every tune instance (dev GT-R passing the dev check, holdout utilities left out), long "
                      "documents included; sha256(label) order", tune, refused, 0)
-    reserve_wc = totals(_instances(src, hold))
-    reserve = {"with_critic_repair": reserve_wc["total"], "without_critic_repair": reserve_wc["without_critic_repair"]}
+    reserve = holdout_reserve(src)
     return {"plan": "Workers tune run: locator, compiler (B2) and critic on every tune dev instance",
             "name": "workers-tune", "run_dir": TUNE_PLAN[1],
             **_plan(src, _Spec("tune", tune, sel, CRITIC_REPAIRS, reserve))}
