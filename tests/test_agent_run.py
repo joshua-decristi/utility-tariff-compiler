@@ -194,6 +194,24 @@ def test_two_benches_that_differ_only_in_their_answer_key_send_the_same_requests
     assert statuses == [{"L1": "correct", "L2": "incorrect"}, {"L1": "incorrect", "L2": "incorrect"}]
 
 
+def test_a_program_submitted_with_its_arguments_as_an_object_is_scored(root, tmp_path, engine):
+    """A provider may return a tool call's arguments as a JSON object instead of its text: the loop takes either, and
+    so must the scorer reading the submitted program back from the cache."""
+    class ObjectArguments(World):
+        def post_json(self, url, body, timeout):
+            status, reply = super().post_json(url, body, timeout)
+            for c in reply["choices"][0]["message"].get("tool_calls") or []:
+                c["function"]["arguments"] = json.loads(c["function"]["arguments"])
+            return status, reply
+
+    plan = _plan(root)
+    deps = _deps(root, tmp_path / "a", plan, ObjectArguments())
+    tooling = _tooling(tmp_path, engine)
+    run_agent_plan(deps, tooling)
+    rows, missing = score.agent_rows(plan, records.load(deps.out_dir), _context(tooling, engine), deps.client.cache)
+    assert missing == 0 and {r["label"]: r["status"] for r in rows} == {"L1": "correct", "L2": "incorrect"}
+
+
 def test_a_sent_prompt_over_its_estimate_is_counted_for_review(root, tmp_path, engine):
     model = World()
     model.usage = {"prompt_tokens": 50_000, "completion_tokens": 100}  # more than any of these prompts estimates

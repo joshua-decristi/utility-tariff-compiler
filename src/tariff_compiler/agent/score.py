@@ -98,7 +98,8 @@ def submitted_program(record: Mapping[str, Any], cache: ResponseCache) -> tuple[
     if hit is None:
         return None, False
     call = next(c for c in reply_message(hit).get("tool_calls") or [] if c["function"]["name"] == "submit")
-    return tools.program_text(json.loads(call["function"]["arguments"])["program"]), True
+    raw = call["function"]["arguments"]  # the JSON object's text, or the object, as the loop accepted it
+    return tools.program_text((json.loads(raw) if isinstance(raw, str) else raw)["program"]), True
 
 
 def _ids(inst: Mapping[str, Any]) -> dict[str, Any]:
