@@ -1,0 +1,1830 @@
+{
+  "plan": "Retrieval arm at the default k = 5: GLM and DeepSeek retry baseline (B1 and B2) on every dev instance",
+  "name": "retrieval-default",
+  "run_dir": "runs/retrieval-default",
+  "experiment": "retrieval",
+  "split_sha256": "f255263759c0d4c3007684e85d558d89c12c223ae7f5972b51755fcd2e85a35c",
+  "baselines": [
+    "B1",
+    "B2"
+  ],
+  "max_schema_retries": 1,
+  "samples": 1,
+  "order": "sha256(label)",
+  "prompt": {
+    "path": "prereg/m3-ir-prompt.md",
+    "sha256": "eb69d5dd03b8b0c5a941df9703130bc74885c39759a50212b878cff19ce36655",
+    "retry_overhead_tokens_est": 1101
+  },
+  "versions": {
+    "ir_version": "0.1",
+    "importer_version": "urdb-ir-0.1",
+    "scoring_version": "urdbjson-contract-1",
+    "engine_version": "pysam-7.1.1/rates-1/timed"
+  },
+  "v5_source": {
+    "eia861_zip_sha256": "f59f6c732bf685fe0a1591b32227f5ce572dc0dfd26bb5caaeed128ac4e3a396"
+  },
+  "sub_budget_usd": 0.6,
+  "failure_rule": "Never retried shorter. A reply cut off at max_tokens (finish_reason length) is scored as it parses (a hard fail if it does not, after B2's one schema retry). A call that fails for time (the client's deadline) or any error other than a provider outage leaves its output missing: compile_failed, a hard fail. A provider outage (an HTTP 5xx or no-endpoint error) is retried later, as for the existing arms: the run is resumed once with --resume (finished calls replay at $0) only if every failed call in its summary is an outage, since a resume re-sends every failed call. Whatever is still failed is scored with --allow-incomplete and counted in the summary.",
+  "default_k_rule": "After the k = 3, 5 and 10 runs on the long tune instances are scored (utc dev-score --plan), the default k is the k whose GLM retry baseline (B2) has the most instances correct at full coverage in its committed score; a tie goes to the smaller k. `utc plan-retrieval-default` applies this rule and writes the default-k plan: every dev instance, holdout included (reported as totals only), GLM and DeepSeek.",
+  "shrink_rule": "If the default-k plan's worst case does not fit min(its ceiling, the retrieval sub-budget's headroom), the orchestrator runs it with --shrink, which drops DeepSeek. If GLM alone still does not fit (the runner refuses, nothing sent) and the default k is 10, the orchestrator runs the fallback plan instead: GLM alone at the next smaller k (5), written beside the default plan by the same command. Otherwise the default-k run is reported as not run.",
+  "worst_case_rule": "Each job (an instance and a model) is B2 at max_tokens on both calls, as in the baselines plan, on its real retrieved prompt; worst_case_usd counts every job. When the run starts, a job that the response cache replays whole ($0, nothing sent: the same requests were made by an earlier run, e.g. a short document sent whole, or a long one at the same k) counts $0 toward the run's worst case and its --shrink decision (cached_jobs_free); the run marker records how many.",
+  "cached_jobs_free": true,
+  "run_once": true,
+  "retrieval": {
+    "k": 5,
+    "index": "bm25-1",
+    "k1": 1.5,
+    "b": 0.75,
+    "token": "[a-z0-9]+",
+    "stopwords": [
+      "a",
+      "an",
+      "and",
+      "as",
+      "at",
+      "by",
+      "for",
+      "in",
+      "is",
+      "of",
+      "on",
+      "or",
+      "the",
+      "to",
+      "with"
+    ],
+    "descriptor_fields": [
+      "utility",
+      "sector",
+      "schedule"
+    ],
+    "generic_terms": [
+      "rate",
+      "schedule",
+      "charge",
+      "charges",
+      "energy",
+      "kwh",
+      "demand",
+      "kw",
+      "customer",
+      "monthly",
+      "minimum",
+      "summer",
+      "winter",
+      "peak"
+    ],
+    "tie_break": "page number, earlier first",
+    "pages_rule": "Each instance's prompt is the baselines prompt with the top k pages of the BM25 page index in place of the whole document: the query is the descriptor's utility, sector and schedule name plus the fixed generic terms (never the answer key); the pages are sent in page order, each behind its [page N] marker with its number in the whole document, so a citation names the page it was copied from and V2 checks it against that page of the whole document. A document of at most k pages is sent whole. Only the pages sent are scanned for instruction-like passages, logged by page number and pattern name."
+  },
+  "instances": [
+    {
+      "label": "67cefc044fc6ec6f680f363e",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        5,
+        21
+      ],
+      "prompt_tokens_est": 10997
+    },
+    {
+      "label": "6877df8065c930276d0ce25e",
+      "eiaid": 6443,
+      "doc_sha256": "e19f777474fed901fe10cd44a797bd6abac277c773b3d99cea5b89331c2e1bf1",
+      "complexity": "demand",
+      "approx_tokens": 6143,
+      "n_pages": 1,
+      "pages_sent": [
+        1
+      ],
+      "prompt_tokens_est": 15188
+    },
+    {
+      "label": "697ba0e8a92c91692f045e1d",
+      "eiaid": 18339,
+      "doc_sha256": "df5dc6bd451a3d23e41687c29152315b3eb38250a21b5dbb37d30da7fbdb76db",
+      "complexity": "tiered",
+      "approx_tokens": 1218,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 5341
+    },
+    {
+      "label": "68c303da071fbce7f505bbd8",
+      "eiaid": 24889,
+      "doc_sha256": "651ca2e8bbdb41eafbe2e63875d0874498a9442b5f23da8850ead0a3babe319d",
+      "complexity": "TOU",
+      "approx_tokens": 23605,
+      "n_pages": 43,
+      "pages_sent": [
+        9,
+        11,
+        13,
+        15,
+        27
+      ],
+      "prompt_tokens_est": 7762
+    },
+    {
+      "label": "69392d5e0b0bb3768e0b5588",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "demand",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "pages_sent": [
+        15,
+        21,
+        24,
+        122,
+        132
+      ],
+      "prompt_tokens_est": 9458
+    },
+    {
+      "label": "69b321fa821b99a1830c1c3d",
+      "eiaid": 17718,
+      "doc_sha256": "d804c7016be9413e53caab1cecc390468083af553fec3a6d35ffe66b8119fc1c",
+      "complexity": "demand",
+      "approx_tokens": 1054,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 5006
+    },
+    {
+      "label": "6998d61fc1078d54eb035f8e",
+      "eiaid": 14610,
+      "doc_sha256": "381b40b5748c1231bb4e547d517b7d11304dc3d999675e845efb30d33b687a14",
+      "complexity": "flat",
+      "approx_tokens": 1655,
+      "n_pages": 2,
+      "pages_sent": [
+        1,
+        2
+      ],
+      "prompt_tokens_est": 6201
+    },
+    {
+      "label": "69392659e9e91cb48b093acc",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "TOU",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "pages_sent": [
+        8,
+        11,
+        17,
+        21,
+        132
+      ],
+      "prompt_tokens_est": 8562
+    },
+    {
+      "label": "69b3270ea9608156eb096f1f",
+      "eiaid": 17718,
+      "doc_sha256": "56d7a29d50d3ddf2fc6a967d1a11a275313e990e3e24f5a38018b7e49a2c0cd6",
+      "complexity": "demand",
+      "approx_tokens": 1384,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 5673
+    },
+    {
+      "label": "699de4eb0359af59d703a97e",
+      "eiaid": 9094,
+      "doc_sha256": "cf32b53b2eab3de381a496393e47d3bfb1340b8d3272fd4ff4c6d6ca9e39b36d",
+      "complexity": "flat",
+      "approx_tokens": 4240,
+      "n_pages": 1,
+      "pages_sent": [
+        1
+      ],
+      "prompt_tokens_est": 11395
+    },
+    {
+      "label": "67cf26e7da3a7a657708aa8b",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "pages_sent": [
+        2,
+        3,
+        5,
+        13,
+        16
+      ],
+      "prompt_tokens_est": 10864
+    },
+    {
+      "label": "67c20faf2475a8f83b0a8098",
+      "eiaid": 803,
+      "doc_sha256": "1fb836b4a19d987edeba81326ab2cea88450775dda5609e799a47f4bf75eacb0",
+      "complexity": "TOU",
+      "approx_tokens": 1884,
+      "n_pages": 4,
+      "pages_sent": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "prompt_tokens_est": 6672
+    },
+    {
+      "label": "689b0b3b6646d62458061528",
+      "eiaid": 9726,
+      "doc_sha256": "2ddc5d1144982adfb9390a6d8abd6dae799b8d0e54bd26cb064170e93bea248f",
+      "complexity": "TOU",
+      "approx_tokens": 55490,
+      "n_pages": 73,
+      "pages_sent": [
+        9,
+        14,
+        23,
+        24,
+        68
+      ],
+      "prompt_tokens_est": 11854
+    },
+    {
+      "label": "67cf1bc7035ffa4f310631cf",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        5,
+        21
+      ],
+      "prompt_tokens_est": 10996
+    },
+    {
+      "label": "67c60b450b46b4b499044e9d",
+      "eiaid": 803,
+      "doc_sha256": "a15e0ef076bfa4e27c71bf2254cd232ba2a7ea5b277d898f039c39e2a6de6cdc",
+      "complexity": "demand",
+      "approx_tokens": 2415,
+      "n_pages": 6,
+      "pages_sent": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "prompt_tokens_est": 6985
+    },
+    {
+      "label": "69392d900b0bb3768e0b5589",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "demand",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "pages_sent": [
+        21,
+        27,
+        33,
+        122,
+        132
+      ],
+      "prompt_tokens_est": 9408
+    },
+    {
+      "label": "67e188d37211d04415048bb8",
+      "eiaid": 17718,
+      "doc_sha256": "73d94c3093d17d53f13658b743757c68535f406a53137fb8a6baf2d62fb8850e",
+      "complexity": "TOU",
+      "approx_tokens": 1454,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 5803
+    },
+    {
+      "label": "6618365ca6a5bd92950e595c",
+      "eiaid": 13407,
+      "doc_sha256": "cc81d47d0b256307cbb5a0e44779dca0504f1d811d095310d9ea67360db6acfc",
+      "complexity": "flat",
+      "approx_tokens": 2955,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 8803
+    },
+    {
+      "label": "67e18a63bdf420032702a938",
+      "eiaid": 17718,
+      "doc_sha256": "73d94c3093d17d53f13658b743757c68535f406a53137fb8a6baf2d62fb8850e",
+      "complexity": "TOU",
+      "approx_tokens": 1454,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 5816
+    },
+    {
+      "label": "67e38798c69422ff0c0c1438",
+      "eiaid": 13407,
+      "doc_sha256": "cc81d47d0b256307cbb5a0e44779dca0504f1d811d095310d9ea67360db6acfc",
+      "complexity": "flat",
+      "approx_tokens": 2955,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 8797
+    },
+    {
+      "label": "677451bcb5f9d561220eceda",
+      "eiaid": 19436,
+      "doc_sha256": "434f54a3d839c38cfc3eec8cc80470f597e89c5cfb2c122f40e6ef43f4a4a4cc",
+      "complexity": "TOU",
+      "approx_tokens": 10383,
+      "n_pages": 16,
+      "pages_sent": [
+        1,
+        5,
+        8,
+        11,
+        14
+      ],
+      "prompt_tokens_est": 9250
+    },
+    {
+      "label": "67cef953035ffa4f310631ce",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "tiered",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        5,
+        13
+      ],
+      "prompt_tokens_est": 10381
+    },
+    {
+      "label": "67cefb4bd924c9ab0001b77d",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "tiered",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        5,
+        13
+      ],
+      "prompt_tokens_est": 10381
+    },
+    {
+      "label": "67c2220544c32f002d0c255e",
+      "eiaid": 803,
+      "doc_sha256": "8e295069e61d5c6a8565f7d2128cba740fad98cfb82b315fe8129091f7d31790",
+      "complexity": "flat",
+      "approx_tokens": 2081,
+      "n_pages": 5,
+      "pages_sent": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "prompt_tokens_est": 7071
+    },
+    {
+      "label": "67914e9116b87ef0be0f8d80",
+      "eiaid": 14610,
+      "doc_sha256": "e3d856df0be38133faf8c2d468300cedeec7d62b45302522387894c6d08c4cd4",
+      "complexity": "flat",
+      "approx_tokens": 1655,
+      "n_pages": 2,
+      "pages_sent": [
+        1,
+        2
+      ],
+      "prompt_tokens_est": 6201
+    },
+    {
+      "label": "693922d1934ab414e30871cb",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "flat",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "pages_sent": [
+        7,
+        10,
+        11,
+        21,
+        132
+      ],
+      "prompt_tokens_est": 9012
+    },
+    {
+      "label": "66a11f2d912026ab9a045e3c",
+      "eiaid": 14610,
+      "doc_sha256": "8a0dea2d098505f85783981ad9e169cac26ce8149376368e5821d81db1ef65b2",
+      "complexity": "flat",
+      "approx_tokens": 1654,
+      "n_pages": 2,
+      "pages_sent": [
+        1,
+        2
+      ],
+      "prompt_tokens_est": 6194
+    },
+    {
+      "label": "69ef9bb3cbf94a26ea0fddfa",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        8,
+        12
+      ],
+      "prompt_tokens_est": 11332
+    },
+    {
+      "label": "69ef9bbdb6ac982d0805bcb9",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        8,
+        12
+      ],
+      "prompt_tokens_est": 11331
+    },
+    {
+      "label": "67c221fa44c32f002d0c255c",
+      "eiaid": 803,
+      "doc_sha256": "8e295069e61d5c6a8565f7d2128cba740fad98cfb82b315fe8129091f7d31790",
+      "complexity": "flat",
+      "approx_tokens": 2081,
+      "n_pages": 5,
+      "pages_sent": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "prompt_tokens_est": 7071
+    },
+    {
+      "label": "67c60b4930c04a9a2d01262e",
+      "eiaid": 803,
+      "doc_sha256": "a15e0ef076bfa4e27c71bf2254cd232ba2a7ea5b277d898f039c39e2a6de6cdc",
+      "complexity": "demand",
+      "approx_tokens": 2415,
+      "n_pages": 6,
+      "pages_sent": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "prompt_tokens_est": 6987
+    },
+    {
+      "label": "669843f4d0446e33710e3ba4",
+      "eiaid": 15473,
+      "doc_sha256": "c114571a01bc18f2e1f17740a897a15a7ec7cd20fbb818c1ab797790e4a7bc2d",
+      "complexity": "demand",
+      "approx_tokens": 2871,
+      "n_pages": 5,
+      "pages_sent": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "prompt_tokens_est": 8653
+    },
+    {
+      "label": "6998d5946f6b18aad80b450f",
+      "eiaid": 14610,
+      "doc_sha256": "381b40b5748c1231bb4e547d517b7d11304dc3d999675e845efb30d33b687a14",
+      "complexity": "tiered",
+      "approx_tokens": 1655,
+      "n_pages": 2,
+      "pages_sent": [
+        1,
+        2
+      ],
+      "prompt_tokens_est": 6199
+    },
+    {
+      "label": "69af0aa087487464bd09786c",
+      "eiaid": 18429,
+      "doc_sha256": "35adcb56b2e754afd4fa903394a087a7442e500f83123ca118c41849921958d3",
+      "complexity": "demand",
+      "approx_tokens": 21825,
+      "n_pages": 57,
+      "pages_sent": [
+        14,
+        15,
+        21,
+        23,
+        57
+      ],
+      "prompt_tokens_est": 5798
+    },
+    {
+      "label": "66a7d0902b9349479d03c238",
+      "eiaid": 18429,
+      "doc_sha256": "103440e415bb13e1865f4236a1c9f30bdb3085d48dff25a0d59a41a27d0f925b",
+      "complexity": "demand",
+      "approx_tokens": 21162,
+      "n_pages": 57,
+      "pages_sent": [
+        14,
+        15,
+        21,
+        23,
+        57
+      ],
+      "prompt_tokens_est": 5794
+    },
+    {
+      "label": "67b4fd1ae5073ed70b0e5511",
+      "eiaid": 15473,
+      "doc_sha256": "04d234d9e1b08a4985150a0adc6e4fafcfbd3d98ad93a88203e51f43f2993f49",
+      "complexity": "TOU+tiers",
+      "approx_tokens": 1573,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 6053
+    },
+    {
+      "label": "69b31d6ca9608156eb096f1e",
+      "eiaid": 17718,
+      "doc_sha256": "adb0892f4364284077de602f46bdc1a14bc19c00872f36c01fe27f942194ffc3",
+      "complexity": "TOU",
+      "approx_tokens": 1447,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 5794
+    },
+    {
+      "label": "67c2402029f0ccbe890b842b",
+      "eiaid": 803,
+      "doc_sha256": "c4371865a6f67a6491341114d7c2c28d7d4c7166f41d14a832da22328497f072",
+      "complexity": "TOU",
+      "approx_tokens": 2073,
+      "n_pages": 4,
+      "pages_sent": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "prompt_tokens_est": 7053
+    },
+    {
+      "label": "69efca55e4a94db8a80bfc3a",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        21,
+        31
+      ],
+      "prompt_tokens_est": 11294
+    },
+    {
+      "label": "69583354dfacdad0ac0c6a09",
+      "eiaid": 4150,
+      "doc_sha256": "e4d579e00fb576b6a51f06dc7d8a7760ab9bc7402746ff247a18f13544c271be",
+      "complexity": "flat",
+      "approx_tokens": 1103,
+      "n_pages": 2,
+      "pages_sent": [
+        1,
+        2
+      ],
+      "prompt_tokens_est": 5098
+    },
+    {
+      "label": "67e18d5d5d9a5780fa0ec091",
+      "eiaid": 17718,
+      "doc_sha256": "44767cef3aa00325cc5648db9c1dadd4e4faf7857b24fa14c9b48372181f211b",
+      "complexity": "demand",
+      "approx_tokens": 1940,
+      "n_pages": 4,
+      "pages_sent": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "prompt_tokens_est": 6787
+    },
+    {
+      "label": "66a7d0f5ad5e5f4d84062c73",
+      "eiaid": 18429,
+      "doc_sha256": "103440e415bb13e1865f4236a1c9f30bdb3085d48dff25a0d59a41a27d0f925b",
+      "complexity": "demand",
+      "approx_tokens": 21162,
+      "n_pages": 57,
+      "pages_sent": [
+        14,
+        15,
+        21,
+        38,
+        57
+      ],
+      "prompt_tokens_est": 5531
+    },
+    {
+      "label": "66a11ed879e8d0b0250e905d",
+      "eiaid": 14610,
+      "doc_sha256": "8a0dea2d098505f85783981ad9e169cac26ce8149376368e5821d81db1ef65b2",
+      "complexity": "tiered",
+      "approx_tokens": 1654,
+      "n_pages": 2,
+      "pages_sent": [
+        1,
+        2
+      ],
+      "prompt_tokens_est": 6196
+    },
+    {
+      "label": "69b32769652dc57b320c71cd",
+      "eiaid": 17718,
+      "doc_sha256": "56d7a29d50d3ddf2fc6a967d1a11a275313e990e3e24f5a38018b7e49a2c0cd6",
+      "complexity": "demand",
+      "approx_tokens": 1384,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 5682
+    },
+    {
+      "label": "67c229523a832dfd74041ea8",
+      "eiaid": 803,
+      "doc_sha256": "67f021d21772f07b72c8fff47a84587eefac0a15d0a1d67881087b8fc62eb60c",
+      "complexity": "demand",
+      "approx_tokens": 2310,
+      "n_pages": 5,
+      "pages_sent": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "prompt_tokens_est": 7535
+    },
+    {
+      "label": "67c240bdd4cc66e93e045d3b",
+      "eiaid": 803,
+      "doc_sha256": "8d723bc8a7e88be9663b47901f3fb9e3bb321456821e4ac360afe4801f6868cf",
+      "complexity": "TOU",
+      "approx_tokens": 1452,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 5805
+    },
+    {
+      "label": "6618477b1fedd8fda3076d0c",
+      "eiaid": 13407,
+      "doc_sha256": "92dff8aa98bc865cf9082b4451ae3c9d3b5d53e4164e967968ca4170d280c5c2",
+      "complexity": "flat",
+      "approx_tokens": 5075,
+      "n_pages": 4,
+      "pages_sent": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "prompt_tokens_est": 13039
+    },
+    {
+      "label": "69b320fb87487464bd09786d",
+      "eiaid": 17718,
+      "doc_sha256": "bdb9cf4bb32b0eb9f54e4dfef645757028c249761cff2a0c0f82e889a726bfbc",
+      "complexity": "TOU",
+      "approx_tokens": 1525,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 5951
+    },
+    {
+      "label": "69ef9ad6ca9e815b0e0a185a",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "tiered",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        12,
+        30
+      ],
+      "prompt_tokens_est": 10046
+    },
+    {
+      "label": "67e18d2c5d9a5780fa0ec08f",
+      "eiaid": 17718,
+      "doc_sha256": "15ec4e7201cf6cec54be0c3a440dca52a59a15ede5bb7d8c7068f9620533a90a",
+      "complexity": "demand",
+      "approx_tokens": 1357,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 5609
+    },
+    {
+      "label": "669843283e78d26e70039b54",
+      "eiaid": 15473,
+      "doc_sha256": "43939cdad2a63a9d778e0e50969e317d1f0deeb27f57df03b4c3ce670805f798",
+      "complexity": "TOU",
+      "approx_tokens": 1878,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 6646
+    },
+    {
+      "label": "6698420f8e2f6213880ab6b3",
+      "eiaid": 15473,
+      "doc_sha256": "04d234d9e1b08a4985150a0adc6e4fafcfbd3d98ad93a88203e51f43f2993f49",
+      "complexity": "TOU+tiers",
+      "approx_tokens": 1573,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 6037
+    },
+    {
+      "label": "69b421adb1d9b6a59b04abbf",
+      "eiaid": 17718,
+      "doc_sha256": "44767cef3aa00325cc5648db9c1dadd4e4faf7857b24fa14c9b48372181f211b",
+      "complexity": "demand",
+      "approx_tokens": 1940,
+      "n_pages": 4,
+      "pages_sent": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "prompt_tokens_est": 6786
+    },
+    {
+      "label": "67c5fcc4a5cda132c60f91ec",
+      "eiaid": 803,
+      "doc_sha256": "d791d206b5f95ffa869d183964b368a975f4544f31bb6521398bd2a01c113250",
+      "complexity": "demand",
+      "approx_tokens": 2040,
+      "n_pages": 5,
+      "pages_sent": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "prompt_tokens_est": 6997
+    },
+    {
+      "label": "669844cbd0446e33710e3ba5",
+      "eiaid": 15473,
+      "doc_sha256": "503e7eb170039ccb4f176f42a56d379c2f1a795aa03a6cc7f5dfa29bc7ff2b23",
+      "complexity": "demand",
+      "approx_tokens": 2897,
+      "n_pages": 5,
+      "pages_sent": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "prompt_tokens_est": 8715
+    },
+    {
+      "label": "69af0ab4cdc3e6e8f607286f",
+      "eiaid": 18429,
+      "doc_sha256": "35adcb56b2e754afd4fa903394a087a7442e500f83123ca118c41849921958d3",
+      "complexity": "demand",
+      "approx_tokens": 21825,
+      "n_pages": 57,
+      "pages_sent": [
+        14,
+        15,
+        21,
+        38,
+        57
+      ],
+      "prompt_tokens_est": 5534
+    },
+    {
+      "label": "67c23cf53a832dfd74041ea9",
+      "eiaid": 803,
+      "doc_sha256": "e7d57febfbffcb46f6a77816542a90b5e5a0a1cd4337bd36c654333c926235f6",
+      "complexity": "TOU",
+      "approx_tokens": 2337,
+      "n_pages": 5,
+      "pages_sent": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "prompt_tokens_est": 7594
+    },
+    {
+      "label": "689e5e975dae61518305426e",
+      "eiaid": 18956,
+      "doc_sha256": "9f01e1078c0a6eb6eca96494067ade9c062a8cd3ae68362e2a835e7bd58e1aa5",
+      "complexity": "tiered",
+      "approx_tokens": 489,
+      "n_pages": 1,
+      "pages_sent": [
+        1
+      ],
+      "prompt_tokens_est": 3867
+    },
+    {
+      "label": "68a628b2260c0709330e55b8",
+      "eiaid": 60402,
+      "doc_sha256": "30c8c338dd41205fcdc7ab6c4143e8c0b3042f38294ab4be565681096d57211e",
+      "complexity": "TOU",
+      "approx_tokens": 976,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 4834
+    },
+    {
+      "label": "67e18718ba6ade890a066aae",
+      "eiaid": 17718,
+      "doc_sha256": "adb0892f4364284077de602f46bdc1a14bc19c00872f36c01fe27f942194ffc3",
+      "complexity": "TOU",
+      "approx_tokens": 1447,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 5790
+    },
+    {
+      "label": "67c221ff44c32f002d0c255d",
+      "eiaid": 803,
+      "doc_sha256": "8e295069e61d5c6a8565f7d2128cba740fad98cfb82b315fe8129091f7d31790",
+      "complexity": "flat",
+      "approx_tokens": 2081,
+      "n_pages": 5,
+      "pages_sent": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "prompt_tokens_est": 7072
+    },
+    {
+      "label": "69b4204f821b99a1830c1c3e",
+      "eiaid": 17718,
+      "doc_sha256": "44767cef3aa00325cc5648db9c1dadd4e4faf7857b24fa14c9b48372181f211b",
+      "complexity": "demand",
+      "approx_tokens": 1940,
+      "n_pages": 4,
+      "pages_sent": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "prompt_tokens_est": 6787
+    },
+    {
+      "label": "67cf2b674fc6ec6f680f3641",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        5,
+        9
+      ],
+      "prompt_tokens_est": 10398
+    },
+    {
+      "label": "69efdbe69c8c5a071f0e879d",
+      "eiaid": 13478,
+      "doc_sha256": "85637bfc7f9221c01aac75d71092722a6cc01d26b36fce507cc3cb6bfdbc796b",
+      "complexity": "TOU+tiers",
+      "approx_tokens": 935,
+      "n_pages": 2,
+      "pages_sent": [
+        1,
+        2
+      ],
+      "prompt_tokens_est": 4764
+    },
+    {
+      "label": "693927c9e9e91cb48b093acd",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "flat",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "pages_sent": [
+        15,
+        17,
+        19,
+        21,
+        132
+      ],
+      "prompt_tokens_est": 9220
+    },
+    {
+      "label": "689e60081ed75c3ad203a250",
+      "eiaid": 18956,
+      "doc_sha256": "7ed7e2eb1db189b1e28db716612d52d96f638e5c4955b31bdc42039215d94b19",
+      "complexity": "flat",
+      "approx_tokens": 396,
+      "n_pages": 1,
+      "pages_sent": [
+        1
+      ],
+      "prompt_tokens_est": 3682
+    },
+    {
+      "label": "67e18e06194063432d0c09b8",
+      "eiaid": 17718,
+      "doc_sha256": "bcf8dd9bdc531fc554f68340b131e879aa123e5dc45b387cb68bb762f8bba7a8",
+      "complexity": "TOU",
+      "approx_tokens": 1363,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 5626
+    },
+    {
+      "label": "69b42424b45c10dd1006e43d",
+      "eiaid": 17718,
+      "doc_sha256": "15ec4e7201cf6cec54be0c3a440dca52a59a15ede5bb7d8c7068f9620533a90a",
+      "complexity": "demand",
+      "approx_tokens": 1357,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 5614
+    },
+    {
+      "label": "69b325792cfb6f57f801a86e",
+      "eiaid": 17718,
+      "doc_sha256": "73d94c3093d17d53f13658b743757c68535f406a53137fb8a6baf2d62fb8850e",
+      "complexity": "TOU",
+      "approx_tokens": 1454,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 5808
+    },
+    {
+      "label": "67cf1ff3dcb3eeba2900c08c",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        5,
+        24
+      ],
+      "prompt_tokens_est": 11075
+    },
+    {
+      "label": "69b424bccdc3e6e8f6072871",
+      "eiaid": 17718,
+      "doc_sha256": "bcf8dd9bdc531fc554f68340b131e879aa123e5dc45b387cb68bb762f8bba7a8",
+      "complexity": "TOU",
+      "approx_tokens": 1363,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 5631
+    },
+    {
+      "label": "69b32409070331283e07086d",
+      "eiaid": 17718,
+      "doc_sha256": "d804c7016be9413e53caab1cecc390468083af553fec3a6d35ffe66b8119fc1c",
+      "complexity": "demand",
+      "approx_tokens": 1054,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 5008
+    },
+    {
+      "label": "66984374ec6e6d21cd0a9baf",
+      "eiaid": 15473,
+      "doc_sha256": "e6a3d043d393e81bd4c671d80d260464acbd0c9db1b115f4d8dc40ef2fea14be",
+      "complexity": "TOU",
+      "approx_tokens": 2569,
+      "n_pages": 4,
+      "pages_sent": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "prompt_tokens_est": 8035
+    },
+    {
+      "label": "6939d42324920e38d106730b",
+      "eiaid": 20151,
+      "doc_sha256": "ae0925e03170382676d7aadde36b6408d5a9ae30f17cfb101d13dc08b9ff3b7a",
+      "complexity": "tiered",
+      "approx_tokens": 576,
+      "n_pages": 1,
+      "pages_sent": [
+        1
+      ],
+      "prompt_tokens_est": 4045
+    },
+    {
+      "label": "69ef9bae99dfb306b503f3a8",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        8,
+        30
+      ],
+      "prompt_tokens_est": 10198
+    },
+    {
+      "label": "69efc9719c8c5a071f0e879c",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        20,
+        31
+      ],
+      "prompt_tokens_est": 11117
+    },
+    {
+      "label": "69efcd32352bf1ddef00306a",
+      "eiaid": 12470,
+      "doc_sha256": "e548fbc1f5e9ec33085b7848487b139d5055a10a3478dda875af7d305bbc7f5a",
+      "complexity": "flat",
+      "approx_tokens": 3222,
+      "n_pages": 10,
+      "pages_sent": [
+        1,
+        2,
+        4,
+        7,
+        9
+      ],
+      "prompt_tokens_est": 7544
+    },
+    {
+      "label": "67e18ac37211d04415048bb9",
+      "eiaid": 17718,
+      "doc_sha256": "a1d6109080b151287e31f171bb1633a150acff0ce07a810cdb35466fee2eea9f",
+      "complexity": "demand",
+      "approx_tokens": 1536,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 5967
+    },
+    {
+      "label": "67cefc0b1bc9ccd1460a70f8",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        5,
+        24
+      ],
+      "prompt_tokens_est": 11075
+    },
+    {
+      "label": "69af0a8db1d9b6a59b04abb8",
+      "eiaid": 18429,
+      "doc_sha256": "35adcb56b2e754afd4fa903394a087a7442e500f83123ca118c41849921958d3",
+      "complexity": "demand",
+      "approx_tokens": 21825,
+      "n_pages": 57,
+      "pages_sent": [
+        14,
+        15,
+        20,
+        23,
+        57
+      ],
+      "prompt_tokens_est": 5955
+    },
+    {
+      "label": "6877df0bffcc8e1d050fa08f",
+      "eiaid": 6443,
+      "doc_sha256": "e19f777474fed901fe10cd44a797bd6abac277c773b3d99cea5b89331c2e1bf1",
+      "complexity": "flat",
+      "approx_tokens": 6143,
+      "n_pages": 1,
+      "pages_sent": [
+        1
+      ],
+      "prompt_tokens_est": 15190
+    },
+    {
+      "label": "69b32179aa74f99fce05780e",
+      "eiaid": 17718,
+      "doc_sha256": "bdb9cf4bb32b0eb9f54e4dfef645757028c249761cff2a0c0f82e889a726bfbc",
+      "complexity": "TOU",
+      "approx_tokens": 1525,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 5953
+    },
+    {
+      "label": "69af0a6897631c243109929b",
+      "eiaid": 18429,
+      "doc_sha256": "35adcb56b2e754afd4fa903394a087a7442e500f83123ca118c41849921958d3",
+      "complexity": "demand",
+      "approx_tokens": 21825,
+      "n_pages": 57,
+      "pages_sent": [
+        14,
+        15,
+        20,
+        23,
+        57
+      ],
+      "prompt_tokens_est": 5953
+    },
+    {
+      "label": "69efca50cbf94a26ea0fddfb",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        21,
+        31
+      ],
+      "prompt_tokens_est": 11295
+    },
+    {
+      "label": "67c5fcbd52e61d809e033fa9",
+      "eiaid": 803,
+      "doc_sha256": "d791d206b5f95ffa869d183964b368a975f4544f31bb6521398bd2a01c113250",
+      "complexity": "demand",
+      "approx_tokens": 2040,
+      "n_pages": 5,
+      "pages_sent": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "prompt_tokens_est": 6998
+    },
+    {
+      "label": "6698485a0fac46e0a80b3329",
+      "eiaid": 15473,
+      "doc_sha256": "9375d1fa83833693ddc7bd7787ba2c5c1233ee2fa7c98bafa9c03ca303c0f790",
+      "complexity": "TOU",
+      "approx_tokens": 1662,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 6213
+    },
+    {
+      "label": "66a7d083ad5e5f4d84062c72",
+      "eiaid": 18429,
+      "doc_sha256": "103440e415bb13e1865f4236a1c9f30bdb3085d48dff25a0d59a41a27d0f925b",
+      "complexity": "demand",
+      "approx_tokens": 21162,
+      "n_pages": 57,
+      "pages_sent": [
+        14,
+        15,
+        20,
+        23,
+        57
+      ],
+      "prompt_tokens_est": 5949
+    },
+    {
+      "label": "693926c9609159984e05d579",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "demand",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "pages_sent": [
+        8,
+        11,
+        17,
+        21,
+        132
+      ],
+      "prompt_tokens_est": 8562
+    },
+    {
+      "label": "69ef9adf3d69ffb8fd0df10a",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "tiered",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        12,
+        30
+      ],
+      "prompt_tokens_est": 10045
+    },
+    {
+      "label": "66a7d087b1fd9c6dc702d3e1",
+      "eiaid": 18429,
+      "doc_sha256": "103440e415bb13e1865f4236a1c9f30bdb3085d48dff25a0d59a41a27d0f925b",
+      "complexity": "demand",
+      "approx_tokens": 21162,
+      "n_pages": 57,
+      "pages_sent": [
+        14,
+        15,
+        20,
+        23,
+        57
+      ],
+      "prompt_tokens_est": 5951
+    },
+    {
+      "label": "67e1881fba6ade890a066aaf",
+      "eiaid": 17718,
+      "doc_sha256": "d804c7016be9413e53caab1cecc390468083af553fec3a6d35ffe66b8119fc1c",
+      "complexity": "demand",
+      "approx_tokens": 1054,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 5002
+    },
+    {
+      "label": "67e18bb1b734c7e0380bd749",
+      "eiaid": 17718,
+      "doc_sha256": "56d7a29d50d3ddf2fc6a967d1a11a275313e990e3e24f5a38018b7e49a2c0cd6",
+      "complexity": "demand",
+      "approx_tokens": 1384,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 5668
+    },
+    {
+      "label": "69ef9bb753db1c57090774aa",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        8,
+        30
+      ],
+      "prompt_tokens_est": 10198
+    },
+    {
+      "label": "69b32638b1d9b6a59b04abbe",
+      "eiaid": 17718,
+      "doc_sha256": "a1d6109080b151287e31f171bb1633a150acff0ce07a810cdb35466fee2eea9f",
+      "complexity": "demand",
+      "approx_tokens": 1536,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 5972
+    },
+    {
+      "label": "69af0a7d2c306a42be03652b",
+      "eiaid": 18429,
+      "doc_sha256": "35adcb56b2e754afd4fa903394a087a7442e500f83123ca118c41849921958d3",
+      "complexity": "demand",
+      "approx_tokens": 21825,
+      "n_pages": 57,
+      "pages_sent": [
+        14,
+        15,
+        20,
+        23,
+        57
+      ],
+      "prompt_tokens_est": 5955
+    },
+    {
+      "label": "67e187cbb734c7e0380bd748",
+      "eiaid": 17718,
+      "doc_sha256": "bdb9cf4bb32b0eb9f54e4dfef645757028c249761cff2a0c0f82e889a726bfbc",
+      "complexity": "TOU",
+      "approx_tokens": 1525,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 5946
+    },
+    {
+      "label": "66a7d08cb1fd9c6dc702d3e2",
+      "eiaid": 18429,
+      "doc_sha256": "103440e415bb13e1865f4236a1c9f30bdb3085d48dff25a0d59a41a27d0f925b",
+      "complexity": "demand",
+      "approx_tokens": 21162,
+      "n_pages": 57,
+      "pages_sent": [
+        14,
+        15,
+        20,
+        23,
+        57
+      ],
+      "prompt_tokens_est": 5951
+    },
+    {
+      "label": "67c5f77a52e61d809e033fa8",
+      "eiaid": 803,
+      "doc_sha256": "16bfb281438cae87e0b8386e11b70c2181cf07d9cc9936c08dd61ffc428d7c3f",
+      "complexity": "demand",
+      "approx_tokens": 2189,
+      "n_pages": 5,
+      "pages_sent": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "prompt_tokens_est": 7291
+    },
+    {
+      "label": "67e1882aba6ade890a066ab0",
+      "eiaid": 17718,
+      "doc_sha256": "d804c7016be9413e53caab1cecc390468083af553fec3a6d35ffe66b8119fc1c",
+      "complexity": "TOU",
+      "approx_tokens": 1054,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 5011
+    },
+    {
+      "label": "669844d10fac46e0a80b3328",
+      "eiaid": 15473,
+      "doc_sha256": "503e7eb170039ccb4f176f42a56d379c2f1a795aa03a6cc7f5dfa29bc7ff2b23",
+      "complexity": "demand",
+      "approx_tokens": 2897,
+      "n_pages": 5,
+      "pages_sent": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "prompt_tokens_est": 8713
+    },
+    {
+      "label": "67c60b400b46b4b499044e9c",
+      "eiaid": 803,
+      "doc_sha256": "a15e0ef076bfa4e27c71bf2254cd232ba2a7ea5b277d898f039c39e2a6de6cdc",
+      "complexity": "demand",
+      "approx_tokens": 2415,
+      "n_pages": 6,
+      "pages_sent": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "prompt_tokens_est": 6986
+    },
+    {
+      "label": "6698427ed0446e33710e3ba2",
+      "eiaid": 15473,
+      "doc_sha256": "5700eb54ed99594c1f8489b4131fa82b9c9945858472fd90f929b68edb13f28e",
+      "complexity": "TOU",
+      "approx_tokens": 1838,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 6574
+    },
+    {
+      "label": "699de10523900752150a30bd",
+      "eiaid": 9094,
+      "doc_sha256": "3cf75fc3b20e15fd85e65f9413c0729375e8c9122494fad7955a2a37dc027e9f",
+      "complexity": "tiered",
+      "approx_tokens": 1476,
+      "n_pages": 1,
+      "pages_sent": [
+        1
+      ],
+      "prompt_tokens_est": 5846
+    },
+    {
+      "label": "69b325df0c671e7bff0d1bf1",
+      "eiaid": 17718,
+      "doc_sha256": "73d94c3093d17d53f13658b743757c68535f406a53137fb8a6baf2d62fb8850e",
+      "complexity": "TOU",
+      "approx_tokens": 1454,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 5820
+    },
+    {
+      "label": "67e18c0c5d9a5780fa0ec08e",
+      "eiaid": 17718,
+      "doc_sha256": "56d7a29d50d3ddf2fc6a967d1a11a275313e990e3e24f5a38018b7e49a2c0cd6",
+      "complexity": "demand",
+      "approx_tokens": 1384,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 5677
+    },
+    {
+      "label": "6877dda872cfb889f409adc8",
+      "eiaid": 6443,
+      "doc_sha256": "e19f777474fed901fe10cd44a797bd6abac277c773b3d99cea5b89331c2e1bf1",
+      "complexity": "flat",
+      "approx_tokens": 6143,
+      "n_pages": 1,
+      "pages_sent": [
+        1
+      ],
+      "prompt_tokens_est": 15176
+    },
+    {
+      "label": "67cf26e2da3a7a657708aa8a",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "pages_sent": [
+        2,
+        3,
+        5,
+        13,
+        16
+      ],
+      "prompt_tokens_est": 10865
+    },
+    {
+      "label": "693927fe76958f400409465b",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "flat",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "pages_sent": [
+        15,
+        17,
+        19,
+        21,
+        132
+      ],
+      "prompt_tokens_est": 9220
+    },
+    {
+      "label": "67914c28cbf99770e30b927e",
+      "eiaid": 14610,
+      "doc_sha256": "e3d856df0be38133faf8c2d468300cedeec7d62b45302522387894c6d08c4cd4",
+      "complexity": "tiered",
+      "approx_tokens": 1655,
+      "n_pages": 2,
+      "pages_sent": [
+        1,
+        2
+      ],
+      "prompt_tokens_est": 6199
+    },
+    {
+      "label": "699de2a2839498373902842c",
+      "eiaid": 9094,
+      "doc_sha256": "cf32b53b2eab3de381a496393e47d3bfb1340b8d3272fd4ff4c6d6ca9e39b36d",
+      "complexity": "flat",
+      "approx_tokens": 4240,
+      "n_pages": 1,
+      "pages_sent": [
+        1
+      ],
+      "prompt_tokens_est": 11382
+    },
+    {
+      "label": "69efc96c99dfb306b503f3aa",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        20,
+        31
+      ],
+      "prompt_tokens_est": 11117
+    },
+    {
+      "label": "68a628c3c19e647eed0abdf8",
+      "eiaid": 60402,
+      "doc_sha256": "30c8c338dd41205fcdc7ab6c4143e8c0b3042f38294ab4be565681096d57211e",
+      "complexity": "TOU",
+      "approx_tokens": 976,
+      "n_pages": 3,
+      "pages_sent": [
+        1,
+        2,
+        3
+      ],
+      "prompt_tokens_est": 4835
+    },
+    {
+      "label": "67cf2b5f4fc6ec6f680f3640",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        5,
+        9
+      ],
+      "prompt_tokens_est": 10399
+    }
+  ],
+  "calls_per_instance": [
+    {
+      "model": "z-ai/glm-5.3-flash",
+      "sample_index": 0,
+      "temperature": 0.0
+    },
+    {
+      "model": "deepseek/deepseek-v4.1-flash",
+      "sample_index": 0,
+      "temperature": 0.0
+    }
+  ],
+  "models": {
+    "z-ai/glm-5.3-flash": {
+      "reasoning": {
+        "effort": "low"
+      },
+      "max_tokens": 16384
+    },
+    "deepseek/deepseek-v4.1-flash": {
+      "reasoning": {
+        "enabled": false
+      },
+      "max_tokens": 4096
+    }
+  },
+  "worst_case_usd": {
+    "deepseek/deepseek-v4.1-flash": 0.666761,
+    "z-ai/glm-5.3-flash": 0.499687,
+    "total": 1.166449
+  },
+  "selection": {
+    "rule": "every dev GT-R instance (status gtr) passing the dev check, holdout included; sha256(label) order",
+    "refused_by_dev_check": 0,
+    "n": 113,
+    "over_doc_token_limit": 39,
+    "docs": 49,
+    "utilities": 20,
+    "holdout_instances": 15
+  },
+  "default_k": {
+    "k": 5,
+    "k_runs": {
+      "3": {
+        "correct": 13,
+        "n": 39,
+        "status": "completed",
+        "plan_sha256": "806e5f7c13b92f80361583f9dc4c1eccb1e9c24f7e65971da19f0826b9aae044",
+        "score": "runs/retrieval-k3/score.json",
+        "plan": "prereg/retrieval-k3-plan.json"
+      },
+      "5": {
+        "correct": 14,
+        "n": 39,
+        "status": "completed",
+        "plan_sha256": "99ae0945494cf492b35c0ec7a4995931a98f9a5842f1aa5e96bfcc5f224305cc",
+        "score": "runs/retrieval-k5/score.json",
+        "plan": "prereg/retrieval-k5-plan.json"
+      },
+      "10": {
+        "correct": 14,
+        "n": 39,
+        "status": "completed",
+        "plan_sha256": "05ec343e483eebe3796290bae56afddb920afc8f72e42b9e2725214329535e8e",
+        "score": "runs/retrieval-k10/score.json",
+        "plan": "prereg/retrieval-k10-plan.json"
+      }
+    }
+  },
+  "slice_usd": 0.6,
+  "shrink_order": [
+    "deepseek/deepseek-v4.1-flash"
+  ]
+}
