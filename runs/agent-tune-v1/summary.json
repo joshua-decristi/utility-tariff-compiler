@@ -1,0 +1,31 @@
+{
+  "jobs": 83,
+  "complete": true,
+  "by_model": {
+    "deepseek/deepseek-v4.1-flash": {
+      "jobs": 83,
+      "valid": 66,
+      "ends": {
+        "limit:steps": 1,
+        "limit:usd": 9,
+        "no_tool_call": 2,
+        "submitted": 66,
+        "truncated": 5
+      },
+      "turns": 612,
+      "steps": 825,
+      "prompt_tokens": 3464318,
+      "completion_tokens": 262455,
+      "usd": 0.325492203,
+      "charged_usd": 0.323551179,
+      "cached_turns": 10,
+      "instruction_hits": 0,
+      "prompt_tokens_over_estimate": 0
+    }
+  },
+  "unfinished": [],
+  "unfinished_holdout_withheld": 0,
+  "slice_held_usd": 0.323551,
+  "commit": "e6e82526669cfd15d243ae321d41909e5dc6bb15",
+  "plan_sha256": "91c3d5864966124d739f1049405a957a3c1703203022871c87bd0820958053fe"
+}
