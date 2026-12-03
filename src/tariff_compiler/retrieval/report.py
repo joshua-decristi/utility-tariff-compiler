@@ -112,8 +112,8 @@ def _recall_lines(recall: Mapping[str, Any]) -> list[str]:
                          f"{exact_pct(t['all_pages'])} | {exact_pct(t['any_page'])} |")
     for k in K_GRID:
         t = recall["holdout_totals"][str(k)]
-        lines.append(f"| holdout (totals, in the rows above) | {k} | {t['instances']} | {exact_pct(t['page_recall'])} | "
-                     f"{exact_pct(t['all_pages'])} | {exact_pct(t['any_page'])} |")
+        lines.append(f"| holdout (counts only, in the rows above) | {k} | {t['instances']} | " +
+                     " | ".join(f"{t[m]['k']}/{t[m]['n']}" for m in ("page_recall", "all_pages", "any_page")) + " |")
     top = recall["table"]["all"][str(recall["largest_k"])]["page_recall"]
     verdict = "under" if recall["under_floor_at_largest_k"] else "at or over"
     lines += ["", f"Page recall at k = {recall['largest_k']} over all dev instances is {exact_pct(top)}, {verdict} the "

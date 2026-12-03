@@ -150,7 +150,9 @@ def test_recall_totals_by_group_and_k_with_the_holdout_apart_and_the_floor_at_th
     assert [(long3[m]["k"], long3[m]["n"]) for m in measures] == [(1, 7), (0, 2), (1, 2)]
     assert [(long10[m]["k"], long10[m]["n"]) for m in measures] == [(6, 7), (1, 2), (2, 2)]
     assert (all10["page_recall"]["k"], all10["page_recall"]["n"]) == (8, 9)
-    assert s["holdout_totals"]["10"]["instances"] == 1 and s["holdout_totals"]["10"]["page_recall"]["k"] == 4
+    # the holdout is given as counts only: no rate or interval of its own
+    assert s["holdout_totals"]["10"] == {"instances": 1, "no_answer_pages": 0, "page_recall": {"k": 4, "n": 4},
+                                         "all_pages": {"k": 1, "n": 1}, "any_page": {"k": 1, "n": 1}}
     assert s["under_floor_at_largest_k"] is True and "embedding" in s["owner_note"]  # 8/9 < 90%
     exactly = recall.summarize([_f("long", False, 10, (3, 5, 9))])  # 9/10 is the floor itself: not under it
     assert exactly["under_floor_at_largest_k"] is False and exactly["owner_note"] is None

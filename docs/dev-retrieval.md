@@ -17,9 +17,9 @@ Source: `runs/dev-retrieval/recall.json` (`utc retrieval-recall`). Answer-key pa
 | all | 3 | 113 | 58.9% (123/209; 52.1–65.3%) | 71.7% (81/113; 62.8–79.2%) | 89.4% (101/113; 82.4–93.8%) |
 | all | 5 | 113 | 69.9% (146/209; 63.3–75.7%) | 75.2% (85/113; 66.5–82.3%) | 92.9% (105/113; 86.6–96.4%) |
 | all | 10 | 113 | 85.2% (178/209; 79.7–89.3%) | 81.4% (92/113; 73.3–87.5%) | 98.2% (111/113; 93.8–99.5%) |
-| holdout (totals, in the rows above) | 3 | 15 | 94.1% (16/17; 73.0–99.0%) | 93.3% (14/15; 70.2–98.8%) | 100.0% (15/15; 79.6–100.0%) |
-| holdout (totals, in the rows above) | 5 | 15 | 94.1% (16/17; 73.0–99.0%) | 93.3% (14/15; 70.2–98.8%) | 100.0% (15/15; 79.6–100.0%) |
-| holdout (totals, in the rows above) | 10 | 15 | 100.0% (17/17; 81.6–100.0%) | 100.0% (15/15; 79.6–100.0%) | 100.0% (15/15; 79.6–100.0%) |
+| holdout (counts only, in the rows above) | 3 | 15 | 16/17 | 14/15 | 15/15 |
+| holdout (counts only, in the rows above) | 5 | 15 | 16/17 | 14/15 | 15/15 |
+| holdout (counts only, in the rows above) | 10 | 15 | 17/17 | 15/15 | 15/15 |
 
 Page recall at k = 10 over all dev instances is 85.2% (178/209; 79.7–89.3%), under the 90% floor.
 Keyword search misses too many schedule pages: **embedding search is listed for the owner** (not built yet).

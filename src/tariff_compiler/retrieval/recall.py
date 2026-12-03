@@ -21,7 +21,7 @@ Per instance and k: the answer-key pages in the top k (``hit``) and in all (``of
 * ``any_page``: instances with at least one in the top k.
 
 Rates carry a Wilson 95% interval on their count (pages are not independent within a document, so the page interval
-is narrower than the truth). Holdout instances are in every total and are also given as a total of their own.
+is narrower than the truth). Holdout instances are in every total and are also given as counts of their own (no rate).
 """
 
 from __future__ import annotations
@@ -76,6 +76,11 @@ def _totals(found: list[Found], k: int) -> dict[str, Any]:
             "any_page": stats.rate(sum(f.hit[k] > 0 for f in counted), len(counted))}
 
 
+def _counts_only(totals: dict[str, Any]) -> dict[str, Any]:
+    """The holdout is reported as counts: a rate of its own would be a held-out score that could steer later choices."""
+    return {m: {"k": v["k"], "n": v["n"]} if isinstance(v, dict) else v for m, v in totals.items()}
+
+
 def summarize(found: list[Found]) -> dict[str, Any]:
     """Totals per length group and k, the holdout's own totals, and whether page recall over all instances at the
     largest k is under ``RECALL_FLOOR``."""
@@ -84,7 +89,7 @@ def summarize(found: list[Found]) -> dict[str, Any]:
     top = table["all"][str(max(K_GRID))]["page_recall"]
     under = top["rate"] is not None and top["rate"] < RECALL_FLOOR
     return {"label": "dev", "table": table,
-            "holdout_totals": {str(k): _totals([f for f in found if f.holdout], k) for k in K_GRID},
+            "holdout_totals": {str(k): _counts_only(_totals([f for f in found if f.holdout], k)) for k in K_GRID},
             "largest_k": max(K_GRID), "recall_floor": RECALL_FLOOR, "under_floor_at_largest_k": under,
             "owner_note": ("Keyword page recall at the largest k is under the floor: embedding search is listed for "
                            "the owner.") if under else None}

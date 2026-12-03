@@ -91,7 +91,8 @@ def test_the_report_renders_not_run_yet_rows_before_any_paid_run():
     whole = report.whole_document(BASELINES, RUN_SUMMARIES)
     text = report.render(_recall_file(), {3: None, 5: None, 10: None}, None, whole)
     assert "| over 20k tokens | 10 | 1 | 75.0% (3/4; " in text  # page recall, with its Wilson interval
-    assert "| holdout (totals, in the rows above) | 10 | 1 |" in text
+    # the holdout instance (page recall 3 of 4 at k = 10) is shown as counts only, without a rate or interval
+    assert "| holdout (counts only, in the rows above) | 10 | 1 | 3/4 | 0/1 | 1/1 |" in text
     assert "under the 90% floor" in text and "embedding search is listed for the owner" in text
     assert "| whole document | GLM | 1 | 0.0% (0/1; " in text
     for k in (3, 5, 10):
