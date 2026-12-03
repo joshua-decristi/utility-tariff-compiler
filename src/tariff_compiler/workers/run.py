@@ -121,7 +121,8 @@ def fit(plan: Mapping[str, Any], kept: Mapping[str, Any], room: Any, *, shrink: 
 
 def run_workers_plan(deps: RunDeps, tooling: ToolDeps, *, resume: bool = False, workers: int = 4,
                      shrink: bool = False) -> dict[str, Any]:
-    opened = lifecycle.open_run(deps, Path(deps.out_dir), plans.validate_workers_plan, resume=resume)
+    opened = lifecycle.open_run(deps, Path(deps.out_dir), plans.validate_workers_plan, resume=resume,
+                                env=deps.env)
     plan = deps.plan
 
     def calls(docs: dict[str, list[str]]) -> lifecycle.Calls[Instance]:

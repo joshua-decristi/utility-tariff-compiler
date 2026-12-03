@@ -26,7 +26,7 @@ import json
 import threading
 from collections import Counter
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -129,7 +129,8 @@ class SavedLoop:
 class RunDeps:
     """What a dev run reads (``lifecycle.Inputs``) and the directory it runs in (``DEV_DIR`` for the baselines run,
     ``M4_DIR`` for the loop plan's runs). ``lock``: the dev-holdout lock its summary reports under (None: the pinned
-    lock, ``holdout.load()``, read when the run summarizes); ``now``: the clock of its marker (None: the wall clock)."""
+    lock, ``holdout.load()``, read when the run summarizes); ``now``: the clock of its marker (None: the wall clock);
+    ``env``: the environment a plan on the test split must be allowed by (``preflight.target_refusals``)."""
 
     plan: dict[str, Any]
     split: dict[str, Any]
@@ -144,6 +145,7 @@ class RunDeps:
     commit: Callable[[], tuple[str, bool]] = lifecycle.git_commit
     lock: holdout.Lock | None = None
     now: Callable[[], str] | None = None
+    env: Mapping[str, str] = field(default_factory=dict)  # what a test-split plan is checked against (empty: refused)
 
     def holdout_lock(self) -> holdout.Lock:
         return holdout.load() if self.lock is None else self.lock
@@ -161,7 +163,7 @@ def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
     ``long_documents``, its long-document instances, ``plan.fit_long_documents``) in order until it does (what was
     dropped goes into the marker; a resume leaves out the long-document instances its first start left out); without
     it such a run is refused ``worst_case_over_headroom`` before anything is sent."""
-    opened = lifecycle.open_run(deps, Path(deps.out_dir), validate, resume=resume)
+    opened = lifecycle.open_run(deps, Path(deps.out_dir), validate, resume=resume, env=deps.env)
     plan = DevPlan.from_json(deps.plan)
 
     def calls(docs: dict[str, list[str]]) -> lifecycle.Calls[Job]:
@@ -314,7 +316,8 @@ def _first_retrieved(deps: RunDeps, template: dict[str, str], inst: Instance, pa
 
 
 def run_loop(deps: RunDeps, *, resume: bool = False, workers: int = 4) -> dict[str, Any]:
-    opened = lifecycle.open_run(deps, Path(deps.out_dir) / LOOP, plan_mod.validate_loop_plan, resume=resume)
+    opened = lifecycle.open_run(deps, Path(deps.out_dir) / LOOP, plan_mod.validate_loop_plan, resume=resume,
+                                env=deps.env)
     plan = LoopPlan.from_json(deps.plan)
     r_max = plan.loop.r_max_run
 
@@ -381,7 +384,7 @@ def derived_n(base: Path, n_max: int) -> int:
 
 def run_b2n(deps: RunDeps, *, resume: bool = False, workers: int = 4) -> dict[str, Any]:
     base = Path(deps.out_dir)
-    opened = lifecycle.open_run(deps, base / B2N, plan_mod.validate_loop_plan, resume=resume)
+    opened = lifecycle.open_run(deps, base / B2N, plan_mod.validate_loop_plan, resume=resume, env=deps.env)
     plan = LoopPlan.from_json(deps.plan)
     b2n = plan.b2n
     n = derived_n(base, b2n.n_max)

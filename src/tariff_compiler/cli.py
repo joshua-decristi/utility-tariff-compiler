@@ -418,40 +418,12 @@ def cmd_dev_rehearsal(args: argparse.Namespace) -> None:
     print(json.dumps(dev_rehearsal(out=args.out), indent=2))
 
 
-def _target_deps(plan: Mapping[str, Any]) -> Any:
-    """The real material and the guarded client for an allowed target run (built only after both checks passed)."""
-    from tariff_compiler import paths
-    from tariff_compiler.compiler.baselines import ClientSender, SliceGuard
-    from tariff_compiler.compiler.prompt import load_template
-    from tariff_compiler.devrun import wiring
-    from tariff_compiler.llm.client import default_client
-    from tariff_compiler.runs import preflight
-    from tariff_compiler.spike import wiring as spike_wiring
-    from tariff_compiler.target_run import Deps
-
-    rows = wiring.InstanceRows.of(preflight.load_bench(paths.ROOT), plan)
-    client = default_client(paths.SPANS_DIR / f"{Path(plan['run_dir']).name}.jsonl")
-    send = ClientSender(client, plan["experiment"], plan["model"], plan["settings"], plan["temperature"], 0,
-                        SliceGuard(plan["slice_usd"]))
-
-    def log_hits(label: str, doc: str, hits: list[list[Any]]) -> None:
-        client.spans.write("prompt_instruction_hits", experiment=plan["experiment"], label=label, doc_sha256=doc,
-                           hits=hits)
-
-    return Deps(spike_wiring.pages_loader(), rows.descriptor, rows.meta, send,
-                load_template(paths.ROOT / plan["prompt"]), log_hits)
-
-
+@_refusable
 def cmd_target_run(args: argparse.Namespace) -> None:
-    from tariff_compiler import paths
-    from tariff_compiler.target_run import TargetRefused, target_run
+    from tariff_compiler.devrun.commands import target_run
 
-    try:
-        out = target_run(dict(os.environ), paths.ROOT, args.plan, _target_deps)
-    except TargetRefused as e:
-        print(json.dumps({"refused": e.reasons, **e.detail}, indent=2))
-        sys.exit(2)
-    print(json.dumps(out, indent=2))
+    _run_summary(target_run(dict(os.environ), args.plan, resume=args.resume, workers=args.workers, shrink=args.shrink,
+                            loop_part=args.loop_part))
 
 
 def cmd_replay_keys(args: argparse.Namespace) -> None:
@@ -656,11 +628,17 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--out", type=Path, default=None, help="write the three files under this directory instead of the "
                    "project root (same relative paths); the committed copies are left as they are")
     s.set_defaults(fn=cmd_dev_rehearsal)
-    s = sub.add_parser("target-run", help="run a plan on test-split instances; refuses (exit 2) unless "
-                       "UTC_ALLOW_TEST=1 and prereg/analysis-plan.md is committed, and refuses any dev instance")
+    s = sub.add_parser("target-run", help="run a test-split plan once through its runner; refuses (exit 2) unless "
+                       "UTC_ALLOW_TEST=1 and prereg/analysis-plan.md is committed, then refuses any plan or instance "
+                       "not on the test split and every check a dev run has (needs UTC_ALLOW_PAID=1 to send)")
     # not required by argparse: the refusal must come first and name each missing condition
-    s.add_argument("--plan", type=Path, default=None, help="the run plan (test instances, model, settings); "
-                   "checked only after both conditions hold")
+    s.add_argument("--plan", type=Path, default=None, help="a plan with \"split\": \"test\" of a kind dev-run "
+                   "takes, or a loop plan; read only after both conditions hold")
+    s.add_argument("--resume", action="store_true", help="finish a started run (same commit and plan)")
+    s.add_argument("--workers", type=int, default=4)
+    s.add_argument("--shrink", action="store_true", help="apply the plan's own shrink order, as dev-run does")
+    s.add_argument("--loop-part", default="loop", choices=("loop", "b2n"), help="for a loop plan: which of its two "
+                   "runs (loop first)")
     s.set_defaults(fn=cmd_target_run)
     sub.add_parser("replay-keys", help="($0) re-derive the cache key of every saved call from its plan and document "
                    "and print the saved and derived keys per record (no IDs or text); tools/replay_check.py counts "

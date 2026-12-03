@@ -23,6 +23,7 @@ Each has a default; the default is what this draft assumes. They come from the o
 | 10 | **Squash history before publishing?** | Keep. |
 | 11 | **Test budget.** The owner holds the $13.00 not spendable in the dev run ($20.00 total). Set the test sub-budget. | The shrink order of section 5. |
 | 12 | **AUROC confidence for H4 on dev reports.** Add the utility-clustered bootstrap interval to the dev verifier tables? | Only the rehearsal page has it. |
+| 13 | **Test plan files.** `utc target-run` runs a plan marked `"split": "test"` through the runner of its kind (single call, retrieval, agent, workers, or the loop plan's two runs, `--loop-part loop` then `b2n`) under that runner's own checks. No test plan is written, and the existing plan validators pin dev sub-budgets (and the loop plan's instances to `prereg/m3-dev-plan.json`), so each arm's test plan needs a writer and a validator that accept the test instances and the test sub-budget. | Written with the committed plan, before any test call. |
 
 ## 1. Population
 

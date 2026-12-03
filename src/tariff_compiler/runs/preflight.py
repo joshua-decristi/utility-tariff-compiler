@@ -11,6 +11,14 @@ Each failed check is a ``RunRefused`` with a reason code and IDs only, never con
 - ``document_unavailable`` (``load_documents``): every plan document loads with text; an extraction error or a
   document with no text is never sent as an empty document.
 
+A plan that says ``"split": "test"`` takes the test side instead of ``check_dev``:
+
+- ``test_not_allowed`` (``target_refusals``): ``UTC_ALLOW_TEST`` is ``1`` in the environment the run is given (an
+  argument, so tests never set the real variable) and ``prereg/analysis-plan.md`` is tracked by git and unchanged
+  from ``HEAD``, so the analysis is fixed before any test output exists. Every missing condition is named;
+- ``non_test_instance`` (``check_test``): every instance's label and utility are test in ``split.json`` and its
+  document is one the instance table knows.
+
 A plan's own validator (``plan_invalid``) is built from ``identity_problems``, ``model_problems``, ``prompt_problem``
 and ``worst_case_differs`` plus the rules of that plan.
 """
@@ -18,6 +26,7 @@ and ``worst_case_differs`` plus the rules of that plan.
 from __future__ import annotations
 
 import json
+import subprocess
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -31,6 +40,9 @@ from tariff_compiler.llm.models import ModelNotAllowed, price_for
 
 BENCH_FILES = ("bench-v0/split.json", "bench-v0/instances.jsonl")  # keys of prereg/hashes.json "artifacts"
 HASHES = "prereg/hashes.json"
+ALLOW_TEST = "UTC_ALLOW_TEST"
+ANALYSIS_PLAN = "prereg/analysis-plan.md"
+GIT_TIMEOUT_S = 60
 GROUPS = ("short", "long", "all")  # length groups: up to DOC_TOKEN_LIMIT tokens, over it, both
 
 type Detail = str | int | float | bool | None | Sequence[Detail] | Mapping[str, Detail]  # JSON: IDs, codes, counts
@@ -106,6 +118,55 @@ def check_dev(plan: dict[str, Any], split: dict[str, Any], index: viewer.Index) 
             reason = "unknown_doc"
         elif index.non_dev(index.eiaids_of_doc[doc]):
             reason = "doc_cited_by_non_dev_utility"
+        else:
+            continue
+        bad.append({"label": label, "reason": reason})
+    return bad
+
+
+def targets_test(plan: Mapping[str, Any]) -> bool:
+    """The plan says it runs on the test split (``"split": "test"``); every other plan is a dev plan."""
+    return plan.get("split") == "test"
+
+
+def committed(root: Path, rel: str) -> bool:
+    """``rel`` is tracked by the git repository at ``root`` and identical to its ``HEAD`` copy (False when git does
+    not answer within ``GIT_TIMEOUT_S``)."""
+    def ok(*args: str) -> bool:
+        try:
+            return subprocess.run(["git", *args], cwd=root, capture_output=True,
+                                  timeout=GIT_TIMEOUT_S).returncode == 0
+        except (subprocess.TimeoutExpired, OSError):
+            return False
+    return ok("ls-files", "--error-unmatch", "--", rel) and ok("diff", "--quiet", "HEAD", "--", rel)
+
+
+def target_refusals(env: Mapping[str, str], root: Path) -> list[str]:
+    """Every condition a test-split run lacks (empty: it may go ahead). Nothing else is read."""
+    out = []
+    if env.get(ALLOW_TEST) != "1":
+        out.append("allow_test_not_set")
+    if not (root / ANALYSIS_PLAN).is_file():
+        out.append("analysis_plan_missing")
+    elif not committed(root, ANALYSIS_PLAN):
+        out.append("analysis_plan_not_committed")
+    return out
+
+
+def check_test(plan: dict[str, Any], split: dict[str, Any], index: viewer.Index) -> list[dict[str, str]]:
+    """Instances a test-split run may not send (not test): (label, reason) for each, IDs only. A dev instance has its
+    own runs; a label the split does not name (a typo) is refused the same way."""
+    bad = []
+    for inst in plan["instances"]:
+        label, u, doc = inst["label"], str(inst["eiaid"]), inst["doc_sha256"]
+        if split["instances"].get(label) != "test":
+            reason = "label_not_test"
+        elif index.eiaid_of_label.get(label) != u:
+            reason = "label_utility_mismatch"
+        elif index.split_utilities.get(u) != "test":
+            reason = "utility_not_test"
+        elif not index.eiaids_of_doc.get(doc):
+            reason = "unknown_doc"
         else:
             continue
         bad.append({"label": label, "reason": reason})

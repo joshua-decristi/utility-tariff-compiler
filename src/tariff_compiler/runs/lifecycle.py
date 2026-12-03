@@ -1,7 +1,9 @@
 """The lifecycle of a paid run: a plan is run once, in a run directory of its own.
 
-``open_run``, in order, each a ``RunRefused`` before anything is sent or written:
-``bench_unpinned``; ``plan_invalid`` (the run's own validator); ``non_dev_instance``; ``uncommitted_changes``
+``open_run``, in order, each a ``RunRefused`` before anything is sent or written: for a plan on the test split
+(``preflight.targets_test``) first ``test_not_allowed`` (the environment the run is given and the committed analysis
+plan, ``preflight.target_refusals``); ``bench_unpinned``; ``plan_invalid`` (the run's own validator);
+``non_dev_instance`` (``non_test_instance`` for a test plan); ``uncommitted_changes``
 (nothing under ``WATCHED`` differs from HEAD, ``git_commit``); the run marker
 ``<run dir>/run_marker.json``: ``already_run`` if it is completed, ``already_started`` unless resuming,
 ``resume_mismatch`` if the commit or plan differs, ``nothing_to_resume`` if resuming without one.
@@ -34,7 +36,8 @@ from typing import Any, Literal, Protocol, TypeGuard
 from tariff_compiler import paths, viewer
 from tariff_compiler.llm.client import KeyNotFound, OpenRouterClient, PaidCallsDisabled
 from tariff_compiler.runs import records
-from tariff_compiler.runs.preflight import RunRefused, check_dev, load_documents, require_pinned
+from tariff_compiler.runs.preflight import (RunRefused, check_dev, check_test, load_documents, require_pinned,
+                                            target_refusals, targets_test)
 
 MARKER = "run_marker.json"
 SUMMARY = "summary.json"
@@ -194,13 +197,20 @@ def _marker(out: Path, commit: str, plan_sha: str, resume: bool) -> Resume | Non
 
 
 def open_run(inputs: Inputs, out: Path, validate: Validator, *, resume: bool,
-             dirty_detail: list[str] | None = None) -> Opened:
-    """The preflight refusals, up to the run marker. ``dirty_detail``: what an ``uncommitted_changes`` refusal names."""
+             dirty_detail: list[str] | None = None, env: Mapping[str, str] | None = None) -> Opened:
+    """The preflight refusals, up to the run marker. ``dirty_detail``: what an ``uncommitted_changes`` refusal names.
+    ``env``: the environment a test-split plan is checked against (None: empty, so such a plan is refused)."""
     plan = inputs.plan
+    test = targets_test(plan)
+    if test and (reasons := target_refusals(env or {}, inputs.root)):
+        raise RunRefused("test_not_allowed", reasons)
     require_pinned(inputs.root, inputs.bench_sha256)
     if problems := validate(plan, inputs.root, inputs.split["sha256"]):
         raise RunRefused("plan_invalid", problems)
-    if bad := check_dev(plan, inputs.split, inputs.index):
+    if test:
+        if bad := check_test(plan, inputs.split, inputs.index):
+            raise RunRefused("non_test_instance", bad)
+    elif bad := check_dev(plan, inputs.split, inputs.index):
         raise RunRefused("non_dev_instance", bad)
     commit, dirty = inputs.commit()
     if dirty:

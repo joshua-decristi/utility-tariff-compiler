@@ -12,7 +12,7 @@ write is for a tune utility; holdout items are counted (``holdout_withheld``), n
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -168,14 +168,22 @@ def _agent_scored(plan: Mapping[str, Any]) -> bool:
     return "agent" in plan or plan.get("run_dir") == EQUAL_SPEND_PLAN[1]
 
 
-def dev_run(resume: bool = False, workers: int = 4, plan_path: Path | None = None, shrink: bool = False
-            ) -> dict[str, Any]:
-    """The baselines run, or (``plan_path``) a further baseline or retrieval plan run into its own ``run_dir`` under
-    its own validator; ``shrink`` applies that plan's shrink order when its worst case does not fit."""
+def dev_run(resume: bool = False, workers: int = 4, plan_path: Path | None = None, shrink: bool = False,
+            env: Mapping[str, str] | None = None, loop_part: str = run_mod.LOOP) -> dict[str, Any]:
+    """The baselines run, or (``plan_path``) a further baseline, retrieval, agent, workers or loop plan run into its
+    own ``run_dir`` under its own validator; ``shrink`` applies that plan's shrink order when its worst case does not
+    fit. ``env``: what a test-split plan is checked against (None: nothing, so the lifecycle refuses such a plan).
+    ``loop_part``: which of a loop plan's two runs (``loop``, then ``b2n``)."""
     if plan_path is None:
         return run_mod.run_dev(dev_deps(), resume=resume, workers=workers)
     plan = json.loads(plan_path.read_text())
     deps = _run_deps(plan_path, paths.ROOT / plan["run_dir"], None, paths.SPANS_DIR / f"{Path(plan['run_dir']).name}.jsonl")
+    deps.env = dict(env or {})
+    if "loop" in plan and "b2n" in plan:
+        if loop_part not in (run_mod.LOOP, run_mod.B2N):
+            raise RunRefused("unknown_loop_part", loop_part)
+        run = run_mod.run_loop if loop_part == run_mod.LOOP else run_mod.run_b2n
+        return run(deps, resume=resume, workers=workers)
     if "workers" in plan:
         from tariff_compiler.workers import commands as workers_commands
 
@@ -185,6 +193,25 @@ def dev_run(resume: bool = False, workers: int = 4, plan_path: Path | None = Non
 
         return agent_commands.run(deps, resume=resume, workers=workers, shrink=shrink)
     return run_mod.run_dev(deps, resume=resume, workers=workers, validate=plan_validator(plan), shrink=shrink)
+
+
+def target_run(env: Mapping[str, str], plan_path: Path | None, *, root: Path | None = None, resume: bool = False,
+               workers: int = 4, shrink: bool = False, loop_part: str = run_mod.LOOP,
+               run: Callable[..., dict[str, Any]] | None = None) -> dict[str, Any]:
+    """The test-split run: refuses ``test_not_allowed`` (naming every missing condition) before anything else is read,
+    then ``run_plan_not_given`` and ``not_a_test_plan`` (a plan without ``"split": "test"``: dev has ``dev-run``), then
+    hands the plan to the runner of its kind (``run``, ``dev_run`` by default), whose lifecycle checks the gate again
+    and the rest: pinned bench, the plan's own validator, test instances only, committed tree, worst case against the
+    run slice and the sub-budget's headroom, the run marker, per-call records and resume."""
+    root = paths.ROOT if root is None else root
+    if reasons := preflight.target_refusals(env, root):
+        raise RunRefused("test_not_allowed", reasons)
+    if plan_path is None:
+        raise RunRefused("run_plan_not_given")
+    if not preflight.targets_test(json.loads(plan_path.read_text())):
+        raise RunRefused("not_a_test_plan")
+    return (run or dev_run)(resume=resume, workers=workers, plan_path=plan_path, shrink=shrink, env=env,
+                            loop_part=loop_part)
 
 
 def loop_run(resume: bool = False, workers: int = 4) -> dict[str, Any]:

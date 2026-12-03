@@ -105,11 +105,12 @@ uv run utc dev-agent-report            # docs/dev-agent.md ($0)
 uv run utc dev-workers-report          # docs/dev-workers.md ($0)
 uv run utc ledger                      # spend ledger: caps, sub-budgets, per-model totals
 uv run utc inspect record <label>      # one dev record (logged; refuses test and holdout items)
-uv run utc target-run --plan <plan>    # the test run: refuses without UTC_ALLOW_TEST=1 and a committed analysis plan
+uv run utc target-run --plan <plan>    # the test run: refuses without UTC_ALLOW_TEST=1 and a committed analysis
+                                       # plan, then runs a test plan once through its runner's own checks
 ```
 
 Rebuilding the benchmark downloads public data (`snapshot`, `fetch-docs`, `build-bench`). Paid commands (`probe`,
-`dev-run`) need `UTC_ALLOW_PAID=1`; a run executes its committed plan once and refuses non-dev instances. Documents
+`dev-run`) need `UTC_ALLOW_PAID=1`; a run executes its committed plan once and refuses non-dev instances; `target-run` is the same runners for a plan on the test split. Documents
 are not redistributed: `bench-v0/docs_manifest.jsonl` lists each one's URL, sha256 and Wayback capture. Decisions are
 in `docs/adr/`.
 

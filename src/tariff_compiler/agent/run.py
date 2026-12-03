@@ -104,7 +104,8 @@ def _owed(plan: AgentPlan, jobs: list[Job], kept: Mapping[tuple[str, str], Any])
 
 def run_agent_plan(deps: RunDeps, tooling: ToolDeps, *, resume: bool = False, workers: int = 4,
                    shrink: bool = False) -> dict[str, Any]:
-    opened = lifecycle.open_run(deps, Path(deps.out_dir), plans.validate_agent_plan, resume=resume)
+    opened = lifecycle.open_run(deps, Path(deps.out_dir), plans.validate_agent_plan, resume=resume,
+                                env=deps.env)
     plan = AgentPlan.from_json(deps.plan)
 
     def calls(docs: dict[str, list[str]]) -> lifecycle.Calls[Job]:
