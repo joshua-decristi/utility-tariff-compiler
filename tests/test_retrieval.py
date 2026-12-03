@@ -167,3 +167,16 @@ def test_the_recall_population_is_dev_gtr_passing_the_dev_check(tmp_path):
         _write_bench(root, SPLIT, rows)  # L3 is test, L5 is gtr_unknown; X9 (test utility) also cites L2's document
         got, n_refused = dev_checked(load_bench(root))
         assert ([r["label"] for r in got], n_refused) == (want, refused)
+
+
+def test_the_recall_command_writes_where_out_points_and_defaults_to_the_committed_file(tmp_path, monkeypatch):
+    """The command line passes --out to the measure, so a check can write to scratch and leave the tracked file be."""
+    from tariff_compiler import cli
+    from tariff_compiler.retrieval import commands
+
+    seen = []
+    stub = {k: None for k in ("table", "holdout_totals", "population", "under_floor_at_largest_k", "owner_note")}
+    monkeypatch.setattr(commands, "retrieval_recall", lambda out=None: seen.append(out) or stub)
+    cli.main(["retrieval-recall", "--out", str(tmp_path / "recall.json")])
+    cli.main(["retrieval-recall"])
+    assert seen == [tmp_path / "recall.json", None]

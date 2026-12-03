@@ -260,7 +260,7 @@ def cmd_dev_score(args: argparse.Namespace) -> None:
 def cmd_retrieval_recall(args: argparse.Namespace) -> None:
     from tariff_compiler.retrieval.commands import retrieval_recall
 
-    s = retrieval_recall()
+    s = retrieval_recall(out=args.out)
     print(json.dumps({k: s[k] for k in ("table", "holdout_totals", "population", "under_floor_at_largest_k",
                                         "owner_note")}, indent=2))
 
@@ -509,9 +509,12 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("dev-reports", help="($0) docs/dev-error-breakdown.md and docs/dev-baselines.md from the committed "
                    "result files, merging runs/dev-diagnosis/model-read-causes.json (labelled model-read) if present"
                    ).set_defaults(fn=cmd_dev_reports)
-    sub.add_parser("retrieval-recall", help="($0) recall of the answer key's schedule pages in the top k = 3, 5, 10 "
-                   "pages of the BM25 page index, on every dev GT-R instance; writes runs/dev-retrieval/recall.json "
-                   "(totals by document length; holdout as totals only)").set_defaults(fn=cmd_retrieval_recall)
+    s = sub.add_parser("retrieval-recall", help="($0) recall of the answer key's schedule pages in the top k = 3, 5, "
+                       "10 pages of the BM25 page index, on every dev GT-R instance; writes "
+                       "runs/dev-retrieval/recall.json (totals by document length; holdout as totals only)")
+    s.add_argument("--out", type=Path, default=None,
+                   help="write the totals here instead (default: the committed runs/dev-retrieval/recall.json)")
+    s.set_defaults(fn=cmd_retrieval_recall)
     sub.add_parser("plan-retrieval", help="($0) write the retrieval plans prereg/retrieval-k{3,5,10}-plan.json: GLM's "
                    "retry baseline on the top k pages, long tune dev instances (run each with `utc dev-run --plan`)"
                    ).set_defaults(fn=cmd_plan_retrieval)
