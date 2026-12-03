@@ -1,55 +1,48 @@
 """The README quotes results and names commands; neither may be typed by hand.
 
-Its results table must equal, cell for cell, the chosen columns of the committed results file it names, so a number
-in it can only come from that file. Its ``utc`` commands must be subcommands the CLI actually has.
+Its arms table must equal, cell for cell, the arms of the committed rehearsal summary it names, so a number in it can
+only come from that file; no result-shaped number may appear anywhere else in it. The headline and "what didn't work"
+are the owner's and hold only their placeholder. Its ``utc`` commands must be subcommands the CLI actually has.
 """
 
 from __future__ import annotations
 
+import json
 import re
 
 import pytest
 
 from tariff_compiler import cli, paths
+from tariff_compiler.runs.stats import exact_pct
 
 README = paths.ROOT / "README.md"
-SOURCE = "docs/m4-dev-results.md"
-COLUMNS = ["Config", "n", "Correct @ full coverage", "Hard-fail", "$ / instance"]
-BEGIN = f"<!-- results: columns of {SOURCE}, checked by tests/test_readme.py -->"
-END = "<!-- end results -->"
-
-
-def _cells(line: str) -> list[str]:
-    return [c.strip() for c in line.strip().strip("|").split("|")]
+SOURCE = "runs/dev-rehearsal/summary.json"
+BEGIN = f"<!-- arms: from {SOURCE}, checked by tests/test_readme.py -->"
+END = "<!-- end arms -->"
+POPULATION = {"short": "up to 20k tokens", "long": "over 20k tokens", "all": "every dev instance"}
+PLACEHOLDER = "_Left empty on purpose: the owner writes this section._"
 
 
 def _source_table() -> str:
-    lines = (paths.ROOT / SOURCE).read_text().splitlines()
-    start = next(i for i, ln in enumerate(lines) if ln.startswith("| Config | n |"))
-    header = _cells(lines[start])
-    idx = [header.index(c) for c in COLUMNS]
-    rows = []
-    for ln in lines[start + 2:]:
-        if not ln.startswith("|"):
-            break
-        cells = _cells(ln)
-        rows.append([cells[i] for i in idx])
-    out = ["| " + " | ".join(COLUMNS) + " |", "|" + " --- |" * len(COLUMNS)]
-    out += ["| " + " | ".join(r) + " |" for r in rows]
+    arms = json.loads((paths.ROOT / SOURCE).read_text())["arms"]
+    out = ["| Arm | Architecture | Documents | n | Correct @ full coverage (dev) | $ / instance (dev) |",
+           "| --- | --- | --- | --- | --- | --- |"]
+    out += [f"| {a['name']} | {a['architecture']} | {POPULATION[a['population']]} | {a['n']} | "
+            f"{exact_pct(a['correct_at_full_coverage'])} | ${a['usd_per_instance']:.6f} |" for a in arms.values()]
     return "\n".join(out)
 
 
 def _split_readme() -> tuple[str, str]:
     text = README.read_text()
-    assert text.count(BEGIN) == 1 and text.count(END) == 1, "README needs exactly one marked results block"
+    assert text.count(BEGIN) == 1 and text.count(END) == 1, "README needs exactly one marked arms block"
     head, rest = text.split(BEGIN)
     block, tail = rest.split(END)
     return block.strip(), head + tail
 
 
-def test_readme_results_table_is_the_committed_results_file_column_for_column():
+def test_readme_arms_table_is_the_committed_rehearsal_summary_row_for_row():
     block, _ = _split_readme()
-    assert block == _source_table(), f"README results differ from {SOURCE}; copy the columns {COLUMNS} again"
+    assert block == _source_table(), f"README arms differ from {SOURCE}; copy them again"
 
 
 def test_readme_has_no_result_number_outside_the_quoted_block():
@@ -57,6 +50,15 @@ def test_readme_has_no_result_number_outside_the_quoted_block():
     # integers are not refused, since versions, counts of files and "$0" (nothing spent) are not results.
     _, rest = _split_readme()
     assert not re.findall(r"\d+(?:\.\d+)?%|\b\d+/\d+\b|\$\d+\.\d", rest)
+
+
+def test_the_owners_sections_hold_only_their_placeholder_and_the_chart_is_the_committed_one():
+    text = README.read_text()
+    for heading in ("## Headline", "## What didn't work"):
+        body = text.split(heading + "\n", 1)[1].split("\n## ", 1)[0].strip()
+        assert body == PLACEHOLDER, heading
+    charts = re.findall(r"!\[[^]]*\]\(([^)]+)\)", text)
+    assert charts == ["docs/dev-rehearsal-cost-quality.svg"] and (paths.ROOT / charts[0]).is_file()
 
 
 def _named_commands(text: str) -> set[str]:
