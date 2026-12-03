@@ -11,8 +11,8 @@ marker), and any other plan that does not fit is refused ``worst_case_over_headr
 A job's record (``<run dir>/calls/<label>/<model>.json``, git-ignored) holds the instance's IDs, the model and the
 outcome's codes and numbers (``AgentOutcome.as_dict``: the trace with each call's cache key), no program or text: the
 scorer reads the submitted program back from the cache. The summary holds aggregates and identifiers only; a job
-that ended on a failed, refused or unsent call leaves the run ``started`` for ``--resume`` (finished jobs replay at
-$0).
+that ended on a failed, refused or unsent call leaves the run ``started`` for ``--resume``, which runs those jobs
+again and keeps every other job's record as it was (``finished``).
 """
 
 from __future__ import annotations
@@ -27,13 +27,13 @@ from typing import Any
 from tariff_compiler import holdout
 from tariff_compiler.agent import plans
 from tariff_compiler.agent import prompt as prompt_mod
-from tariff_compiler.agent.loop import AgentOutcome, ClientChat, Limits, Task, run_agent
+from tariff_compiler.agent.loop import ClientChat, Limits, Task, run_agent
 from tariff_compiler.agent.tools import Bills, Workspace
 from tariff_compiler.compiler.baselines import SliceGuard
 from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.devrun.run import RunDeps
 from tariff_compiler.engine.contract import Profile
-from tariff_compiler.runs import lifecycle, preflight
+from tariff_compiler.runs import lifecycle, preflight, records
 from tariff_compiler.runs.preflight import Instance
 
 Job = tuple[Instance, str]  # (instance, model)
@@ -116,9 +116,12 @@ def run_agent_plan(deps: RunDeps, tooling: ToolDeps, *, resume: bool = False, wo
     def calls(docs: dict[str, list[str]]) -> lifecycle.Calls[Job]:
         jobs, dropped = _fit(plan, deps, [(i, m) for i in plan.instances for m in plan.models], shrink)
         guard, stop = SliceGuard(plan.slice_usd), threading.Event()
+        kept = {} if opened.previous is None else finished(opened.out)
 
         def one(job: Job) -> dict[str, Any]:
             inst, model = job
+            if (saved := kept.get((inst.label, model))) is not None:
+                return saved
             chat = ClientChat(deps.client, plans.EXPERIMENT, model, dict(plan.settings[model]), guard, stop)
 
             def emit(kind: str, **f: Any) -> None:
@@ -140,6 +143,13 @@ def run_agent_plan(deps: RunDeps, tooling: ToolDeps, *, resume: bool = False, wo
 
 
 UNFINISHED = ("call_failed", "call_refused", "call_not_sent")  # ends a resume may change
+
+
+def finished(out: Path) -> dict[tuple[str, str], dict[str, Any]]:
+    """A started run's saved records that a resume keeps as they are: every job that ended other than on a failed,
+    refused or unsent call. Re-running one would replay it from the cache, but a run its wall clock stopped could then
+    go on past where it stopped."""
+    return {(r["label"], r["model"]): r for r in records.load(out) if not r["outcome"]["end"].startswith(UNFINISHED)}
 
 
 def summarize_run(records: list[dict[str, Any]], slice_held_usd: float = 0.0, *, lock: holdout.Lock
@@ -169,9 +179,3 @@ def summarize_run(records: list[dict[str, Any]], slice_held_usd: float = 0.0, *,
     return {"jobs": len(records), "complete": not unfinished, "by_model": dict(sorted(by.items())),
             "unfinished": kept, "unfinished_holdout_withheld": withheld, "slice_held_usd": round(slice_held_usd, 6)}
 
-
-def outcome_of(record: Mapping[str, Any]) -> AgentOutcome:
-    """A saved record's outcome, without its program (the scorer reads that from the cache)."""
-    o = record["outcome"]
-    return AgentOutcome(o["end"], None, o["valid"], o["turns"], o["steps"], o["usd"], o["charged_usd"],
-                        o["prompt_tokens"], o["completion_tokens"], o["cached_turns"], o["tools"], o["trace"])

@@ -145,6 +145,27 @@ def test_a_plan_runs_through_the_lifecycle_records_codes_only_and_replays_at_zer
     assert e.value.reason == "already_run"
 
 
+def test_an_outage_leaves_the_run_started_and_a_resume_reruns_only_the_failed_job(root, tmp_path, engine):
+    class Outage(World):
+        def post_json(self, url, body, timeout):
+            if "Schedule G" in body["messages"][1]["content"]:
+                return 503, {"error": {"code": 503, "message": "upstream unavailable"}}
+            return super().post_json(url, body, timeout)
+
+    plan = _plan(root)
+    deps = _deps(root, tmp_path / "a", plan, Outage())
+    out = run_agent_plan(deps, _tooling(tmp_path, engine))
+    assert (out["complete"], out["marker"]["status"], [u["end"] for u in out["unfinished"]]) == (
+        False, "started", ["call_failed:http_503"])
+    kept = (deps.out_dir / "calls" / "L1" / "z-ai.json").read_text()
+    model = World()
+    deps.client._transport = model
+    out = run_agent_plan(deps, _tooling(tmp_path, engine), resume=True)
+    assert (out["complete"], out["marker"]["status"], out["marker"]["resumes"]) == (True, "completed", 1)
+    assert (deps.out_dir / "calls" / "L1" / "z-ai.json").read_text() == kept  # kept as it was, not replayed
+    assert {b["messages"][1]["content"].split("Schedule: ")[1][:10] for b in model.bodies} == {"Schedule G"}
+
+
 def test_a_plan_over_its_room_is_refused_or_shrunk_by_dropping_its_long_documents(root, tmp_path, engine):
     """Three jobs at $0.01 each against a $0.035 sub-budget less a $0.01 holdout reserve: $0.025 of room."""
     plan = _plan(root, ("L1", "L2", "L4")) | {"reserve_usd": 0.01}
