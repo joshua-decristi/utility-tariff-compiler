@@ -40,9 +40,9 @@ EXPERIMENT = "workers"
 SUB_BUDGET_USD = 1.50
 MODEL = DEEPSEEK
 COMPILE_SETTINGS: dict[str, Any] = dict(MODEL_SETTINGS[DEEPSEEK])  # the retrieval arm's, so equal requests replay
-LOCATOR = AgentSettings({"reasoning": {"enabled": False}, "max_tokens": 1024}, max_steps=8, max_usd=0.003,
+LOCATOR = AgentSettings({"reasoning": {"enabled": False}, "max_tokens": 1024}, max_steps=8, max_usd=0.002,
                         wall_clock_s=300.0)
-CRITIC = AgentSettings({"reasoning": {"enabled": False}, "max_tokens": 2048}, max_steps=3, max_usd=0.005,
+CRITIC = AgentSettings({"reasoning": {"enabled": False}, "max_tokens": 1536}, max_steps=3, max_usd=0.003,
                        wall_clock_s=300.0)
 MAX_PAGES = 5  # the locator returns at most this many pages (the retrieval arm's default k)
 SKIP_AT_MOST_PAGES = 2
@@ -50,6 +50,10 @@ FALLBACK_K = 5
 MAX_SCHEMA_RETRIES = plan_mod.MAX_SCHEMA_RETRIES
 CRITIC_REPAIRS = 1
 MAX_CALLS = 100  # the machine's call count is not what bounds a job: each worker's own limits and the $ limit are
+# An instance's list-price $ limit: the machine takes no step whose worst case would pass it, so no instance spends
+# more, whatever its parts' worst cases add up to. With the holdout's 15 instances and the 98 tune ones at this cap,
+# both runs fit the workers sub-budget with the critic repair kept.
+MAX_USD_PER_INSTANCE = 0.013
 WALL_CLOCK_S = 1800.0
 MARKER_EST_PER_PAGE = 8  # estimator tokens a page's [page N] marker may add over the bound's own markers
 FEEDBACK_EST = 3000  # estimator tokens the repair feedback may add over the retry section's ASCII bound (multibyte)
@@ -94,12 +98,16 @@ RULES = {
                "(or no review), by S+C when by either. Separation is reported on the runnable outputs (correct or "
                "incorrect): wrong and right outputs flagged (Wilson 95%), AUROC with its item counts, and accuracy "
                "on the outputs a score accepts at 80% coverage (the strictest threshold reaching it).",
-    "worst_case": "Per instance, at list price: the locator's $ cap (none when it is skipped); the compile, B2 at "
-                  "max_tokens on both calls with the instance's largest 5 pages (an upper bound for any pages it can "
-                  "get); the critic's $ cap; and the critic repair, B2 on the repair request (that bound, a reply at "
-                  "max_tokens, the retry section with feedback) plus a second critic cap. The machine's $ limit per "
-                  "instance is that sum. The runner holds the plan's sum against min(slice_usd, the workers "
-                  "sub-budget's headroom less the holdout reserve at the same settings).",
+    "worst_case": "Per instance, at list price, its parts: the locator's $ cap (none when it is skipped); the "
+                  "compile, B2 at max_tokens on both calls with the instance's largest 5 pages (an upper bound for "
+                  "any pages it can get); the critic's $ cap; and the critic repair, B2 on the repair request (that "
+                  "bound, a reply at max_tokens, the retry section with feedback) plus a second critic cap. The "
+                  "machine's $ limit for the instance is the sum of its parts (without the repair once the shrink "
+                  "rule drops it), at most $0.013: the machine takes no step (a compile, a review, a repair with its "
+                  "review) whose worst case would pass it, so a repair or review that does not fit is not made "
+                  "(reason budget:usd_per_instance) and the instance's worst case is that limit. The runner holds "
+                  "the plan's sum against min(slice_usd, the workers sub-budget's headroom less the holdout reserve "
+                  "at the same settings).",
     "shrink": "Shrink order: the repair with the critic's findings first (every instance's repair part, and the "
               "holdout reserve's), then long documents, the most expensive first, until the worst case fits. "
               "Under --shrink the runner applies it and records it in the marker; without --shrink a plan that does "
@@ -155,11 +163,14 @@ def instance_worst(n_pages: int, est: int, retry_overhead: int) -> dict[str, flo
 
 
 def job_worst(parts: Mapping[str, float], critic_repair: bool) -> float:
-    return float(sum(v for k, v in parts.items() if critic_repair or k != "repair"))
+    """An instance's worst case: its parts (the repair only when kept), at most ``MAX_USD_PER_INSTANCE``, the
+    machine's $ limit for it."""
+    return min(MAX_USD_PER_INSTANCE, float(sum(v for k, v in parts.items() if critic_repair or k != "repair")))
 
 
 def totals(instances: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """The plan's worst case: with and without the critic repair, and by part."""
+    """The plan's worst case: with and without the critic repair (each instance at most its $ limit), and by part
+    before that limit."""
     by = {k: round(sum(float(i["worst_usd"][k]) for i in instances), 6) for k in PARTS}
     return {"total": round(sum(job_worst(i["worst_usd"], True) for i in instances), 6),
             "without_critic_repair": round(sum(job_worst(i["worst_usd"], False) for i in instances), 6),
@@ -198,7 +209,8 @@ def workers_settings(root: Path, baselines_plan: Mapping[str, Any], critic_repai
                        "score_range": list(critic.SCORE_RANGE), "quote_chars": critic.QUOTE_CHARS,
                        "problem_chars": critic.PROBLEM_CHARS},
             "machine": {"r_max": 0, "critic_repairs": critic_repairs, "v4": False, "v5": False,
-                        "max_calls": MAX_CALLS, "wall_clock_s": WALL_CLOCK_S},
+                        "max_calls": MAX_CALLS, "max_usd_per_instance": MAX_USD_PER_INSTANCE,
+                        "wall_clock_s": WALL_CLOCK_S},
             "caps": {"search_k": tools.SEARCH_K, "query_chars": tools.QUERY_CHARS, "page_chars": tools.PAGE_CHARS,
                      "result_chars": tools.RESULT_CHARS},
             "estimates": {"marker_est_per_page": MARKER_EST_PER_PAGE, "feedback_est": FEEDBACK_EST}}

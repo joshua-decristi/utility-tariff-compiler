@@ -146,11 +146,14 @@ def m4_deps(client: OpenRouterClient | None = None) -> run_mod.RunDeps:
 
 
 def plan_validator(plan: Mapping[str, Any]) -> lifecycle.Validator:
-    """A further plan's own validator: an agent plan's (it names its agent), the agent's equal-spend baseline's, a
-    retrieval plan's (it names its retrieval) or a further baseline plan's."""
+    """A further plan's own validator: a workers plan's (it names its workers), an agent plan's (it names its agent),
+    the agent's equal-spend baseline's, a retrieval plan's (it names its retrieval) or a further baseline plan's."""
     from tariff_compiler.agent.plans import EQUAL_SPEND_PLAN, validate_agent_plan, validate_equal_spend_plan
     from tariff_compiler.retrieval.plans import validate_retrieval_plan
+    from tariff_compiler.workers.plans import validate_workers_plan
 
+    if "workers" in plan:
+        return validate_workers_plan
     if "agent" in plan:
         return validate_agent_plan
     if plan.get("run_dir") == EQUAL_SPEND_PLAN[1]:
@@ -173,6 +176,10 @@ def dev_run(resume: bool = False, workers: int = 4, plan_path: Path | None = Non
         return run_mod.run_dev(dev_deps(), resume=resume, workers=workers)
     plan = json.loads(plan_path.read_text())
     deps = _run_deps(plan_path, paths.ROOT / plan["run_dir"], None, paths.SPANS_DIR / f"{Path(plan['run_dir']).name}.jsonl")
+    if "workers" in plan:
+        from tariff_compiler.workers import commands as workers_commands
+
+        return workers_commands.run(deps, resume=resume, workers=workers, shrink=shrink)
     if "agent" in plan:
         from tariff_compiler.agent import commands as agent_commands
 
@@ -249,6 +256,10 @@ def dev_score(allow_incomplete: bool = False, outputs: ScoreOutputs | None = Non
     if not lifecycle.completed(marker) and not allow_incomplete:
         raise RunRefused("dev_run_incomplete", {"status": marker["status"]})
     ctx = _scoring(plan, plan, validate)
+    if plan_path is not None and "workers" in plan:
+        from tariff_compiler.workers import commands as workers_commands
+
+        return workers_commands.score(plan, marker, ctx, outputs)
     if plan_path is not None and _agent_scored(plan):
         from tariff_compiler.agent import commands as agent_commands
 

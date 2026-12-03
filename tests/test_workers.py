@@ -12,12 +12,14 @@ from typing import Any
 import pytest
 
 from c0_world import GOOD_L1, client, const
+from tariff_compiler import holdout
 from tariff_compiler.compiler import prompt as ir_prompt
-from tariff_compiler.compiler.baselines import SliceGuard
+from tariff_compiler.compiler.baselines import Attempt, SliceGuard
+from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.ir.model import RateProgram
 from tariff_compiler.llm.cache import ResponseCache
-from tariff_compiler.workers import critic, locator, rate_sheet
+from tariff_compiler.workers import commands, critic, locator, rate_sheet
 from tariff_compiler.workers.instance import CacheTransports, ClientTransports, run_instance
 from workers_world import CALL_USD, DESC, DOC, NO_FIXED, VERBATIM, Fake, material, settings
 
@@ -203,3 +205,20 @@ def test_without_a_critic_repair_the_kept_findings_reach_the_existing_guards(tmp
     r = run_instance(settings(critic_repairs=0), material(tmp_path), _transports(tmp_path, Fake()), engine.bills)
     assert [x["reason"] for x in r.outcome.transitions][-2:] == ["critic_repairs_exhausted", "clean"]
     assert r.outcome.best_attempt.content == NO_FIXED
+
+
+def test_the_rate_sheet_counts_tool_reports_the_first_parsing_tune_output_by_numbers_only():
+    """Records in sha256(label) order R3, R1, R2 (computed here): R3 is a holdout utility's, R1's output does not
+    parse, so R2's sheet is counted; a test-split label and another model are never read."""
+    def rec(label: str, eiaid: int, content: str, model: str = DS) -> dict[str, Any]:
+        a = Attempt(0, "ok", content=content, finish_reason="stop")
+        return {"label": label, "eiaid": eiaid, "model": model, "sample_index": 0, "attempts": [a.as_dict()]}
+
+    assert sorted(["R1", "R2", "R3"], key=plan_mod.sha_order) == ["R3", "R1", "R2"]
+    recs = [rec("R1", 1, "no JSON"), rec("R2", 2, NO_FIXED), rec("R3", 9, GOOD_L1), rec("T1", 3, GOOD_L1),
+            rec("R2", 2, GOOD_L1, model="z-ai/glm-5.3-flash")]
+    lock = holdout.Lock(frozenset({"9"}), locked=True)
+    out = commands.first_tune_sheet(recs, {"R1", "R2", "R3"}, lock, DS)
+    assert out == {"label": "R2", "model": DS, "lines": 8,
+                   "sections": {"Seasons": 1, "Periods": 1, "Energy charges": 1}}
+    assert commands.first_tune_sheet(recs[:1] + recs[2:3], {"R1", "R3"}, lock, DS) is None

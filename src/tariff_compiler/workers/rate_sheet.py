@@ -101,3 +101,9 @@ def render(program: RateProgram) -> str:
     if program.minimum_charges:
         sections.append(["Minimum charges"] + [f"- {_const(c)}" for c in program.minimum_charges])
     return "\n\n".join("\n".join(s) for s in sections) + "\n"
+
+
+def counts(sheet: str) -> dict[str, object]:
+    """A sheet's shape as numbers only: its lines, and per section (by its fixed title) the lines under it."""
+    sections = {block.splitlines()[0]: len(block.splitlines()) - 1 for block in sheet.strip("\n").split("\n\n")}
+    return {"lines": len(sheet.splitlines()), "sections": sections}

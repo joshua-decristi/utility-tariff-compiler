@@ -273,6 +273,27 @@ def cmd_dev_agent_report(args: argparse.Namespace) -> None:
 
 
 @_refusable
+def cmd_plan_workers(args: argparse.Namespace) -> None:
+    from tariff_compiler.workers import commands
+
+    step = commands.plan_workers_tune if args.step == "plan-workers-tune" else commands.plan_workers_holdout
+    print(json.dumps(step(out=args.out), indent=2, default=str))
+
+
+def cmd_dev_workers_report(args: argparse.Namespace) -> None:
+    from tariff_compiler.workers.commands import workers_report
+
+    print(json.dumps(workers_report(out=args.out), indent=2))
+
+
+@_refusable
+def cmd_rate_sheet_counts(args: argparse.Namespace) -> None:
+    from tariff_compiler.workers.commands import rate_sheet_counts
+
+    print(json.dumps(rate_sheet_counts(args.run, args.model), indent=2))
+
+
+@_refusable
 def cmd_retrieval_recall(args: argparse.Namespace) -> None:
     from tariff_compiler.retrieval.commands import retrieval_recall
 
@@ -476,12 +497,13 @@ def main(argv: list[str] | None = None) -> None:
                         "UTC_ALLOW_PAID=1; exit 2 = refused)")
     dr.add_argument("--resume", action="store_true", help="finish a started run (same commit and plan); done calls replay at $0")
     dr.add_argument("--workers", type=int, default=4)
-    dr.add_argument("--plan", default=None, help="a further baseline, retrieval or agent plan "
-                    "(prereg/qwen-dev-plan.json, prereg/long-dev-plan.json, prereg/retrieval-*-plan.json, "
-                    "prereg/agent-*-plan.json) instead of the baselines plan; it runs into its own run_dir")
+    dr.add_argument("--plan", default=None, help="a further baseline, retrieval, agent or workers "
+                    "plan (prereg/qwen-dev-plan.json, prereg/long-dev-plan.json, prereg/retrieval-*-plan.json, "
+                    "prereg/agent-*-plan.json, prereg/workers-*-plan.json) instead of the baselines plan; it runs "
+                    "into its own run_dir")
     dr.add_argument("--shrink", action="store_true", help="with --plan: drop the plan's shrink_order models, in order, "
                     "or (shrink_order long_documents) its long-document instances, largest worst case first, until "
-                    "the worst case fits (the plan's pre-stated rule)")
+                    "the worst case fits (the plan's pre-stated rule); a workers plan drops its critic repair first")
     dr.set_defaults(fn=cmd_dev_run)
     ds = sub.add_parser("dev-score", help="score the single-call baselines run from the cache ($0); writes "
                         "runs/m3-dev/score.json and docs/m3-dev-results.md")
@@ -565,6 +587,26 @@ def main(argv: list[str] | None = None) -> None:
                        "equal-spend decision ('not run yet' where a run is missing)")
     s.add_argument("--out", type=Path, default=None, help="write the page here instead (default: docs/dev-agent.md)")
     s.set_defaults(fn=cmd_dev_agent_report)
+    workers_plans = {
+        "plan-workers-tune": "($0) write prereg/workers-tune-plan.json: locator, compiler (B2) and critic on every "
+                             "tune dev instance (refused if a worker prompt holds document text); prints its worst "
+                             "case, ceiling, holdout reserve and the validator's problems",
+        "plan-workers-holdout": "($0, once the tune run has completed) write prereg/workers-holdout-plan.json: the "
+                                "tune run's settings on the dev holdout, run once (totals only)",
+    }
+    for name, text in workers_plans.items():
+        a = sub.add_parser(name, help=text)
+        a.add_argument("--out", type=Path, default=None, help="write the plan here instead (default: prereg/)")
+        a.set_defaults(fn=cmd_plan_workers, step=name)
+    s = sub.add_parser("dev-workers-report", help="($0) docs/dev-workers.md from the committed workers plans and "
+                       "scores ('not run yet' where a run is missing)")
+    s.add_argument("--out", type=Path, default=None, help="write the page here instead (default: docs/dev-workers.md)")
+    s.set_defaults(fn=cmd_dev_workers_report)
+    s = sub.add_parser("rate-sheet-counts", help="($0) the rate sheet the critic would read for the first dev tune "
+                       "instance's committed single-call output of a run, as counts of lines and sections only")
+    s.add_argument("--run", default="runs/m3-dev", help="a single-call run directory (default: runs/m3-dev)")
+    s.add_argument("--model", default="deepseek/deepseek-v4.1-flash")
+    s.set_defaults(fn=cmd_rate_sheet_counts)
     sub.add_parser("replay-keys", help="($0) re-derive the cache key of every saved call from its plan and document "
                    "and print the saved and derived keys per record (no IDs or text); tools/replay_check.py counts "
                    "and judges them (exit 1 only on a refusal)").set_defaults(fn=cmd_replay_keys)
