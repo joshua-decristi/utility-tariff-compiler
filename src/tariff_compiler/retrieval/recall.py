@@ -34,7 +34,7 @@ from tariff_compiler.bench import gtr
 from tariff_compiler.bench import lexicon as lx
 from tariff_compiler.bench.plan import DOC_TOKEN_LIMIT
 from tariff_compiler.llm.template import Descriptor
-from tariff_compiler.retrieval import index, query
+from tariff_compiler.retrieval import query
 from tariff_compiler.runs import stats
 
 K_GRID = (3, 5, 10)
@@ -62,11 +62,10 @@ class Found:
 
 
 def found_in_top(descriptor: Descriptor, record: Mapping[str, Any], pages: list[str]) -> tuple[int, dict[int, int]]:
-    """(answer-key pages, per k in ``K_GRID`` how many of them the top k pages hold)."""
+    """(answer-key pages, per k in ``K_GRID`` how many of them the top k pages hold). The top k are picked by
+    ``query.select_pages``, the same call the plans use for the pages they send, from the descriptor alone."""
     want = set(answer_pages(record, pages))
-    idx = index.PageIndex(pages)
-    terms = query.query_terms(descriptor)
-    return len(want), {k: len(want & set(idx.top(terms, k))) for k in K_GRID}
+    return len(want), {k: len(want & set(query.select_pages(descriptor, pages, k))) for k in K_GRID}
 
 
 def _totals(found: list[Found], k: int) -> dict[str, Any]:

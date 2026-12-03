@@ -114,6 +114,28 @@ def test_measure_groups_by_document_length_and_counts_holdout_apart():
     assert found[0].hit[3] == 2 and found[0].hit[10] == 2
 
 
+
+# five invented pages; the descriptor's query (synthetic, light, residential, schedule, a + the generic terms) finds
+# words on pages 1-4 (on pages 3 and 4 only "schedule"), and page 5 shares none of them, so it scores 0 and ranks last
+RANKED_DOC = ["Schedule A. Residential service. Energy charge 11.25¢ per kWh in summer and winter",
+              "Schedule A continued. Customer charge per month. Demand charge per kW",
+              "Schedule A notes", "Schedule A riders and adjustments", "Table 7. 13.37¢"]
+
+
+def test_the_measure_grades_the_descriptors_pages_and_the_records_values_never_move_them():
+    """Two records that differ only in their price: one printed on page 1, one only on page 5, which the descriptor's
+    query ranks last. The second is missed at k = 3 (a measure whose ranking read the record's values would find it),
+    and for both records the pages graded are exactly the ones the plans send, ``query.select_pages``."""
+    desc = {"utility": "Synthetic Light", "eiaid": 1, "sector": "Residential", "schedule": "Schedule A"}
+    on_first = {"label": "A", "sector": "Residential", "energyratestructure": [[{"rate": 0.1125}]]}
+    on_last = on_first | {"energyratestructure": [[{"rate": 0.1337}]]}
+    assert (recall.answer_pages(on_first, RANKED_DOC), recall.answer_pages(on_last, RANKED_DOC)) == ([1], [5])
+    assert recall.found_in_top(desc, on_last, RANKED_DOC) == (1, {3: 0, 5: 1, 10: 1})
+    for record in (on_first, on_last):
+        want = set(recall.answer_pages(record, RANKED_DOC))
+        of, hit = recall.found_in_top(desc, record, RANKED_DOC)
+        assert (of, hit) == (1, {k: len(want & set(query.select_pages(desc, RANKED_DOC, k))) for k in (3, 5, 10)})
+
 def _f(group, holdout, of, hits):
     return recall.Found(group, holdout, of, dict(zip((3, 5, 10), hits, strict=True)))
 
