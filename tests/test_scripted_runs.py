@@ -386,7 +386,7 @@ def test_orchestrator_scripted_run_escalates_and_the_guard_refuses_the_mid_model
         )
         r_max = 0 if label == "L1" else 1
         out = Orchestrator(
-            Config("c0-e2e", r_max, v4=False, v5=False, tau_v4=None, limits=limits),
+            Config("scripted-e2e", r_max, v4=False, v5=False, tau_v4=None, limits=limits),
             [cheap, mid],
             template,
             first,

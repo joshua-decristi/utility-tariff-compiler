@@ -101,7 +101,7 @@ def test_every_viewer_decision_is_logged_with_its_agent_and_exact_fields(tmp_pat
     monkeypatch.delenv("UTC_AGENT", raising=False)
     log = tmp_path / "root" / "bench" / "inspect_log.jsonl"  # its directories are created on first use
     viewer.view_record("Ldev", _index(), lambda lab: {"b": 1, "a": 2}, log)
-    monkeypatch.setenv("UTC_AGENT", "c0-test")
+    monkeypatch.setenv("UTC_AGENT", "guard-test")
     viewer.view_doc("doc_dev", _index(), _doc(["p1", "p2"], hits=[(1, "ignore_instructions")]), page=2, log=log)
     with pytest.raises(viewer.NotDev) as e:
         viewer.view_doc("doc_dev", _index(), _doc([], error="pdf_broken"), log=log)
@@ -113,15 +113,15 @@ def test_every_viewer_decision_is_logged_with_its_agent_and_exact_fields(tmp_pat
         viewer.view_doc("doc_nobody", _index(), _doc(["p1"]), log=log)
     assert _entries(log) == [
         {"agent": "unknown", "kind": "record", "id": "Ldev", "decision": "shown", "reason": "dev", "eiaids": ["1"]},
-        {"agent": "c0-test", "kind": "doc", "id": "doc_dev", "page": 2, "decision": "shown", "reason": "dev",
+        {"agent": "guard-test", "kind": "doc", "id": "doc_dev", "page": 2, "decision": "shown", "reason": "dev",
          "eiaids": ["1", "3"], "instruction_hits": [[2, "ignore_instructions"]]},
-        {"agent": "c0-test", "kind": "doc", "id": "doc_dev", "decision": "refused", "reason": "extract_error",
+        {"agent": "guard-test", "kind": "doc", "id": "doc_dev", "decision": "refused", "reason": "extract_error",
          "eiaids": ["1", "3"]},
-        {"agent": "c0-test", "kind": "doc", "id": "doc_dev", "decision": "refused", "reason": "no_page_0",
+        {"agent": "guard-test", "kind": "doc", "id": "doc_dev", "decision": "refused", "reason": "no_page_0",
          "eiaids": ["1", "3"]},
-        {"agent": "c0-test", "kind": "doc", "id": "doc_dev", "decision": "refused", "reason": "no_page_3",
+        {"agent": "guard-test", "kind": "doc", "id": "doc_dev", "decision": "refused", "reason": "no_page_3",
          "eiaids": ["1", "3"]},
-        {"agent": "c0-test", "kind": "doc", "id": "doc_nobody", "decision": "refused", "reason": "unknown_doc",
+        {"agent": "guard-test", "kind": "doc", "id": "doc_nobody", "decision": "refused", "reason": "unknown_doc",
          "eiaids": []},
     ]
 
