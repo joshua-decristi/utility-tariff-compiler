@@ -167,6 +167,7 @@ def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
         template = prompt_mod.load_template(deps.root / plan.prompt_path)
         jobs: list[Job] = []
         by_model: Counter[str] = Counter()
+        by_label: dict[str, float] = {}
         cached = 0  # jobs that replay whole from the response cache (counted only when the plan says they cost $0)
         sent = None if plan.retrieval_k is None else _planned_pages(deps, plan, docs, plan.retrieval_k)
         for inst in plan.instances:
@@ -180,13 +181,20 @@ def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
                 w = _job_worst(deps, plan, template, job)
                 cached += int(w == 0.0)
                 by_model[call.model] += w
+                by_label[inst.label] = by_label.get(inst.label, 0.0) + w
                 jobs.append(job)
+        worst = float(sum(by_model.values()))
         if shrink and plan.shrink_order:
-            t = deps.client.ledger.totals(plan.experiment)
-            room = min(plan.slice_usd, t.headroom_usd)
-            dropped[:] = plan_mod.shrunk([c.model for c in plan.calls], by_model, list(plan.shrink_order), room)
-            jobs = [j for j in jobs if j[1].model not in dropped]
-        worst = sum(v for m, v in by_model.items() if m not in dropped)
+            room = min(plan.slice_usd, deps.client.ledger.totals(plan.experiment).headroom_usd)
+            if plan.shrink_order == (plan_mod.LONG_DOCUMENTS,):  # whole instances, not models
+                dropped[:] = plan_mod.shrunk_long(deps.plan["instances"], by_label, room)
+                jobs = [j for j in jobs if j[0].label not in dropped]
+                worst -= sum(by_label[lab] for lab in dropped)
+            else:
+                dropped[:] = plan_mod.shrunk([c.model for c in plan.calls], by_model, list(plan.shrink_order), room)
+                jobs = [j for j in jobs if j[1].model not in dropped]
+                worst = float(sum(v for m, v in by_model.items() if m not in dropped))
+        by_instance = plan.shrink_order == (plan_mod.LONG_DOCUMENTS,)
         guard = SliceGuard(plan.slice_usd)
         stop = threading.Event()  # a refusal (ledger or slice) stops every job: nothing more is sent
 
@@ -202,22 +210,27 @@ def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
                                summarize=lambda recs: lifecycle.Summary.of(
                                    summarize_run(recs, guard.held_usd, lock=deps.holdout_lock())),
                                marker_head=lifecycle.plan_pins(deps.plan),
-                               marker_tail=({"dropped_models": ",".join(dropped)} if dropped else {})
+                               marker_tail=({("dropped_instances" if by_instance else "dropped_models"):
+                                             len(dropped) if by_instance else ",".join(dropped)} if dropped else {})
                                | ({"cached_jobs": cached} if plan.cached_jobs_free else {}))
 
     return lifecycle.execute(deps, opened, calls, workers=workers, now=deps.now)
 
 
 def _job_worst(deps: RunDeps, plan: DevPlan, template: dict[str, str], job: Job) -> float:
+    return job_worst(deps.client, deps.meta_of, plan, template, job)
+
+
+def job_worst(client: OpenRouterClient, meta_of: Callable[[str], Meta], plan: DevPlan, template: dict[str, str],
+              job: Job) -> float:
     """A job's worst case in $: B2 at ``max_tokens`` on every call. A plan that says a cached job costs nothing
     (``cached_jobs_free``) first replays the job from the response cache alone ($0, nothing sent): if every attempt
     is found there, the run will replay the same requests and the job's worst case is $0."""
     inst, call, first, _ = job
     settings = plan.settings[call.model]
     if plan.cached_jobs_free:
-        replay = CacheSender(deps.client.cache, call.model, settings, call.temperature, call.sample_index,
-                             url=deps.client.url)
-        compile_b2(replay, template, first, deps.meta_of(inst.label), plan.max_schema_retries)
+        replay = CacheSender(client.cache, call.model, settings, call.temperature, call.sample_index, url=client.url)
+        compile_b2(replay, template, first, meta_of(inst.label), plan.max_schema_retries)
         if replay.misses == 0:
             return 0.0
     return plan_mod.call_worst_usd(call.model, estimate_prompt_tokens(first), plan.retry_overhead,

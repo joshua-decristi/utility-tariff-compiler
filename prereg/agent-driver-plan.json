@@ -1,0 +1,209 @@
+{
+  "plan": "Agent driver choice: prompt v0 on 10 tune dev instances with each of GLM, DeepSeek and Qwen",
+  "name": "agent-driver",
+  "run_dir": "runs/agent-driver",
+  "kind": "driver",
+  "experiment": "agent",
+  "split_sha256": "f255263759c0d4c3007684e85d558d89c12c223ae7f5972b51755fcd2e85a35c",
+  "order": "sha256(label)",
+  "instances": [
+    {
+      "label": "67cefc044fc6ec6f680f363e",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32
+    },
+    {
+      "label": "6877df8065c930276d0ce25e",
+      "eiaid": 6443,
+      "doc_sha256": "e19f777474fed901fe10cd44a797bd6abac277c773b3d99cea5b89331c2e1bf1",
+      "complexity": "demand",
+      "approx_tokens": 6143,
+      "n_pages": 1
+    },
+    {
+      "label": "68c303da071fbce7f505bbd8",
+      "eiaid": 24889,
+      "doc_sha256": "651ca2e8bbdb41eafbe2e63875d0874498a9442b5f23da8850ead0a3babe319d",
+      "complexity": "TOU",
+      "approx_tokens": 23605,
+      "n_pages": 43
+    },
+    {
+      "label": "69392d5e0b0bb3768e0b5588",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "demand",
+      "approx_tokens": 131799,
+      "n_pages": 193
+    },
+    {
+      "label": "69b321fa821b99a1830c1c3d",
+      "eiaid": 17718,
+      "doc_sha256": "d804c7016be9413e53caab1cecc390468083af553fec3a6d35ffe66b8119fc1c",
+      "complexity": "demand",
+      "approx_tokens": 1054,
+      "n_pages": 3
+    },
+    {
+      "label": "6998d61fc1078d54eb035f8e",
+      "eiaid": 14610,
+      "doc_sha256": "381b40b5748c1231bb4e547d517b7d11304dc3d999675e845efb30d33b687a14",
+      "complexity": "flat",
+      "approx_tokens": 1655,
+      "n_pages": 2
+    },
+    {
+      "label": "69392659e9e91cb48b093acc",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "TOU",
+      "approx_tokens": 131799,
+      "n_pages": 193
+    },
+    {
+      "label": "69b3270ea9608156eb096f1f",
+      "eiaid": 17718,
+      "doc_sha256": "56d7a29d50d3ddf2fc6a967d1a11a275313e990e3e24f5a38018b7e49a2c0cd6",
+      "complexity": "demand",
+      "approx_tokens": 1384,
+      "n_pages": 3
+    },
+    {
+      "label": "699de4eb0359af59d703a97e",
+      "eiaid": 9094,
+      "doc_sha256": "cf32b53b2eab3de381a496393e47d3bfb1340b8d3272fd4ff4c6d6ca9e39b36d",
+      "complexity": "flat",
+      "approx_tokens": 4240,
+      "n_pages": 1
+    },
+    {
+      "label": "67cf26e7da3a7a657708aa8b",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32
+    }
+  ],
+  "selection": {
+    "rule": "the first 10 tune instances (dev GT-R passing the dev check, holdout utilities left out) in sha256(label) order",
+    "n": 10,
+    "refused_by_dev_check": 0,
+    "long": 5,
+    "docs": 8,
+    "utilities": 7,
+    "holdout_instances": 0
+  },
+  "calls_per_instance": [
+    {
+      "model": "z-ai/glm-5.3-flash"
+    },
+    {
+      "model": "deepseek/deepseek-v4.1-flash"
+    },
+    {
+      "model": "qwen/qwen3.8-flash"
+    }
+  ],
+  "models": {
+    "z-ai/glm-5.3-flash": {
+      "reasoning": {
+        "effort": "low"
+      },
+      "max_tokens": 16384
+    },
+    "deepseek/deepseek-v4.1-flash": {
+      "reasoning": {
+        "enabled": false
+      },
+      "max_tokens": 4096
+    },
+    "qwen/qwen3.8-flash": {
+      "reasoning": {
+        "enabled": false
+      },
+      "max_tokens": 4096
+    }
+  },
+  "agent": {
+    "prompt": {
+      "path": "prereg/agent-prompt-v0.md",
+      "sha256": "fb44b6ea3d76893aad612e50954d85d39e57e97e00daef092981f9832e8becd7",
+      "version": 0
+    },
+    "limits": {
+      "max_steps": 20,
+      "max_usd_per_instance": 0.01,
+      "wall_clock_s": 600.0
+    },
+    "temperature": 0.0,
+    "tools": [
+      "search",
+      "read_page",
+      "check",
+      "bill",
+      "submit"
+    ],
+    "caps": {
+      "search_k": 5,
+      "query_chars": 200,
+      "page_chars": 6000,
+      "result_chars": 8000,
+      "max_problems": 20
+    },
+    "index": "bm25-1"
+  },
+  "versions": {
+    "ir_version": "0.1",
+    "importer_version": "urdb-ir-0.1",
+    "scoring_version": "urdbjson-contract-1",
+    "engine_version": "pysam-7.1.1/rates-1/timed"
+  },
+  "v5_source": {
+    "eia861_zip_sha256": "f59f6c732bf685fe0a1591b32227f5ce572dc0dfd26bb5caaeed128ac4e3a396"
+  },
+  "endpoint_check": {
+    "read_at": "2026-12-03T05:54Z",
+    "source": "https://openrouter.ai/api/v1/models/<id>/endpoints",
+    "tools": {
+      "z-ai/glm-5.3-flash": {
+        "endpoint": "relace/fp4",
+        "tools": true,
+        "tool_choice": true
+      },
+      "deepseek/deepseek-v4.1-flash": {
+        "endpoint": "wafer/us",
+        "tools": true,
+        "tool_choice": true
+      },
+      "qwen/qwen3.8-flash": {
+        "endpoint": "alibaba/us-east-1",
+        "tools": true,
+        "tool_choice": true
+      }
+    }
+  },
+  "sub_budget_usd": 1.5,
+  "worst_case_usd": {
+    "deepseek/deepseek-v4.1-flash": 0.1,
+    "qwen/qwen3.8-flash": 0.1,
+    "z-ai/glm-5.3-flash": 0.1,
+    "total": 0.3
+  },
+  "slice_usd": 0.3,
+  "reserve_usd": 0.15,
+  "shrink_order": [],
+  "rules": {
+    "driver": "The driver is the model with the most valid submissions on the driver-choice instances (a run that ends with submit and whose program passes V0 schema and V1 invariants); a tie goes to the model whose run was charged less (the ledger's charge, as the run records hold it); a tie in $ goes to the earlier model in the plan's model order. `utc plan-agent-tune` applies this rule to the committed driver-choice score and writes the tune plan.",
+    "prompt": "The first tune run uses prereg/agent-prompt-v0.md. At most two revisions (v1, v2), each a new prompt file committed before its run and holding no text from any bench document (no prompt line of 40 or more characters found word for word on a document page: `utc plan-agent-revision` counts and refuses), each run on the same tune instances and judged on tune only. The final prompt is the version whose completed tune run has the most instances correct at full coverage on the instances every compared run scored; a tie goes to the earlier version.",
+    "holdout": "Once the final prompt is fixed, `utc plan-agent-holdout` writes the holdout plan: the driver and the final prompt on the dev holdout instances, run once; nothing is revised afterwards. Holdout results are reported as totals only.",
+    "equal_spend": "After the v0 tune run is scored, `utc plan-agent-baseline` decides at $0: if the agent's mean list-price $ per tune instance is more than 3 times the driver's single-call retry baseline (B2) mean $ per instance on the tune instances it ran (the existing runs' records, cached calls counted), or the baseline's worst case (a job the response cache replays whole counts $0) does not fit the agent sub-budget's headroom less the holdout reserve, the report says 'no equal-spend baseline'. Otherwise it writes the equal-spend plan: 3 samples of the driver's retry baseline (sample 0 at temperature 0, samples 1 and 2 at 0.7, as the existing self-consistency samples) on every tune instance; samples the existing runs already made replay from the cache at $0, so only the instances that lack self-consistency are paid for (for GLM: the long tune instances). The output is the existing behavioural-majority selection among the 3.",
+    "worst_case": "Each (instance, model) job stops before any model call that would take its list-price spend past max_usd_per_instance, so a job costs at most that; worst_case_usd is that cap times the jobs. The runner holds it against min(slice_usd, the agent sub-budget's headroom less reserve_usd), reserve_usd being kept for the holdout run.",
+    "failure": "A run that ends without submit (a step, $ or wall-clock limit, a malformed tool call, an unknown tool, a reply with no tool call or cut at max_tokens, a failed call) has no output: compile_failed, a hard fail, never retried shorter. A submitted program that fails V0 or V1 is scored as it is (a hard fail). A provider outage (HTTP 5xx or no endpoint) is retried once by --resume, as for the existing arms; finished jobs replay from the cache at $0.",
+    "shrink": "Shrink order across the agent work: the equal-spend baseline on long documents first; then the second prompt revision; then long documents on the driver's most expensive runs. Under --shrink, a plan whose shrink_order is ['long_documents'] drops its long-document instances, largest document first, until its worst case fits; a plan whose shrink_order is ['whole_run'] is refused instead (reported as not run); a plan with no shrink_order is refused when it does not fit."
+  },
+  "run_once": true
+}

@@ -85,8 +85,13 @@ class Turn:
 
 
 class Chat(Protocol):
-    model: str
-    max_tokens: int
+    """A model behind a call: one request (the whole history) in, one reply out."""
+
+    @property
+    def model(self) -> str: ...
+
+    @property
+    def max_tokens(self) -> int: ...
 
     def __call__(self, messages: list[dict[str, Any]]) -> Turn: ...
 

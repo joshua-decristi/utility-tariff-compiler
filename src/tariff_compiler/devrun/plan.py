@@ -57,7 +57,7 @@ import hashlib
 import json
 import math
 from collections import Counter
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -596,6 +596,24 @@ def shrunk(models: list[str], worst: Mapping[str, float], order: list[str], room
         if sum(worst[x] for x in models if x not in dropped) <= room + 1e-9:
             break
         dropped.append(m)
+    return dropped
+
+
+LONG_DOCUMENTS = "long_documents"  # a shrink_order entry that drops long-document instances instead of a model
+
+
+def shrunk_long(instances: Sequence[Mapping[str, Any]], worst: Mapping[str, float], room: float) -> list[str]:
+    """The labels of the long-document instances dropped, the most expensive first (by worst case, then by document
+    size), until the rest's summed worst case fits ``room`` (all long ones at most)."""
+    total = sum(worst.get(i["label"], 0.0) for i in instances)
+    long = sorted((i for i in instances if preflight.group_of(i) == "long"),
+                  key=lambda i: (-worst.get(i["label"], 0.0), -int(i["approx_tokens"]), i["label"]))
+    dropped: list[str] = []
+    for i in long:
+        if total <= room + 1e-9:
+            break
+        dropped.append(i["label"])
+        total -= worst.get(i["label"], 0.0)
     return dropped
 
 

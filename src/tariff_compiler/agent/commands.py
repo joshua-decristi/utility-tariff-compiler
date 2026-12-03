@@ -1,0 +1,255 @@
+"""The agent's commands, wired to the pinned bench, the extracted pages, the committed plans and the response cache.
+Plans ($0, each written once to ``prereg/``): ``utc plan-agent-driver``, ``utc plan-agent-tune`` (after the
+driver-choice run is scored), ``utc plan-agent-revision --version N``, ``utc plan-agent-holdout`` and ``utc
+plan-agent-baseline`` (the equal-spend decision, and its plan when the rule says run). Runs and scores are the
+existing runner's (``utc dev-run --plan``, ``utc dev-score --plan``), which hand agent plans to ``run`` and ``score``
+here. ``utc dev-agent-report`` writes ``docs/dev-agent.md``.
+
+Dev instances only: every plan and score re-checks the split before a document is loaded. Outputs are IDs, counts and
+numbers; holdout instances appear in totals only.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Mapping
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+from tariff_compiler import holdout, paths, pipeline
+from tariff_compiler.agent import plans, report
+from tariff_compiler.agent import prompt as prompt_mod
+from tariff_compiler.agent import run as run_mod
+from tariff_compiler.agent import score as score_mod
+from tariff_compiler.compiler import prompt as ir_prompt
+from tariff_compiler.compiler.baselines import Attempt
+from tariff_compiler.devrun import plan as dev_plan
+from tariff_compiler.devrun import run as dev_run
+from tariff_compiler.devrun import wiring
+from tariff_compiler.engine.contract import panel_from_dir
+from tariff_compiler.engine.engine import BillEngine
+from tariff_compiler.llm.cache import ResponseCache
+from tariff_compiler.llm.client import OpenRouterClient
+from tariff_compiler.runs import lifecycle, preflight
+from tariff_compiler.runs.preflight import RunRefused
+from tariff_compiler.spike import wiring as spike_wiring
+
+if TYPE_CHECKING:
+    from tariff_compiler.devrun.commands import ScoreOutputs, _Scoring
+
+REPORT = Path("docs/dev-agent.md")
+# The existing single-call runs whose B2 records the comparisons replay (sample 0 of GLM and DeepSeek, of GLM on the
+# long documents, of Qwen; GLM's self-consistency samples 1 and 2).
+EXISTING_RUNS = ("runs/m3-dev", "runs/long-dev", "runs/qwen-dev", "runs/m4-dev/b2n")
+
+
+def _sources() -> plans.Sources:
+    bench = wiring.pinned_bench()
+    m3 = json.loads((paths.ROOT / dev_plan.PLAN_FILE).read_text())
+    return plans.Sources(bench, holdout.load().holdout, m3)
+
+
+def _write(plan_file: str, plan: dict[str, Any]) -> dict[str, Any]:
+    pipeline.write_plan_once(paths.ROOT / plan_file, plan)
+    return {"path": plan_file, "n": len(plan["instances"]), "models": [c["model"] for c in plan["calls_per_instance"]],
+            "holdout_instances": plan["selection"]["holdout_instances"], "worst_case_usd": plan["worst_case_usd"],
+            "ceiling_usd": plan["slice_usd"], "reserve_usd": plan["reserve_usd"], "shrink_order": plan["shrink_order"]}
+
+
+def prompt_document_lines(version: int, src: plans.Sources) -> int:
+    """Lines of prompt ``version`` found word for word on a page of a dev document (a count). Only dev documents are
+    read: no agent that writes a prompt has seen another one."""
+    rows, _ = src.checked()
+    load = spike_wiring.pages_loader()
+    docs = []
+    for sha in sorted({r["doc_sha256"] for r in rows}):
+        try:
+            docs.append(load(sha))
+        except preflight.DocumentUnavailable:
+            continue
+    return prompt_mod.document_text_lines((paths.ROOT / prompt_mod.path_of(version)).read_text(), docs)
+
+
+def _clean_prompt(version: int, src: plans.Sources) -> None:
+    if not (paths.ROOT / prompt_mod.path_of(version)).exists():
+        raise RunRefused("prompt_missing", prompt_mod.path_of(version))
+    if found := prompt_document_lines(version, src):
+        raise RunRefused("prompt_has_document_text", {"lines": found})
+
+
+def plan_agent_driver() -> dict[str, Any]:
+    src = _sources()
+    _clean_prompt(0, src)
+    return _write(plans.DRIVER_PLAN[0], plans.build_driver_plan(src))
+
+
+def completed_score(plan_file: str, run_dir: str, root: Path | None = None) -> dict[str, Any]:
+    """A run's committed score, refused unless the run completed and the score is of the committed plan."""
+    root = paths.ROOT if root is None else root
+    s = plans.read_json(root / run_dir / "score.json")
+    if s is None:
+        raise RunRefused("run_not_scored", run_dir)
+    if s["run"].get("status") != "completed":
+        raise RunRefused("run_not_completed", run_dir)
+    if s["run"].get("plan_sha256") != lifecycle.sha256_json(json.loads((root / plan_file).read_text())):
+        raise RunRefused("score_not_of_its_plan", run_dir)
+    return dict(s)
+
+
+def driver_choice(root: Path | None = None) -> dict[str, Any]:
+    """The driver by the committed rule, from the committed driver-choice score."""
+    s = completed_score(*plans.DRIVER_PLAN, root=root)
+    by = s["by_model"]
+    return {"driver": plans.choose_driver(by), "by_model": by, "rule": plans.RULES["driver"],
+            "score": f"{plans.DRIVER_PLAN[1]}/score.json"}
+
+
+def plan_agent_tune() -> dict[str, Any]:
+    choice = driver_choice()
+    return _write(plans.tune_plan(0)[0], plans.build_tune_plan(_sources(), choice["driver"], 0, choice))
+
+
+def plan_agent_revision(version: int) -> dict[str, Any]:
+    """A revision's plan: the previous version's tune run must be scored, and the new prompt clean."""
+    if not 1 <= version <= prompt_mod.MAX_REVISION:
+        raise RunRefused("revision_out_of_range", version)
+    completed_score(*plans.tune_plan(version - 1))
+    src = _sources()
+    _clean_prompt(version, src)
+    v0 = json.loads((paths.ROOT / plans.tune_plan(0)[0]).read_text())
+    return _write(plans.tune_plan(version)[0],
+                  plans.build_tune_plan(src, v0["calls_per_instance"][0]["model"], version, v0["driver_choice"]))
+
+
+def prompt_choice(root: Path | None = None) -> dict[str, Any]:
+    """The final prompt by the committed rule: the most correct on the tune instances every compared run scored."""
+    root = paths.ROOT if root is None else root
+    scores = {}
+    for v in range(prompt_mod.MAX_REVISION + 1):
+        if (root / plans.tune_plan(v)[1] / "score.json").exists():
+            scores[v] = completed_score(*plans.tune_plan(v), root=root)
+    if 0 not in scores:
+        raise RunRefused("run_not_scored", plans.tune_plan(0)[1])
+    common = set.intersection(*(set(s["scored_labels"]) for s in scores.values()))
+    correct = {v: len(common & set(s["correct_labels"])) for v, s in scores.items()}
+    return {"version": plans.choose_prompt(correct), "correct_on_common": correct, "common_instances": len(common),
+            "rule": plans.RULES["prompt"]}
+
+
+def plan_agent_holdout() -> dict[str, Any]:
+    choice = prompt_choice()
+    v0 = json.loads((paths.ROOT / plans.tune_plan(0)[0]).read_text())
+    return _write(plans.HOLDOUT_PLAN[0], plans.build_holdout_plan(_sources(), v0["calls_per_instance"][0]["model"],
+                                                                  choice["version"], choice))
+
+
+# --- the existing single-call records -------------------------------------------------------------------------------
+
+def existing_b2(root: Path, cache: ResponseCache, dirs: tuple[str, ...] = EXISTING_RUNS) -> score_mod.Existing:
+    """(label, model, sample) -> attempts of every saved B2 job of ``dirs`` (reply texts replayed from the cache)."""
+    out: dict[tuple[str, str, int], list[Attempt]] = {}
+    for d in dirs:
+        if (root / d / "calls").exists():
+            recs, _ = wiring.load_records(root / d, cache)
+            for j in map(dev_run.SavedB2Job.from_json, recs):
+                out.setdefault((j.label, j.model, j.sample_index), j.attempts)
+    return out
+
+
+def single_mean_usd(existing: score_mod.Existing, model: str, labels: list[str]) -> float | None:
+    """The driver's mean list-price $ per instance of B2 sample 0 over ``labels`` that have one."""
+    costs = [score_mod.usage(model, existing[(lab, model, 0)])["usd"] for lab in labels if (lab, model, 0) in existing]
+    return sum(costs) / len(costs) if costs else None
+
+
+def plan_agent_baseline(client: OpenRouterClient | None = None) -> dict[str, Any]:
+    """$0, after the v0 tune run is scored: the equal-spend decision (written to ``plans.DECISION``) and, when it is
+    'run', the equal-spend plan."""
+    from tariff_compiler.llm.client import default_client
+
+    tune = completed_score(*plans.tune_plan(0))
+    src = _sources()
+    tune_plan = json.loads((paths.ROOT / plans.tune_plan(0)[0]).read_text())
+    driver = tune_plan["calls_per_instance"][0]["model"]
+    cache = ResponseCache(paths.RESPONSE_CACHE_DB)
+    labels = [i["label"] for i in tune_plan["instances"]]
+    single = single_mean_usd(existing_b2(paths.ROOT, cache), driver, labels)
+    template = ir_prompt.load_template(paths.ROOT / dev_plan.PROMPT_PATH)
+    rows = {r["label"]: r for r in src.bench.rows}
+    plan = plans.build_equal_spend_plan(
+        src, driver, lambda r: dev_plan.first_prompt_est(template, r, wiring.row_descriptor(r)))
+    client = client or default_client(paths.SPANS_DIR / "agent-equal-spend.jsonl")
+    worst = _cached_free_worst(plan, template, client, rows)
+    reserve = 0.0 if lifecycle.completed(lifecycle.read_marker(paths.ROOT / plans.HOLDOUT_PLAN[1])) else \
+        plan["reserve_usd"]
+    room = client.ledger.totals(plans.EXPERIMENT).headroom_usd - reserve
+    decision = plans.equal_spend_decision(tune["by_length"]["all"][driver]["usd_per_instance"], single, worst, room)
+    decision |= {"driver": driver, "single_mean_usd": single, "reserve_usd": reserve,
+                 "tune_score": f"{plans.tune_plan(0)[1]}/score.json"}
+    out = paths.ROOT / plans.DECISION
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(decision, indent=2, sort_keys=True) + "\n")
+    return decision | ({"plan": _write(plans.EQUAL_SPEND_PLAN[0], plan)} if decision["decision"] == "run" else {})
+
+
+def _cached_free_worst(plan: dict[str, Any], template: dict[str, str], client: OpenRouterClient,
+                       rows: Mapping[str, dict[str, Any]]) -> float:
+    """The equal-spend plan's worst case with every job the cache replays whole at $0 (the runner's own rule)."""
+    dp = dev_plan.DevPlan.from_json(plan)
+    docs = preflight.load_documents(plan, spike_wiring.pages_loader())
+    total = 0.0
+    for inst in dp.instances:
+        first = ir_prompt.build_messages(template, wiring.row_descriptor(rows[inst.label]), docs[inst.doc_sha256])
+        for call in dp.calls:
+            total += dev_run.job_worst(client, lambda lab: wiring.row_meta(rows[lab]), dp, template,
+                                       (inst, call, first, 0))
+    return total
+
+
+# --- runs and scores (``utc dev-run --plan`` and ``utc dev-score --plan`` hand agent plans here) --------------------
+
+def run(deps: dev_run.RunDeps, *, resume: bool, workers: int, shrink: bool) -> dict[str, Any]:
+    with BillEngine(cache_path=paths.BILL_CACHE_DB) as engine:
+        tooling = run_mod.ToolDeps(pipeline.sector_panels(panel_from_dir), engine.bills)
+        return run_mod.run_agent_plan(deps, tooling, resume=resume, workers=workers, shrink=shrink)
+
+
+def score(plan: dict[str, Any], marker: Mapping[str, Any], ctx: _Scoring, outputs: ScoreOutputs) -> dict[str, Any]:
+    """An agent plan's score, or the equal-spend baseline's, written to ``outputs``."""
+    from tariff_compiler.runs import records as call_records
+
+    cache = ResponseCache(paths.RESPONSE_CACHE_DB)
+    run_dir = paths.ROOT / plan["run_dir"]
+    agent = "agent" in plan
+    existing = existing_b2(paths.ROOT, cache, EXISTING_RUNS if agent else (plan["run_dir"],))
+    with BillEngine(cache_path=paths.BILL_CACHE_DB) as engine:
+        c = score_mod.Context(ctx.gt.__getitem__, ctx.docs.__getitem__, ctx.panels.__getitem__, ctx.rows.meta,
+                              ctx.table.price, engine, existing)
+        if agent:
+            recs = call_records.load(run_dir)
+            rows, missing = score_mod.agent_rows(plan, recs, c, cache)
+            summary = score_mod.summarize(plan, rows, recs, c, holdout.load()) | {"submitted_missing_in_cache": missing}
+        else:
+            model = plan["calls_per_instance"][0]["model"]
+            rows = score_mod.baseline_rows(plan["instances"], model, c, plans.SAMPLES)
+            summary = {"self_consistency": score_mod.by_length(rows), "instances_with_every_sample": len(rows)}
+    summary["run"] = {"commit": marker.get("commit"), "status": marker["status"],
+                      "plan_sha256": marker.get("plan_sha256"),
+                      **{k: marker[k] for k in ("dropped_instances", "cached_jobs") if k in marker}}
+    outputs.score.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
+    with open(outputs.items, "w") as f:
+        for r in rows:
+            f.write(json.dumps(r, sort_keys=True) + "\n")
+    outputs.results.write_text(report.results_page(plan, summary))
+    return summary
+
+
+def agent_report(out: Path | None = None, root: Path | None = None) -> dict[str, Any]:
+    """$0: ``docs/dev-agent.md`` (default ``out``) from the committed plans, scores and decision; a run not made yet
+    is 'not run yet'."""
+    root = paths.ROOT if root is None else root
+    page, facts = report.render(report.Inputs.read(root))
+    target = root / REPORT if out is None else out
+    target.write_text(page)
+    return facts
+

@@ -1,0 +1,242 @@
+"""An agent plan end to end on an invented bench through the existing run lifecycle, a scripted fake model and the
+existing scorer: the run, its records and summary, the $0 replay of a finished run, the shrink rule, the scores and
+the comparisons on the same instances, and the report. No network, no key, no spend.
+
+The world (``tests/c0_world.py``): L1 (document d1, $10.00 a month and 10.0¢ per kWh) and L2 (d2, 9.0¢ per kWh, with
+an instruction-like passage) are dev tune; L4 is a long document of the same utility as L1. The scripted model, on L1,
+checks a program V2 flags, fixes it and submits the right one; on L2 it reads the page and submits a program at the
+wrong price. Answer keys: L1 at $0.10 per kWh plus $10.00 a month, L2 at $0.09 per kWh.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pytest
+
+from agent_world import Model, tc
+from c0_world import BAD_L1, FLAT, GLM, GOOD_L1, GOOD_L2, PAGES, SPLIT, WRONG_L2, client, desc, write_bench
+from tariff_compiler import holdout, paths, viewer
+from tariff_compiler.agent import plans, report, score
+from tariff_compiler.agent.run import ToolDeps, run_agent_plan
+from tariff_compiler.compiler.baselines import Attempt
+from tariff_compiler.devrun.run import RunDeps
+from tariff_compiler.engine.contract import Profile
+from tariff_compiler.engine.engine import BillEngine
+from tariff_compiler.ir.model import Meta
+from tariff_compiler.runs import records
+from tariff_compiler.runs.preflight import Bench, RunRefused, load_bench
+
+ROWS = [
+    {"label": "L1", "eiaid": 1, "doc_sha256": "d1", "status": "gtr", "complexity": "flat", "approx_tokens": 30,
+     "n_pages": 2, "utility": "Synthetic Light", "sector": "Residential", "name": "Schedule R"},
+    {"label": "L2", "eiaid": 2, "doc_sha256": "d2", "status": "gtr", "complexity": "flat", "approx_tokens": 30,
+     "n_pages": 1, "utility": "Synthetic Power", "sector": "Commercial", "name": "Schedule G"},
+    {"label": "L4", "eiaid": 1, "doc_sha256": "d4", "status": "gtr", "complexity": "flat", "approx_tokens": 25_000,
+     "n_pages": 1, "utility": "Synthetic Light", "sector": "Residential", "name": "Schedule L"},
+]
+SPLIT4 = SPLIT | {"instances": SPLIT["instances"] | {"L4": "dev"}}
+DOCS = PAGES | {"d4": ["Schedule L. Energy Charge: 8.0¢ per kWh"]}
+GT = {"L1": {"label": "L1", "eiaid": 1, "sector": "Residential", "name": "Schedule R", "fixedchargefirstmeter": 10.0,
+             "fixedchargeunits": "$/month", "energyratestructure": [[{"rate": 0.10}]], "energyweekdayschedule": FLAT,
+             "energyweekendschedule": FLAT},
+      "L2": {"label": "L2", "eiaid": 2, "sector": "Commercial", "name": "Schedule G",
+             "energyratestructure": [[{"rate": 0.09}]], "energyweekdayschedule": FLAT, "energyweekendschedule": FLAT}}
+
+
+def script_for(body: dict[str, Any]) -> list[Any]:
+    task = body["messages"][1]["content"]
+    if "Schedule R" in task:
+        return [[tc(0, "read_page", {"page": 2})], [tc(1, "check", {"program": BAD_L1})],
+                [tc(2, "bill", {"program": GOOD_L1, "load_id": "flat"})], [tc(3, "check", {"program": GOOD_L1})],
+                [tc(4, "submit", {"program": GOOD_L1})]]
+    if "Schedule G" in task:
+        return [[tc(0, "read_page", {"page": 1})], [tc(1, "submit", {"program": WRONG_L2})]]
+    return [[tc(0, "submit", {"program": "{}"})]]
+
+
+class World(Model):
+    def __init__(self) -> None:
+        super().__init__([])
+
+    def post_json(self, url: str, body: dict[str, Any], timeout: float) -> tuple[int, dict[str, Any]]:
+        self.script = script_for(body)
+        return super().post_json(url, body, timeout)
+
+
+class Disabled:
+    def post_json(self, *a: Any) -> Any:
+        raise AssertionError("a replay must not send")
+
+
+@pytest.fixture(scope="module")
+def engine():
+    with BillEngine(cache_path=None, workers=1) as e:
+        yield e
+
+
+@pytest.fixture
+def root(tmp_path) -> Path:
+    r = tmp_path / "root"
+    (r / "prereg").mkdir(parents=True)
+    for rel in ("prereg/agent-prompt-v0.md", "prereg/m3-ir-prompt.md"):
+        shutil.copy(paths.ROOT / rel, r / rel)
+    (r / holdout.HOLDOUT_FILE).write_text(json.dumps({"version": holdout.VERSION, "holdout_utilities": [9]}))
+    write_bench(r, SPLIT4, ROWS)
+    return r
+
+
+def _plan(root: Path, labels: tuple[str, ...] = ("L1", "L2")) -> dict[str, Any]:
+    rows = [r for r in ROWS if r["label"] in labels]
+    bench = Bench(SPLIT4, rows, viewer.Index.build(SPLIT4, ROWS), {})
+    m3 = json.loads((paths.ROOT / "prereg/m3-dev-plan.json").read_text())
+    return plans.build_tune_plan(plans.Sources(bench, frozenset({"9"}), m3, root), GLM, 0, {"driver": GLM})
+
+
+def _deps(root: Path, tmp: Path, plan: dict[str, Any], transport: Any, budget: float = 1.50) -> RunDeps:
+    b = load_bench(root)
+    by = {r["label"]: r for r in ROWS}
+    c = client(tmp, transport)
+    c.ledger.set_budget("agent", budget)
+    return RunDeps(plan=plan, split=b.split, index=b.index, descriptor_of=lambda lab: desc(by[lab]),
+                   meta_of=lambda lab: Meta(utility_eia_id=by[lab]["eiaid"], schedule_code="R",
+                                            sector=by[lab]["sector"]),
+                   load_pages=DOCS.__getitem__, client=c, bench_sha256=b.sha256, out_dir=tmp / "out", root=root,
+                   commit=lambda: ("c0ffee", False), lock=holdout.load(root), now=lambda: "2026-12-03T00:00:00+00:00")
+
+
+def _tooling(tmp: Path, engine: BillEngine) -> ToolDeps:
+    np.save(tmp / "flat.npy", np.full(8760, 1.0))
+    flat = [Profile("flat", str(tmp / "flat.npy"), np.full(8760, 1.0))]
+    return ToolDeps({"Residential": flat, "Commercial": flat}, engine.bills)
+
+
+def _context(tooling: ToolDeps, engine: BillEngine, existing: score.Existing | None = None) -> score.Context:
+    return score.Context(GT.__getitem__, DOCS.__getitem__, tooling.panels.__getitem__, lambda lab: None,
+                         lambda u, s: None, engine, existing or {})
+
+
+def test_a_plan_runs_through_the_lifecycle_records_codes_only_and_replays_at_zero(root, tmp_path, engine):
+    plan = _plan(root)
+    model = World()
+    deps = _deps(root, tmp_path / "a", plan, model)
+    out = run_agent_plan(deps, _tooling(tmp_path, engine))
+    marker = json.loads((deps.out_dir / "run_marker.json").read_text())
+    assert (out["complete"], marker["status"], marker["preflight_worst_case_usd"]) == (True, "completed", 0.02)
+    glm = out["by_model"][GLM]
+    assert (glm["jobs"], glm["valid"], glm["turns"], glm["steps"], glm["instruction_hits"]) == (2, 2, 7, 7, 1)
+    assert len(model.bodies) == 7 and deps.client.ledger.totals("agent").committed_usd > 0
+    saved = (deps.out_dir / "calls").glob("*/*.json")
+    text = "".join(p.read_text() for p in saved)
+    assert not any(s in text for s in ("Energy Charge", "Ignore all", '"seasons"'))  # no page text, no program
+    # the same plan again, in a run directory of its own, with nothing to send to: every call replays at $0
+    again = _deps(root, tmp_path / "a", plan, Disabled())
+    again.out_dir = tmp_path / "replay"
+    out2 = run_agent_plan(again, _tooling(tmp_path, engine))
+    assert out2["by_model"][GLM]["cached_turns"] == 7 and out2["by_model"][GLM]["charged_usd"] == 0.0
+    keep = ("valid", "ends", "turns", "steps", "prompt_tokens", "completion_tokens", "usd")
+    assert {k: out2["by_model"][GLM][k] for k in keep} == {k: glm[k] for k in keep}
+    with pytest.raises(RunRefused) as e:
+        run_agent_plan(deps, _tooling(tmp_path, engine))
+    assert e.value.reason == "already_run"
+
+
+def test_a_plan_over_its_room_is_refused_or_shrunk_by_dropping_its_long_documents(root, tmp_path, engine):
+    """Three jobs at $0.01 each against a $0.035 sub-budget less a $0.01 holdout reserve: $0.025 of room."""
+    plan = _plan(root, ("L1", "L2", "L4")) | {"reserve_usd": 0.01}
+    with pytest.raises(RunRefused) as e:
+        run_agent_plan(_deps(root, tmp_path / "a", plan, World(), budget=0.035), _tooling(tmp_path, engine))
+    assert (e.value.reason, e.value.detail["room_usd"]) == ("worst_case_over_headroom", 0.025)
+    deps = _deps(root, tmp_path / "b", plan, World(), budget=0.035)
+    out = run_agent_plan(deps, _tooling(tmp_path, engine), shrink=True)
+    assert out["jobs"] == 2 and out["marker"]["dropped_instances"] == 1
+    assert sorted(p.parent.name for p in (deps.out_dir / "calls").glob("*/*.json")) == ["L1", "L2"]
+    whole = plan | {"shrink_order": ["whole_run"]}  # the second revision is refused instead of shrunk
+    with pytest.raises(RunRefused) as e:
+        run_agent_plan(_deps(root, tmp_path / "c", whole, World(), budget=0.035), _tooling(tmp_path, engine),
+                       shrink=True)
+    assert e.value.reason == "worst_case_over_headroom"
+
+
+def _job(label: str, eiaid: int, steps: list[dict[str, Any]], end: str = "submitted", valid: bool = True
+         ) -> dict[str, Any]:
+    trace = [{"turn": 1, "cache_key": "k"}] + [{"step": i + 1, "turn": 1, **e} for i, e in enumerate(steps)]
+    return {"label": label, "eiaid": eiaid, "model": GLM, "outcome": {"end": end, "valid": valid, "trace": trace}}
+
+
+def test_the_self_correction_trace_is_the_first_tune_job_in_plan_order_that_a_check_or_bill_corrected(root):
+    lock = holdout.Lock(frozenset({"9"}), True)
+    fixed = [{"tool": "check", "program": "p1", "clean": False}, {"tool": "check", "program": "p2", "clean": True}]
+    billed = [{"tool": "bill", "program": "p1", "error": "not_runnable"}, {"tool": "check", "program": "p2",
+                                                                         "clean": True}]
+    same = [{"tool": "bill", "program": "p1", "error": "unknown_load"}, {"tool": "check", "program": "p1",
+                                                                       "clean": True}]
+    jobs = [_job("A", 1, same), _job("B", 9, fixed), _job("C", 1, fixed, valid=False), _job("D", 1, billed),
+            _job("E", 1, fixed)]
+    found = score.self_correction(jobs, ["A", "B", "C", "E", "D"], lock)
+    assert found is not None and found["label"] == "E"  # A: same program; B: holdout; C: invalid submit
+    assert score.self_correction(jobs[:4], ["A", "B", "C", "D"], lock)["label"] == "D"
+    assert score.self_correction(jobs[:3], ["A", "B", "C"], lock) is None
+
+
+def test_scores_compare_the_agent_with_the_single_call_and_self_consistency_on_the_same_instances(
+        root, tmp_path, engine):
+    plan = _plan(root)
+    deps = _deps(root, tmp_path / "a", plan, World())
+    tooling = _tooling(tmp_path, engine)
+    run_agent_plan(deps, tooling)
+    recs = records.load(deps.out_dir)
+    def ok(content: str) -> list[Attempt]:
+        return [Attempt(0, "ok", content=content, finish_reason="stop", prompt_tokens=1000, completion_tokens=100)]
+
+    existing = {("L1", GLM, 0): ok(GOOD_L1), ("L2", GLM, 0): ok(GOOD_L2), ("L1", GLM, 1): ok(GOOD_L1),
+                ("L1", GLM, 2): ok(BAD_L1)}
+    c = _context(tooling, engine, existing)
+    rows, missing = score.agent_rows(plan, recs, c, deps.client.cache)
+    assert missing == 0 and sorted((r["label"], r["status"], r["end"]) for r in rows) == [
+        ("L1", "correct", "submitted"), ("L2", "incorrect", "submitted")]
+    s = score.summarize(plan, rows, recs, c, deps.lock)
+    agent = s["by_length"]["all"][GLM]
+    assert agent["correct_at_full_coverage"] == {"k": 1, "n": 2, "rate": 0.5, "wilson95": [0.0945, 0.9055]}
+    assert (agent["valid_submissions"], agent["steps_per_instance"], agent["turns_per_instance"]) == (2, 3.5, 3.5)
+    assert s["single_call"]["all"][GLM]["correct_at_full_coverage"]["k"] == 2
+    sc = s["self_consistency_existing"]["all"][GLM]  # only L1 has all three samples; two of them agree
+    assert (sc["n"], sc["correct_at_full_coverage"]["k"]) == (1, 1)
+    assert sc["usd_per_instance"] == pytest.approx(3 * (1000 * 0.0356 + 100 * 0.0815) / 1e6)
+    assert (s["scored_labels"], s["correct_labels"]) == (["L1", "L2"], ["L1"])
+    totals = score.summarize(plan | {"kind": "holdout"}, rows, recs, c, deps.lock)["holdout_totals"]["all"][GLM]
+    assert (totals["n"], totals["correct"], totals["hard_fail"]) == (2, 1, 0)
+    assert "correct_at_full_coverage" not in totals  # counts only, no rate
+    trace = s["self_correction"]
+    assert trace["label"] == "L1" and [e.get("tool") for e in trace["trace"] if "step" in e] == [
+        "read_page", "check", "bill", "check", "submit"]
+    # an answer key the program does not match changes the score, never the run's records
+    c2 = score.Context(lambda lab: GT[lab] | {"energyratestructure": [[{"rate": 0.11}]]}, DOCS.__getitem__,
+                       c.panel_for, c.meta_for, c.eia_price_for, engine)
+    assert {r["status"] for r in score.agent_rows(plan, recs, c2, deps.client.cache)[0]} == {"incorrect"}
+
+
+def test_the_report_renders_not_run_yet_rows_and_a_declined_baseline_and_holds_no_text(root, tmp_path, engine):
+    page, facts = report.render(report.Inputs(None, None, {0: (None, None), 1: (None, None), 2: (None, None)},
+                                              None, None, None, None))
+    assert facts == {"driver": None, "tune_scored": [], "holdout_scored": False, "equal_spend": None}
+    assert page.count(report.NOT_RUN) >= 9 and "Wilson 95%" in page
+    plan = _plan(root)
+    deps = _deps(root, tmp_path / "a", plan, World())
+    tooling = _tooling(tmp_path, engine)
+    run_agent_plan(deps, tooling)
+    recs = records.load(deps.out_dir)
+    c = _context(tooling, engine)
+    s = score.summarize(plan, score.agent_rows(plan, recs, c, deps.client.cache)[0], recs, c, deps.lock)
+    decision = plans.equal_spend_decision(0.01, 0.001, 0.0, 1.0)
+    page, facts = report.render(report.Inputs(None, None, {0: (plan, s), 1: (None, None), 2: (None, None)}, None,
+                                              None, decision, None))
+    assert facts["driver"] == GLM and facts["equal_spend"] == "no_equal_spend_baseline"
+    assert "| all | Agent, prompt v0 | 2 | 50.0% (1/2; 9.5–90.5%) |" in page
+    assert page.count(report.NO_BASELINE) == 4  # three length rows and the decision
+    assert "Instance `L1`" in page and "| 5 | 5 | submit |" in page
+    assert not any(t in page for t in ("Energy Charge", "Ignore all", "Customer Charge"))

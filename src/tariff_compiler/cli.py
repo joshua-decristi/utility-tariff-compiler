@@ -257,6 +257,22 @@ def cmd_dev_score(args: argparse.Namespace) -> None:
 
 
 @_refusable
+def cmd_plan_agent(args: argparse.Namespace) -> None:
+    from tariff_compiler.agent import commands
+
+    step = {"plan-agent-driver": commands.plan_agent_driver, "plan-agent-tune": commands.plan_agent_tune,
+            "plan-agent-holdout": commands.plan_agent_holdout, "plan-agent-baseline": commands.plan_agent_baseline}
+    out = commands.plan_agent_revision(args.version) if args.step == "plan-agent-revision" else step[args.step]()
+    print(json.dumps(out, indent=2, default=str))
+
+
+def cmd_dev_agent_report(args: argparse.Namespace) -> None:
+    from tariff_compiler.agent.commands import agent_report
+
+    print(json.dumps(agent_report(out=args.out), indent=2))
+
+
+@_refusable
 def cmd_retrieval_recall(args: argparse.Namespace) -> None:
     from tariff_compiler.retrieval.commands import retrieval_recall
 
@@ -460,9 +476,9 @@ def main(argv: list[str] | None = None) -> None:
                         "UTC_ALLOW_PAID=1; exit 2 = refused)")
     dr.add_argument("--resume", action="store_true", help="finish a started run (same commit and plan); done calls replay at $0")
     dr.add_argument("--workers", type=int, default=4)
-    dr.add_argument("--plan", default=None, help="a further baseline or retrieval plan (prereg/qwen-dev-plan.json, "
-                    "prereg/long-dev-plan.json, prereg/retrieval-*-plan.json) instead of the baselines plan; it runs "
-                    "into its own run_dir")
+    dr.add_argument("--plan", default=None, help="a further baseline, retrieval or agent plan "
+                    "(prereg/qwen-dev-plan.json, prereg/long-dev-plan.json, prereg/retrieval-*-plan.json, "
+                    "prereg/agent-*-plan.json) instead of the baselines plan; it runs into its own run_dir")
     dr.add_argument("--shrink", action="store_true", help="with --plan: drop the plan's shrink_order models, in order, "
                     "until the worst case fits (the plan's pre-stated rule)")
     dr.set_defaults(fn=cmd_dev_run)
@@ -526,6 +542,28 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--out", type=Path, default=None,
                    help="write the page here instead (default: the committed docs/dev-retrieval.md)")
     s.set_defaults(fn=cmd_dev_retrieval_report)
+    agent_plans = {
+        "plan-agent-driver": "($0) write prereg/agent-driver-plan.json: prompt v0 on the first 10 tune dev instances "
+                             "with each of GLM, DeepSeek and Qwen (refused if the prompt holds document text)",
+        "plan-agent-tune": "($0, after the driver-choice run is scored) pick the driver by the plan's rule and write "
+                           "prereg/agent-tune-v0-plan.json: the driver on every tune dev instance",
+        "plan-agent-revision": "($0, after the previous version's tune run is scored) write the tune plan of a new "
+                               "prompt file prereg/agent-prompt-v<N>.md (refused if it holds document text)",
+        "plan-agent-holdout": "($0, after the tune runs) pick the final prompt by the plan's rule and write "
+                              "prereg/agent-holdout-plan.json (the holdout, once; totals only)",
+        "plan-agent-baseline": "($0, after the v0 tune run is scored) decide the equal-spend baseline by the plan's "
+                               "rule; writes runs/agent-equal-spend/decision.json and, if it says run, "
+                               "prereg/agent-equal-spend-plan.json",
+    }
+    for name, text in agent_plans.items():
+        a = sub.add_parser(name, help=text)
+        if name == "plan-agent-revision":
+            a.add_argument("--version", type=int, required=True, help="the revision: 1 or 2")
+        a.set_defaults(fn=cmd_plan_agent, step=name)
+    s = sub.add_parser("dev-agent-report", help="($0) docs/dev-agent.md from the committed agent plans, scores and "
+                       "equal-spend decision ('not run yet' where a run is missing)")
+    s.add_argument("--out", type=Path, default=None, help="write the page here instead (default: docs/dev-agent.md)")
+    s.set_defaults(fn=cmd_dev_agent_report)
     sub.add_parser("replay-keys", help="($0) re-derive the cache key of every saved call from its plan and document "
                    "and print the saved and derived keys per record (no IDs or text); tools/replay_check.py counts "
                    "and judges them (exit 1 only on a refusal)").set_defaults(fn=cmd_replay_keys)

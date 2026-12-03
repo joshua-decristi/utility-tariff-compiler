@@ -1,0 +1,200 @@
+"""The agent's plans and their rules on an invented bench, and the committed driver-choice plan on the pinned one.
+
+The invented bench: utilities 1 to 5 are dev tune, 6 is dev holdout, 7 is test; 15 GT-R instances, three of them on
+documents over 20k tokens. Expected orders come from sha256(label) computed here, expected dollars from the plan's
+pinned cap ($0.01 per job) by hand.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from tariff_compiler import holdout, paths, viewer
+from tariff_compiler.agent import commands, plans
+from tariff_compiler.agent.plans import DEEPSEEK, GLM, Sources
+from tariff_compiler.devrun import plan as plan_mod
+from tariff_compiler.runs import lifecycle
+from tariff_compiler.runs.preflight import Bench, RunRefused, pinned_bench
+
+QWEN = plan_mod.QWEN
+LABELS = [f"I{i:02d}" for i in range(15)]
+UTILITY = {lab: (6 if i in (3, 7) else 7 if i == 14 else 1 + i % 5) for i, lab in enumerate(LABELS)}
+LONG = {"I01", "I05", "I09"}
+
+
+def _row(lab: str) -> dict[str, Any]:
+    return {"label": lab, "eiaid": UTILITY[lab], "doc_sha256": f"d{lab}", "status": "gtr", "complexity": "flat",
+            "approx_tokens": 30_000 + int(lab[1:]) if lab in LONG else 500, "n_pages": 3, "utility": f"U{UTILITY[lab]}",
+            "sector": "Residential", "name": f"Schedule {lab}"}
+
+
+ROWS = [_row(lab) for lab in LABELS]
+SPLIT = {"sha256": "S" * 64, "utilities": {str(u): "test" if u == 7 else "dev" for u in range(1, 8)},
+         "instances": {lab: "test" if UTILITY[lab] == 7 else "dev" for lab in LABELS}}
+
+
+def _sha(lab: str) -> str:
+    return hashlib.sha256(lab.encode()).hexdigest()
+
+
+@pytest.fixture
+def root(tmp_path) -> Path:
+    r = tmp_path / "root"
+    (r / "prereg").mkdir(parents=True)
+    for rel in ("prereg/agent-prompt-v0.md", plan_mod.PROMPT_PATH):
+        shutil.copy(paths.ROOT / rel, r / rel)
+    for v in (1, 2):
+        shutil.copy(paths.ROOT / "prereg/agent-prompt-v0.md", r / f"prereg/agent-prompt-v{v}.md")
+    (r / holdout.HOLDOUT_FILE).write_text(json.dumps({"version": holdout.VERSION, "holdout_utilities": [6]}))
+    return r
+
+
+@pytest.fixture
+def src(root) -> Sources:
+    m3 = json.loads((paths.ROOT / plan_mod.PLAN_FILE).read_text())
+    bench = Bench(SPLIT, ROWS, viewer.Index.build(SPLIT, ROWS), {})
+    return Sources(bench, frozenset({"6"}), m3, root)
+
+
+TUNE = sorted((lab for lab in LABELS if UTILITY[lab] not in (6, 7)), key=_sha)
+HOLDOUT = sorted((lab for lab in LABELS if UTILITY[lab] == 6), key=_sha)
+
+
+def _labels(plan: dict[str, Any]) -> list[str]:
+    return [i["label"] for i in plan["instances"]]
+
+
+def test_the_driver_plan_is_the_first_ten_tune_instances_on_every_model(src, root):
+    p = plans.build_driver_plan(src)
+    assert _labels(p) == TUNE[:10] and [c["model"] for c in p["calls_per_instance"]] == [GLM, DEEPSEEK, QWEN]
+    assert p["worst_case_usd"] == {DEEPSEEK: 0.1, QWEN: 0.1, GLM: 0.1, "total": 0.3} and p["slice_usd"] == 0.3
+    assert p["reserve_usd"] == 0.02 and p["shrink_order"] == []  # 2 holdout instances x $0.01
+    assert p["models"][QWEN] == {"reasoning": {"enabled": False}, "max_tokens": 4096}
+    assert plans.validate_agent_plan(p, root, SPLIT["sha256"]) == []
+
+
+def test_tune_revision_and_holdout_plans_split_the_dev_instances_and_carry_their_shrink_order(src, root):
+    v0, v1, v2 = (plans.build_tune_plan(src, DEEPSEEK, v, {"driver": DEEPSEEK}) for v in (0, 1, 2))
+    assert _labels(v0) == TUNE and v0["selection"]["long"] == 3 and v0["worst_case_usd"]["total"] == 0.12
+    assert [p["shrink_order"] for p in (v0, v1, v2)] == [["long_documents"], ["long_documents"], ["whole_run"]]
+    assert [p["agent"]["prompt"]["path"] for p in (v0, v2)] == ["prereg/agent-prompt-v0.md",
+                                                                "prereg/agent-prompt-v2.md"]
+    hold = plans.build_holdout_plan(src, DEEPSEEK, 1, {"version": 1})
+    assert _labels(hold) == HOLDOUT and hold["reserve_usd"] == 0.0 and hold["selection"]["holdout_instances"] == 2
+    assert all(plans.validate_agent_plan(p, root, SPLIT["sha256"]) == [] for p in (v0, v1, v2, hold))
+
+
+@pytest.mark.parametrize(("change", "code"), [
+    (lambda p: p["agent"]["limits"].update(max_steps=40), "agent_settings_changed"),
+    (lambda p: p["rules"].update(driver="the cheapest"), "rules_changed"),
+    (lambda p: p["instances"].reverse(), "instances_not_in_sha256_order"),
+    (lambda p: p["instances"].append(_row(HOLDOUT[0]) | {}), "holdout_side_wrong"),
+    (lambda p: p["models"][GLM].update(max_tokens=99), "model_settings_not_pinned:" + GLM),
+    (lambda p: p["agent"]["prompt"].update(sha256="0" * 64), "prompt_sha256_mismatch"),
+    (lambda p: p["agent"]["prompt"].update(path="prereg/other.md"), "prompt_not_a_version"),
+    (lambda p: p["worst_case_usd"].update(total=0.01), "worst_case_mismatch"),
+    (lambda p: p.update(run_dir="runs/m3-dev"), "run_dir_invalid"),
+    (lambda p: p.update(slice_usd=2.0), "slice_over_limit"),
+    (lambda p: p["endpoint_check"]["tools"][GLM].update(endpoint="other"), "endpoints_changed"),
+])
+def test_the_validator_refuses_a_changed_agent_plan(src, root, change, code):
+    p = json.loads(json.dumps(plans.build_driver_plan(src)))
+    change(p)
+    assert code in plans.validate_agent_plan(p, root, SPLIT["sha256"])
+
+
+def test_a_holdout_plan_must_hold_only_holdout_instances(src, root):
+    hold = plans.build_holdout_plan(src, GLM, 0, {})
+    hold["instances"].append({k: _row(TUNE[0])[k] for k in hold["instances"][0]})
+    assert "holdout_side_wrong" in plans.validate_agent_plan(hold, root, SPLIT["sha256"])
+
+
+def test_the_driver_rule_counts_valid_submissions_then_the_charge_then_the_model_order():
+    by = {GLM: {"valid": 7, "charged_usd": 0.02}, DEEPSEEK: {"valid": 8, "charged_usd": 0.09},
+          QWEN: {"valid": 8, "charged_usd": 0.05}}
+    assert plans.choose_driver(by) == QWEN  # tie on 8 valid: Qwen was charged less
+    by[QWEN]["charged_usd"] = 0.09
+    assert plans.choose_driver(by) == DEEPSEEK  # tie in $ too: the earlier model in the plan's order
+    by[GLM]["valid"] = 9
+    assert plans.choose_driver(by) == GLM
+
+
+def test_the_prompt_rule_takes_the_most_correct_and_a_tie_to_the_earlier_version():
+    assert plans.choose_prompt({0: 40, 1: 44, 2: 44}) == 1
+    assert plans.choose_prompt({0: 40}) == 0
+
+
+@pytest.mark.parametrize(("agent", "single", "worst", "room", "want"), [
+    (0.006, 0.002, 0.30, 0.40, ("run", "")),  # exactly 3 single calls: equal spend is possible
+    (0.0061, 0.002, 0.30, 0.40, ("no_equal_spend_baseline", "agent_costs_more_than_3_single_calls")),
+    (0.004, 0.002, 0.41, 0.40, ("no_equal_spend_baseline", "baseline_does_not_fit_the_sub_budget")),
+    (0.004, None, 0.0, 1.0, ("no_equal_spend_baseline", "no_single_call_cost")),
+])
+def test_the_equal_spend_rule(agent, single, worst, room, want):
+    d = plans.equal_spend_decision(agent, single, worst, room)
+    assert (d["decision"], d["reason"]) == want
+
+
+def test_the_shrink_rule_drops_long_documents_most_expensive_first_and_never_a_short_one():
+    insts = [_row(lab) for lab in ("I00", "I01", "I05", "I09")]
+    worst = {"I00": 0.5, "I01": 0.2, "I05": 0.3, "I09": 0.3}  # I05 and I09 tie on $: the larger document goes first
+    assert plan_mod.shrunk_long(insts, worst, 0.85) == ["I09", "I05"]
+    assert plan_mod.shrunk_long(insts, worst, 1.30) == []
+    assert plan_mod.shrunk_long(insts, worst, 0.10) == ["I09", "I05", "I01"]  # the short one stays even if over
+
+
+def test_the_equal_spend_plan_draws_three_samples_of_the_retry_baseline_on_every_tune_instance(src, root):
+    p = plans.build_equal_spend_plan(src, GLM, lambda r: 2 * int(r["approx_tokens"]) + 1000)
+    assert _labels(p) == TUNE and p["calls_per_instance"] == [
+        {"model": GLM, "sample_index": 0, "temperature": 0.0}, {"model": GLM, "sample_index": 1, "temperature": 0.7},
+        {"model": GLM, "sample_index": 2, "temperature": 0.7}]
+    one = plan_mod.worst_by_model(p["instances"], [GLM], p["models"], p["prompt"]["retry_overhead_tokens_est"])
+    assert p["worst_case_usd"]["total"] == round(3 * one[GLM], 6) and p["cached_jobs_free"] is True
+    assert plans.validate_equal_spend_plan(p, root, SPLIT["sha256"]) == []
+    p["calls_per_instance"][2]["temperature"] = 0.0
+    assert "samples_changed" in plans.validate_equal_spend_plan(p, root, SPLIT["sha256"])
+
+
+def _score(root: Path, plan_file: str, run_dir: str, body: dict[str, Any], status: str = "completed") -> None:
+    plan = {"name": run_dir, "instances": []}
+    (root / plan_file).write_text(json.dumps(plan))
+    (root / run_dir).mkdir(parents=True, exist_ok=True)
+    (root / run_dir / "score.json").write_text(json.dumps(
+        body | {"run": {"status": status, "plan_sha256": lifecycle.sha256_json(plan)}}))
+
+
+def test_the_driver_and_prompt_choices_read_only_completed_scores_of_their_own_plans(root):
+    with pytest.raises(RunRefused) as e:
+        commands.driver_choice(root)
+    assert e.value.reason == "run_not_scored"
+    by = {GLM: {"valid": 9, "charged_usd": 0.03, "jobs": 10}, DEEPSEEK: {"valid": 9, "charged_usd": 0.02, "jobs": 10}}
+    _score(root, *plans.DRIVER_PLAN, {"by_model": by}, status="started")
+    with pytest.raises(RunRefused) as e:
+        commands.driver_choice(root)
+    assert e.value.reason == "run_not_completed"
+    _score(root, *plans.DRIVER_PLAN, {"by_model": by})
+    assert commands.driver_choice(root)["driver"] == DEEPSEEK
+    (root / plans.DRIVER_PLAN[0]).write_text(json.dumps({"name": "edited"}))
+    with pytest.raises(RunRefused) as e:
+        commands.driver_choice(root)
+    assert e.value.reason == "score_not_of_its_plan"
+    # versions compared on the instances every run scored: v1 scored one fewer, so the tie is on the common two
+    _score(root, *plans.tune_plan(0), {"scored_labels": ["a", "b", "c"], "correct_labels": ["a", "c"]})
+    _score(root, *plans.tune_plan(1), {"scored_labels": ["a", "b"], "correct_labels": ["a", "b"]})
+    choice = commands.prompt_choice(root)
+    assert (choice["version"], choice["correct_on_common"], choice["common_instances"]) == (1, {0: 1, 1: 2}, 2)
+
+
+def test_the_committed_driver_plan_is_valid_and_rebuilds_from_the_pinned_bench():
+    committed = json.loads((paths.ROOT / plans.DRIVER_PLAN[0]).read_text())
+    bench = pinned_bench()
+    m3 = json.loads((paths.ROOT / plan_mod.PLAN_FILE).read_text())
+    assert plans.validate_agent_plan(committed, paths.ROOT, bench.split["sha256"]) == []
+    assert plans.build_driver_plan(Sources(bench, holdout.load().holdout, m3)) == committed
+    assert committed["selection"]["holdout_instances"] == 0 and len(committed["instances"]) == plans.DRIVER_N

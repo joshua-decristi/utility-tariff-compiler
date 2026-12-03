@@ -80,7 +80,9 @@ def test_a_finished_run_replays_from_the_cache_at_zero_with_no_transport(tmp_pat
     replay = CacheChat(ResponseCache(tmp_path / "cache.sqlite"), GLM, SETTINGS)
     again = run_agent(replay, Task(ws, FIRST), LIMITS)
     assert replay.misses == 0 and again.cached_turns == again.turns == 6 and again.charged_usd == 0.0
-    strip = lambda d: {k: v for k, v in d.items() if k not in ("cached_turns", "charged_usd", "trace")}  # noqa: E731
+    def strip(d: dict[str, Any]) -> dict[str, Any]:
+        return {k: v for k, v in d.items() if k not in ("cached_turns", "charged_usd", "trace")}
+
     assert strip(again.as_dict()) == strip(paid.as_dict()) and again.program == paid.program
     assert [{k: v for k, v in e.items() if k != "cached"} for e in again.trace] == \
         [{k: v for k, v in e.items() if k != "cached"} for e in paid.trace]

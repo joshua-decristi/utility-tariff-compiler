@@ -146,10 +146,23 @@ def m4_deps(client: OpenRouterClient | None = None) -> run_mod.RunDeps:
 
 
 def plan_validator(plan: Mapping[str, Any]) -> lifecycle.Validator:
-    """A further plan's own validator: a retrieval plan's (it names its retrieval) or a further baseline plan's."""
+    """A further plan's own validator: an agent plan's (it names its agent), the agent's equal-spend baseline's, a
+    retrieval plan's (it names its retrieval) or a further baseline plan's."""
+    from tariff_compiler.agent.plans import EQUAL_SPEND_PLAN, validate_agent_plan, validate_equal_spend_plan
     from tariff_compiler.retrieval.plans import validate_retrieval_plan
 
+    if "agent" in plan:
+        return validate_agent_plan
+    if plan.get("run_dir") == EQUAL_SPEND_PLAN[1]:
+        return validate_equal_spend_plan
     return validate_retrieval_plan if "retrieval" in plan else plan_mod.validate_baseline_plan
+
+
+def _agent_scored(plan: Mapping[str, Any]) -> bool:
+    """An agent plan or the agent's equal-spend baseline: scored by ``agent.commands.score``."""
+    from tariff_compiler.agent.plans import EQUAL_SPEND_PLAN
+
+    return "agent" in plan or plan.get("run_dir") == EQUAL_SPEND_PLAN[1]
 
 
 def dev_run(resume: bool = False, workers: int = 4, plan_path: Path | None = None, shrink: bool = False
@@ -160,6 +173,10 @@ def dev_run(resume: bool = False, workers: int = 4, plan_path: Path | None = Non
         return run_mod.run_dev(dev_deps(), resume=resume, workers=workers)
     plan = json.loads(plan_path.read_text())
     deps = _run_deps(plan_path, paths.ROOT / plan["run_dir"], None, paths.SPANS_DIR / f"{Path(plan['run_dir']).name}.jsonl")
+    if "agent" in plan:
+        from tariff_compiler.agent import commands as agent_commands
+
+        return agent_commands.run(deps, resume=resume, workers=workers, shrink=shrink)
     return run_mod.run_dev(deps, resume=resume, workers=workers, validate=plan_validator(plan), shrink=shrink)
 
 
@@ -232,6 +249,10 @@ def dev_score(allow_incomplete: bool = False, outputs: ScoreOutputs | None = Non
     if not lifecycle.completed(marker) and not allow_incomplete:
         raise RunRefused("dev_run_incomplete", {"status": marker["status"]})
     ctx = _scoring(plan, plan, validate)
+    if plan_path is not None and _agent_scored(plan):
+        from tariff_compiler.agent import commands as agent_commands
+
+        return agent_commands.score(plan, marker, ctx, outputs)
     if dropped := _dropped(marker):
         plan = plan | {"calls_per_instance": [c for c in plan["calls_per_instance"] if c["model"] not in dropped]}
     records, replay = wiring.load_records(run_dir, ResponseCache(paths.RESPONSE_CACHE_DB))
