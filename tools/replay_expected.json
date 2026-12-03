@@ -1,5 +1,5 @@
 {
- "about": "The response cache's key count and the number of saved call keys when the paid replies were last backed up (backup/a1-paid-replies.tar, sha256 6936d80067af200fb517ed50164824177b7d6a6b33fab9fb28a89c4dc094c4b7, after the Qwen probe, Qwen's 74-instance retry baseline and GLM's 39-instance long-document baseline added 162 keys to the 605 of backup/c0-paid-replies.tar). tools/replay_check.py requires both to be equal now.",
- "cache_keys": 767,
+ "about": "The response cache's key count and the number of saved call keys when the paid replies were last backed up (backup/a2-paid-replies.tar, sha256 b426987ada12637475e2ef6395745e3fee9da752f8fa25461485fafb045b1e9b, after the retrieval runs at k = 3, 5 and 10 and the k = 5 run on every dev instance added 219 keys to the 767 of backup/a1-paid-replies.tar). tools/replay_check.py requires both to be equal now.",
+ "cache_keys": 986,
  "saved_keys": 715
 }
