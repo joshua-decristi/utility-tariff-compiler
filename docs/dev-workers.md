@@ -4,8 +4,8 @@ Dev only: every rate carries its Wilson 95% interval on its item count, not clus
 
 ## Plans
 
-- Tune: not run yet.
-- Holdout: not run yet.
+- Tune (`prereg/workers-tune-plan.json`): 98 instances (39 long), critic repairs 1, worst case $1.274000 ($1.064571 without the critic repair), ceiling $1.28, holdout reserve $0.195000, shrink order critic_repair, long_documents.
+- Holdout (`prereg/workers-holdout-plan.json`): 15 instances (0 long), critic repairs 1, worst case $0.195000 ($0.158041 without the critic repair), ceiling $0.20, holdout reserve $0.000000, shrink order critic_repair, long_documents.
 
 Rules (stated in each plan before its run): After the critic: Repair with the kept findings (with the checks' own problem lines) if at least one finding was kept, a critic repair is left (1, or 0 once the shrink rule drops it) and the repair's worst case (its compile and its review) fits the instance's $ limit; otherwise the existing guards decide Accept or Abstain. The critic reviews the repaired output too. The overall score is reported and never routes anything.
 
@@ -15,9 +15,9 @@ Reported per output, never used to route: S, the pinned verifier score without V
 
 | Length | n | Correct @ full coverage | Hard fails | Accepted | Correct of accepted |
 | --- | --- | --- | --- | --- | --- |
-| short | — | not run yet | — | — | — |
-| long | — | not run yet | — | — | — |
-| all | — | not run yet | — | — | — |
+| short | 59 | 71.2% (42/59; 58.6–81.2%) | 0.0% (0/59; 0.0–6.1%) | 71.2% (42/59; 58.6–81.2%) | 69.0% (29/42; 54.0–80.9%) |
+| long | 39 | 35.9% (14/39; 22.7–51.6%) | 7.7% (3/39; 2.7–20.3%) | 59.0% (23/39; 43.4–72.9%) | 43.5% (10/23; 25.6–63.2%) |
+| all | 98 | 57.1% (56/98; 47.3–66.5%) | 3.1% (3/98; 1.0–8.6%) | 66.3% (65/98; 56.5–74.9%) | 60.0% (39/65; 47.9–71.0%) |
 
 ## How each score separates wrong from right outputs (tune, dev)
 
@@ -25,15 +25,15 @@ Flags and AUROC on the runnable outputs (correct or incorrect); accuracy at 80% 
 
 | Length | Signal | Wrong flagged | Right flagged | AUROC (items, errors) | Accuracy at 80% coverage |
 | --- | --- | --- | --- | --- | --- |
-| short | Pinned score S (hard fail, V2 failures, V5 flag) | not run yet | — | — | — |
-| short | Critic alone C (kept findings, then 10 - score) | not run yet | — | — | — |
-| short | Pinned score with the critic added (S, then C) | not run yet | — | — | — |
-| long | Pinned score S (hard fail, V2 failures, V5 flag) | not run yet | — | — | — |
-| long | Critic alone C (kept findings, then 10 - score) | not run yet | — | — | — |
-| long | Pinned score with the critic added (S, then C) | not run yet | — | — | — |
-| all | Pinned score S (hard fail, V2 failures, V5 flag) | not run yet | — | — | — |
-| all | Critic alone C (kept findings, then 10 - score) | not run yet | — | — | — |
-| all | Pinned score with the critic added (S, then C) | not run yet | — | — | — |
+| short | Pinned score S (hard fail, V2 failures, V5 flag) | 23.5% (4/17; 9.6–47.3%) | 31.0% (13/42; 19.1–46.0%) | 0.490 (59, 17) | 75.0% (42/56; 62.3–84.5%) at 95% coverage |
+| short | Critic alone C (kept findings, then 10 - score) | 64.7% (11/17; 41.3–82.7%) | 38.1% (16/42; 25.0–53.2%) | 0.633 (59, 17) | 75.5% (37/49; 61.9–85.4%) at 83% coverage |
+| short | Pinned score with the critic added (S, then C) | 70.6% (12/17; 46.9–86.7%) | 42.9% (18/42; 29.1–57.8%) | 0.604 (59, 17) | 72.5% (37/51; 59.1–82.9%) at 86% coverage |
+| long | Pinned score S (hard fail, V2 failures, V5 flag) | 40.9% (9/22; 23.3–61.3%) | 28.6% (4/14; 11.7–54.6%) | 0.562 (36, 22) | 40.6% (13/32; 25.5–57.7%) at 82% coverage |
+| long | Critic alone C (kept findings, then 10 - score) | 100.0% (22/22; 85.1–100.0%) | 7.1% (1/14; 1.3–31.5%) | 0.964 (36, 22) | 37.8% (14/37; 24.1–53.9%) at 95% coverage |
+| long | Pinned score with the critic added (S, then C) | 100.0% (22/22; 85.1–100.0%) | 35.7% (5/14; 16.3–61.2%) | 0.781 (36, 22) | 40.6% (13/32; 25.5–57.7%) at 82% coverage |
+| all | Pinned score S (hard fail, V2 failures, V5 flag) | 33.3% (13/39; 20.6–49.0%) | 30.4% (17/56; 19.9–43.3%) | 0.548 (95, 39) | 65.0% (52/80; 54.1–74.5%) at 82% coverage |
+| all | Critic alone C (kept findings, then 10 - score) | 84.6% (33/39; 70.3–92.8%) | 30.4% (17/56; 19.9–43.3%) | 0.768 (95, 39) | 59.3% (51/86; 48.7–69.1%) at 88% coverage |
+| all | Pinned score with the critic added (S, then C) | 87.2% (34/39; 73.3–94.4%) | 41.1% (23/56; 29.2–54.1%) | 0.709 (95, 39) | 64.6% (51/79; 53.6–74.2%) at 81% coverage |
 
 ## Tokens and $ per instance, per worker (tune, dev)
 
@@ -41,15 +41,15 @@ List price from the reported usage, cached calls counted.
 
 | Length | Worker | Input tokens | Output tokens | $ |
 | --- | --- | --- | --- | --- |
-| short | locate | not run yet | — | — |
-| short | compile | not run yet | — | — |
-| short | critic | not run yet | — | — |
-| long | locate | not run yet | — | — |
-| long | compile | not run yet | — | — |
-| long | critic | not run yet | — | — |
-| all | locate | not run yet | — | — |
-| all | compile | not run yet | — | — |
-| all | critic | not run yet | — | — |
+| short | locate | 5,584 | 223 | $0.000411 |
+| short | compile | 5,960 | 972 | $0.000855 |
+| short | critic | 9,061 | 909 | $0.000977 |
+| long | locate | 12,147 | 444 | $0.000871 |
+| long | compile | 7,191 | 947 | $0.000904 |
+| long | critic | 11,204 | 709 | $0.000973 |
+| all | locate | 8,196 | 311 | $0.000594 |
+| all | compile | 6,450 | 962 | $0.000874 |
+| all | critic | 9,914 | 829 | $0.000976 |
 
 ## Against the single call and the agent on the same instances (tune, dev)
 
@@ -57,35 +57,62 @@ Each arm's row is on the instances the workers run scored that the arm also has 
 
 | Length | Arm | n | Correct @ full coverage | Hard fails | Input tokens | Output tokens | $ / instance |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| short | Single call, whole document (B2) | — | not run yet | — | — | — | — |
-| short | Workers, same instances | — | not run yet | — | — | — | — |
-| short | Single call, retrieval k = 5 (B2) | — | not run yet | — | — | — | — |
-| short | Workers, same instances | — | not run yet | — | — | — | — |
-| short | Tool-calling agent, prompt v1 | — | not run yet | — | — | — | — |
-| short | Workers, same instances | — | not run yet | — | — | — | — |
-| long | Single call, whole document (B2) | — | not run yet | — | — | — | — |
-| long | Workers, same instances | — | not run yet | — | — | — | — |
-| long | Single call, retrieval k = 5 (B2) | — | not run yet | — | — | — | — |
-| long | Workers, same instances | — | not run yet | — | — | — | — |
-| long | Tool-calling agent, prompt v1 | — | not run yet | — | — | — | — |
-| long | Workers, same instances | — | not run yet | — | — | — | — |
-| all | Single call, whole document (B2) | — | not run yet | — | — | — | — |
-| all | Workers, same instances | — | not run yet | — | — | — | — |
-| all | Single call, retrieval k = 5 (B2) | — | not run yet | — | — | — | — |
-| all | Workers, same instances | — | not run yet | — | — | — | — |
-| all | Tool-calling agent, prompt v1 | — | not run yet | — | — | — | — |
-| all | Workers, same instances | — | not run yet | — | — | — | — |
+| short | Single call, whole document (B2) | 59 | 69.5% (41/59; 56.9–79.7%) | 0.0% (0/59; 0.0–6.1%) | 5,028 | 827 | $0.000725 |
+| short | Workers, same instances | 59 | 71.2% (42/59; 58.6–81.2%) | 0.0% (0/59; 0.0–6.1%) | 20,604 | 2,103 | $0.002243 |
+| short | Single call, retrieval k = 5 (B2) | 59 | 69.5% (41/59; 56.9–79.7%) | 0.0% (0/59; 0.0–6.1%) | 4,974 | 828 | $0.000723 |
+| short | Workers, same instances | 59 | 71.2% (42/59; 58.6–81.2%) | 0.0% (0/59; 0.0–6.1%) | 20,604 | 2,103 | $0.002243 |
+| short | Tool-calling agent, prompt v1 | 59 | 69.5% (41/59; 56.9–79.7%) | 11.9% (7/59; 5.9–22.5%) | 34,533 | 3,318 | $0.003643 |
+| short | Workers, same instances | 59 | 71.2% (42/59; 58.6–81.2%) | 0.0% (0/59; 0.0–6.1%) | 20,604 | 2,103 | $0.002243 |
+| long | Single call, whole document (B2) | — | no data | — | — | — | — |
+| long | Workers, same instances | — | no data | — | — | — | — |
+| long | Single call, retrieval k = 5 (B2) | 39 | 35.9% (14/39; 22.7–51.6%) | 7.7% (3/39; 2.7–20.3%) | 6,491 | 795 | $0.000782 |
+| long | Workers, same instances | 39 | 35.9% (14/39; 22.7–51.6%) | 7.7% (3/39; 2.7–20.3%) | 30,542 | 2,100 | $0.002748 |
+| long | Tool-calling agent, prompt v1 | 24 | 41.7% (10/24; 24.5–61.2%) | 41.7% (10/24; 24.5–61.2%) | 59,453 | 2,778 | $0.004607 |
+| long | Workers, same instances | 24 | 41.7% (10/24; 24.5–61.2%) | 4.2% (1/24; 0.7–20.2%) | 29,950 | 2,011 | $0.002668 |
+| all | Single call, whole document (B2) | 59 | 69.5% (41/59; 56.9–79.7%) | 0.0% (0/59; 0.0–6.1%) | 5,028 | 827 | $0.000725 |
+| all | Workers, same instances | 59 | 71.2% (42/59; 58.6–81.2%) | 0.0% (0/59; 0.0–6.1%) | 20,604 | 2,103 | $0.002243 |
+| all | Single call, retrieval k = 5 (B2) | 98 | 56.1% (55/98; 46.3–65.5%) | 3.1% (3/98; 1.0–8.6%) | 5,577 | 815 | $0.000746 |
+| all | Workers, same instances | 98 | 57.1% (56/98; 47.3–66.5%) | 3.1% (3/98; 1.0–8.6%) | 24,559 | 2,102 | $0.002444 |
+| all | Tool-calling agent, prompt v1 | 83 | 61.4% (51/83; 50.7–71.2%) | 20.5% (17/83; 13.2–30.4%) | 41,739 | 3,162 | $0.003922 |
+| all | Workers, same instances | 83 | 62.7% (52/83; 51.9–72.3%) | 1.2% (1/83; 0.2–6.5%) | 23,306 | 2,077 | $0.002366 |
 
 ## Routes (tune, counts)
 
-not run yet
+- Decisions: {'abstain:compile_failed': 2, 'abstain:repairs_exhausted': 31, 'accept:clean': 65}.
+- Locate: {'locate_failed:limit:steps': 33, 'locate_failed:limit:usd': 3, 'locate_skipped:short_document': 15, 'located': 47}.
+- Critic: {'critic_failed:limit:steps': 24, 'critic_failed:no_tool_call': 5, 'critic_failed:truncated': 3, 'critic_findings': 45, 'critic_no_findings': 45}; findings kept 87, dropped 0 {}.
+- Repairs with the critic's findings: 26 ({'correct->correct': 10, 'incorrect->correct': 2, 'incorrect->incorrect': 14}, before -> after).
+- Replay from the cache: 0 route mismatches, 0 cache misses.
 
 ## Holdout, once (totals only)
 
-not run yet
+5 of 15 correct at full coverage, 1 hard fails, 5 accepted (2 of them correct), 3 repaired with the critic's findings, $0.037871 in all.
 
 ## A critic finding that led to a fix
 
 Chosen by code: the first tune instance in sha256(label) order where the critic's kept findings started a repair and the output went from not correct to correct. IDs, codes and numbers only.
 
-not run yet
+Instance `69b32769652dc57b320c71cd`, deepseek/deepseek-v4.1-flash: incorrect -> correct.
+
+| Step | From | To | Reason | Numbers |
+| --- | --- | --- | --- | --- |
+| 0 | Locate | Compile | located | pages=3 |
+| 1 | Compile | Critic | reply |  |
+| 2 | Critic | Repair | critic_findings | dropped=0, kept=1 |
+| 3 | Repair | Compile | critic_feedback | repair=1 |
+| 4 | Compile | Critic | reply |  |
+| 5 | Critic | Verify1 | critic_no_findings | dropped=0, kept=0 |
+| 6 | Verify1 | Accept | clean |  |
+
+| Review | Reason | Kept | Dropped | Score |
+| --- | --- | --- | --- | --- |
+| 1 | critic_findings | 1 | 0 | 7 |
+| 2 | critic_no_findings | 0 | 0 | 10 |
+
+| Run | Worker | Status | All cached | Input tokens | Output tokens | $ |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | locate | ok | False | 4308 | 285 | $0.000381 |
+| 2 | compile | ok | True | 3067 | 860 | $0.000644 |
+| 3 | critic | ok | False | 5281 | 581 | $0.000599 |
+| 4 | compile | ok | False | 4019 | 864 | $0.000695 |
+| 5 | critic | ok | False | 8515 | 633 | $0.000793 |
