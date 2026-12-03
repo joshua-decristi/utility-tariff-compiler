@@ -1,0 +1,12 @@
+{
+  "status": "completed",
+  "commit": "e2a01b1bf5130bb10d4823aa8e20559f106326cb",
+  "plan_sha256": "e4237a5f9154f379dbb80176560e060c2fca50edd3df0e1bb70d3252f56891ec",
+  "prompt_sha256": "eb69d5dd03b8b0c5a941df9703130bc74885c39759a50212b878cff19ce36655",
+  "split_sha256": "f255263759c0d4c3007684e85d558d89c12c223ae7f5972b51755fcd2e85a35c",
+  "started_at": "2026-12-03T02:02:50+00:00",
+  "resumes": 0,
+  "preflight_worst_case_usd": 0.414903,
+  "dropped_models": "qwen/qwen3.8-flash,deepseek/deepseek-v4.1-flash",
+  "completed_at": "2026-12-03T02:04:44+00:00"
+}

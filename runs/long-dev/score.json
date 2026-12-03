@@ -1,0 +1,200 @@
+{
+  "charged_usd": {
+    "total": 0.076778,
+    "z-ai/glm-5.3-flash": 0.076778
+  },
+  "gt_legs_identical": 78,
+  "instances": 39,
+  "note": "Wilson 95% on the item count, not clustered by utility (dev, descriptive). V4 comes with the loop runs; S here is (hard_fail, V2 failures, V5 flag). Two models only.",
+  "rows": 78,
+  "run": {
+    "cache_replay": {
+      "differs_from_saved": 0,
+      "from_cache": 44,
+      "missing_in_cache": 0
+    },
+    "commit": "e2a01b1bf5130bb10d4823aa8e20559f106326cb",
+    "dropped_models": [
+      "qwen/qwen3.8-flash",
+      "deepseek/deepseek-v4.1-flash"
+    ],
+    "plan_sha256": "e4237a5f9154f379dbb80176560e060c2fca50edd3df0e1bb70d3252f56891ec",
+    "status": "completed"
+  },
+  "table": {
+    "B1|z-ai/glm-5.3-flash": {
+      "attempts": {
+        "1": 39
+      },
+      "bill_immaterial_correct": 3,
+      "correct_at_full_coverage": {
+        "k": 17,
+        "n": 39,
+        "rate": 0.4359,
+        "wilson95": [
+          0.293,
+          0.5902
+        ]
+      },
+      "gt_unavailable": 0,
+      "hard_fail": {
+        "k": 5,
+        "n": 39,
+        "rate": 0.1282,
+        "wilson95": [
+          0.056,
+          0.2671
+        ]
+      },
+      "n": 39,
+      "reasons": {
+        "ok": 37,
+        "parse:v0_invalid": 1,
+        "unscorable:projection:uncovered_cells": 1
+      },
+      "v0_fail": {
+        "k": 1,
+        "n": 39,
+        "rate": 0.0256,
+        "wilson95": [
+          0.0045,
+          0.1318
+        ]
+      },
+      "v1_codes": {
+        "cell_uncovered": 1,
+        "duplicate_name": 3,
+        "negative_value": 2
+      },
+      "v1_fail_of_v0_ok": {
+        "k": 4,
+        "n": 38,
+        "rate": 0.1053,
+        "wilson95": [
+          0.0417,
+          0.2413
+        ]
+      },
+      "v2_any_failure_of_v0_ok": {
+        "k": 23,
+        "n": 38,
+        "rate": 0.6053,
+        "wilson95": [
+          0.4472,
+          0.744
+        ]
+      },
+      "v2_codes": {
+        "keyword_class_missing": 28,
+        "ok": 84,
+        "quote_not_on_page": 8,
+        "value_not_in_quote": 9
+      },
+      "v2_failure_share_of_numbers": {
+        "k": 45,
+        "n": 129,
+        "rate": 0.3488,
+        "wilson95": [
+          0.272,
+          0.4344
+        ]
+      },
+      "v2_failures_per_output": 1.1842,
+      "v5_abstain": 1,
+      "v5_flag_of_measured": {
+        "k": 0,
+        "n": 37,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.0941
+        ]
+      }
+    },
+    "B2|z-ai/glm-5.3-flash": {
+      "attempts": {
+        "1": 34,
+        "2": 5
+      },
+      "bill_immaterial_correct": 3,
+      "correct_at_full_coverage": {
+        "k": 17,
+        "n": 39,
+        "rate": 0.4359,
+        "wilson95": [
+          0.293,
+          0.5902
+        ]
+      },
+      "gt_unavailable": 0,
+      "hard_fail": {
+        "k": 0,
+        "n": 39,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.0897
+        ]
+      },
+      "n": 39,
+      "reasons": {
+        "ok": 39
+      },
+      "v0_fail": {
+        "k": 0,
+        "n": 39,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.0897
+        ]
+      },
+      "v1_codes": {},
+      "v1_fail_of_v0_ok": {
+        "k": 0,
+        "n": 39,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.0897
+        ]
+      },
+      "v2_any_failure_of_v0_ok": {
+        "k": 23,
+        "n": 39,
+        "rate": 0.5897,
+        "wilson95": [
+          0.4342,
+          0.7292
+        ]
+      },
+      "v2_codes": {
+        "keyword_class_missing": 28,
+        "ok": 86,
+        "quote_not_on_page": 8,
+        "value_not_in_quote": 9
+      },
+      "v2_failure_share_of_numbers": {
+        "k": 45,
+        "n": 131,
+        "rate": 0.3435,
+        "wilson95": [
+          0.2677,
+          0.4282
+        ]
+      },
+      "v2_failures_per_output": 1.1538,
+      "v5_abstain": 0,
+      "v5_flag_of_measured": {
+        "k": 0,
+        "n": 39,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.0897
+        ]
+      }
+    }
+  },
+  "utilities": 5
+}
