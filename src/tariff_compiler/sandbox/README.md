@@ -18,12 +18,17 @@ tariffs: the API a program calls is served by the caller's `on_call`.
   program, serves its calls, enforces the deadline, frame size, output cap and call limit, and decides the status
   from host facts. `close()` removes the container. A container lives across `ok` and `error` programs and is
   removed after any other status.
+- `probes.py`: the isolation probes (no network, no host env or files, read-only root, unprivileged, fixed hash
+  seed, and the memory, pids, CPU and wall caps), each a few programs run in one real container plus a check on
+  the reports. `sandbox_check` (`utc sandbox-check`) runs the preflight, the sweep and every probe and writes
+  `runs/code-mode-sandbox/check.json`.
 
 ## Public interface
 
 `container.Limits`, `container.docker_args`, `container.DockerBackend`, `container.preflight`,
 `container.sweep_orphans`, `container.IMAGE_REF`, `container.IMAGE_ID`, `container.GUEST_SHA256`,
-`container.ARGS_SHA256`; `session.Sandbox`, `session.Reply`, `session.RunReport`.
+`container.ARGS_SHA256`; `session.Sandbox`, `session.Reply`, `session.RunReport`; `probes.PROBES`, `probes.run_probe`,
+`probes.sandbox_check`.
 
 ## What it does not do
 

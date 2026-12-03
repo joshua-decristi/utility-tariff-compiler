@@ -1,0 +1,223 @@
+{
+  "checked_at": "2026-12-03T23:17:04+00:00",
+  "image": "python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7",
+  "image_id": "sha256:4be5d4ca113d1a039585fa443f597720537df7936dbd24c078a17aae840bbb1d",
+  "guest_sha256": "e261f77330b970cb02e2782df34d367620d59659dd3b91317ebfaad8216b71fc",
+  "args_sha256": "a3b24e5a4bf05d459b5b5564b9e6ccc796fa2911093a94668ad718a1c4dd115b",
+  "limits": {
+    "cpus": 1,
+    "memory_mib": 512,
+    "pids": 64,
+    "cpu_s": 60,
+    "cpu_hard_s": 720,
+    "wall_s": 120,
+    "output_chars": 8000,
+    "code_chars": 40000,
+    "frame_bytes": 1048576
+  },
+  "probes": [
+    {
+      "name": "no_tcp",
+      "passed": true,
+      "statuses": [
+        "ok"
+      ],
+      "exits": [
+        null
+      ],
+      "start_ms": [
+        229
+      ]
+    },
+    {
+      "name": "no_dns",
+      "passed": true,
+      "statuses": [
+        "ok"
+      ],
+      "exits": [
+        null
+      ],
+      "start_ms": [
+        193
+      ]
+    },
+    {
+      "name": "no_host",
+      "passed": true,
+      "statuses": [
+        "ok"
+      ],
+      "exits": [
+        null
+      ],
+      "start_ms": [
+        187
+      ]
+    },
+    {
+      "name": "only_loopback",
+      "passed": true,
+      "statuses": [
+        "ok"
+      ],
+      "exits": [
+        null
+      ],
+      "start_ms": [
+        186
+      ]
+    },
+    {
+      "name": "no_host_env",
+      "passed": true,
+      "statuses": [
+        "ok"
+      ],
+      "exits": [
+        null
+      ],
+      "start_ms": [
+        193
+      ]
+    },
+    {
+      "name": "no_host_files",
+      "passed": true,
+      "statuses": [
+        "ok"
+      ],
+      "exits": [
+        null
+      ],
+      "start_ms": [
+        182
+      ]
+    },
+    {
+      "name": "hash_seed_fixed",
+      "passed": true,
+      "statuses": [
+        "ok"
+      ],
+      "exits": [
+        null
+      ],
+      "start_ms": [
+        180
+      ]
+    },
+    {
+      "name": "read_only_root",
+      "passed": true,
+      "statuses": [
+        "ok"
+      ],
+      "exits": [
+        null
+      ],
+      "start_ms": [
+        169
+      ]
+    },
+    {
+      "name": "unprivileged",
+      "passed": true,
+      "statuses": [
+        "ok"
+      ],
+      "exits": [
+        null
+      ],
+      "start_ms": [
+        172
+      ]
+    },
+    {
+      "name": "memory_cap",
+      "passed": true,
+      "statuses": [
+        "memory_limit"
+      ],
+      "exits": [
+        137
+      ],
+      "start_ms": [
+        178
+      ]
+    },
+    {
+      "name": "pids_cap",
+      "passed": true,
+      "statuses": [
+        "ok"
+      ],
+      "exits": [
+        null
+      ],
+      "start_ms": [
+        190
+      ]
+    },
+    {
+      "name": "cpu_cap",
+      "passed": true,
+      "statuses": [
+        "cpu_limit"
+      ],
+      "exits": [
+        152
+      ],
+      "start_ms": [
+        195
+      ]
+    },
+    {
+      "name": "cpu_cap_rearms_per_program",
+      "passed": true,
+      "statuses": [
+        "ok",
+        "ok",
+        "cpu_limit"
+      ],
+      "exits": [
+        null,
+        null,
+        152
+      ],
+      "start_ms": [
+        174
+      ]
+    },
+    {
+      "name": "cpu_cap_without_handler",
+      "passed": true,
+      "statuses": [
+        "cpu_limit"
+      ],
+      "exits": [
+        137
+      ],
+      "start_ms": [
+        176
+      ]
+    },
+    {
+      "name": "wall_cap",
+      "passed": true,
+      "statuses": [
+        "timeout"
+      ],
+      "exits": [
+        null
+      ],
+      "start_ms": [
+        190
+      ]
+    }
+  ],
+  "passed": 15,
+  "total": 15,
+  "failed": [],
+  "median_start_ms": 186
+}

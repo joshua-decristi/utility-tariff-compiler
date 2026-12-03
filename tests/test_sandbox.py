@@ -380,3 +380,36 @@ def test_the_docker_gate_skips_or_fails_on_missing_pieces():
     fail = docker_gate(["image_missing"], {"UTC_REQUIRE_DOCKER": "1"})
     assert fail is not None and fail[0] == "fail"
     assert docker_gate([], {"UTC_REQUIRE_DOCKER": "1"}) is None
+
+
+def test_the_sandbox_check_sweeps_only_after_a_clean_preflight_and_counts_each_probe(tmp_path, monkeypatch):
+    from tariff_compiler.runs.preflight import RunRefused
+    from tariff_compiler.sandbox import probes
+
+    out = tmp_path / "check.json"
+    sweeps: list[int] = []
+    with pytest.raises(RunRefused) as refused:
+        probes.sandbox_check(out, preflight=lambda: ["docker_missing"], sweep=lambda: sweeps.append(1))
+    assert (refused.value.reason, refused.value.detail, sweeps, out.exists()) == (
+        "sandbox_unavailable", ["docker_missing"], [], False)
+
+    seen_canary: list[str | None] = []
+
+    def canary_check(reports, host):
+        seen_canary.append(os.environ.get(probes.CANARY))
+        return None
+
+    monkeypatch.delenv(probes.CANARY, raising=False)
+    monkeypatch.setattr(probes, "PROBES", (
+        probes.Probe("holds", probes._fixed("print(1)", "print(2)"), canary_check),
+        probes.Probe("fails", probes._fixed("1/0"), probes._status(("ok", None))),
+    ))
+    doc = probes.sandbox_check(out, preflight=lambda: [], sweep=lambda: sweeps.append(1),
+                               backend=lambda limits: LocalBackend(tmp_path),
+                               facts=lambda: probes.HostFacts(frozenset(), ()))
+    assert sweeps == [1]
+    assert json.loads(out.read_text()) == doc
+    assert (doc["passed"], doc["total"], doc["failed"]) == (1, 2, ["fails"])
+    assert [(p["name"], p["passed"], p["statuses"], len(p["start_ms"])) for p in doc["probes"]] == [
+        ("holds", True, ["ok", "ok"], 1), ("fails", False, ["error"], 1)]
+    assert seen_canary == ["1"] and probes.CANARY not in os.environ  # set while probes run, then restored

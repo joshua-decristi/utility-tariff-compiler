@@ -427,6 +427,17 @@ def cmd_target_run(args: argparse.Namespace) -> None:
                             loop_part=args.loop_part))
 
 
+@_refusable
+def cmd_sandbox_check(args: argparse.Namespace) -> None:
+    from tariff_compiler import paths
+    from tariff_compiler.sandbox.probes import sandbox_check
+
+    out = sandbox_check(args.out or paths.ROOT / "runs/code-mode-sandbox/check.json")
+    print(json.dumps({k: out[k] for k in ("passed", "total", "failed", "median_start_ms")}, indent=2))
+    if out["passed"] != out["total"]:
+        sys.exit(1)
+
+
 def cmd_replay_keys(args: argparse.Namespace) -> None:
     from tariff_compiler.replay_keys import rederive
 
@@ -641,6 +652,11 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--loop-part", default="loop", choices=("loop", "b2n"), help="for a loop plan: which of its two "
                    "runs (loop first)")
     s.set_defaults(fn=cmd_target_run)
+    s = sub.add_parser("sandbox-check", help="($0) the Docker sandbox's isolation probes: preflight (refused, exit 2, "
+                       "when Docker or the pinned image is missing), then the orphan sweep, then every probe; writes "
+                       "runs/code-mode-sandbox/check.json (codes and numbers only); exit 1 if any probe fails")
+    s.add_argument("--out", type=Path, default=None, help="write the result here instead")
+    s.set_defaults(fn=cmd_sandbox_check)
     sub.add_parser("replay-keys", help="($0) re-derive the cache key of every saved call from its plan and document "
                    "and print the saved and derived keys per record (no IDs or text); tools/replay_check.py counts "
                    "and judges them (exit 1 only on a refusal)").set_defaults(fn=cmd_replay_keys)
