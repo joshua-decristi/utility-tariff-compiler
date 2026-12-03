@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import math
 import random
+import statistics
+from collections.abc import Callable
 
 import pytest
 
@@ -58,6 +60,8 @@ def test_percentile_and_bootstrap_p_value_by_hand():
     assert stats.percentile([float(x) for x in range(100, 0, -1)]) == (3.0, 98.0)
     # (1 + #{v <= 0.65}) / (1 + 3) = 2/4
     assert stats.share_at_most([0.6, 0.7, 0.8], 0.65) == pytest.approx(0.5)
+    # 0.62 and 0.65 sit between 0.60 and the floor and count; 0.651 does not: (1 + 3) / (1 + 5) = 2/3
+    assert stats.share_at_most([0.55, 0.62, 0.65, 0.651, 0.8], 0.65) == pytest.approx(2 / 3)
     assert stats.percentile([]) is None and stats.share_at_most([], 0.5) is None
 
 
@@ -158,14 +162,18 @@ def test_clustered_bootstrap_interval_covers_a_planted_null_and_excludes_zero_un
     assert excluded >= 0.9
 
 
-def _auroc_p(rng: random.Random, signal: float) -> float:
-    """Bootstrap p-value of AUROC > 0.65 on 20 utilities x 5 outputs, an error rate of 40%, and an integer score
-    that rises with ``signal`` on the errors."""
+# errors score N(d, 1), correct outputs N(0, 1): AUROC = P(N(d, 1) > N(0, 1)) = Phi(d / sqrt 2), so this d puts the
+# true AUROC exactly on the 0.65 floor
+AT_FLOOR = math.sqrt(2) * statistics.NormalDist().inv_cdf(0.65)
+
+
+def _auroc_p(rng: random.Random, utilities: int, per: int, score: Callable[[random.Random, bool], float]) -> float:
+    """Bootstrap p-value of AUROC > 0.65 on ``utilities`` x ``per`` outputs with an error rate of 40%."""
     rows = []
-    for u in range(20):
-        for _ in range(5):
+    for u in range(utilities):
+        for _ in range(per):
             wrong = rng.random() < 0.4
-            rows.append((u, min(3, max(0, round(rng.gauss(1 + signal * wrong, 1)))), wrong))
+            rows.append((u, score(rng, wrong), wrong))
     vals = stats.cluster_bootstrap(rows, lambda r: r[0], lambda s: stats.auroc([r[1] for r in s], [r[2] for r in s]),
                                    n_boot=300, seed=3)
     p = stats.share_at_most(vals, 0.65)
@@ -173,9 +181,17 @@ def _auroc_p(rng: random.Random, signal: float) -> float:
     return p
 
 
-def test_auroc_bootstrap_p_value_rejects_rarely_without_signal_and_detects_a_strong_one():
+def test_auroc_bootstrap_p_value_holds_its_level_at_the_floor_and_detects_a_strong_score():
     rng = random.Random(15)
-    null = [_auroc_p(rng, 0.0) for _ in range(60)]  # true AUROC 0.5, under the 0.65 floor
-    effect = [_auroc_p(rng, 2.5) for _ in range(60)]  # true AUROC well above 0.65
-    assert sum(p < ALPHA for p in null) / len(null) <= ALPHA
+    # null on the boundary (true AUROC 0.65): a test of "above 0.60" would reject about 4 times in 10 here
+    null = [_auroc_p(rng, 30, 6, lambda r, w: r.gauss(AT_FLOOR * w, 1)) for _ in range(80)]
+    # an integer score that rises with ``lift`` on the errors: lift 0 gives a true AUROC of 0.5, under the floor;
+    # lift 2.5 one well above it
+    def integer(lift: float) -> Callable[[random.Random, bool], float]:
+        return lambda r, w: min(3, max(0, round(r.gauss(1 + lift * w, 1))))
+
+    below = [_auroc_p(rng, 20, 5, integer(0.0)) for _ in range(60)]
+    effect = [_auroc_p(rng, 20, 5, integer(2.5)) for _ in range(60)]
+    assert sum(p < ALPHA for p in null) / len(null) <= ALPHA + 0.07  # 80 replicates: one binomial SD is 0.024
+    assert sum(p < ALPHA for p in below) / len(below) <= ALPHA
     assert sum(p < ALPHA for p in effect) / len(effect) >= 0.9
