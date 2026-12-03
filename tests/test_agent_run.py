@@ -518,7 +518,7 @@ def test_the_report_command_reads_each_committed_file_from_its_own_path(tmp_path
                                                 "self_consistency_existing": {
                                                     "short": {GLM: _length_row(6, 15, 0.000888)}}})
     put(f"{plans.tune_plan(1)[1]}/score.json", {"by_length": {"all": {GLM: _length_row(9, 20, 0.003333)}},
-                                                "self_correction": {"label": "T7", "model": GLM, "end": "submitted",
+                                                "self_correction": {"label": "L7", "model": GLM, "end": "submitted",
                                                                     "trace": trace}})
     put(plans.HOLDOUT_PLAN[0], {"agent": {"prompt": {"version": 1}}})
     put(f"{plans.HOLDOUT_PLAN[1]}/score.json", {"holdout_totals": {"all": {GLM: {"n": 15, "correct": 8, "hard_fail": 2,
@@ -547,4 +547,4 @@ def test_the_report_command_reads_each_committed_file_from_its_own_path(tmp_path
     assert f"- {GLM}, prompt v1: 8 of 15 correct at full coverage, 2 hard fails, $0.004444 per instance." in page
     assert ("Decision: run. Agent $0.005555 per instance against 3 single calls $0.006666; baseline worst case "
             "$0.070000 ($0.012300 without its long documents) against $1.200000 of room.") in page
-    assert "Instance `T7`" in page and "| 1 | 1 | check | clean=False |" in page
+    assert "Instance `L7`" in page and "| 1 | 1 | check | clean=False |" in page
