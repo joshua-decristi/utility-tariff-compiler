@@ -8,11 +8,11 @@ Plan `prereg/agent-driver-plan.json`: 10 tune instances, prompt v0, each model. 
 
 | Model | Jobs | Valid submissions (dev) | Charged $ |
 | --- | --- | --- | --- |
-| z-ai/glm-5.3-flash | not run yet | — | — |
-| deepseek/deepseek-v4.1-flash | not run yet | — | — |
-| qwen/qwen3.8-flash | not run yet | — | — |
+| z-ai/glm-5.3-flash | 10 | 5/10 | $0.041179 |
+| deepseek/deepseek-v4.1-flash | 10 | 6/10 | $0.052751 |
+| qwen/qwen3.8-flash | 10 | 2/10 | $0.059135 |
 
-Driver: not run yet.
+Driver: deepseek/deepseek-v4.1-flash.
 
 ## Agent against the single call and self-consistency (tune, dev)
 
@@ -20,31 +20,53 @@ The agent rows are the driver on every tune instance with each prompt version; t
 
 | Length | Arm | n | Correct @ full coverage | Hard fails | Steps / instance | Input tokens / instance | Output tokens / instance | $ / instance |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| short | Agent, prompt v0 | — | not run yet | — | — | — | — | — |
-| short | Single call (B2) | — | not run yet | — | — | — | — | — |
-| short | Self-consistency (3 samples, existing runs) | — | not run yet | — | — | — | — | — |
-| short | Self-consistency (3 samples, equal-spend run) | — | not run yet | — | — | — | — | — |
-| long | Agent, prompt v0 | — | not run yet | — | — | — | — | — |
-| long | Single call (B2) | — | not run yet | — | — | — | — | — |
-| long | Self-consistency (3 samples, existing runs) | — | not run yet | — | — | — | — | — |
-| long | Self-consistency (3 samples, equal-spend run) | — | not run yet | — | — | — | — | — |
-| all | Agent, prompt v0 | — | not run yet | — | — | — | — | — |
-| all | Single call (B2) | — | not run yet | — | — | — | — | — |
-| all | Self-consistency (3 samples, existing runs) | — | not run yet | — | — | — | — | — |
-| all | Self-consistency (3 samples, equal-spend run) | — | not run yet | — | — | — | — | — |
+| short | Agent, prompt v0 | 59 | 62.7% (37/59; 50.0–73.9%) | 15.3% (9/59; 8.2–26.5%) | 9.2 | 34,722 | 3,212 | $0.003592 |
+| short | Agent, prompt v1 | 59 | 69.5% (41/59; 56.9–79.7%) | 11.9% (7/59; 5.9–22.5%) | 8.8 | 34,533 | 3,318 | $0.003643 |
+| short | Agent, prompt v2 | — | not run yet | — | — | — | — | — |
+| short | Single call (B2) | 59 | 69.5% (41/59; 56.9–79.7%) | 0.0% (0/59; 0.0–6.1%) | — | 5,028 | 827 | $0.000725 |
+| short | Self-consistency (3 samples, existing runs) | — | no data | — | — | — | — | — |
+| short | Self-consistency (3 samples, equal-spend run) | — | no equal-spend baseline | — | — | — | — | — |
+| long | Agent, prompt v0 | 39 | 25.6% (10/39; 14.6–41.1%) | 56.4% (22/39; 41.0–70.7%) | 14.7 | 67,413 | 3,311 | $0.005315 |
+| long | Agent, prompt v1 | 24 | 41.7% (10/24; 24.5–61.2%) | 41.7% (10/24; 24.5–61.2%) | 12.8 | 59,453 | 2,778 | $0.004607 |
+| long | Agent, prompt v2 | — | not run yet | — | — | — | — | — |
+| long | Single call (B2) | — | no data | — | — | — | — | — |
+| long | Self-consistency (3 samples, existing runs) | — | no data | — | — | — | — | — |
+| long | Self-consistency (3 samples, equal-spend run) | — | no equal-spend baseline | — | — | — | — | — |
+| all | Agent, prompt v0 | 98 | 48.0% (47/98; 38.3–57.7%) | 31.6% (31/98; 23.3–41.4%) | 11.4 | 47,732 | 3,251 | $0.004278 |
+| all | Agent, prompt v1 | 83 | 61.4% (51/83; 50.7–71.2%) | 20.5% (17/83; 13.2–30.4%) | 9.9 | 41,739 | 3,162 | $0.003922 |
+| all | Agent, prompt v2 | — | not run yet | — | — | — | — | — |
+| all | Single call (B2) | 59 | 69.5% (41/59; 56.9–79.7%) | 0.0% (0/59; 0.0–6.1%) | — | 5,028 | 827 | $0.000725 |
+| all | Self-consistency (3 samples, existing runs) | — | no data | — | — | — | — | — |
+| all | Self-consistency (3 samples, equal-spend run) | — | no equal-spend baseline | — | — | — | — | — |
 
 ## Holdout, once (totals only)
 
-not run yet
+- deepseek/deepseek-v4.1-flash, prompt v1: 5 of 15 correct at full coverage, 3 hard fails, $0.004976 per instance.
 
 ## Equal-spend decision
 
 Once the holdout run has completed, `utc plan-agent-baseline` decides at $0: if the agent's mean list-price $ per instance is more than 3 times the driver's single-call retry baseline (B2, sample 0 of the existing runs) mean $ per instance, both means taken on the same instances (the tune instances the v0 run scored that also have a scored single call of the driver; for DeepSeek or Qwen, which have no long single call, the short ones only; cached calls counted), or the baseline's worst case without its long-document instances (a job the response cache replays whole counts $0) does not fit the agent sub-budget's headroom, or the baseline would pay for some instance but none is left once its shrink has left out the long-document instances that do not fit (the run would only replay samples that already exist), the report says 'no equal-spend baseline'. Otherwise it writes the equal-spend plan: 3 samples of the driver's retry baseline (sample 0 at temperature 0, samples 1 and 2 at 0.7, as the existing self-consistency samples) on every tune instance; samples the existing runs already made replay from the cache at $0, so only the instances that lack self-consistency are paid for (for GLM: the long tune instances). The output is the existing behavioural-majority selection among the 3.
 
-not run yet
+Decision: no_equal_spend_baseline (agent_costs_more_than_3_single_calls). Agent $0.003592 per instance against 3 single calls $0.002175; baseline worst case $2.420861 ($0.688531 without its long documents) against $0.583909 of room; 59 of the 98 instances it pays for fit.
 
 ## A run where check or bill made the agent correct itself
 
 Chosen by code: the first tune job in sha256(label) order, in the latest scored tune run, where check found a problem (or bill returned an error), a later check on another program was clean, and the run submitted a valid program. IDs, codes and numbers only.
 
-not run yet
+Instance `6877df8065c930276d0ce25e`, deepseek/deepseek-v4.1-flash, ended `submitted`.
+
+| Turn | Step | Tool | Codes and numbers |
+| --- | --- | --- | --- |
+| 1 |  | (model) | completion_tokens=95, finish_reason=tool_calls, prompt_tokens=2819, prompt_tokens_est=4869, tool_calls=2, usd=0.000197634 |
+| 1 | 1 | search | pages=[1], result_chars=54 |
+| 1 | 2 | search | pages=[1], result_chars=54 |
+| 2 |  | (model) | completion_tokens=49, finish_reason=tool_calls, prompt_tokens=2985, prompt_tokens_est=5266, tool_calls=1, usd=0.000180018 |
+| 2 | 3 | read_page | chars=6000, cut=True, instruction_hits=0, page=1, result_chars=6050 |
+| 3 |  | (model) | completion_tokens=622, finish_reason=tool_calls, prompt_tokens=4338, prompt_tokens_est=8457, tool_calls=1, usd=0.000573912 |
+| 3 | 4 | check | clean=False, parse=v0_invalid, program=34353a771d98, result_chars=127, runnable=False, v1=0, v2_failures=0 |
+| 4 |  | (model) | completion_tokens=588, finish_reason=tool_calls, prompt_tokens=5016, prompt_tokens_est=9553, tool_calls=1, usd=0.000589212 |
+| 4 | 5 | check | clean=True, parse=ok, program=374f6dc30a6c, result_chars=64, runnable=True, v1=0, v2_failures=0 |
+| 5 |  | (model) | completion_tokens=599, finish_reason=tool_calls, prompt_tokens=5635, prompt_tokens_est=10557, tool_calls=1, usd=0.000627018 |
+| 5 | 6 | bill | annual_usd=2692.61, load_id=com-smalloffice-2A, program=374f6dc30a6c, result_chars=190 |
+| 6 |  | (model) | completion_tokens=613, finish_reason=tool_calls, prompt_tokens=6345, prompt_tokens_est=11622, tool_calls=1, usd=0.000671166 |
+| 6 | 7 | submit | parse=ok, program=374f6dc30a6c, result_chars=19, v1=0, valid=True |
