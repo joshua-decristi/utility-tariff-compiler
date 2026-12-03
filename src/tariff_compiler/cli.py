@@ -279,6 +279,12 @@ def cmd_plan_retrieval_default(args: argparse.Namespace) -> None:
     print(json.dumps(plan_retrieval_default(), indent=2))
 
 
+def cmd_dev_retrieval_report(args: argparse.Namespace) -> None:
+    from tariff_compiler.retrieval.commands import retrieval_report
+
+    print(json.dumps(retrieval_report(), indent=2))
+
+
 @_refusable
 def cmd_plan_baselines(args: argparse.Namespace) -> None:
     from tariff_compiler.devrun.commands import plan_baselines
@@ -512,6 +518,9 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("plan-retrieval-default", help="($0, after the three k runs are scored) pick the default k by the "
                    "plans' rule and write prereg/retrieval-default-plan.json (every dev instance, GLM and DeepSeek; "
                    "the fallback plan too when the default k is 10)").set_defaults(fn=cmd_plan_retrieval_default)
+    sub.add_parser("dev-retrieval-report", help="($0) docs/dev-retrieval.md from the committed recall file, the "
+                   "retrieval runs' scores and the whole-document baselines ('not run yet' where a run is missing)"
+                   ).set_defaults(fn=cmd_dev_retrieval_report)
     sub.add_parser("replay-keys", help="($0) re-derive the cache key of every saved call from its plan and document "
                    "and print the saved and derived keys per record (no IDs or text); tools/replay_check.py counts "
                    "and judges them (exit 1 only on a refusal)").set_defaults(fn=cmd_replay_keys)

@@ -75,6 +75,7 @@ COMMANDS: list[tuple[str, list[str], list[str]]] = [
     ("retrieval-recall", [], ["runs/dev-retrieval/recall.json"]),
     ("plan-retrieval", [], ["prereg/retrieval-k3-plan.json", "prereg/retrieval-k5-plan.json",
                             "prereg/retrieval-k10-plan.json"]),
+    ("dev-retrieval-report", [], ["docs/dev-retrieval.md"]),
     ("inspect-audit", [], []),  # its appended audit line compared with the last committed one
 ]
 # Not re-run: ``sensitivity``. Each run of the label sensitivity test is an event counted in

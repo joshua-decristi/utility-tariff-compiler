@@ -1,7 +1,7 @@
 """The retrieval commands, wired to the pinned bench, the extracted pages and the committed plans:
 ``utc retrieval-recall`` (the free measure), ``utc plan-retrieval`` (the k plans), ``utc plan-retrieval-default``
-(the default-k plan, after the k runs are scored). The runs themselves are the existing
-runner's: ``utc dev-run --plan`` and ``utc dev-score --plan``.
+(the default-k plan, after the k runs are scored) and ``utc dev-retrieval-report`` (``docs/dev-retrieval.md``). The
+runs themselves are the existing runner's: ``utc dev-run --plan`` and ``utc dev-score --plan``.
 
 Dev instances only: every command re-checks the split (``preflight.check_dev``) before any document is loaded, and
 writes IDs, counts and numbers only. Holdout instances appear in totals, never by ID.
@@ -17,11 +17,12 @@ from tariff_compiler import holdout, paths, pipeline
 from tariff_compiler.data import urdb
 from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.devrun import wiring
-from tariff_compiler.retrieval import plans, query, recall
+from tariff_compiler.retrieval import plans, query, recall, report
 from tariff_compiler.runs import preflight
 from tariff_compiler.spike import wiring as spike_wiring
 
 RECALL = Path("runs/dev-retrieval/recall.json")  # under the project root
+REPORT = Path("docs/dev-retrieval.md")
 
 
 def dev_rows(bench: preflight.Bench) -> tuple[list[dict[str, Any]], int]:
@@ -94,3 +95,31 @@ def plan_retrieval_default() -> dict[str, Any]:
     built = plans.build_default_plans(_sources(), scores)
     files = {"default": plans.DEFAULT_PLAN[0], "fallback": plans.FALLBACK_PLAN[0]}
     return {"default_k": built["default"]["default_k"], **{name: _write(files[name], p) for name, p in built.items()}}
+
+
+# --- the report --------------------------------------------------------------------------------------------------
+
+def _json(path: Path) -> Any:
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+def retrieval_report(out: Path | None = None) -> dict[str, Any]:
+    """$0: ``docs/dev-retrieval.md`` (default ``out``) from the committed recall file, the retrieval runs' scores (an
+    arm not scored yet is 'not run yet') and the whole-document baselines files, all under the project root as it is
+    when called. Nothing is re-scored."""
+    root = paths.ROOT
+    k_arms = {k: (_json(root / d / "score.json") or {}).get("by_length") for k, (_, d) in plans.K_PLANS.items()}
+    default = None
+    if (root / plans.DEFAULT_PLAN[0]).exists():
+        ran = [(f, d) for f, d in (plans.DEFAULT_PLAN, plans.FALLBACK_PLAN) if (root / d / "score.json").exists()]
+        plan_file, run_dir = ran[-1] if ran else plans.DEFAULT_PLAN
+        default = {"k": json.loads((root / plan_file).read_text())["retrieval"]["k"], "plan": plan_file,
+                   "by_length": (_json(root / run_dir / "score.json") or {}).get("by_length")}
+    whole = report.whole_document(_json(root / "runs" / "dev-baselines" / "summary.json"),
+                                  {name: _json(root / "runs" / name / "summary.json")
+                                   for name in report.WHOLE_RUNS.values()})
+    out = root / REPORT if out is None else out
+    out.write_text(report.render(_json(root / RECALL), k_arms, default, whole))
+    return {"k_runs_scored": sorted(k for k, a in k_arms.items() if a),
+            "default_k": None if default is None else default["k"],
+            "default_scored": bool(default and default["by_length"])}
