@@ -9,12 +9,14 @@ scored by ``utc dev-score --plan``), every call charged to the ``agent`` sub-bud
    file and one plan built the same way (``build_tune_plan`` with its version).
 3. **holdout** (``build_holdout_plan``; ``choose_prompt``): the driver and the final prompt on the holdout instances,
    once.
-4. **equal-spend baseline** (``build_equal_spend_plan``; ``equal_spend_decision``): 3 samples of the driver's retry
-   baseline on every tune instance, or 'no equal-spend baseline'.
+4. **equal-spend baseline**, last, once the holdout run has completed (``build_equal_spend_plan``;
+   ``equal_spend_decision``): 3 samples of the driver's retry baseline on every tune instance, or 'no equal-spend
+   baseline'.
 
 Worst case: a job (an instance and a model) stops before any call that would take its list-price spend past
 ``MAX_USD``, so the plan's worst case is ``MAX_USD`` times its jobs (the equal-spend plan: B2's, as every single-call
 plan). Every plan before the holdout keeps ``reserve_usd`` (the holdout's worst case) out of the headroom it runs on.
+The runs go in this order so that money runs short for the steps the shrink order gives up first (``RULES['shrink']``).
 """
 
 from __future__ import annotations
@@ -81,14 +83,14 @@ RULES = {
     "holdout": "Once the final prompt is fixed, `utc plan-agent-holdout` writes the holdout plan: the driver and the "
                "final prompt on the dev holdout instances, run once; nothing is revised afterwards. Holdout results "
                "are reported as totals only.",
-    "equal_spend": "After the v0 tune run is scored, `utc plan-agent-baseline` decides at $0: if the agent's mean "
+    "equal_spend": "Once the holdout run has completed, `utc plan-agent-baseline` decides at $0: if the agent's mean "
                    "list-price $ per instance is more than 3 times the driver's single-call retry baseline (B2, "
                    "sample 0 of the existing runs) mean $ per instance, both means taken on the same instances (the "
                    "tune instances the v0 run scored that also have a scored single call of the driver; for DeepSeek "
                    "or Qwen, which have no long single call, the short ones only; cached calls counted), or the "
-                   "baseline's worst case (a job the response cache replays whole counts $0) does "
-                   "not fit the agent sub-budget's headroom less the holdout reserve, the report says 'no "
-                   "equal-spend baseline'. Otherwise it writes the equal-spend plan: 3 samples of the driver's retry "
+                   "baseline's worst case without its long-document instances (a job the response cache replays "
+                   "whole counts $0) does not fit the agent sub-budget's headroom, the report says 'no equal-spend "
+                   "baseline'. Otherwise it writes the equal-spend plan: 3 samples of the driver's retry "
                    "baseline (sample 0 at temperature 0, samples 1 and 2 at 0.7, as the existing self-consistency "
                    "samples) on every tune instance; samples the existing runs already made replay from the cache at "
                    "$0, so only the instances that lack self-consistency are paid for (for GLM: the long tune "
@@ -96,17 +98,23 @@ RULES = {
     "worst_case": "Each (instance, model) job stops before any model call that would take its list-price spend past "
                   "max_usd_per_instance, so a job costs at most that; worst_case_usd is that cap times the jobs. The "
                   "runner holds it against min(slice_usd, the agent sub-budget's headroom less reserve_usd), "
-                  "reserve_usd being kept for the holdout run.",
+                  "reserve_usd being the holdout run's worst case for every run before the holdout and 0 after it. "
+                  "A resume counts the jobs it keeps as they were at $0.",
     "failure": "A run that ends without submit (a step, $ or wall-clock limit, a malformed tool call, an unknown tool, "
                "a reply with no tool call or cut at max_tokens, a failed call) has no output: compile_failed, a hard "
                "fail, never retried shorter. A submitted program that fails V0 or V1 is scored as it is (a hard "
                "fail). A provider outage (HTTP 5xx or no endpoint) is retried once by --resume, as for the existing "
                "arms; finished jobs replay from the cache at $0.",
     "shrink": "Shrink order across the agent work: the equal-spend baseline on long documents first; then the second "
-              "prompt revision; then long documents on the driver's most expensive runs. Under --shrink, a plan "
-              "whose shrink_order is ['long_documents'] drops its long-document instances, largest document first, "
-              "until its worst case fits; a plan whose shrink_order is ['whole_run'] is refused instead (reported "
-              "as not run); a plan with no shrink_order is refused when it does not fit.",
+              "prompt revision; then long documents on the driver's most expensive runs. It holds by the order of "
+              "the runs: driver choice, the v0 tune run, at most two revisions, the holdout, then the equal-spend "
+              "baseline (`utc plan-agent-revision` refuses once the holdout plan is written; `utc "
+              "plan-agent-baseline` refuses until the holdout run has completed). A later step runs only on what "
+              "the earlier ones left, so money runs short for it first. Under --shrink, a plan whose shrink_order is "
+              "['long_documents'] leaves out its long-document instances still owing $, largest worst case first, "
+              "until its worst case fits (the equal-spend baseline; a tune run only when it does not fit even with "
+              "every later step given up); the second revision's shrink_order is ['whole_run']: it is refused "
+              "instead (reported as not run); a plan with no shrink_order is refused when it does not fit.",
 }
 
 
@@ -237,27 +245,29 @@ def build_holdout_plan(src: Sources, driver: str, version: int, prompt_choice: M
 # --- the equal-spend baseline ---------------------------------------------------------------------------------------
 
 def equal_spend_decision(agent_mean_usd: float, single_mean_usd: float | None, baseline_worst_usd: float,
-                         room_usd: float) -> dict[str, Any]:
-    """``RULES['equal_spend']`` on its numbers: 'run' or 'no_equal_spend_baseline' with the reason."""
+                         short_worst_usd: float, room_usd: float) -> dict[str, Any]:
+    """``RULES['equal_spend']`` on its numbers: 'run' or 'no_equal_spend_baseline' with the reason. The baseline's
+    long documents go first under its shrink order, so only its worst case without them (``short_worst_usd``) must
+    fit."""
     three = None if single_mean_usd is None else round(SAMPLES * single_mean_usd, 9)
     reason = ""
     if three is None:
         reason = "no_single_call_cost"
     elif agent_mean_usd > three + 1e-12:
         reason = "agent_costs_more_than_3_single_calls"
-    elif baseline_worst_usd > room_usd + 1e-9:
+    elif short_worst_usd > room_usd:
         reason = "baseline_does_not_fit_the_sub_budget"
     return {"decision": "no_equal_spend_baseline" if reason else "run", "reason": reason,
             "agent_mean_usd": round(agent_mean_usd, 9), "three_single_calls_usd": three,
-            "baseline_worst_usd": round(baseline_worst_usd, 6), "room_usd": round(room_usd, 6),
+            "baseline_worst_usd": round(baseline_worst_usd, 6), "baseline_short_worst_usd": round(short_worst_usd, 6),
+            "room_usd": round(room_usd, 6),
             "rule": RULES["equal_spend"]}
 
 
-def build_equal_spend_plan(src: Sources, driver: str, prompt_est: Callable[[dict[str, Any]], int],
-                           reserve_usd: float | None = None) -> dict[str, Any]:
+def build_equal_spend_plan(src: Sources, driver: str, prompt_est: Callable[[dict[str, Any]], int]) -> dict[str, Any]:
     """The driver's retry baseline, samples 0..2, on every tune instance; built from the baselines plan's prompt,
-    versions and V5 source. ``prompt_est``: an instance row's first-prompt estimate (whole document).
-    ``reserve_usd``: what its run keeps out of the headroom (the holdout's worst case when not given)."""
+    versions and V5 source. ``prompt_est``: an instance row's first-prompt estimate (whole document). It runs after
+    the holdout, so it keeps nothing back."""
     baselines_plan = src.baselines_plan
     rows, refused = src.checked()
     tune = src.split(rows)[0]
@@ -277,7 +287,6 @@ def build_equal_spend_plan(src: Sources, driver: str, prompt_est: Callable[[dict
             "v5_source": dict(baselines_plan["v5_source"]), "selection": sel, "instances": insts,
             "calls_per_instance": calls, "models": settings, "sub_budget_usd": SUB_BUDGET_USD, "worst_case_usd": wc,
             "slice_usd": min(plan_mod.ceil_cents(wc["total"]), SUB_BUDGET_USD),
-            "reserve_usd": holdout_reserve(src) if reserve_usd is None else reserve_usd,
             "cached_jobs_free": True, "shrink_order": [LONG], "rules": dict(RULES), "run_once": True}
 
 
@@ -358,9 +367,6 @@ def validate_equal_spend_plan(plan: dict[str, Any], root: Path, split_sha256: st
     if plan.get("run_dir") != EQUAL_SPEND_PLAN[1] or plan.get("cached_jobs_free") is not True \
             or plan.get("shrink_order") != [LONG]:
         problems.append("run_dir_invalid")
-    reserve = plan.get("reserve_usd")
-    if not isinstance(reserve, (int, float)) or isinstance(reserve, bool) or not 0 <= reserve <= SUB_BUDGET_USD:
-        problems.append("reserve_invalid")
     if driver in SETTINGS and "max_tokens" in (plan.get("models") or {}).get(driver, {}):
         one = plan_mod.worst_by_model(plan.get("instances", []), [driver], plan["models"],
                                       pr.get("retry_overhead_tokens_est", 0))

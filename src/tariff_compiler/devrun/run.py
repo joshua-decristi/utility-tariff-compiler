@@ -157,7 +157,7 @@ def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
             validate: lifecycle.Validator = plan_mod.validate_plan, shrink: bool = False) -> dict[str, Any]:
     """``validate`` is the plan's own validator (the baselines plan's by default; B3 and the further baseline plans
     pass their own). ``shrink``: when the worst case with the real prompts does not fit min(run slice, the
-    sub-budget's headroom less the plan's ``reserve_usd``), drop the plan's ``shrink_order`` models (or, for
+    sub-budget's headroom), drop the plan's ``shrink_order`` models (or, for
     ``long_documents``, its long-document instances, ``plan.fit_long_documents``) in order until it does (what was
     dropped goes into the marker; a resume leaves out the long-document instances its first start left out); without
     it such a run is refused ``worst_case_over_headroom`` before anything is sent."""
@@ -185,7 +185,7 @@ def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
                 by_label[inst.label] = by_label.get(inst.label, 0.0) + w
                 jobs.append(job)
         worst = float(sum(by_model.values()))
-        room = lifecycle.room_usd(deps.client, plan.experiment, plan.slice_usd, plan.reserve_usd)
+        room = lifecycle.room_usd(deps.client, plan.experiment, plan.slice_usd)
         tail: lifecycle.Pins = {}
         if plan.shrink_order == (plan_mod.LONG_DOCUMENTS,):  # whole instances, not models
             before = [] if opened.previous is None else plan_mod.dropped_before(opened.previous.marker)
@@ -213,8 +213,7 @@ def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
                                summarize=lambda recs: lifecycle.Summary.of(
                                    summarize_run(recs, guard.held_usd, lock=deps.holdout_lock())),
                                marker_head=lifecycle.plan_pins(deps.plan),
-                               marker_tail=tail | ({"cached_jobs": cached} if plan.cached_jobs_free else {}),
-                               reserve_usd=plan.reserve_usd)
+                               marker_tail=tail | ({"cached_jobs": cached} if plan.cached_jobs_free else {}))
 
     return lifecycle.execute(deps, opened, calls, workers=workers, now=deps.now)
 

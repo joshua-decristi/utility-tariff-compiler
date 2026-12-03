@@ -141,7 +141,9 @@ def _decision(inp: Inputs) -> list[str]:
     return [*lines, f"Decision: {d['decision']}" + (f" ({d['reason']})" if d.get("reason") else "") +
             f". Agent ${d['agent_mean_usd']:.6f} per instance against 3 single calls "
             f"{'—' if d['three_single_calls_usd'] is None else '$' + format(d['three_single_calls_usd'], '.6f')}; "
-            f"baseline worst case ${d['baseline_worst_usd']:.6f} against ${d['room_usd']:.6f} of room.", ""]
+            f"baseline worst case ${d['baseline_worst_usd']:.6f} "
+            f"(${d['baseline_short_worst_usd']:.6f} without its long documents) "
+            f"against ${d['room_usd']:.6f} of room.", ""]
 
 
 def _trace(inp: Inputs) -> list[str]:

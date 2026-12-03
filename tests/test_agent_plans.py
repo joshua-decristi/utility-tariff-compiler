@@ -135,14 +135,15 @@ def test_the_prompt_rule_takes_the_most_correct_and_a_tie_to_the_earlier_version
     assert plans.choose_prompt({0: 40}) == 0
 
 
-@pytest.mark.parametrize(("agent", "single", "worst", "room", "want"), [
+@pytest.mark.parametrize(("agent", "single", "short_worst", "room", "want"), [
     (0.006, 0.002, 0.30, 0.40, ("run", "")),  # exactly 3 single calls: equal spend is possible
     (0.0061, 0.002, 0.30, 0.40, ("no_equal_spend_baseline", "agent_costs_more_than_3_single_calls")),
+    (0.004, 0.002, 0.40, 0.40, ("run", "")),  # the short part just fits; the long documents are shrunk away first
     (0.004, 0.002, 0.41, 0.40, ("no_equal_spend_baseline", "baseline_does_not_fit_the_sub_budget")),
     (0.004, None, 0.0, 1.0, ("no_equal_spend_baseline", "no_single_call_cost")),
 ])
-def test_the_equal_spend_rule(agent, single, worst, room, want):
-    d = plans.equal_spend_decision(agent, single, worst, room)
+def test_the_equal_spend_rule(agent, single, short_worst, room, want):
+    d = plans.equal_spend_decision(agent, single, 0.9, short_worst, room)  # the whole $0.90 never fits: no matter
     assert (d["decision"], d["reason"]) == want
 
 
@@ -173,11 +174,9 @@ def test_the_equal_spend_plan_draws_three_samples_of_the_retry_baseline_on_every
     one = plan_mod.worst_by_model(p["instances"], [GLM], p["models"], p["prompt"]["retry_overhead_tokens_est"])
     assert p["worst_case_usd"]["total"] == round(3 * one[GLM], 6) and p["cached_jobs_free"] is True
     assert plans.validate_equal_spend_plan(p, root, SPLIT["sha256"]) == []
-    assert p["reserve_usd"] == 0.02  # 2 holdout instances x $0.01, kept out of the headroom it runs on
+    assert "reserve_usd" not in p  # it runs after the holdout: nothing is kept back
     p["calls_per_instance"][2]["temperature"] = 0.0
     assert "samples_changed" in plans.validate_equal_spend_plan(p, root, SPLIT["sha256"])
-    p["reserve_usd"] = -0.02
-    assert "reserve_invalid" in plans.validate_equal_spend_plan(p, root, SPLIT["sha256"])
 
 
 def _score(root: Path, plan_file: str, run_dir: str, body: dict[str, Any], status: str = "completed") -> None:
@@ -223,7 +222,8 @@ def test_the_equal_spend_decision_compares_the_agent_and_the_single_call_on_the_
     """The committed tune score: the agent at $0.0003 per instance over every tune instance, long ones included, but
     $0.0001 on the short ones, the only ones with a single call ($0.00005 each). The rule compares the two on those
     same instances: $0.0001 against 3 x $0.00005 = $0.00015. Comparing $0.0003 over every instance with the short
-    single calls would decline the baseline for a cost difference the instances alone make."""
+    single calls would decline the baseline for a cost difference the instances alone make. The decision comes after
+    the holdout run, so nothing is reserved; the baseline is declined only if its short-document part does not fit."""
     tune_plan = {"name": "agent-tune-v0", "instances": [_row(lab) for lab in TUNE], "calls_per_instance": [
         {"model": GLM}]}
     (root / plans.tune_plan(0)[0]).write_text(json.dumps(tune_plan))
@@ -241,29 +241,49 @@ def test_the_equal_spend_decision_compares_the_agent_and_the_single_call_on_the_
     c = client(tmp_path / "c", None)
     c.ledger.set_budget("agent", 1.50)
     page = "Schedule. Energy Charge: 10.0¢ per kWh"
+    long_page = page + " " + "x" * 2000  # the long documents' prompts estimate higher
 
-    score(0.0001)  # under 3 single calls on the same instances; the holdout has not run, so its $0.02 stays out
-    d = commands.equal_spend(root, src, c, lambda sha: [page])
+    def pages(sha: str) -> list[str]:
+        return [long_page if sha[1:] in LONG else page]
+
+    score(0.0001)  # under 3 single calls on the same instances
+    with pytest.raises(RunRefused) as e:
+        commands.equal_spend(root, src, c, pages)
+    assert e.value.reason == "holdout_not_completed" and not (root / plans.DECISION).exists()
+    (root / plans.HOLDOUT_PLAN[1]).mkdir(parents=True)
+    (root / plans.HOLDOUT_PLAN[1] / "run_marker.json").write_text(json.dumps({"status": "started"}))
+    with pytest.raises(RunRefused) as e:
+        commands.equal_spend(root, src, c, pages)
+    assert e.value.reason == "holdout_not_completed"
+    (root / plans.HOLDOUT_PLAN[1] / "run_marker.json").write_text(json.dumps({"status": "completed"}))
+    d = commands.equal_spend(root, src, c, pages)
     assert (d["decision"], d["reason"], d["agent_mean_usd"]) == ("run", "", 0.0001)
     assert d["three_single_calls_usd"] == pytest.approx(0.00015)
-    assert (d["reserve_usd"], d["room_usd"], d["cost_basis"]["n"]) == (0.02, 1.48, short)
+    assert (d["room_usd"], d["cost_basis"]["n"]) == (1.5, short)
     assert json.loads((root / plans.DECISION).read_text()) == {k: v for k, v in d.items() if k != "plan"}
     template = ir_prompt.load_template(root / plan_mod.PROMPT_PATH)
     retry = ir_prompt.retry_overhead_tokens(template)
-    want = sum(3 * plan_mod.call_worst_usd(GLM, estimate_prompt_tokens(ir_prompt.build_messages(
+    worst = {lab: 3 * plan_mod.call_worst_usd(GLM, estimate_prompt_tokens(ir_prompt.build_messages(
         template, {"utility": f"U{UTILITY[lab]}", "eiaid": UTILITY[lab], "sector": "Residential",
-                   "schedule": f"Schedule {lab}"}, [page])), retry, 1, 16384) for lab in TUNE)
-    assert d["baseline_worst_usd"] == pytest.approx(want, abs=1e-6)  # nothing in the cache: every job counts
+                   "schedule": f"Schedule {lab}"}, pages(f"d{lab}"))), retry, 1, 16384) for lab in TUNE}
+    want_short = sum(w for lab, w in worst.items() if lab not in LONG)
+    assert d["baseline_worst_usd"] == pytest.approx(sum(worst.values()), abs=1e-6)  # nothing cached: all count
+    assert d["baseline_short_worst_usd"] == pytest.approx(want_short, abs=1e-6)
     written = json.loads((root / plans.EQUAL_SPEND_PLAN[0]).read_text())
-    assert written["reserve_usd"] == 0.02 and [i["label"] for i in written["instances"]] == TUNE
+    assert "reserve_usd" not in written and [i["label"] for i in written["instances"]] == TUNE
 
-    score(0.00016)  # more than 3 single calls; the holdout has completed, so nothing is kept back
+    # the short part fits but the whole does not: the plan is written, and its run drops long documents to fit
+    c.ledger.set_budget("agent", (want_short + sum(worst.values())) / 2)
+    assert commands.equal_spend(root, src, c, pages)["decision"] == "run"
+    c.ledger.set_budget("agent", want_short * 0.9)  # not even the short part fits
+    d = commands.equal_spend(root, src, c, pages)
+    assert (d["decision"], d["reason"]) == ("no_equal_spend_baseline", "baseline_does_not_fit_the_sub_budget")
+
+    score(0.00016)  # more than 3 single calls on the same instances
+    c.ledger.set_budget("agent", 1.50)
     (root / plans.EQUAL_SPEND_PLAN[0]).unlink()
-    (root / plans.HOLDOUT_PLAN[1]).mkdir(parents=True)
-    (root / plans.HOLDOUT_PLAN[1] / "run_marker.json").write_text(json.dumps({"status": "completed"}))
-    d = commands.equal_spend(root, src, c, lambda sha: [page])
+    d = commands.equal_spend(root, src, c, pages)
     assert (d["decision"], d["reason"]) == ("no_equal_spend_baseline", "agent_costs_more_than_3_single_calls")
-    assert (d["reserve_usd"], d["room_usd"]) == (0.0, 1.5)
     assert not (root / plans.EQUAL_SPEND_PLAN[0]).exists()
 
 
@@ -321,3 +341,7 @@ def test_a_revision_is_planned_only_after_the_previous_run_and_only_from_a_promp
     with pytest.raises(RunRefused) as e:
         commands.plan_agent_revision(2)
     assert e.value.reason == "run_not_scored"  # v1's run has not been scored
+    (root / plans.HOLDOUT_PLAN[0]).write_text("{}")
+    with pytest.raises(RunRefused) as e:
+        commands.plan_agent_revision(2)
+    assert e.value.reason == "holdout_planned"  # the prompt is final once the holdout plan is written

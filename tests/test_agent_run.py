@@ -278,16 +278,15 @@ class Reply:
                      "usage": {"prompt_tokens": 1000, "completion_tokens": 100}, "provider": "Relace"}
 
 
-def test_the_equal_spend_run_keeps_its_reserve_and_drops_its_long_documents_to_fit(root, tmp_path):
+def test_the_equal_spend_run_drops_its_long_documents_to_fit(root, tmp_path):
     """Through the single-call runner: three samples of B2 per instance, each instance's worst case from its real
-    prompt; a $0.01 reserve; a sub-budget $0.005 over the whole worst case. The whole plan fits the headroom but not
-    the headroom less the reserve, so it is refused; under --shrink the long document L4 goes and L1, L2 run."""
+    prompt; a sub-budget $0.005 over the short instances' worst case, so under the whole one. The whole plan is
+    refused; under --shrink the long document L4 goes and L1, L2 run."""
     template = ir_prompt.load_template(root / dev_plan.PROMPT_PATH)
     bench = Bench(SPLIT4, ROWS, viewer.Index.build(SPLIT4, ROWS), {})
     baselines_plan = json.loads((paths.ROOT / "prereg/m3-dev-plan.json").read_text())
     src = plans.Sources(bench, frozenset({"9"}), baselines_plan, root)
-    plan = plans.build_equal_spend_plan(src, GLM, lambda r: dev_plan.first_prompt_est(template, r, desc(r)),
-                                        reserve_usd=0.01)
+    plan = plans.build_equal_spend_plan(src, GLM, lambda r: dev_plan.first_prompt_est(template, r, desc(r)))
     retry = ir_prompt.retry_overhead_tokens(template)
 
     def worst(row: dict[str, Any]) -> float:
@@ -295,17 +294,17 @@ def test_the_equal_spend_run_keeps_its_reserve_and_drops_its_long_documents_to_f
         return 3 * dev_plan.call_worst_usd(GLM, est, retry, 1, 16384)
 
     w = {r["label"]: worst(r) for r in ROWS}
-    assert w["L4"] > 0.005  # so dropping L4 brings the rest under the headroom less the reserve
-    budget = sum(w.values()) + 0.005
+    assert w["L4"] > 0.005  # so the whole plan does not fit and dropping L4 brings the rest under the headroom
+    budget = w["L1"] + w["L2"] + 0.005
     model = Reply()
     deps = _deps(root, tmp_path / "a", plan, model, budget=budget)
     with pytest.raises(RunRefused) as e:
         run_dev(deps, workers=1, validate=plans.validate_equal_spend_plan)
-    assert (e.value.reason, e.value.detail["reserve_usd"], model.bodies) == ("worst_case_over_headroom", 0.01, [])
-    assert e.value.detail["headroom_usd"] == pytest.approx(budget - 0.01, abs=1e-6)
+    assert (e.value.reason, model.bodies) == ("worst_case_over_headroom", [])
+    assert e.value.detail["headroom_usd"] == pytest.approx(budget, abs=1e-6)
     out = run_dev(deps, workers=1, validate=plans.validate_equal_spend_plan, shrink=True)
     marker = json.loads((deps.out_dir / "run_marker.json").read_text())
-    assert (out["jobs"], marker["dropped_instances"]) == (6, 1)
+    assert (out["jobs"], marker["dropped_instances"], marker["dropped_labels"]) == (6, 1, "L4")
     assert marker["preflight_worst_case_usd"] == pytest.approx(w["L1"] + w["L2"], abs=1e-6)
     sent = {b["messages"][1]["content"].split("Schedule: ")[1][:10] for b in model.bodies}
     assert sent == {"Schedule R", "Schedule G"}
@@ -398,7 +397,7 @@ def test_the_report_renders_not_run_yet_rows_and_a_declined_baseline_and_holds_n
     recs = records.load(deps.out_dir)
     c = _context(tooling, engine)
     s = score.summarize(plan, score.agent_rows(plan, recs, c, deps.client.cache)[0], recs, c, deps.lock)
-    decision = plans.equal_spend_decision(0.01, 0.001, 0.0, 1.0)
+    decision = plans.equal_spend_decision(0.01, 0.001, 0.0, 0.0, 1.0)
     page, facts = report.render(report.Inputs(None, None, {0: (plan, s), 1: (None, None), 2: (None, None)}, None,
                                               None, decision, None))
     assert facts["driver"] == GLM and facts["equal_spend"] == "no_equal_spend_baseline"
@@ -439,7 +438,8 @@ def test_the_report_command_reads_each_committed_file_from_its_own_path(tmp_path
     put(f"{plans.HOLDOUT_PLAN[1]}/score.json", {"holdout_totals": {"all": {GLM: {"n": 15, "correct": 8, "hard_fail": 2,
                                                                                 "usd_per_instance": 0.004444}}}})
     put(plans.DECISION, {"decision": "run", "reason": "", "agent_mean_usd": 0.005555,
-                         "three_single_calls_usd": 0.006666, "baseline_worst_usd": 0.07, "room_usd": 1.2})
+                         "three_single_calls_usd": 0.006666, "baseline_worst_usd": 0.07,
+                         "baseline_short_worst_usd": 0.0123, "room_usd": 1.2})
     put(f"{plans.EQUAL_SPEND_PLAN[1]}/score.json", {"self_consistency": {"short": {GLM: _length_row(4, 12, 0.000777)}}})
     out = tmp_path / "page.md"
     facts = commands.agent_report(out, root)
@@ -455,5 +455,6 @@ def test_the_report_command_reads_each_committed_file_from_its_own_path(tmp_path
     assert "| long | Self-consistency (3 samples) | — | no data |" in page
     assert "| short | Single call (B2) | — | no data |" in page and "| long | Agent, prompt v1 | — | no data |" in page
     assert f"- {GLM}, prompt v1: 8 of 15 correct at full coverage, 2 hard fails, $0.004444 per instance." in page
-    assert "Decision: run. Agent $0.005555 per instance against 3 single calls $0.006666" in page
+    assert ("Decision: run. Agent $0.005555 per instance against 3 single calls $0.006666; baseline worst case "
+            "$0.070000 ($0.012300 without its long documents) against $1.200000 of room.") in page
     assert "Instance `T7`" in page and "| 1 | 1 | check | clean=False |" in page

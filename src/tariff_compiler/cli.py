@@ -551,8 +551,8 @@ def main(argv: list[str] | None = None) -> None:
                                "prompt file prereg/agent-prompt-v<N>.md (refused if it holds document text)",
         "plan-agent-holdout": "($0, after the tune runs) pick the final prompt by the plan's rule and write "
                               "prereg/agent-holdout-plan.json (the holdout, once; totals only)",
-        "plan-agent-baseline": "($0, after the v0 tune run is scored) decide the equal-spend baseline by the plan's "
-                               "rule; writes runs/agent-equal-spend/decision.json and, if it says run, "
+        "plan-agent-baseline": "($0, once the holdout run has completed) decide the equal-spend baseline by the "
+                               "plan's rule; writes runs/agent-equal-spend/decision.json and, if it says run, "
                                "prereg/agent-equal-spend-plan.json",
     }
     for name, text in agent_plans.items():
