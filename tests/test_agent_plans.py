@@ -206,10 +206,9 @@ def test_the_committed_driver_plan_is_valid_and_rebuilds_from_the_pinned_bench()
     assert committed["selection"]["holdout_instances"] == 0 and len(committed["instances"]) == plans.DRIVER_N
 
 
-def _b2(root: Path, run_dir: str, label: str, sample: int, tokens: list[tuple[int, int]], charged: float = 0.0
-        ) -> None:
-    """A saved B2 job record: one ok attempt per (prompt, completion) token pair."""
-    d = root / run_dir / "calls" / label
+def _b2(run: Path, label: str, sample: int, tokens: list[tuple[int, int]], charged: float = 0.0) -> None:
+    """A saved B2 job record in the run directory ``run``: one ok attempt per (prompt, completion) token pair."""
+    d = run / "calls" / label
     d.mkdir(parents=True, exist_ok=True)
     atts = [{"index": k, "status": "ok", "cache_key": f"{label}-{sample}-{k}", "charged_usd": charged,
              "prompt_tokens": p, "completion_tokens": c} for k, (p, c) in enumerate(tokens)]
@@ -234,10 +233,10 @@ def test_the_equal_spend_decision_reads_the_tune_score_sample_0_at_list_price_an
             "by_length": {"all": {GLM: {"usd_per_instance": usd_all}}, "short": {GLM: {"usd_per_instance": 0.0001}}},
             "run": {"status": "completed", "plan_sha256": lifecycle.sha256_json(tune_plan)}}))
 
-    _b2(root, "runs/m3-dev", TUNE[0], 0, [(1000, 100)], charged=0.5)
-    _b2(root, "runs/long-dev", TUNE[1], 0, [(1000, 100), (2000, 200)])
-    _b2(root, "runs/m4-dev/b2n", TUNE[2], 1, [(1000, 100)])
-    _b2(root, "runs/m3-dev", HOLDOUT[0], 0, [(90_000, 9000)])
+    _b2(root / "runs/m3-dev", TUNE[0], 0, [(1000, 100)], charged=0.5)
+    _b2(root / "runs/long-dev", TUNE[1], 0, [(1000, 100), (2000, 200)])
+    _b2(root / "runs/m4-dev/b2n", TUNE[2], 1, [(1000, 100)])
+    _b2(root / "runs/m3-dev", HOLDOUT[0], 0, [(90_000, 9000)])
     c = client(tmp_path / "c", None)
     c.ledger.set_budget("agent", 1.50)
     page = "Schedule. Energy Charge: 10.0¢ per kWh"

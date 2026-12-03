@@ -23,14 +23,14 @@ from c0_world import BAD_L1, FLAT, GLM, GOOD_L1, GOOD_L2, PAGES, SPLIT, WRONG_L2
 from tariff_compiler import holdout, paths, viewer
 from tariff_compiler.agent import plans, report, score
 from tariff_compiler.agent.run import ToolDeps, run_agent_plan
-from tariff_compiler.compiler.baselines import Attempt
 from tariff_compiler.compiler import prompt as ir_prompt
+from tariff_compiler.compiler.baselines import Attempt
 from tariff_compiler.devrun import plan as dev_plan
 from tariff_compiler.devrun.run import RunDeps, run_dev
-from tariff_compiler.llm.client import estimate_prompt_tokens
 from tariff_compiler.engine.contract import Profile
 from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.ir.model import Meta
+from tariff_compiler.llm.client import estimate_prompt_tokens
 from tariff_compiler.runs import records
 from tariff_compiler.runs.preflight import Bench, RunRefused, load_bench
 
