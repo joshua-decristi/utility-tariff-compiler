@@ -41,7 +41,7 @@ from tariff_compiler.orchestrator.machine import (
     ReferenceSet,
     Tier,
 )
-from tariff_compiler.orchestrator.select import SPEC_PRICES, Comparator
+from tariff_compiler.orchestrator.select import SPEC_PRICES, Comparator, contract_verdict
 from tariff_compiler.orchestrator.trace import jsonable, load_spans, render_trace
 from tariff_compiler.runs import lifecycle, preflight
 from tariff_compiler.runs import records as call_records
@@ -197,6 +197,11 @@ def _scoring(plan: dict[str, Any], pins: Mapping[str, Any], validate: lifecycle.
     return _Scoring(table, docs, gt, wiring.InstanceRows.of(bench, plan), panels)
 
 
+def _dropped(marker: Mapping[str, Any]) -> list[str]:
+    """The models a run marker says ``--shrink`` dropped (none made a call)."""
+    return [m for m in str(marker.get("dropped_models") or "").split(",") if m]
+
+
 def baseline_outputs(plan: Mapping[str, Any]) -> ScoreOutputs:
     """Where a further baseline plan's score goes: its run directory's score.json, items.jsonl and results.md."""
     d = paths.ROOT / plan["run_dir"]
@@ -220,7 +225,7 @@ def dev_score(allow_incomplete: bool = False, outputs: ScoreOutputs | None = Non
     if not lifecycle.completed(marker) and not allow_incomplete:
         raise RunRefused("dev_run_incomplete", {"status": marker["status"]})
     ctx = _scoring(plan, plan, validate)
-    if dropped := [m for m in str(marker.get("dropped_models") or "").split(",") if m]:
+    if dropped := _dropped(marker):
         plan = plan | {"calls_per_instance": [c for c in plan["calls_per_instance"] if c["model"] not in dropped]}
     records, replay = wiring.load_records(run_dir, ResponseCache(paths.RESPONSE_CACHE_DB))
     with BillEngine(cache_path=paths.BILL_CACHE_DB) as engine:
@@ -387,18 +392,11 @@ BASELINES_SUMMARY = paths.ROOT / "runs" / "dev-baselines" / "summary.json"
 def dev_baselines(out: Path | None = None) -> dict[str, Any]:
     """$0: every model's retry baseline (B2, sample 0) on dev by document length, with two- and three-family V4 and
     the verifier scores built on them (``diagnosis/baselines.py``), from the baselines run and whichever further
-    baseline plans have run (``utc dev-run --plan``); a run that has not happened is ``not_run``. Refuses
-    ``differs_from_committed_score`` if the baselines run's B2 correct counts are not the committed score's. Writes
-    aggregates only to ``out`` (default ``BASELINES_SUMMARY``)."""
-    from tariff_compiler.compiler.baselines import final_attempt
-    from tariff_compiler.devrun.run import saved_attempts
+    baseline plans have run (``utc dev-run --plan``); a run that has not happened is ``not_run``. Outputs are scored
+    by the baselines scorer's own loop (``score.scores``). Refuses ``differs_from_committed_score`` if the baselines
+    run's B2 correct counts are not the committed score's. Writes aggregates only to ``out`` (default
+    ``BASELINES_SUMMARY``)."""
     from tariff_compiler.diagnosis import baselines as bl
-    from tariff_compiler.engine.contract import ProbeContext
-    from tariff_compiler.ir.importer import ImportFailed
-    from tariff_compiler.ir.project import ProjectionError
-    from tariff_compiler.ir.roundtrip import ir_leg
-    from tariff_compiler.engine.canon import NotScorable
-    from tariff_compiler.orchestrator.select import Comparator, contract_verdict
 
     m3 = json.loads(plan_mod.PLAN_PATH.read_text())
     sources = [("m3-dev", "short", run_mod.DEV_DIR, m3, None)]
@@ -406,45 +404,27 @@ def dev_baselines(out: Path | None = None) -> dict[str, Any]:
         plan = json.loads(baseline_plan_path(name).read_text())
         sources.append((Path(plan["run_dir"]).name, group, paths.ROOT / plan["run_dir"], plan,
                         plan_mod.validate_baseline_plan))
-    group_of = {i["label"]: g for _, g, _, p, _ in sources for i in p["instances"]}
-    outputs: dict[str, dict[str, bl.Output]] = {}
-    contexts: dict[str, ProbeContext] = {}
-    ran: dict[str, set[str]] = {"short": set(), "long": set()}
     info: dict[str, Any] = {}
     cache = ResponseCache(paths.RESPONSE_CACHE_DB)
     with BillEngine(cache_path=paths.BILL_CACHE_DB) as engine:
+        runs = []
         for name, group, run_dir, plan, validate in sources:
             marker = lifecycle.read_marker(run_dir)
             if marker is None:
                 info[name] = None
                 continue
-            dropped = [m for m in str(marker.get("dropped_models") or "").split(",") if m]
+            dropped = _dropped(marker)
             info[name] = {"status": marker.get("status"), "commit": marker.get("commit"), "dropped_models": dropped}
             ctx = _scoring(plan, plan, validate)
             records, _ = wiring.load_records(run_dir, cache)
-            atts = {(r["label"], r["model"]): saved_attempts(r) for r in records if r["sample_index"] == 0}
-            models = [c["model"] for c in plan["calls_per_instance"] if c["model"] not in dropped]
-            ran[group] |= set(models)
-            for inst in plan["instances"]:
-                label, record = inst["label"], ctx.gt[inst["label"]]
-                try:
-                    gt = ir_leg(record)
-                except (ImportFailed, ProjectionError, NotScorable):
-                    continue  # no GT program: not scored, as in the baselines scorer
-                pctx = contexts.setdefault(label, ProbeContext.build(ctx.panels[record["sector"]], record))
-                for m in models:
-                    sc = score_mod.score_one(final_attempt(atts.get((label, m), []), "B2"), gt=gt, ctx=pctx,
-                                             pages=ctx.docs[inst["doc_sha256"]], meta=ctx.rows.meta(label),
-                                             engine=engine, eia_price=ctx.table.price(inst["eiaid"], record["sector"]))
-                    outputs.setdefault(label, {})[m] = bl.Output(label, m, sc.status, sc.hard_fail, sc.v2_failures,
-                                                                 sc.v5_flag, sc.canon)
-        rows = bl.rows(outputs.values(), group_of.__getitem__,
-                       lambda lab: Comparator(contract_verdict(engine, contexts[lab])))
-    committed = json.loads(DEV_SCORE.read_text())["table"]
-    differs = sorted(m for m in (GLM, DEEPSEEK) if sum(r["model"] == m and r["group"] == "short" and
-                                                       r["status"] == "correct" for r in rows)
-                     != committed[f"B2|{m}"]["correct_at_full_coverage"]["k"])
-    if differs:
+            kept = plan | {"calls_per_instance": [c for c in plan["calls_per_instance"]
+                                                  if c["model"] not in dropped and c["sample_index"] == 0]}
+            runs.append((group, score_mod.scores(kept, records, gt_for=ctx.gt.__getitem__,
+                                                 pages_for=ctx.docs.__getitem__, panel_for=ctx.panels.__getitem__,
+                                                 engine=engine, meta_for=ctx.rows.meta,
+                                                 eia_price_for=ctx.table.price, baselines=("B2",))))
+        rows, ran = bl.collect(runs, lambda probes: Comparator(contract_verdict(engine, probes)))
+    if differs := bl.differs_from_committed(rows, json.loads(DEV_SCORE.read_text())["table"]):
         raise RunRefused("differs_from_committed_score", differs)
     summary = bl.summarize(rows, ran) | {"sources": info}
     out = BASELINES_SUMMARY if out is None else out

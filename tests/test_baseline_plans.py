@@ -288,8 +288,8 @@ BASELINE_REPLIES = {("S1", GLM): ("A", "correct"), ("S1", DS): ("A", "correct"),
 
 
 def _baseline_plan(labels, models, run_dir):
-    return {"run_dir": run_dir, "calls_per_instance": [{"model": m} for m in models],
-            "instances": [{"label": lab, "doc_sha256": "d", "eiaid": 1} for lab in labels]}
+    return {"run_dir": run_dir, "calls_per_instance": [{"model": m, "sample_index": 0} for m in models],
+            "instances": [{"label": lab, "doc_sha256": "d", "eiaid": 1, "complexity": "flat"} for lab in labels]}
 
 
 def _write_baseline_run(run, plan, cache, dropped=""):
@@ -335,11 +335,21 @@ def _committed_b2(glm_k, ds_k):
                                  f"B2|{DS}": {"correct_at_full_coverage": {"k": ds_k}}}})
 
 
+def _leg_refusing_l3(record):
+    """The GT leg, stubbed: the record itself, except that L3 has no GT program."""
+    from tariff_compiler.ir.importer import ImportFailed
+
+    if record["label"] == "L3":
+        raise ImportFailed("malformed")
+    return record
+
+
 def test_dev_baselines_puts_each_run_in_its_length_group_and_leaves_dropped_models_not_run(tmp_path, monkeypatch):
     """$0 test of `utc dev-baselines` on three synthetic runs in a temp root: the baselines run (GLM, DeepSeek on S1,
-    S2), the Qwen short run (S1, S2) and the long run (L1, L2) whose marker says --shrink dropped Qwen and DeepSeek.
-    Scoring is stubbed by the reply (``BASELINE_REPLIES``); two programs differ by a ratio of 3 (3 tolerance units)
-    unless they are the same id (0).
+    S2), the Qwen short run (S1, S2) and the long run (L1, L2, L3) whose marker says --shrink dropped Qwen and
+    DeepSeek. Scoring is stubbed by the reply (``BASELINE_REPLIES``); two programs differ by a ratio of 3 (3 tolerance
+    units) unless they are the same id (0). The baselines scorer's GT path refuses L3 (no reply saved), so L3 is no
+    output at all, not a hard fail: the outputs come from that scorer's own loop.
 
     By hand: two-family V4 (GLM vs DeepSeek): S1 0, S2 3. Three-family (vs DeepSeek and Qwen, the larger): GLM S1
     max(0, 3) = 3, S2 max(3, 3) = 3; Qwen S1 3, S2 max(3, 0) = 3. So GLM's one right short output (S1) is flagged by
@@ -349,14 +359,12 @@ def test_dev_baselines_puts_each_run_in_its_length_group_and_leaves_dropped_mode
     from types import SimpleNamespace
 
     from tariff_compiler.engine.contract import ProbeContext
-    from tariff_compiler.ir import roundtrip
-    from tariff_compiler.orchestrator import select
 
     root = tmp_path / "root"
     cache = ResponseCache(tmp_path / "responses.sqlite")
     m3 = _baseline_plan(["S1", "S2"], [GLM, DS], "runs/m3-dev")
     plans = {"qwen-short": _baseline_plan(["S1", "S2"], [QWEN], plan_mod.BASELINE_PLANS["qwen-short"][1]),
-             "long": _baseline_plan(["L1", "L2"], [GLM, DS, QWEN], plan_mod.BASELINE_PLANS["long"][1])}
+             "long": _baseline_plan(["L1", "L2", "L3"], [GLM, DS, QWEN], plan_mod.BASELINE_PLANS["long"][1])}
     (root / "prereg").mkdir(parents=True)
     (root / plan_mod.PLAN_FILE).write_text(json.dumps(m3))
     for name, p in plans.items():
@@ -366,7 +374,7 @@ def test_dev_baselines_puts_each_run_in_its_length_group_and_leaves_dropped_mode
     _write_baseline_run(root / plans["long"]["run_dir"], plans["long"], cache, dropped=f"{QWEN},{DS}")
     dev_score = tmp_path / "score.json"
     dev_score.write_text(_committed_b2(1, 1))
-    ctx = SimpleNamespace(gt={lab: {"sector": "res", "label": lab} for lab in ("S1", "S2", "L1", "L2")},
+    ctx = SimpleNamespace(gt={lab: {"sector": "res", "label": lab} for lab in ("S1", "S2", "L1", "L2", "L3")},
                           panels={"res": None}, docs={"d": []}, rows=SimpleNamespace(meta=lambda _: None),
                           table=SimpleNamespace(price=lambda *_: None))
     monkeypatch.setattr(paths, "ROOT", root)
@@ -378,9 +386,10 @@ def test_dev_baselines_puts_each_run_in_its_length_group_and_leaves_dropped_mode
     monkeypatch.setattr(commands, "BillEngine", _NoEngine)
     monkeypatch.setattr(commands, "_scoring", lambda *_: ctx)
     monkeypatch.setattr(commands.score_mod, "score_one", _stub_score_one)
-    monkeypatch.setattr(roundtrip, "ir_leg", lambda record: record)
+    monkeypatch.setattr(commands.score_mod, "ir_leg", _leg_refusing_l3)
+    monkeypatch.setattr(commands.score_mod, "canonicalize", lambda record: record)
     monkeypatch.setattr(ProbeContext, "build", staticmethod(lambda panel, record: record["label"]))
-    monkeypatch.setattr(select, "contract_verdict",
+    monkeypatch.setattr(commands, "contract_verdict",
                         lambda engine, label: lambda a, b: (a["id"] == b["id"], 1.0 if a["id"] == b["id"] else 3.0))
 
     s = commands.dev_baselines(out=tmp_path / "summary.json")

@@ -16,7 +16,8 @@ from runs that already exist ($0, no model call).
 - `outputs.py`: the git-ignored saved-output index that `utc inspect output <run> <label> --config C` reads,
   after the viewer's dev, document and holdout checks.
 - `baselines.py`: each model's retry baseline by document length with two- and three-family V4 and the scores
-  S and S' built on each (`utc dev-baselines` -> `runs/dev-baselines/summary.json`).
+  S and S' built on each, from the baselines scorer's own scoring loop (`utc dev-baselines` ->
+  `runs/dev-baselines/summary.json`).
 - `report.py`: `docs/dev-error-breakdown.md` and `docs/dev-baselines.md` from those files (`utc dev-reports`),
   merging model-read causes that pass its checks; cells with no run say "not run yet".
 
@@ -24,7 +25,8 @@ from runs that already exist ($0, no model call).
 
 `reasons.assign`, `reasons.for_unrunnable`, `reasons.failing_families`; `breakdown.diagnose`,
 `breakdown.summarize`; `misses.v2_miss`, `misses.v4_miss`, `misses.summarize`; `outputs.write`, `outputs.load`;
-`baselines.agreement`, `baselines.rows`, `baselines.summarize`; `report.merge_causes`, `report.render_*`.
+`baselines.agreement`, `baselines.collect`, `baselines.rows`, `baselines.summarize`,
+`baselines.differs_from_committed`; `report.merge_causes`, `report.render_*`.
 
 ## What it does not do
 

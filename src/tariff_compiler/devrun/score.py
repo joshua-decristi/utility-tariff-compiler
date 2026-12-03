@@ -16,7 +16,7 @@ document's pages)) -> ``contract.score`` against the GT program (the scoring con
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, NotRequired, TypedDict
 
@@ -171,24 +171,47 @@ def score_one(attempt: Attempt | None, *, gt: dict[str, Any], ctx: ProbeContext,
                                         checked.canon))
 
 
-def score_dev(plan: Mapping[str, Any], records: list[dict[str, Any]], *, gt_for: Callable[[str], dict[str, Any]],
-              pages_for: Callable[[str], list[str]], panel_for: Callable[[str], list[Profile]], engine: BillEngine,
-              meta_for: Callable[[str], Meta | None], eia_price_for: Callable[[Any, str], float | None]) -> list[ScoreRow]:
-    """One row per (instance, model, baseline). The plan's instances and calls and the records are parsed once, here.
-    The calls are read as (model, sample) pairs: a scorer needs no more of them."""
+@dataclass(frozen=True)
+class Scored:
+    """One baseline's final attempt on one (instance, model, sample), scored against the GT program."""
+
+    inst: Instance
+    model: str
+    baseline: str
+    attempts: list[Attempt]  # every attempt of the job; B1 is scored on the first
+    score: Score
+    gt_identical: bool  # the GT program equals the raw URDB leg
+    probes: ProbeContext  # the instance's panel and probes, which cross-model agreement compares on
+
+
+@dataclass(frozen=True)
+class GtUnavailable:
+    """An (instance, model, baseline) left unscored because the instance's GT program could not be built."""
+
+    inst: Instance
+    model: str
+    baseline: str
+    reason: str
+
+
+def scores(plan: Mapping[str, Any], records: list[dict[str, Any]], *, gt_for: Callable[[str], dict[str, Any]],
+           pages_for: Callable[[str], list[str]], panel_for: Callable[[str], list[Profile]], engine: BillEngine,
+           meta_for: Callable[[str], Meta | None], eia_price_for: Callable[[Any, str], float | None],
+           baselines: Sequence[str] = BASELINES) -> Iterator[Scored | GtUnavailable]:
+    """Each (instance, call, baseline) of the plan scored, in plan order: the one scoring loop every baselines
+    summary reads, so they all score an output the same way. The plan's instances and calls and the records are
+    parsed once, here; the calls are read as (model, sample) pairs."""
     replies = {(j.label, j.model, j.sample_index): j.attempts for j in map(SavedB2Job.from_json, records)}
     calls = [(c["model"], c["sample_index"]) for c in plan["calls_per_instance"]]
-    rows: list[ScoreRow] = []
     for inst in map(Instance.from_json, plan["instances"]):
         record = gt_for(inst.label)
-        ids: RowIds = {"label": inst.label, "eiaid": inst.eiaid, "complexity": inst.complexity}
         try:
             gt = ir_leg(record)
         except (ImportFailed, ProjectionError, NotScorable) as e:
+            reason = f"gt:{getattr(e, 'reason', type(e).__name__)}"
             for model, _ in calls:
-                for b in BASELINES:
-                    rows.append(GtUnavailableRow(**ids, model=model, baseline=b, status="gt_unavailable",
-                                                 reason=f"gt:{getattr(e, 'reason', type(e).__name__)}"))
+                for b in baselines:
+                    yield GtUnavailable(inst, model, b, reason)
             continue
         gt_identical = gt == canonicalize(record)
         ctx = ProbeContext.build(panel_for(record["sector"]), record)
@@ -196,13 +219,29 @@ def score_dev(plan: Mapping[str, Any], records: list[dict[str, Any]], *, gt_for:
         eia = eia_price_for(inst.eiaid, record["sector"])
         for model, sample in calls:
             attempts = replies.get((inst.label, model, sample), [])
-            for b in BASELINES:
-                made = attempts[:1] if b == "B1" else attempts
+            for b in baselines:
                 scored = score_one(final_attempt(attempts, b), gt=gt, ctx=ctx, pages=pages, meta=meta_for(inst.label),
                                    engine=engine, eia_price=eia)
-                rows.append(ScoredRow(**ids, model=model, baseline=b, gt_legs_identical=gt_identical,
-                                      attempts=1 if b == "B1" else len(attempts),
-                                      attempt_status=[x.status for x in made], **scored.to_json()))
+                yield Scored(inst, model, b, attempts, scored, gt_identical, ctx)
+
+
+def score_dev(plan: Mapping[str, Any], records: list[dict[str, Any]], *, gt_for: Callable[[str], dict[str, Any]],
+              pages_for: Callable[[str], list[str]], panel_for: Callable[[str], list[Profile]], engine: BillEngine,
+              meta_for: Callable[[str], Meta | None], eia_price_for: Callable[[Any, str], float | None]) -> list[ScoreRow]:
+    """One row per (instance, model, baseline), from ``scores``."""
+    rows: list[ScoreRow] = []
+    for s in scores(plan, records, gt_for=gt_for, pages_for=pages_for, panel_for=panel_for, engine=engine,
+                    meta_for=meta_for, eia_price_for=eia_price_for):
+        ids: RowIds = {"label": s.inst.label, "eiaid": s.inst.eiaid, "complexity": s.inst.complexity}
+        if isinstance(s, GtUnavailable):
+            rows.append(GtUnavailableRow(**ids, model=s.model, baseline=s.baseline, status="gt_unavailable",
+                                         reason=s.reason))
+            continue
+        b1 = s.baseline == "B1"
+        rows.append(ScoredRow(**ids, model=s.model, baseline=s.baseline, gt_legs_identical=s.gt_identical,
+                              attempts=1 if b1 else len(s.attempts),
+                              attempt_status=[x.status for x in (s.attempts[:1] if b1 else s.attempts)],
+                              **s.score.to_json()))
     return rows
 
 
