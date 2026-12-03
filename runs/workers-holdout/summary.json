@@ -1,0 +1,45 @@
+{
+  "jobs": 15,
+  "complete": true,
+  "decisions": {
+    "abstain:repairs_exhausted": 10,
+    "accept:clean": 5
+  },
+  "located": {
+    "locate_skipped": 2,
+    "located": 13
+  },
+  "critiques": {
+    "critic_failed": 8,
+    "critic_findings": 5,
+    "critic_no_findings": 5
+  },
+  "findings_kept": 6,
+  "findings_dropped": 0,
+  "critic_repairs": 3,
+  "by_worker": {
+    "compile": {
+      "calls": 18,
+      "prompt_tokens": 93197,
+      "completion_tokens": 23706,
+      "usd": 0.018194349
+    },
+    "critic": {
+      "calls": 18,
+      "prompt_tokens": 118078,
+      "completion_tokens": 10085,
+      "usd": 0.011740173
+    },
+    "locate": {
+      "calls": 13,
+      "prompt_tokens": 108348,
+      "completion_tokens": 4252,
+      "usd": 0.007936632
+    }
+  },
+  "unfinished": [],
+  "unfinished_holdout_withheld": 0,
+  "slice_held_usd": 0.0766,
+  "commit": "73f0035de81c9d128ce6cdda9632f28f5055a30f",
+  "plan_sha256": "6fdefd603ea15021f74e97de8c1b8928c2cdbcdd7bcb32a2abbcf9f316aae560"
+}
