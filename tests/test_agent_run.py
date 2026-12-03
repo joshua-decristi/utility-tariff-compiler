@@ -22,7 +22,7 @@ import pytest
 from agent_world import Model, tc
 from c0_world import BAD_L1, FLAT, GLM, GOOD_L1, GOOD_L2, PAGES, SPLIT, WRONG_L2, client, desc, write_bench
 from tariff_compiler import holdout, paths, viewer
-from tariff_compiler.agent import plans, report, score
+from tariff_compiler.agent import commands, plans, report, score
 from tariff_compiler.agent.run import ToolDeps, run_agent_plan
 from tariff_compiler.compiler import prompt as ir_prompt
 from tariff_compiler.compiler.baselines import Attempt
@@ -34,7 +34,7 @@ from tariff_compiler.engine.contract import Profile
 from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.ir.model import Meta
 from tariff_compiler.llm.client import estimate_prompt_tokens
-from tariff_compiler.runs import records
+from tariff_compiler.runs import records, stats
 from tariff_compiler.runs.preflight import Bench, RunRefused, load_bench
 from tariff_compiler.spike import wiring as spike_wiring
 
@@ -374,3 +374,50 @@ def test_the_report_renders_not_run_yet_rows_and_a_declined_baseline_and_holds_n
     assert page.count(report.NO_BASELINE) == 4  # three length rows and the decision
     assert "Instance `L1`" in page and "| 5 | 5 | submit |" in page
     assert not any(t in page for t in ("Energy Charge", "Ignore all", "Customer Charge"))
+
+
+def _length_row(k: int, n: int, usd: float) -> dict[str, Any]:
+    return {"n": n, "correct_at_full_coverage": stats.rate(k, n), "hard_fail": stats.rate(1, n),
+            "prompt_tokens_per_instance": 1000.0, "completion_tokens_per_instance": 100.0, "usd_per_instance": usd,
+            "steps_per_instance": 4.0}
+
+
+def test_the_report_command_reads_each_committed_file_from_its_own_path(tmp_path):
+    """Invented plans, scores and the decision at the paths the plans module names, each with numbers found in no
+    other file: every row of the page comes from its own file."""
+    root = tmp_path / "root"
+
+    def put(rel: str, body: dict[str, Any]) -> None:
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(json.dumps(body))
+
+    ds = "deepseek/deepseek-v4.1-flash"
+    put(plans.DRIVER_PLAN[0], {"selection": {"n": 10}, "calls_per_instance": [{"model": GLM}, {"model": ds}]})
+    put(f"{plans.DRIVER_PLAN[1]}/score.json", {"by_model": {GLM: {"jobs": 10, "valid": 7, "charged_usd": 0.012345},
+                                                            ds: {"jobs": 10, "valid": 6, "charged_usd": 0.023456}}})
+    for v, k in ((0, 5), (1, 9)):
+        put(plans.tune_plan(v)[0], {"calls_per_instance": [{"model": GLM}]})
+    trace = [{"turn": 1, "cache_key": "k"}, {"step": 1, "turn": 1, "tool": "check", "clean": False}]
+    put(f"{plans.tune_plan(0)[1]}/score.json", {"by_length": {"all": {GLM: _length_row(5, 20, 0.001111)}},
+                                                "single_call": {"all": {GLM: _length_row(3, 20, 0.000222)}}})
+    put(f"{plans.tune_plan(1)[1]}/score.json", {"by_length": {"all": {GLM: _length_row(9, 20, 0.003333)}},
+                                                "self_correction": {"label": "T7", "model": GLM, "end": "submitted",
+                                                                    "trace": trace}})
+    put(plans.HOLDOUT_PLAN[0], {"agent": {"prompt": {"version": 1}}})
+    put(f"{plans.HOLDOUT_PLAN[1]}/score.json", {"holdout_totals": {"all": {GLM: {"n": 15, "correct": 8, "hard_fail": 2,
+                                                                                "usd_per_instance": 0.004444}}}})
+    put(plans.DECISION, {"decision": "run", "reason": "", "agent_mean_usd": 0.005555, "three_single_calls_usd": 0.006666,
+                         "baseline_worst_usd": 0.07, "room_usd": 1.2})
+    put(f"{plans.EQUAL_SPEND_PLAN[1]}/score.json", {"self_consistency": {"short": {GLM: _length_row(4, 12, 0.000777)}}})
+    out = tmp_path / "page.md"
+    facts = commands.agent_report(out, root)
+    page = out.read_text()
+    assert facts == {"driver": GLM, "tune_scored": [0, 1], "holdout_scored": True, "equal_spend": "run"}
+    assert f"| {GLM} | 10 | 7/10 | $0.012345 |" in page and f"| {ds} | 10 | 6/10 | $0.023456 |" in page
+    assert "| all | Agent, prompt v0 | 20 | 25.0% (5/20;" in page and "$0.001111 |" in page
+    assert "| all | Agent, prompt v1 | 20 | 45.0% (9/20;" in page and "$0.003333 |" in page
+    assert "| all | Single call (B2) | 20 | 15.0% (3/20;" in page and "$0.000222 |" in page
+    assert "| short | Self-consistency (3 samples) | 12 | 33.3% (4/12;" in page and "$0.000777 |" in page
+    assert f"- {GLM}, prompt v1: 8 of 15 correct at full coverage, 2 hard fails, $0.004444 per instance." in page
+    assert "Decision: run. Agent $0.005555 per instance against 3 single calls $0.006666" in page
+    assert "Instance `T7`" in page and "| 1 | 1 | check | clean=False |" in page
