@@ -151,8 +151,8 @@ def cmd_ledger(args: argparse.Namespace) -> None:
     elif args.action == "clear-stop":
         led.clear_stop(args.note)
     t = led.totals()
-    where = paths.LEDGER_DB  # relative inside the repository; a ledger kept elsewhere prints in full
-    out = {"ledger": str(where.relative_to(paths.ROOT) if where.is_relative_to(paths.ROOT) else where), "soft_cap_usd": t.soft_cap_usd,
+    # the full path, so the operator can see which ledger (live or a temp copy) a write went to
+    out = {"ledger": str(paths.LEDGER_DB.absolute()), "soft_cap_usd": t.soft_cap_usd,
            "committed_usd": round(t.committed_usd, 6), "held_usd": round(t.held_usd, 6),
            "headroom_usd": round(t.headroom_usd, 6), "sub_budgets": {
                e: {"cap_usd": cap, "committed_usd": round(led.totals(e).committed_usd, 6), "held_usd": round(led.totals(e).held_usd, 6)}

@@ -204,6 +204,7 @@ def test_ledger_starts_this_run_at_zero_under_owner_limits_and_reports_opencode_
     assert (out["soft_cap_usd"], out["committed_usd"], out["held_usd"], out["by_model"] in ({}, [])) == (6.75, 0, 0, True)
     assert {e: b["cap_usd"] for e, b in out["sub_budgets"].items()} == {"spike": 1.00, "dev_runs": 3.25, "unallocated": 0.50}
     assert out["legacy_opencode"] == {"path": "ledger.sqlite", "calls": 3, "charged_usd": 0.4375}
+    assert out["ledger"] == str(tmp_path / "ledger-openrouter.sqlite")  # full path, so a temp root is visible
 
 
 def test_ledger_set_soft_cap_raises_a_temp_ledgers_stored_cap_and_refuses_past_the_constant(tmp_path, monkeypatch,
