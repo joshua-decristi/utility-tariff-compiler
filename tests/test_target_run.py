@@ -105,11 +105,12 @@ def test_allowed_run_sends_each_test_instance_through_the_given_transport(repo):
     assert rec["label"] == "T1" and [a["index"] for a in rec["attempts"]] == [0, 1]
 
 
-def test_allowed_run_refuses_a_plan_with_a_dev_instance_before_sending(repo):
+@pytest.mark.parametrize("other", ["D1", "X9"])  # a dev instance; a label the split does not name (a typo)
+def test_allowed_run_refuses_a_plan_with_a_non_test_instance_before_sending(repo, other):
     _commit_plan(repo)
     sent: list = []
     with pytest.raises(TargetRefused) as e:
-        target_run(ALLOWED, repo, _plan(repo, ["T1", "D1"]), lambda plan: _deps(sent, []))
+        target_run(ALLOWED, repo, _plan(repo, ["T1", other]), lambda plan: _deps(sent, []))
     assert e.value.reasons == ["plan_has_non_test_instances"] and e.value.detail == {"count": 1} and sent == []
 
 
