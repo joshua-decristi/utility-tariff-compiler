@@ -133,6 +133,66 @@ def test_the_report_command_reads_the_committed_files_and_fills_a_scored_arm(tmp
     assert "| top 5 pages | GLM | 2 | 50.0% (1/2; " in text and "| top 3 pages | GLM | not run yet |" in text
 
 
+
+def _cells(text, prefix):
+    """The cells after ``prefix`` on the one line of ``text`` that starts with it."""
+    [line] = [x for x in text.splitlines() if x.startswith(prefix)]
+    return [c.strip() for c in line[len(prefix):].strip(" |").split("|")]
+
+
+def test_the_report_fills_the_default_k_rows_per_model_and_names_the_fallback_when_only_it_ran(tmp_path, monkeypatch):
+    """The default plan (k = 10) and its fallback (k = 5) are written; first the default run is scored (GLM and
+    DeepSeek), then, in its place, only the fallback run (GLM alone, with A now wrong). Values by hand from ITEMS and
+    RECORDS: A is short; B and C are long; DeepSeek's C has no answer-key program and is left out."""
+    from tariff_compiler.retrieval import commands, plans
+
+    root = tmp_path
+    fallback_items = [_item("A", GLM, "incorrect", True) if (i["label"], i["model"], i["baseline"]) == ("A", GLM, "B2")
+                      else i for i in ITEMS]
+    glm_only = PLAN | {"calls_per_instance": [{"model": GLM}]}
+    for rel, obj in (("runs/dev-retrieval/recall.json", _recall_file()),
+                     ("runs/dev-baselines/summary.json", BASELINES),
+                     ("runs/m3-dev/summary.json", RUN_SUMMARIES["m3-dev"]),
+                     ("runs/long-dev/summary.json", RUN_SUMMARIES["long-dev"]),
+                     (plans.DEFAULT_PLAN[0], {"retrieval": {"k": 10}}),
+                     (plans.FALLBACK_PLAN[0], {"retrieval": {"k": 5}}),
+                     (f"{plans.DEFAULT_PLAN[1]}/score.json", {"by_length": report.arm_summary(PLAN, ITEMS, RECORDS)})):
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(json.dumps(obj))
+    (root / "docs").mkdir()
+    monkeypatch.setattr(paths, "ROOT", root)
+    assert commands.retrieval_report() == {"k_runs_scored": [], "default_k": 10, "default_scored": True}
+    text = (root / "docs" / "dev-retrieval.md").read_text()
+    assert "Default k = 10 (plan `prereg/retrieval-default-plan.json`)." in text
+    # (group, model): n, correct, hard fails, input tokens per instance, $ per instance
+    #   GLM short: A correct, 1000 in / 100 out; long: B correct, C incorrect, (3000 + 5000) / 2 in, 500 out;
+    #   DeepSeek short: A incorrect and a hard fail, 800 + 900 in, 110 out; long: B failed (no usage), a hard fail
+    want = {("up to 20k tokens", "GLM"): (1, "100.0% (1/1;", "0.0% (0/1;", "1,000",
+                                          (1000 * 0.0356 + 100 * 0.0815) / 1e6),
+            ("over 20k tokens", "GLM"): (2, "50.0% (1/2;", "0.0% (0/2;", "4,000", (8000 * 0.0356 + 500 * 0.0815) / 2e6),
+            ("all", "GLM"): (3, "66.7% (2/3;", "0.0% (0/3;", "3,000", (9000 * 0.0356 + 600 * 0.0815) / 3e6),
+            ("up to 20k tokens", "DeepSeek"): (1, "0.0% (0/1;", "100.0% (1/1;", "1,700",
+                                               (1700 * 0.051 + 110 * 0.567) / 1e6),
+            ("over 20k tokens", "DeepSeek"): (1, "0.0% (0/1;", "100.0% (1/1;", "0", 0.0),
+            ("all", "DeepSeek"): (2, "0.0% (0/2;", "100.0% (2/2;", "850", (1700 * 0.051 + 110 * 0.567) / 2e6)}
+    for (group, model), (n, correct, hard, tokens, usd) in want.items():
+        cells = _cells(text, f"| {group} | top k pages | {model} |")
+        assert (cells[0], cells[1].startswith(correct), cells[2].startswith(hard), cells[3]) == (str(n), True, True,
+                                                                                                tokens)
+        assert float(cells[4].lstrip("$")) == pytest.approx(usd, abs=5e-6)
+    (root / plans.DEFAULT_PLAN[1] / "score.json").unlink()
+    (root / plans.FALLBACK_PLAN[1]).mkdir(parents=True)
+    (root / plans.FALLBACK_PLAN[1] / "score.json").write_text(
+        json.dumps({"by_length": report.arm_summary(glm_only, fallback_items, RECORDS)}))
+    assert commands.retrieval_report() == {"k_runs_scored": [], "default_k": 5, "default_scored": True}
+    text = (root / "docs" / "dev-retrieval.md").read_text()
+    assert "Default k = 5 (plan `prereg/retrieval-default-fallback-plan.json`)." in text
+    assert _cells(text, "| up to 20k tokens | top k pages | GLM |")[:3] == ["1", "0.0% (0/1; 0.0–79.3%)",
+                                                                           "100.0% (1/1; 20.7–100.0%)"]
+    assert _cells(text, "| all | top k pages | GLM |")[1].startswith("33.3% (1/3;")
+    for group in ("up to 20k tokens", "over 20k tokens", "all"):
+        assert _cells(text, f"| {group} | top k pages | DeepSeek |")[0] == "not run yet"
+
 def test_dev_score_of_a_retrieval_plan_uses_its_own_validator_and_adds_the_length_rows(tmp_path, monkeypatch):
     """`utc dev-score --plan` on a retrieval plan's run, with the scorer's inputs stubbed: the plan is checked by the
     retrieval validator and the score gains ``by_length``; a further baseline plan keeps its own validator and no
