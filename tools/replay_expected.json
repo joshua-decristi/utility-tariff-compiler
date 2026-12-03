@@ -1,5 +1,5 @@
 {
- "about": "The response cache's key count and the number of saved call keys when the paid replies were last backed up (backup/a3-paid-replies.tar, sha256 4f790a5cd9812ef653e7a9eafd2445f1e307036a16830ed05de0f8d8281b2ad7, after the agent's driver choice, tune runs with prompts v0 and v1 and the holdout run added 1672 keys to the 986 of backup/a2-paid-replies.tar). tools/replay_check.py requires both to be equal now.",
- "cache_keys": 2658,
+ "about": "The response cache's key count and the number of saved call keys when the paid replies were last backed up (backup/a4-paid-replies.tar, sha256 b22c99283b8f590778a585878279599ac8f520d974dc97f275f27bccd56d29d7, after the worker pipeline's tune and holdout runs added 795 keys to the 2658 of backup/a3-paid-replies.tar). tools/replay_check.py requires both to be equal now.",
+ "cache_keys": 3453,
  "saved_keys": 715
 }
