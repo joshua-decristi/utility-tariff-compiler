@@ -168,12 +168,13 @@ def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
         jobs: list[Job] = []
         by_model: Counter[str] = Counter()
         cached = 0  # jobs that replay whole from the response cache (counted only when the plan says they cost $0)
+        sent = None if plan.retrieval_k is None else _planned_pages(deps, plan, docs, plan.retrieval_k)
         for inst in plan.instances:
             pages = docs[inst.doc_sha256]
-            if plan.retrieval_k is None:
+            if sent is None:
                 first, n_hits = _first(deps, template, inst, pages, {"experiment": plan.experiment})
             else:
-                first, n_hits = _first_retrieved(deps, template, inst, pages, plan.retrieval_k)
+                first, n_hits = _first_retrieved(deps, template, inst, pages, sent[inst.label])
             for call in plan.calls:
                 job = (inst, call, first, n_hits)
                 w = _job_worst(deps, plan, template, job)
@@ -276,14 +277,22 @@ def _first(deps: RunDeps, template: dict[str, str], inst: Instance, pages: list[
     return prompt_mod.build_messages(template, deps.descriptor_of(inst.label), pages), len(hits)
 
 
-def _first_retrieved(deps: RunDeps, template: dict[str, str], inst: Instance, pages: list[str], k: int
+def _planned_pages(deps: RunDeps, plan: DevPlan, docs: Mapping[str, list[str]], k: int) -> dict[str, list[int]]:
+    """Per instance, the ``k`` pages the page index ranks best for its descriptor, in page order. Refuses
+    ``pages_sent_changed`` (the labels), before any prompt is built or logged, when they are not the pages the plan
+    names: a change to the index or to the extracted text would otherwise send pages the committed plan never named."""
+    sent = {i.label: select_pages(deps.descriptor_of(i.label), docs[i.doc_sha256], k) for i in plan.instances}
+    if changed := [lab for lab, numbers in sent.items() if tuple(numbers) != plan.pages_sent.get(lab)]:
+        raise preflight.RunRefused("pages_sent_changed", changed)
+    return sent
+
+
+def _first_retrieved(deps: RunDeps, template: dict[str, str], inst: Instance, pages: list[str], numbers: list[int]
                      ) -> tuple[list[dict[str, str]], int]:
-    """``_first`` for a retrieval plan: the prompt sends only the ``k`` pages the page index ranks best for the
-    instance's descriptor, in page order, each behind its number in the whole document. Only those pages are scanned
-    for instruction-like passages; the log line gives their page numbers in the whole document and names the pages
-    sent."""
+    """``_first`` for a retrieval plan: the prompt sends only the pages ``numbers`` (``_planned_pages``), in page
+    order, each behind its number in the whole document. Only those pages are scanned for instruction-like passages;
+    the log line gives their page numbers in the whole document and names the pages sent."""
     descriptor = deps.descriptor_of(inst.label)
-    numbers = select_pages(descriptor, pages, k)
     hits = [[numbers[i], name] for i, name in instruction_hits([pages[n - 1] for n in numbers])]
     deps.client.spans.write("prompt_instruction_hits", experiment=deps.plan["experiment"], label=inst.label,
                             doc_sha256=inst.doc_sha256, hits=hits, pages_sent=numbers)

@@ -257,6 +257,25 @@ def test_a_k_plan_run_sends_only_the_top_k_pages_in_page_order_with_their_own_nu
     assert e.value.reason == "already_run" and len(t.calls) == 2
 
 
+def test_a_run_refuses_before_sending_when_the_index_picks_other_pages_than_its_plan_names(tmp_path):
+    """The plan pins each instance's pages; if the index (or the extracted text) picks other pages when the run
+    starts, the run is no longer the pre-registered arm. Here L4's plan names pages 2, 4, 6 (k = 3, so the plan
+    still validates) while the index picks 2, 4, 5: refused, nothing sent, no marker, no log line."""
+    src, _ = _sources(tmp_path / "w")
+    p3 = copy.deepcopy(plans.build_k_plans(src)[3])
+    p3["instances"][0]["pages_sent"] = [2, 4, 6]
+    assert plans.validate_retrieval_plan(p3, src.root, RSPLIT["sha256"]) == []
+    led = Ledger(tmp_path / "ledger.sqlite")
+    led.set_budget("retrieval", 0.60)
+    t = Fake()
+    with pytest.raises(RunRefused) as e:
+        run_dev(_deps(tmp_path, p3, (t, led)), workers=1, validate=plans.validate_retrieval_plan)
+    assert (e.value.reason, e.value.detail) == ("pages_sent_changed", ["L4"])
+    assert t.calls == [] and not (tmp_path / "run" / "run_marker.json").exists()
+    assert not (tmp_path / "spans.jsonl").exists() or not [
+        s for s in _spans(tmp_path) if s["kind"] == "prompt_instruction_hits"]
+
+
 def test_the_runner_sends_the_same_requests_when_only_the_answer_key_changes(tmp_path):
     """Two runs of the same k plan whose instance rows differ only in answer-key fields (status of another row's
     presence, complexity, program hash, the filter's flags): identical requests, pages and log lines."""

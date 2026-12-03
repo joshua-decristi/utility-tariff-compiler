@@ -58,7 +58,7 @@ import json
 import math
 from collections import Counter
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -143,6 +143,7 @@ class DevPlan:
     shrink_order: tuple[str, ...] = ()  # models a run with --shrink drops, in order, until it fits (further plans)
     retrieval_k: int | None = None  # send only the k pages the page index ranks best (retrieval plans); None: all
     cached_jobs_free: bool = False  # a job the response cache replays whole adds $0 to the worst case (plans saying so)
+    pages_sent: Mapping[str, tuple[int, ...]] = field(default_factory=dict)  # label -> the pages a retrieval plan names
 
     @classmethod
     def from_json(cls, plan: Mapping[str, Any]) -> DevPlan:
@@ -150,10 +151,15 @@ class DevPlan:
                    tuple(Call.from_json(c) for c in plan["calls_per_instance"]), plan["models"], plan["prompt"]["path"],
                    plan["prompt"]["retry_overhead_tokens_est"], plan["max_schema_retries"], plan["slice_usd"],
                    tuple(plan.get("shrink_order") or ()), (plan.get("retrieval") or {}).get("k"),
-                   bool(plan.get("cached_jobs_free", False)))
+                   bool(plan.get("cached_jobs_free", False)),
+                   {i["label"]: tuple(i["pages_sent"]) for i in plan["instances"] if "pages_sent" in i})
 
     def to_json(self) -> dict[str, Any]:
-        out = {"experiment": self.experiment, "instances": [i.to_json() for i in self.instances],
+        def inst(i: Instance) -> dict[str, Any]:
+            sent = self.pages_sent.get(i.label)
+            return i.to_json() | ({} if sent is None else {"pages_sent": list(sent)})
+
+        out = {"experiment": self.experiment, "instances": [inst(i) for i in self.instances],
                "calls_per_instance": [c.to_json() for c in self.calls], "models": dict(self.settings),
                "prompt": {"path": self.prompt_path, "retry_overhead_tokens_est": self.retry_overhead},
                "max_schema_retries": self.max_schema_retries, "slice_usd": self.slice_usd}
