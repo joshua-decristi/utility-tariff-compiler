@@ -156,12 +156,6 @@ def existing_b2(root: Path, cache: ResponseCache, dirs: tuple[str, ...] = EXISTI
     return out
 
 
-def single_mean_usd(existing: score_mod.Existing, model: str, labels: list[str]) -> float | None:
-    """The driver's mean list-price $ per instance of B2 sample 0 over ``labels`` that have one."""
-    costs = [score_mod.usage(model, existing[(lab, model, 0)])["usd"] for lab in labels if (lab, model, 0) in existing]
-    return sum(costs) / len(costs) if costs else None
-
-
 def plan_agent_baseline(client: OpenRouterClient | None = None) -> dict[str, Any]:
     """$0, after the v0 tune run is scored: the equal-spend decision and, when it is 'run', the equal-spend plan
     (``equal_spend``, on the pinned bench, the live ledger and the response cache)."""
@@ -173,16 +167,15 @@ def plan_agent_baseline(client: OpenRouterClient | None = None) -> dict[str, Any
 
 def equal_spend(root: Path, src: plans.Sources, client: OpenRouterClient, load_pages: Callable[[str], list[str]]
                 ) -> dict[str, Any]:
-    """``RULES['equal_spend']`` under ``root``: the agent's mean list-price $ per tune instance (the committed v0 tune
-    score), against 3 times the driver's single-call mean (B2 sample 0 of the existing runs' records, list price), and
-    the plan's worst case (jobs the cache replays whole count $0) against the ``agent`` headroom less the holdout's
-    reserve (none once the holdout run has completed). Writes the decision to ``plans.DECISION`` and, when it is
-    'run', the plan, which carries that reserve."""
+    """``RULES['equal_spend']`` under ``root``: the agent's mean list-price $ per instance against 3 times the driver's
+    single-call mean (B2 sample 0 of the existing runs, list price), both on the same tune instances (the committed v0
+    tune score's ``cost_basis``), and the plan's worst case (jobs the cache replays whole count $0) against the
+    ``agent`` headroom less the holdout's reserve (none once the holdout run has completed). Writes the decision to
+    ``plans.DECISION`` and, when it is 'run', the plan, which carries that reserve."""
     tune = completed_score(*plans.tune_plan(0), root=root)
     tune_plan = json.loads((root / plans.tune_plan(0)[0]).read_text())
     driver = tune_plan["calls_per_instance"][0]["model"]
-    labels = [i["label"] for i in tune_plan["instances"]]
-    single = single_mean_usd(existing_b2(root, client.cache), driver, labels)
+    basis = tune["cost_basis"]
     template = ir_prompt.load_template(root / dev_plan.PROMPT_PATH)
     rows = {r["label"]: r for r in src.bench.rows}
     holdout_done = lifecycle.completed(lifecycle.read_marker(root / plans.HOLDOUT_PLAN[1]))
@@ -191,8 +184,9 @@ def equal_spend(root: Path, src: plans.Sources, client: OpenRouterClient, load_p
         src, driver, lambda r: dev_plan.first_prompt_est(template, r, wiring.row_descriptor(r)), reserve_usd=reserve)
     worst = _cached_free_worst(plan, template, client, rows, load_pages)
     room = client.ledger.totals(plans.EXPERIMENT).headroom_usd - reserve
-    decision = plans.equal_spend_decision(tune["by_length"]["all"][driver]["usd_per_instance"], single, worst, room)
-    decision |= {"driver": driver, "single_mean_usd": single, "reserve_usd": reserve,
+    decision = plans.equal_spend_decision(basis["agent_usd_per_instance"], basis["single_usd_per_instance"], worst,
+                                          room)
+    decision |= {"driver": driver, "cost_basis": basis, "reserve_usd": reserve,
                  "tune_score": f"{plans.tune_plan(0)[1]}/score.json"}
     out = root / plans.DECISION
     out.parent.mkdir(parents=True, exist_ok=True)

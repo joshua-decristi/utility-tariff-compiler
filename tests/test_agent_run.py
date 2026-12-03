@@ -364,6 +364,11 @@ def test_scores_compare_the_agent_with_the_single_call_and_self_consistency_on_t
     assert agent["correct_at_full_coverage"] == {"k": 1, "n": 2, "rate": 0.5, "wilson95": [0.0945, 0.9055]}
     assert (agent["valid_submissions"], agent["steps_per_instance"], agent["turns_per_instance"]) == (2, 3.5, 3.5)
     assert s["single_call"]["all"][GLM]["correct_at_full_coverage"]["k"] == 2
+    turn = (1000 * 0.0356 + 100 * 0.0815) / 1e6  # one reply's list price: L1 took 5, L2 2, each single call one
+    basis = s["cost_basis"]
+    assert (basis["n"], basis["short"], basis["long"]) == (2, 2, 0)
+    assert basis["agent_usd_per_instance"] == pytest.approx(3.5 * turn)
+    assert basis["single_usd_per_instance"] == pytest.approx(turn)
     sc = s["self_consistency_existing"]["all"][GLM]  # only L1 has all three samples; two of them agree
     assert (sc["n"], sc["correct_at_full_coverage"]["k"]) == (1, 1)
     assert sc["usd_per_instance"] == pytest.approx(3 * (1000 * 0.0356 + 100 * 0.0815) / 1e6)

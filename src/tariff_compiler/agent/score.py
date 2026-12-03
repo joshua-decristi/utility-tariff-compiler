@@ -8,6 +8,8 @@ contract against the answer key, V5), so an agent's program is scored like any o
 * **single call**: the driver's retry baseline (B2, sample 0) from the existing runs' records, on the same instances.
 * **self-consistency** (``sc_output``): 3 samples of B2, the output chosen by the existing behavioural-majority
   selection (``orchestrator.select``); $ and tokens summed over the samples.
+* ``cost_basis``: the agent's and the single call's mean $ per instance on the instances both have, for the
+  equal-spend rule.
 * ``by_length``: per length group (``runs.preflight.GROUPS``) and model, correct at full coverage and hard fails
   (Wilson 95% on the instance count, dev), valid submissions, steps, tokens and $ per instance. ``holdout_totals``:
   the same as counts only, no rate.
@@ -225,6 +227,20 @@ def by_model(rows: Iterable[Mapping[str, Any]]) -> dict[str, dict[str, Any]]:
     return dict(sorted(out.items()))
 
 
+def cost_basis(agent: Iterable[Mapping[str, Any]], single: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
+    """The agent's and the single call's mean list-price $ per instance on the same instances: the scored agent rows
+    whose label also has a scored single-call row (with no long single call, the short ones only), with their count by
+    length group. What the equal-spend rule compares."""
+    a = {r["label"]: r for r in _scored(agent)}
+    s = {r["label"]: r for r in _scored(single)}
+    common = sorted(a.keys() & s.keys())
+    out: dict[str, Any] = {"n": len(common), **{g: sum(a[lab]["group"] == g for lab in common) for g in GROUPS
+                                                if g != "all"}}
+    for key, rows in (("agent_usd_per_instance", a), ("single_usd_per_instance", s)):
+        out[key] = round(sum(float(rows[lab]["usd"]) for lab in common) / len(common), 9) if common else None
+    return out
+
+
 def self_correction(records: Iterable[Mapping[str, Any]], order: Sequence[str], lock: holdout.Lock
                     ) -> dict[str, Any] | None:
     """The first job, in ``order`` (labels), of a tune utility where check or bill made the agent correct itself."""
@@ -258,6 +274,8 @@ def summarize(plan: Mapping[str, Any], rows: list[dict[str, Any]], records: list
                            "self_correction": self_correction(records, [i["label"] for i in plan["instances"]], lock)}
     if plan["kind"] == "tune":
         model = plan["calls_per_instance"][0]["model"]
-        out["single_call"] = by_length(baseline_rows(plan["instances"], model, c, 1))
+        single = baseline_rows(plan["instances"], model, c, 1)
+        out["single_call"] = by_length(single)
+        out["cost_basis"] = cost_basis(rows, single)
         out["self_consistency_existing"] = by_length(baseline_rows(plan["instances"], model, c, SAMPLES))
     return out
