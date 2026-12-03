@@ -105,6 +105,9 @@ def test_k_plans_take_the_long_tune_instances_and_pin_the_pages_each_sends(tmp_p
     (lambda p: p["worst_case_usd"].update(total=0.0), ["worst_case_mismatch"]),
     (lambda p: p.update(slice_usd=1e-6), ["worst_case_over_slice_after_shrink"]),
     (lambda p: p.update(slice_usd=0.61), ["slice_over_limit"]),
+    # a bad prompt does not hide the money checks that do not need it
+    (lambda p: (p["prompt"].update(sha256="0" * 64), p.update(slice_usd=0.61)),
+     ["prompt_sha256_mismatch", "slice_over_limit"]),
     (lambda p: p.update(run_dir="runs/long-dev"), ["run_dir_invalid"]),
     (lambda p: p.update(experiment="diagnosis"), ["experiment:diagnosis"]),
 ])

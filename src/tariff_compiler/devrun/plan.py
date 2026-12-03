@@ -283,14 +283,16 @@ def build_plan(rows: list[dict[str, Any]], split: dict[str, Any], index: viewer.
     }
 
 
+def amendment_1_settings(model: str, settings: dict[str, Any]) -> list[str]:
+    """A model's request settings are amendment 1's (``MODEL_SETTINGS``)."""
+    return [] if settings == MODEL_SETTINGS.get(model) else [f"model_settings_not_amendment_1:{model}"]
+
+
 def validate_plan(plan: dict[str, Any], root: Path, split_sha256: str) -> list[str]:
     """Problems that make the plan unrunnable (codes only)."""
-    def amendment_1(m: str, s: dict[str, Any]) -> list[str]:
-        return [] if s == MODEL_SETTINGS.get(m) else [f"model_settings_not_amendment_1:{m}"]
-
     problems = preflight.identity_problems(plan, EXPERIMENT, split_sha256)
     problems += preflight.model_problems(sorted({c["model"] for c in plan.get("calls_per_instance", [])}),
-                                         lambda m: (plan.get("models") or {}).get(m) or {}, amendment_1)
+                                         lambda m: (plan.get("models") or {}).get(m) or {}, amendment_1_settings)
     if plan.get("max_schema_retries") != MAX_SCHEMA_RETRIES or plan.get("baselines") != list(BASELINES):
         problems.append("baselines_or_retries_changed")
     pr = plan.get("prompt") or {}
@@ -597,15 +599,18 @@ def shrunk(models: list[str], worst: Mapping[str, float], order: list[str], room
     return dropped
 
 
-def validate_baseline_plan(plan: dict[str, Any], root: Path, split_sha256: str) -> list[str]:
-    """Problems that make a further baseline plan unrunnable (codes only)."""
-    def allowed(m: str, s: dict[str, Any]) -> list[str]:
-        ok = s in (QWEN_SETTINGS, QWEN_FALLBACK) if m == QWEN else s == MODEL_SETTINGS.get(m)
-        return [] if ok else [f"model_settings_not_pinned:{m}"]
-
-    problems = preflight.identity_problems(plan, DIAGNOSIS, split_sha256)
+def single_call_problems(plan: dict[str, Any], root: Path, split_sha256: str, *, experiment: str,
+                         settings_ok: Callable[[str, dict[str, Any]], list[str]], limit_usd: float,
+                         run_dir_ok: Callable[[str], bool]) -> list[str]:
+    """The rules every further single-call plan shares (codes only): it charges ``experiment`` on the split in use;
+    its models are allowed and their settings pass ``settings_ok``; B1 and B2 with one retry, sample 0 at temperature
+    0, instances in sha256(label) order; the prompt is the pinned one; the worst case is the instances' (B2 per model)
+    and what is left after the shrink order fits the slice, which fits min(``limit_usd``, the plan's sub-budget); the
+    run directory passes ``run_dir_ok``. The worst case is recomputed only when every model can be priced."""
+    problems = preflight.identity_problems(plan, experiment, split_sha256)
     models = [c["model"] for c in plan.get("calls_per_instance", [])]
-    problems += preflight.model_problems(models, lambda m: (plan.get("models") or {}).get(m) or {}, allowed)
+    settings = plan.get("models") or {}
+    problems += preflight.model_problems(models, lambda m: settings.get(m) or {}, settings_ok)
     if plan.get("max_schema_retries") != MAX_SCHEMA_RETRIES or plan.get("baselines") != list(BASELINES):
         problems.append("baselines_or_retries_changed")
     if any(c.get("sample_index") != 0 or c.get("temperature") != 0.0 for c in plan.get("calls_per_instance", [])):
@@ -619,8 +624,8 @@ def validate_baseline_plan(plan: dict[str, Any], root: Path, split_sha256: str) 
     elif (prompt_mod.retry_overhead_tokens(prompt_mod.load_template(root / pr["path"]))
           != pr.get("retry_overhead_tokens_est")):
         problems.append("retry_overhead_mismatch")
-    if not (problems and any(p.startswith("model_") for p in problems)):
-        settings = plan.get("models") or {}
+    priced = not any(p.startswith("model_not_allowed:") for p in problems)
+    if priced and all("max_tokens" in (settings.get(m) or {}) for m in models):
         recomputed = worst_by_model(plan.get("instances", []), models, settings,
                                     pr.get("retry_overhead_tokens_est", 0))
         if recomputed != plan.get("worst_case_usd"):
@@ -630,9 +635,21 @@ def validate_baseline_plan(plan: dict[str, Any], root: Path, split_sha256: str) 
             problems.append("shrink_order_invalid")
         elif sum(recomputed[m] for m in models if m not in order) > plan.get("slice_usd", 0):
             problems.append("worst_case_over_slice_after_shrink")
-    if plan.get("slice_usd", 1e9) > min(DIAGNOSIS_USD, plan.get("sub_budget_usd", 0)):
+    if plan.get("slice_usd", 1e9) > min(limit_usd, plan.get("sub_budget_usd", 0)):
         problems.append("slice_over_limit")
-    run_dir = str(plan.get("run_dir", ""))
-    if not run_dir.startswith("runs/") or run_dir in ("runs/m3-dev", "runs/m4-dev") or "/" in run_dir[5:]:
+    if not run_dir_ok(str(plan.get("run_dir", ""))):
         problems.append("run_dir_invalid")
     return problems
+
+
+def validate_baseline_plan(plan: dict[str, Any], root: Path, split_sha256: str) -> list[str]:
+    """Problems that make a further baseline plan unrunnable (codes only)."""
+    def allowed(m: str, s: dict[str, Any]) -> list[str]:
+        ok = s in (QWEN_SETTINGS, QWEN_FALLBACK) if m == QWEN else s == MODEL_SETTINGS.get(m)
+        return [] if ok else [f"model_settings_not_pinned:{m}"]
+
+    def own_dir(d: str) -> bool:
+        return d.startswith("runs/") and d not in ("runs/m3-dev", "runs/m4-dev") and "/" not in d[5:]
+
+    return single_call_problems(plan, root, split_sha256, experiment=DIAGNOSIS, settings_ok=allowed,
+                                limit_usd=DIAGNOSIS_USD, run_dir_ok=own_dir)

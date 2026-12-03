@@ -97,8 +97,8 @@ def test_under_qwens_fallback_the_short_plan_keeps_the_prefix_that_fits_the_prim
 
 
 @pytest.mark.parametrize(("change", "problems"), [
-    (lambda p: p["models"][QWEN].update(max_tokens=8192), [f"model_settings_not_pinned:{QWEN}"]),
-    (lambda p: p["models"][GLM].update(max_tokens=4096), [f"model_settings_not_pinned:{GLM}"]),
+    (lambda p: p["models"][QWEN].update(max_tokens=8192), [f"model_settings_not_pinned:{QWEN}", "worst_case_mismatch"]),
+    (lambda p: p["models"][GLM].update(max_tokens=4096), [f"model_settings_not_pinned:{GLM}", "worst_case_mismatch"]),
     (lambda p: p["calls_per_instance"].append({"model": "qwen/qwen3.8-plus", "sample_index": 0, "temperature": 0.0}),
      ["model_not_allowed:qwen/qwen3.8-plus"]),
     (lambda p: p["calls_per_instance"][0].update(temperature=0.7), ["calls_not_sample_0_at_temperature_0"]),

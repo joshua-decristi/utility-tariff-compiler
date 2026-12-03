@@ -182,20 +182,13 @@ def build_default_plans(src: Sources, k_scores: Mapping[int, Mapping[str, Any]])
 
 
 def validate_retrieval_plan(plan: dict[str, Any], root: Path, split_sha256: str) -> list[str]:
-    """Problems that make a retrieval plan unrunnable (codes only)."""
-    def amendment_1(m: str, s: dict[str, Any]) -> list[str]:
-        return [] if s == MODEL_SETTINGS.get(m) else [f"model_settings_not_amendment_1:{m}"]
-
-    problems = preflight.identity_problems(plan, EXPERIMENT, split_sha256)
-    models = [c["model"] for c in plan.get("calls_per_instance", [])]
-    problems += preflight.model_problems(models, lambda m: (plan.get("models") or {}).get(m) or {}, amendment_1)
-    if plan.get("max_schema_retries") != plan_mod.MAX_SCHEMA_RETRIES or plan.get("baselines") != list(BASELINES):
-        problems.append("baselines_or_retries_changed")
-    if any(c.get("sample_index") != 0 or c.get("temperature") != 0.0 for c in plan.get("calls_per_instance", [])):
-        problems.append("calls_not_sample_0_at_temperature_0")
-    labels = [i["label"] for i in plan.get("instances", [])]
-    if labels != sorted(labels, key=plan_mod.sha_order) or len(set(labels)) != len(labels):
-        problems.append("instances_not_in_sha256_order")
+    """Problems that make a retrieval plan unrunnable (codes only): the rules every further single-call plan shares
+    (``devrun.plan.single_call_problems``: amendment 1's settings, this sub-budget, one of this arm's run
+    directories), then the retrieval settings, the pre-stated rules and at most k pages per instance."""
+    run_dirs = {d for _, d in (*K_PLANS.values(), DEFAULT_PLAN, FALLBACK_PLAN)}
+    problems = plan_mod.single_call_problems(plan, root, split_sha256, experiment=EXPERIMENT,
+                                             settings_ok=plan_mod.amendment_1_settings, limit_usd=SUB_BUDGET_USD,
+                                             run_dir_ok=run_dirs.__contains__)
     r = plan.get("retrieval") or {}
     if r.get("k") not in K_GRID or {k: v for k, v in r.items() if k not in ("k", "pages_rule")} != query.settings() \
             or r.get("pages_rule") != PAGES_RULE:
@@ -205,35 +198,6 @@ def validate_retrieval_plan(plan: dict[str, Any], root: Path, split_sha256: str)
         problems.append("rules_changed")
     if any(len(i.get("pages_sent", [])) > r.get("k", 0) for i in plan.get("instances", [])):
         problems.append("pages_over_k")
-    problems += _money_problems(plan, root, models)
-    run_dir = str(plan.get("run_dir", ""))
-    if run_dir not in {d for _, d in (*K_PLANS.values(), DEFAULT_PLAN, FALLBACK_PLAN)}:
-        problems.append("run_dir_invalid")
-    return problems
-
-
-def _money_problems(plan: dict[str, Any], root: Path, models: list[str]) -> list[str]:
-    problems: list[str] = []
-    pr = plan.get("prompt") or {}
-    if bad_prompt := preflight.prompt_problem(pr, root):
-        return [bad_prompt]
-    template = prompt_mod.load_template(root / pr["path"])
-    if prompt_mod.retry_overhead_tokens(template) != pr.get("retry_overhead_tokens_est"):
-        problems.append("retry_overhead_mismatch")
-    settings = plan.get("models") or {}
-    if any(m not in settings for m in models):
-        return problems
-    ro = pr.get("retry_overhead_tokens_est", 0)
-    recomputed = plan_mod.worst_by_model(plan.get("instances", []), models, settings, ro)
-    if recomputed != plan.get("worst_case_usd"):
-        problems.append("worst_case_mismatch")
-    order = list(plan.get("shrink_order") or [])
-    if not set(order) <= set(models) or len(order) >= len(models):
-        problems.append("shrink_order_invalid")
-    elif sum(recomputed[m] for m in models if m not in order) > plan.get("slice_usd", 0):
-        problems.append("worst_case_over_slice_after_shrink")
-    if plan.get("slice_usd", 1e9) > min(SUB_BUDGET_USD, plan.get("sub_budget_usd", 0)):
-        problems.append("slice_over_limit")
     return problems
 
 
