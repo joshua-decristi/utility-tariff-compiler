@@ -1,0 +1,18 @@
+# retrieval
+
+Picks the pages of a tariff document most likely to hold the schedule asked for, so a prompt can send those pages
+instead of the whole document.
+
+## What it does
+
+- `index.py`: keyword ranking (BM25) over one document's extracted pages. Fixed tokenizer (lowercase letter and digit
+  runs, a short stopword list), fixed `K1` and `B`, ties broken by page number. Pages are numbered from 1.
+
+## Public interface
+
+`index.PageIndex(pages)` with `.score`, `.rank`, `.top`; `index.tokens`; `index.VERSION`, `K1`, `B`.
+
+## What it does not do
+
+- No embeddings and no model call: the ranking is a function of the page text and the query alone.
+- Nothing is written to disk: an index is built in memory from the extracted pages each time it is needed.
