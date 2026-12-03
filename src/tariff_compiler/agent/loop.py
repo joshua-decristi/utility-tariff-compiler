@@ -242,6 +242,7 @@ class _Run:
 
     def turn(self) -> tuple[str, list[dict[str, Any]]]:
         """One model call: ('', its tool calls, appended to the history) or (its end code, [])."""
+        est = estimate_prompt_tokens(self.messages, TOOL_SCHEMAS)  # what the guard reserved for: checked per run
         t = self.chat(list(self.messages))  # a copy: the history grows after the call, the request must not
         self.turns += 1
         usd = self.price.usage_usd(t.prompt_tokens, t.completion_tokens) if t.status == "ok" else 0.0
@@ -253,7 +254,8 @@ class _Run:
         msg = reply_message(t.raw)
         calls = msg.get("tool_calls") or []
         entry = {"turn": self.turns, "status": t.status, "cache_key": t.cache_key, "cached": t.cached,
-                 "prompt_tokens": t.prompt_tokens, "completion_tokens": t.completion_tokens, "usd": round(usd, 9),
+                 "prompt_tokens": t.prompt_tokens, "prompt_tokens_est": est, "completion_tokens": t.completion_tokens,
+                 "usd": round(usd, 9),
                  "finish_reason": reply_finish_reason(t.raw),
                  "tool_calls": len(calls) if isinstance(calls, list) else 0}
         self.trace.append(entry)

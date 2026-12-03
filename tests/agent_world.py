@@ -45,6 +45,7 @@ class Model:
 
     def __init__(self, script: list[Any], finish: str = "stop", status: int = 200) -> None:
         self.script, self.finish, self.status, self.bodies = script, finish, status, []
+        self.usage = USAGE
 
     def post_json(self, url: str, body: dict[str, Any], timeout: float) -> tuple[int, dict[str, Any]]:
         self.bodies.append(body)
@@ -53,7 +54,8 @@ class Model:
         step = self.script[sum(m["role"] == "assistant" for m in body["messages"])]
         msg = {"role": "assistant", "content": step} if isinstance(step, str) else \
             {"role": "assistant", "content": None, "tool_calls": step}
-        return 200, {"choices": [{"message": msg, "finish_reason": self.finish}], "usage": USAGE, "provider": "Relace"}
+        return 200, {"choices": [{"message": msg, "finish_reason": self.finish}], "usage": self.usage,
+                     "provider": "Relace"}
 
 
 # search, read two pages (one with the instruction-like passage), check a V2-flagged program, bill and check the right

@@ -162,7 +162,7 @@ def summarize_run(records: list[dict[str, Any]], slice_held_usd: float = 0.0, *,
         o = r["outcome"]
         m = by.setdefault(r["model"], {"jobs": 0, "valid": 0, "ends": Counter(), "turns": 0, "steps": 0,
                                        "prompt_tokens": 0, "completion_tokens": 0, "usd": 0.0, "charged_usd": 0.0,
-                                       "cached_turns": 0, "instruction_hits": 0})
+                                       "cached_turns": 0, "instruction_hits": 0, "prompt_tokens_over_estimate": 0})
         m["jobs"] += 1
         m["valid"] += int(o["end"] == "submitted" and o["valid"])
         m["ends"][o["end"].split(":")[0] if o["end"].startswith("call_") else o["end"]] += 1
@@ -171,6 +171,10 @@ def summarize_run(records: list[dict[str, Any]], slice_held_usd: float = 0.0, *,
         m["usd"] = round(m["usd"] + o["usd"], 9)
         m["charged_usd"] = round(m["charged_usd"] + o["charged_usd"], 9)
         m["instruction_hits"] += sum(e.get("instruction_hits", 0) for e in o["trace"])
+        # the estimator must bound every prompt it reserved for; a sent turn over it is counted for review
+        m["prompt_tokens_over_estimate"] += sum(e["status"] == "ok" and not e["cached"] and
+                                                e["prompt_tokens"] > e["prompt_tokens_est"]
+                                                for e in o["trace"] if "step" not in e)
         if o["end"].startswith(UNFINISHED):
             unfinished.append({"label": r["label"], "eiaid": r.get("eiaid"), "model": r["model"], "end": o["end"]})
     kept, withheld = lock.tune_only(unfinished, lambda u: u["eiaid"])

@@ -129,6 +129,7 @@ def test_a_plan_runs_through_the_lifecycle_records_codes_only_and_replays_at_zer
     assert (out["complete"], marker["status"], marker["preflight_worst_case_usd"]) == (True, "completed", 0.02)
     glm = out["by_model"][GLM]
     assert (glm["jobs"], glm["valid"], glm["turns"], glm["steps"], glm["instruction_hits"]) == (2, 2, 7, 7, 1)
+    assert glm["prompt_tokens_over_estimate"] == 0  # every prompt here estimates over the 1000 tokens reported
     assert len(model.bodies) == 7 and deps.client.ledger.totals("agent").committed_usd > 0
     saved = (deps.out_dir / "calls").glob("*/*.json")
     text = "".join(p.read_text() for p in saved)
@@ -143,6 +144,13 @@ def test_a_plan_runs_through_the_lifecycle_records_codes_only_and_replays_at_zer
     with pytest.raises(RunRefused) as e:
         run_agent_plan(deps, _tooling(tmp_path, engine))
     assert e.value.reason == "already_run"
+
+
+def test_a_sent_prompt_over_its_estimate_is_counted_for_review(root, tmp_path, engine):
+    model = World()
+    model.usage = {"prompt_tokens": 50_000, "completion_tokens": 100}  # more than any of these prompts estimates
+    out = run_agent_plan(_deps(root, tmp_path / "a", _plan(root), model), _tooling(tmp_path, engine))
+    assert out["by_model"][GLM]["prompt_tokens_over_estimate"] == 7
 
 
 def test_an_outage_leaves_the_run_started_and_a_resume_reruns_only_the_failed_job(root, tmp_path, engine):
