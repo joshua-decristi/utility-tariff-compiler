@@ -257,6 +257,15 @@ def cmd_dev_score(args: argparse.Namespace) -> None:
 
 
 @_refusable
+def cmd_retrieval_recall(args: argparse.Namespace) -> None:
+    from tariff_compiler.retrieval.commands import retrieval_recall
+
+    s = retrieval_recall()
+    print(json.dumps({k: s[k] for k in ("table", "holdout_totals", "population", "under_floor_at_largest_k",
+                                        "owner_note")}, indent=2))
+
+
+@_refusable
 def cmd_plan_baselines(args: argparse.Namespace) -> None:
     from tariff_compiler.devrun.commands import plan_baselines
 
@@ -479,6 +488,9 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("dev-reports", help="($0) docs/dev-error-breakdown.md and docs/dev-baselines.md from the committed "
                    "result files, merging runs/dev-diagnosis/model-read-causes.json (labelled model-read) if present"
                    ).set_defaults(fn=cmd_dev_reports)
+    sub.add_parser("retrieval-recall", help="($0) recall of the answer key's schedule pages in the top k = 3, 5, 10 "
+                   "pages of the BM25 page index, on every dev GT-R instance; writes runs/dev-retrieval/recall.json "
+                   "(totals by document length; holdout as totals only)").set_defaults(fn=cmd_retrieval_recall)
     sub.add_parser("replay-keys", help="($0) re-derive the cache key of every saved call from its plan and document "
                    "and print the saved and derived keys per record (no IDs or text); tools/replay_check.py counts "
                    "and judges them (exit 1 only on a refusal)").set_defaults(fn=cmd_replay_keys)

@@ -72,6 +72,7 @@ COMMANDS: list[tuple[str, list[str], list[str]]] = [
     ("m4-traces", [], ["runs/m4-dev/traces/repair_fixed.html", "runs/m4-dev/traces/correct_abstain.html",
                        "runs/m4-dev/traces/escalation_fake.html"]),
     ("gtp-e5-dry-run", [], ["runs/gtp-e5/dry-run.json"]),
+    ("retrieval-recall", [], ["runs/dev-retrieval/recall.json"]),
     ("inspect-audit", [], []),  # its appended audit line compared with the last committed one
 ]
 # Not re-run: ``sensitivity``. Each run of the label sensitivity test is an event counted in

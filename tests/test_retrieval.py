@@ -10,7 +10,7 @@ import math
 
 import pytest
 
-from tariff_compiler.retrieval import query
+from tariff_compiler.retrieval import query, recall
 from tariff_compiler.retrieval.index import PageIndex, tokens
 
 # token lengths 3, 2, 1 (average 2); "charge" is on pages 1 and 2, "customer" (twice) on page 1 only
@@ -82,3 +82,65 @@ def test_changing_only_the_answer_key_changes_neither_the_query_nor_the_pages_pi
     assert query.query_terms(row_descriptor(row)) == query.query_terms(row_descriptor(changed))
     picked = [query.select_pages(row_descriptor(r), pages, 2) for r in (row, changed)]
     assert picked[0] == picked[1] == [2, 3]
+
+
+# --- the free measure: recall of the answer key's schedule pages ---------------------------------------------------
+
+DOC = ["Cover page", "Schedule A. Energy charge 11.25¢ per kWh",
+       "Schedule A continued. Customer charge $14.00 per month", "Schedule B. Energy charge 9.00¢ per kWh"]
+RECORD = {"label": "A", "sector": "Residential", "fixedchargefirstmeter": 14.0,
+          "energyratestructure": [[{"rate": 0.1125}]]}
+
+
+def test_answer_pages_are_the_filter_region_pages_that_print_one_of_the_records_values():
+    # 11.25¢ (= $0.1125) is printed once, on page 2, and $14.00 once, on page 3: the filter's region is pages 1-4
+    # (each seed page with its neighbours); pages 1 and 4 print none of the record's values
+    assert recall.answer_pages(RECORD, DOC) == [2, 3]
+    other = RECORD | {"fixedchargefirstmeter": 0, "energyratestructure": [[{"rate": 0.09}]]}
+    assert recall.answer_pages(other, DOC) == [4]  # 9.00¢: the answer key changes what is graded
+    # $14.00 printed again far away (page 6) is not a seed, and page 6 is outside the region: not an answer page
+    far = DOC[:3] + ["Rider page", "Another rider", "Summary of charges: customer charge $14.00"]
+    assert recall.answer_pages(RECORD, far) == [2, 3]
+
+
+def test_measure_groups_by_document_length_and_counts_holdout_apart():
+    desc = {"utility": "Synthetic Light", "eiaid": 1, "sector": "Residential", "schedule": "Schedule A"}
+    rows = [{"label": "A", "eiaid": 1, "doc_sha256": "d", "approx_tokens": 20_000},
+            {"label": "B", "eiaid": 2, "doc_sha256": "d", "approx_tokens": 20_001}]
+    found = recall.measure(rows, descriptor_of=lambda r: desc, record_of=lambda lab: RECORD, pages_of={"d": DOC}.get,
+                           holdout_utilities=frozenset({"2"}))
+    assert [(f.group, f.holdout, f.of) for f in found] == [("short", False, 2), ("long", True, 2)]
+    # page 1 ("Cover page") shares no query term, so the top 3 are pages 2-4 and hold both answer-key pages
+    assert found[0].hit[3] == 2 and found[0].hit[10] == 2
+
+
+def _f(group, holdout, of, hits):
+    return recall.Found(group, holdout, of, dict(zip((3, 5, 10), hits, strict=True)))
+
+
+def test_recall_totals_by_group_and_k_with_the_holdout_apart_and_the_floor_at_the_largest_k():
+    found = [_f("short", False, 2, (2, 2, 2)), _f("long", True, 4, (1, 2, 4)), _f("long", False, 0, (0, 0, 0)),
+             _f("long", False, 3, (0, 1, 2))]
+    s = recall.summarize(found)
+    long3, long10, all10 = s["table"]["long"]["3"], s["table"]["long"]["10"], s["table"]["all"]["10"]
+    assert (long3["instances"], long3["no_answer_pages"]) == (3, 1)  # the instance with no answer page is apart
+    measures = ("page_recall", "all_pages", "any_page")
+    assert [(long3[m]["k"], long3[m]["n"]) for m in measures] == [(1, 7), (0, 2), (1, 2)]
+    assert [(long10[m]["k"], long10[m]["n"]) for m in measures] == [(6, 7), (1, 2), (2, 2)]
+    assert (all10["page_recall"]["k"], all10["page_recall"]["n"]) == (8, 9)
+    assert s["holdout_totals"]["10"]["instances"] == 1 and s["holdout_totals"]["10"]["page_recall"]["k"] == 4
+    assert s["under_floor_at_largest_k"] is True and "embedding" in s["owner_note"]  # 8/9 < 90%
+    exactly = recall.summarize([_f("long", False, 10, (3, 5, 9))])  # 9/10 is the floor itself: not under it
+    assert exactly["under_floor_at_largest_k"] is False and exactly["owner_note"] is None
+
+
+def test_the_recall_population_is_dev_gtr_passing_the_dev_check(tmp_path):
+    from tariff_compiler.retrieval.commands import dev_rows
+    from tariff_compiler.runs.preflight import load_bench
+    from test_devrun import ROWS, SPLIT, X9, _root, _write_bench
+
+    root = _root(tmp_path)
+    for rows, want, refused in ((ROWS, ["L1", "L2", "L4"], 0), (ROWS + [X9], ["L1", "L4"], 1)):
+        _write_bench(root, SPLIT, rows)  # L3 is test, L5 is gtr_unknown; X9 (test utility) also cites L2's document
+        got, n_refused = dev_rows(load_bench(root))
+        assert ([r["label"] for r in got], n_refused) == (want, refused)

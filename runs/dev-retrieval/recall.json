@@ -1,0 +1,443 @@
+{
+  "answer_key_pages": "pages of the pinned GT-R filter's region (gtr.match) that print one of the record's distinctive values (gtr.distinctive_values); the answer key grades the pages picked and never chooses them",
+  "holdout_totals": {
+    "10": {
+      "all_pages": {
+        "k": 15,
+        "n": 15,
+        "rate": 1.0,
+        "wilson95": [
+          0.7961,
+          1.0
+        ]
+      },
+      "any_page": {
+        "k": 15,
+        "n": 15,
+        "rate": 1.0,
+        "wilson95": [
+          0.7961,
+          1.0
+        ]
+      },
+      "instances": 15,
+      "no_answer_pages": 0,
+      "page_recall": {
+        "k": 17,
+        "n": 17,
+        "rate": 1.0,
+        "wilson95": [
+          0.8157,
+          1.0
+        ]
+      }
+    },
+    "3": {
+      "all_pages": {
+        "k": 14,
+        "n": 15,
+        "rate": 0.9333,
+        "wilson95": [
+          0.7018,
+          0.9881
+        ]
+      },
+      "any_page": {
+        "k": 15,
+        "n": 15,
+        "rate": 1.0,
+        "wilson95": [
+          0.7961,
+          1.0
+        ]
+      },
+      "instances": 15,
+      "no_answer_pages": 0,
+      "page_recall": {
+        "k": 16,
+        "n": 17,
+        "rate": 0.9412,
+        "wilson95": [
+          0.7302,
+          0.9895
+        ]
+      }
+    },
+    "5": {
+      "all_pages": {
+        "k": 14,
+        "n": 15,
+        "rate": 0.9333,
+        "wilson95": [
+          0.7018,
+          0.9881
+        ]
+      },
+      "any_page": {
+        "k": 15,
+        "n": 15,
+        "rate": 1.0,
+        "wilson95": [
+          0.7961,
+          1.0
+        ]
+      },
+      "instances": 15,
+      "no_answer_pages": 0,
+      "page_recall": {
+        "k": 16,
+        "n": 17,
+        "rate": 0.9412,
+        "wilson95": [
+          0.7302,
+          0.9895
+        ]
+      }
+    }
+  },
+  "label": "dev",
+  "largest_k": 10,
+  "owner_note": "Keyword page recall at the largest k is under the floor: embedding search is listed for the owner.",
+  "population": {
+    "docs": 49,
+    "holdout_instances": 15,
+    "instances": 113,
+    "refused_by_dev_check": 0,
+    "rule": "dev GT-R instances passing the dev check; test split never loaded"
+  },
+  "recall_floor": 0.9,
+  "settings": {
+    "b": 0.75,
+    "descriptor_fields": [
+      "utility",
+      "sector",
+      "schedule"
+    ],
+    "generic_terms": [
+      "rate",
+      "schedule",
+      "charge",
+      "charges",
+      "energy",
+      "kwh",
+      "demand",
+      "kw",
+      "customer",
+      "monthly",
+      "minimum",
+      "summer",
+      "winter",
+      "peak"
+    ],
+    "index": "bm25-1",
+    "k1": 1.5,
+    "stopwords": [
+      "a",
+      "an",
+      "and",
+      "as",
+      "at",
+      "by",
+      "for",
+      "in",
+      "is",
+      "of",
+      "on",
+      "or",
+      "the",
+      "to",
+      "with"
+    ],
+    "tie_break": "page number, earlier first",
+    "token": "[a-z0-9]+"
+  },
+  "split_sha256": "f255263759c0d4c3007684e85d558d89c12c223ae7f5972b51755fcd2e85a35c",
+  "table": {
+    "all": {
+      "10": {
+        "all_pages": {
+          "k": 92,
+          "n": 113,
+          "rate": 0.8142,
+          "wilson95": [
+            0.7325,
+            0.8751
+          ]
+        },
+        "any_page": {
+          "k": 111,
+          "n": 113,
+          "rate": 0.9823,
+          "wilson95": [
+            0.9378,
+            0.9951
+          ]
+        },
+        "instances": 113,
+        "no_answer_pages": 0,
+        "page_recall": {
+          "k": 178,
+          "n": 209,
+          "rate": 0.8517,
+          "wilson95": [
+            0.7972,
+            0.8935
+          ]
+        }
+      },
+      "3": {
+        "all_pages": {
+          "k": 81,
+          "n": 113,
+          "rate": 0.7168,
+          "wilson95": [
+            0.6277,
+            0.7917
+          ]
+        },
+        "any_page": {
+          "k": 101,
+          "n": 113,
+          "rate": 0.8938,
+          "wilson95": [
+            0.8235,
+            0.9382
+          ]
+        },
+        "instances": 113,
+        "no_answer_pages": 0,
+        "page_recall": {
+          "k": 123,
+          "n": 209,
+          "rate": 0.5885,
+          "wilson95": [
+            0.5208,
+            0.653
+          ]
+        }
+      },
+      "5": {
+        "all_pages": {
+          "k": 85,
+          "n": 113,
+          "rate": 0.7522,
+          "wilson95": [
+            0.6652,
+            0.8226
+          ]
+        },
+        "any_page": {
+          "k": 105,
+          "n": 113,
+          "rate": 0.9292,
+          "wilson95": [
+            0.8665,
+            0.9637
+          ]
+        },
+        "instances": 113,
+        "no_answer_pages": 0,
+        "page_recall": {
+          "k": 146,
+          "n": 209,
+          "rate": 0.6986,
+          "wilson95": [
+            0.6332,
+            0.7567
+          ]
+        }
+      }
+    },
+    "long": {
+      "10": {
+        "all_pages": {
+          "k": 18,
+          "n": 39,
+          "rate": 0.4615,
+          "wilson95": [
+            0.3157,
+            0.6143
+          ]
+        },
+        "any_page": {
+          "k": 37,
+          "n": 39,
+          "rate": 0.9487,
+          "wilson95": [
+            0.8311,
+            0.9858
+          ]
+        },
+        "instances": 39,
+        "no_answer_pages": 0,
+        "page_recall": {
+          "k": 87,
+          "n": 118,
+          "rate": 0.7373,
+          "wilson95": [
+            0.6513,
+            0.8083
+          ]
+        }
+      },
+      "3": {
+        "all_pages": {
+          "k": 8,
+          "n": 39,
+          "rate": 0.2051,
+          "wilson95": [
+            0.1078,
+            0.3553
+          ]
+        },
+        "any_page": {
+          "k": 27,
+          "n": 39,
+          "rate": 0.6923,
+          "wilson95": [
+            0.5358,
+            0.8143
+          ]
+        },
+        "instances": 39,
+        "no_answer_pages": 0,
+        "page_recall": {
+          "k": 33,
+          "n": 118,
+          "rate": 0.2797,
+          "wilson95": [
+            0.2066,
+            0.3666
+          ]
+        }
+      },
+      "5": {
+        "all_pages": {
+          "k": 12,
+          "n": 39,
+          "rate": 0.3077,
+          "wilson95": [
+            0.1857,
+            0.4642
+          ]
+        },
+        "any_page": {
+          "k": 31,
+          "n": 39,
+          "rate": 0.7949,
+          "wilson95": [
+            0.6447,
+            0.8922
+          ]
+        },
+        "instances": 39,
+        "no_answer_pages": 0,
+        "page_recall": {
+          "k": 56,
+          "n": 118,
+          "rate": 0.4746,
+          "wilson95": [
+            0.3867,
+            0.564
+          ]
+        }
+      }
+    },
+    "short": {
+      "10": {
+        "all_pages": {
+          "k": 74,
+          "n": 74,
+          "rate": 1.0,
+          "wilson95": [
+            0.9507,
+            1.0
+          ]
+        },
+        "any_page": {
+          "k": 74,
+          "n": 74,
+          "rate": 1.0,
+          "wilson95": [
+            0.9507,
+            1.0
+          ]
+        },
+        "instances": 74,
+        "no_answer_pages": 0,
+        "page_recall": {
+          "k": 91,
+          "n": 91,
+          "rate": 1.0,
+          "wilson95": [
+            0.9595,
+            1.0
+          ]
+        }
+      },
+      "3": {
+        "all_pages": {
+          "k": 73,
+          "n": 74,
+          "rate": 0.9865,
+          "wilson95": [
+            0.9273,
+            0.9976
+          ]
+        },
+        "any_page": {
+          "k": 74,
+          "n": 74,
+          "rate": 1.0,
+          "wilson95": [
+            0.9507,
+            1.0
+          ]
+        },
+        "instances": 74,
+        "no_answer_pages": 0,
+        "page_recall": {
+          "k": 90,
+          "n": 91,
+          "rate": 0.989,
+          "wilson95": [
+            0.9404,
+            0.9981
+          ]
+        }
+      },
+      "5": {
+        "all_pages": {
+          "k": 73,
+          "n": 74,
+          "rate": 0.9865,
+          "wilson95": [
+            0.9273,
+            0.9976
+          ]
+        },
+        "any_page": {
+          "k": 74,
+          "n": 74,
+          "rate": 1.0,
+          "wilson95": [
+            0.9507,
+            1.0
+          ]
+        },
+        "instances": 74,
+        "no_answer_pages": 0,
+        "page_recall": {
+          "k": 90,
+          "n": 91,
+          "rate": 0.989,
+          "wilson95": [
+            0.9404,
+            0.9981
+          ]
+        }
+      }
+    }
+  },
+  "under_floor_at_largest_k": true
+}
