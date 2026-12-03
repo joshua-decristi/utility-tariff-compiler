@@ -85,8 +85,9 @@ def test_an_allowed_run_needs_a_plan_that_says_it_is_on_the_test_split(tmp_path)
     assert e.value.reason == "not_a_test_plan"
 
 
-def _test_world(tmp_path: Path, transport, labels=("L3",)) -> tuple[RunDeps, Path]:
-    """A baselines plan for ``labels`` marked ``"split": "test"``, run against the pinned invented bench (L3 test)."""
+def _test_world(tmp_path: Path, transport, labels=("L3",), bench=(SPLIT, ROWS)) -> tuple[RunDeps, Path]:
+    """A baselines plan for ``labels`` marked ``"split": "test"``, run against the pinned invented ``bench`` (by
+    default L3 test)."""
     root = _root(tmp_path)
     _init(root)
     as_dev = copy.deepcopy(SPLIT)  # the plan writer selects dev rows, so the plan is built with utility 3 as dev
@@ -96,7 +97,7 @@ def _test_world(tmp_path: Path, transport, labels=("L3",)) -> tuple[RunDeps, Pat
                                eia861_zip_sha256=None) | {"split": "test"}
     plan_path = root / "test-plan.json"
     plan_path.write_text(json.dumps(plan))
-    _write_bench(root, SPLIT, ROWS)
+    _write_bench(root, *bench)
     b = load_bench(root)
     by = {r["label"]: r for r in ROWS}
     deps = RunDeps(plan=plan, split=b.split, index=b.index, bench_sha256=b.sha256,
@@ -142,16 +143,27 @@ def test_a_test_plan_given_to_a_dev_runner_is_refused_by_the_lifecycle(tmp_path,
     assert t.calls == [] and deps.load_pages.calls == [] and not deps.out_dir.exists()
 
 
-@pytest.mark.parametrize(("labels", "rename", "expected"), [
-    (("L1", "L3"), None, [{"label": "L1", "reason": "label_not_test"}]),  # a dev instance
-    (("L3",), "X9", [{"label": "X9", "reason": "label_not_test"}]),  # a label the split does not name (a typo)
+# a second test utility (4, instance L6), so a test label carrying another test utility's id passes every other check
+TWO_TEST = (copy.deepcopy(SPLIT) | {"utilities": SPLIT["utilities"] | {"4": "test"},
+                                    "instances": SPLIT["instances"] | {"L6": "test"}},
+            ROWS + [{**ROWS[2], "label": "L6", "eiaid": 4, "doc_sha256": "d6", "name": "Schedule S"}])
+# the split names L3 test while its utility 3 is dev
+UTILITY_DEV = (copy.deepcopy(SPLIT) | {"utilities": SPLIT["utilities"] | {"3": "dev"}}, ROWS)
+
+
+@pytest.mark.parametrize(("labels", "edit", "bench", "expected"), [
+    (("L1", "L3"), {}, (SPLIT, ROWS), [{"label": "L1", "reason": "label_not_test"}]),  # a dev instance
+    (("L3",), {"label": "X9"}, (SPLIT, ROWS), [{"label": "X9", "reason": "label_not_test"}]),  # a typo
+    (("L3",), {"eiaid": 1}, (SPLIT, ROWS), [{"label": "L3", "reason": "label_utility_mismatch"}]),  # a dev utility
+    (("L3",), {"eiaid": 4}, TWO_TEST, [{"label": "L3", "reason": "label_utility_mismatch"}]),  # another test utility
+    (("L3",), {"doc_sha256": "d9"}, (SPLIT, ROWS), [{"label": "L3", "reason": "unknown_doc"}]),
+    (("L3",), {}, UTILITY_DEV, [{"label": "L3", "reason": "utility_not_test"}]),
 ])
-def test_an_allowed_test_plan_with_a_non_test_instance_sends_nothing(tmp_path, labels, rename, expected):
+def test_an_allowed_test_plan_with_a_non_test_instance_sends_nothing(tmp_path, labels, edit, bench, expected):
     t = Fake()
-    deps, _ = _test_world(tmp_path, t, labels)
+    deps, _ = _test_world(tmp_path, t, labels, bench)
     _commit_analysis_plan(deps.root)
-    if rename:
-        deps.plan["instances"][0]["label"] = rename
+    deps.plan["instances"][0].update(edit)
     deps.env = ALLOWED
     with pytest.raises(RunRefused) as e:
         run_dev(deps)
