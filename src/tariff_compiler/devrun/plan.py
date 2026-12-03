@@ -605,19 +605,39 @@ def shrunk(models: list[str], worst: Mapping[str, float], order: list[str], room
 LONG_DOCUMENTS = "long_documents"  # a shrink_order entry that drops long-document instances instead of a model
 
 
-def shrunk_long(instances: Sequence[Mapping[str, Any]], worst: Mapping[str, float], room: float) -> list[str]:
-    """The labels of the long-document instances dropped, the most expensive first (by worst case, then by document
-    size), until the rest's summed worst case fits ``room`` (all long ones at most)."""
-    total = sum(worst.get(i["label"], 0.0) for i in instances)
-    long = sorted((i for i in instances if preflight.group_of(i) == "long"),
+def fit_long_documents(instances: Sequence[Mapping[str, Any]], worst: Mapping[str, float], room: float, *,
+                       shrink: bool, dropped_before: Sequence[str] = ()) -> list[str]:
+    """The labels of the long-document instances a run leaves out: those its first start left out (``dropped_before``,
+    from its marker), then, under ``shrink``, long ones still owing something, the most expensive first (by worst
+    case, then by document size), until the rest's summed worst case fits ``room`` (all of them at most). A job
+    that costs nothing (finished, or replayed whole from the cache) is never dropped: leaving it out saves nothing."""
+    dropped = list(dropped_before)
+    long = sorted((i for i in instances if preflight.group_of(i) == "long" and i["label"] not in dropped
+                   and worst.get(i["label"], 0.0) > 0),
                   key=lambda i: (-worst.get(i["label"], 0.0), -int(i["approx_tokens"]), i["label"]))
-    dropped: list[str] = []
-    for i in long:
-        if total <= room + 1e-9:
+    for i in long if shrink else ():
+        if kept_worst(instances, worst, dropped) <= room:
             break
         dropped.append(i["label"])
-        total -= worst.get(i["label"], 0.0)
     return dropped
+
+
+def kept_worst(instances: Sequence[Mapping[str, Any]], worst: Mapping[str, float], dropped: Sequence[str]) -> float:
+    """The summed worst case of the instances not in ``dropped``: what a run checks against its room."""
+    return float(sum(worst.get(i["label"], 0.0) for i in instances if i["label"] not in dropped))
+
+
+DROPPED_LABELS = "dropped_labels"  # the marker's record of the long-document instances a run left out
+
+
+def dropped_pins(dropped: Sequence[str]) -> dict[str, str | int]:
+    """What a run's marker records of the long-document instances it left out (nothing when none)."""
+    return {"dropped_instances": len(dropped), DROPPED_LABELS: ",".join(dropped)} if dropped else {}
+
+
+def dropped_before(marker: Mapping[str, Any]) -> list[str]:
+    """The long-document instances an earlier start of the same run left out, as its marker records them."""
+    return [lab for lab in str(marker.get(DROPPED_LABELS, "")).split(",") if lab]
 
 
 def single_call_problems(plan: dict[str, Any], root: Path, split_sha256: str, *, experiment: str,

@@ -158,11 +158,11 @@ def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
     """``validate`` is the plan's own validator (the baselines plan's by default; B3 and the further baseline plans
     pass their own). ``shrink``: when the worst case with the real prompts does not fit min(run slice, the
     sub-budget's headroom less the plan's ``reserve_usd``), drop the plan's ``shrink_order`` models (or, for
-    ``long_documents``, its long-document instances) in order until it does (what was dropped goes into the marker);
-    without it such a run is refused ``worst_case_over_headroom`` before anything is sent."""
+    ``long_documents``, its long-document instances, ``plan.fit_long_documents``) in order until it does (what was
+    dropped goes into the marker; a resume leaves out the long-document instances its first start left out); without
+    it such a run is refused ``worst_case_over_headroom`` before anything is sent."""
     opened = lifecycle.open_run(deps, Path(deps.out_dir), validate, resume=resume)
     plan = DevPlan.from_json(deps.plan)
-    dropped: list[str] = []
 
     def calls(docs: dict[str, list[str]]) -> lifecycle.Calls[Job]:
         template = prompt_mod.load_template(deps.root / plan.prompt_path)
@@ -185,22 +185,19 @@ def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
                 by_label[inst.label] = by_label.get(inst.label, 0.0) + w
                 jobs.append(job)
         worst = float(sum(by_model.values()))
-        # a plan's reserve is kept for a later run: this run may not spend into it
-        room = min(plan.slice_usd, deps.client.ledger.totals(plan.experiment).headroom_usd - plan.reserve_usd)
-        if shrink and plan.shrink_order:
-            if plan.shrink_order == (plan_mod.LONG_DOCUMENTS,):  # whole instances, not models
-                dropped[:] = plan_mod.shrunk_long(deps.plan["instances"], by_label, room)
-                jobs = [j for j in jobs if j[0].label not in dropped]
-                worst -= sum(by_label[lab] for lab in dropped)
-            else:
-                dropped[:] = plan_mod.shrunk([c.model for c in plan.calls], by_model, list(plan.shrink_order), room)
-                jobs = [j for j in jobs if j[1].model not in dropped]
-                worst = float(sum(v for m, v in by_model.items() if m not in dropped))
-        if plan.reserve_usd and worst > room + 1e-9:
-            raise preflight.RunRefused("worst_case_over_headroom", {"worst_case_usd": round(worst, 6),
-                                                                     "headroom_usd": round(room, 6),
-                                                                     "reserve_usd": plan.reserve_usd})
-        by_instance = plan.shrink_order == (plan_mod.LONG_DOCUMENTS,)
+        room = lifecycle.room_usd(deps.client, plan.experiment, plan.slice_usd, plan.reserve_usd)
+        tail: lifecycle.Pins = {}
+        if plan.shrink_order == (plan_mod.LONG_DOCUMENTS,):  # whole instances, not models
+            before = [] if opened.previous is None else plan_mod.dropped_before(opened.previous.marker)
+            dropped = plan_mod.fit_long_documents(deps.plan["instances"], by_label, room, shrink=shrink,
+                                                  dropped_before=before)
+            jobs = [j for j in jobs if j[0].label not in dropped]
+            worst, tail = plan_mod.kept_worst(deps.plan["instances"], by_label, dropped), plan_mod.dropped_pins(dropped)
+        elif shrink and plan.shrink_order:
+            dropped = plan_mod.shrunk([c.model for c in plan.calls], by_model, list(plan.shrink_order), room)
+            jobs = [j for j in jobs if j[1].model not in dropped]
+            worst = float(sum(v for m, v in by_model.items() if m not in dropped))
+            tail = {"dropped_models": ",".join(dropped)} if dropped else {}
         guard = SliceGuard(plan.slice_usd)
         stop = threading.Event()  # a refusal (ledger or slice) stops every job: nothing more is sent
 
@@ -216,9 +213,8 @@ def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
                                summarize=lambda recs: lifecycle.Summary.of(
                                    summarize_run(recs, guard.held_usd, lock=deps.holdout_lock())),
                                marker_head=lifecycle.plan_pins(deps.plan),
-                               marker_tail=({("dropped_instances" if by_instance else "dropped_models"):
-                                             len(dropped) if by_instance else ",".join(dropped)} if dropped else {})
-                               | ({"cached_jobs": cached} if plan.cached_jobs_free else {}))
+                               marker_tail=tail | ({"cached_jobs": cached} if plan.cached_jobs_free else {}),
+                               reserve_usd=plan.reserve_usd)
 
     return lifecycle.execute(deps, opened, calls, workers=workers, now=deps.now)
 

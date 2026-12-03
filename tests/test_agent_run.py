@@ -222,12 +222,39 @@ def test_an_outage_leaves_the_run_started_and_a_resume_reruns_only_the_failed_jo
     assert {b["messages"][1]["content"].split("Schedule: ")[1][:10] for b in model.bodies} == {"Schedule G"}
 
 
+def test_a_resume_counts_finished_jobs_at_zero_and_keeps_the_long_documents_its_first_start_dropped(
+        root, tmp_path, engine):
+    """Three jobs at $0.01 each against a $0.0205 sub-budget: under --shrink the first start drops the long L4
+    ($0.02 left). L2's outage leaves the run started after L1 spent and L2's failed call kept its reservation, so the
+    room is under the $0.02 the first start ran on. The resume, without --shrink, owes only L2's $0.01: L1 finished
+    and L4 stays dropped, as the marker says."""
+    class Outage(World):
+        def post_json(self, url, body, timeout):
+            if "Schedule G" in body["messages"][1]["content"]:
+                return 503, {"error": {"code": 503, "message": "upstream unavailable"}}
+            return super().post_json(url, body, timeout)
+
+    plan = _plan(root, ("L1", "L2", "L4"))
+    deps = _deps(root, tmp_path / "a", plan, Outage(), budget=0.0205)
+    out = run_agent_plan(deps, _tooling(tmp_path, engine), shrink=True)
+    assert (out["complete"], out["marker"]["dropped_instances"], out["marker"]["dropped_labels"]) == (False, 1, "L4")
+    assert deps.client.ledger.totals("agent").headroom_usd < 0.02  # the first start's worst case no longer fits
+    model = World()
+    deps.client._transport = model
+    out = run_agent_plan(deps, _tooling(tmp_path, engine), resume=True)
+    assert (out["complete"], out["marker"]["status"], out["marker"]["preflight_worst_case_usd"]) == (
+        True, "completed", 0.01)
+    assert (out["marker"]["dropped_instances"], out["marker"]["dropped_labels"]) == (1, "L4")
+    assert {b["messages"][1]["content"].split("Schedule: ")[1][:10] for b in model.bodies} == {"Schedule G"}
+    assert sorted(p.parent.name for p in (deps.out_dir / "calls").glob("*/*.json")) == ["L1", "L2"]
+
+
 def test_a_plan_over_its_room_is_refused_or_shrunk_by_dropping_its_long_documents(root, tmp_path, engine):
     """Three jobs at $0.01 each against a $0.035 sub-budget less a $0.01 holdout reserve: $0.025 of room."""
     plan = _plan(root, ("L1", "L2", "L4")) | {"reserve_usd": 0.01}
     with pytest.raises(RunRefused) as e:
         run_agent_plan(_deps(root, tmp_path / "a", plan, World(), budget=0.035), _tooling(tmp_path, engine))
-    assert (e.value.reason, e.value.detail["room_usd"]) == ("worst_case_over_headroom", 0.025)
+    assert (e.value.reason, e.value.detail["headroom_usd"]) == ("worst_case_over_headroom", 0.025)
     deps = _deps(root, tmp_path / "b", plan, World(), budget=0.035)
     out = run_agent_plan(deps, _tooling(tmp_path, engine), shrink=True)
     assert out["jobs"] == 2 and out["marker"]["dropped_instances"] == 1

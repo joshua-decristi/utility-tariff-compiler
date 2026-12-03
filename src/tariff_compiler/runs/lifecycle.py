@@ -10,8 +10,8 @@ A run's own refusals (B2-n's derivation) come between ``open_run`` and ``execute
 
 ``execute``, in order: ``document_unavailable``; ``paid_calls_disabled`` / ``key_not_found`` (the paid switch and
 key, before the marker or any prompt); the run builds its calls from the documents; ``worst_case_over_headroom``:
-their summed worst case with the real prompts against min(run slice, the sub-budget's headroom in the ledger); a run
-without a slice (the spike) is held to the sub-budget's headroom alone and refuses
+their summed worst case with the real prompts against min(run slice, the sub-budget's headroom in the ledger less the
+run's reserve, ``room_usd``); a run without a slice (the spike) is held to the sub-budget's headroom alone and refuses
 ``worst_case_over_sub_budget_headroom``. Then the ``started`` marker (commit, plan sha256, preflight worst case; a
 resume keeps ``started_at`` and counts ``resumes``), every call on a worker pool through the guard and the response
 cache, the call records (``records.py``), the marker ``completed`` once every call is, and ``summary.json`` (aggregates
@@ -73,6 +73,7 @@ class Resume:
 
     started_at: str
     resumes: int  # resumes before this one
+    marker: Mapping[str, Any] = field(default_factory=dict)  # the marker as read, for the run's own parameters
 
 
 @dataclass(frozen=True)
@@ -111,6 +112,7 @@ class Calls[J]:
     summarize: Callable[[list[records.Record]], Summary]
     marker_head: Pins = field(default_factory=dict)  # pinned identifiers, after plan_sha256
     marker_tail: Pins = field(default_factory=dict)  # the run's own parameters, after the worst case
+    reserve_usd: float = 0.0  # kept out of the sub-budget's headroom for a later run: this run may not spend into it
 
 
 @dataclass(frozen=True)
@@ -185,7 +187,7 @@ def _marker(out: Path, commit: str, plan_sha: str, resume: bool) -> Resume | Non
             raise RunRefused("already_started", {"commit": m.get("commit"), "started_at": m.get("started_at")})
         if (m.get("commit"), m.get("plan_sha256")) != (commit, plan_sha):
             raise RunRefused("resume_mismatch", {"marker_commit": m.get("commit"), "commit": commit})
-        return Resume(m["started_at"], m.get("resumes", 0))
+        return Resume(m["started_at"], m.get("resumes", 0), m)
     if resume:
         raise RunRefused("nothing_to_resume")
     return None
@@ -216,15 +218,21 @@ def _transport(client: OpenRouterClient) -> None:
         raise RunRefused("key_not_found") from None
 
 
+def room_usd(client: OpenRouterClient, experiment: str, slice_usd: float | None, reserve_usd: float = 0.0) -> float:
+    """What a run may still spend: the sub-budget's headroom in the ledger less ``reserve_usd``, and at most
+    ``slice_usd`` (None: no slice). A run that shrinks itself to fit uses the same number the refusal does."""
+    budget = client.ledger.budgets().get(experiment, 0.0)
+    t = client.ledger.totals(experiment)
+    room = budget - t.committed_usd - t.held_usd - reserve_usd
+    return room if slice_usd is None else min(slice_usd, room)
+
+
 def _headroom[J](client: OpenRouterClient, calls: Calls[J]) -> None:
-    budget = client.ledger.budgets().get(calls.experiment, 0.0)
-    t = client.ledger.totals(calls.experiment)
-    headroom = budget - t.committed_usd - t.held_usd
-    reason = "worst_case_over_sub_budget_headroom"
-    if calls.slice_usd is not None:
-        headroom, reason = min(calls.slice_usd, headroom), "worst_case_over_headroom"
-    if calls.worst_usd > headroom:
-        raise RunRefused(reason, {"worst_case_usd": round(calls.worst_usd, 6), "headroom_usd": round(headroom, 6)})
+    room = room_usd(client, calls.experiment, calls.slice_usd, calls.reserve_usd)
+    reason = "worst_case_over_sub_budget_headroom" if calls.slice_usd is None else "worst_case_over_headroom"
+    if calls.worst_usd > room:
+        raise RunRefused(reason, {"worst_case_usd": round(calls.worst_usd, 6), "headroom_usd": round(room, 6)}
+                         | ({"reserve_usd": calls.reserve_usd} if calls.reserve_usd else {}))
 
 
 def _write_marker(out: Path, marker: RunMarker) -> None:

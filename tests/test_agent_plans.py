@@ -148,9 +148,20 @@ def test_the_equal_spend_rule(agent, single, worst, room, want):
 def test_the_shrink_rule_drops_long_documents_most_expensive_first_and_never_a_short_one():
     insts = [_row(lab) for lab in ("I00", "I01", "I05", "I09")]
     worst = {"I00": 0.5, "I01": 0.2, "I05": 0.3, "I09": 0.3}  # I05 and I09 tie on $: the larger document goes first
-    assert plan_mod.shrunk_long(insts, worst, 0.85) == ["I09", "I05"]
-    assert plan_mod.shrunk_long(insts, worst, 1.30) == []
-    assert plan_mod.shrunk_long(insts, worst, 0.10) == ["I09", "I05", "I01"]  # the short one stays even if over
+
+    def fit(w: dict[str, float], room: float, shrink: bool = True, before: tuple[str, ...] = ()) -> list[str]:
+        return plan_mod.fit_long_documents(insts, w, room, shrink=shrink, dropped_before=before)
+
+    assert fit(worst, 0.85) == ["I09", "I05"]
+    assert fit(worst, 1.30) == []
+    assert fit(worst, 0.10) == ["I09", "I05", "I01"]  # the short one stays even if over
+    assert fit(worst, 0.10, shrink=False) == []  # without --shrink nothing is left out: the run is refused
+    # a resume leaves out what its first start left out, with or without --shrink, and shrinks further only if asked
+    assert fit(worst, 0.10, shrink=False, before=("I01",)) == ["I01"]
+    assert fit(worst, 0.85, before=("I01",)) == ["I01", "I09"]  # $1.10 without I01; $0.80 without I09 too
+    # a long job that costs nothing (finished before a resume, or replayed whole from the cache) is never left out
+    assert fit(worst | {"I09": 0.0}, 0.10) == ["I05", "I01"]
+    assert plan_mod.kept_worst(insts, worst, ["I09", "I05"]) == pytest.approx(0.7)
 
 
 def test_the_equal_spend_plan_draws_three_samples_of_the_retry_baseline_on_every_tune_instance(src, root):

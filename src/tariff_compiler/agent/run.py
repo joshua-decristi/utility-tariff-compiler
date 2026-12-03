@@ -3,10 +3,12 @@ refusals, marker, call records, summary and resume) in the plan's own run direct
 
 Per (instance, model) job: the instance's workspace (its document's pages, its IR meta, its sector's panel loads, the
 bill engine), the prompt's first messages, and the loop (``loop.run_agent``) under the plan's limits, every call
-through the client and the run's slice. The worst case is ``max_usd_per_instance`` per job, held against
-min(slice, the sub-budget's headroom less ``reserve_usd``); under ``shrink`` a plan whose shrink order is
-``long_documents`` drops its long-document instances, largest document first, until it fits (the count goes into the
-marker), and any other plan that does not fit is refused ``worst_case_over_headroom`` before anything is sent.
+through the client and the run's slice. The worst case is ``max_usd_per_instance`` per job still to run (a job a
+resume keeps costs nothing), held by the lifecycle against min(slice, the sub-budget's headroom less
+``reserve_usd``); under ``shrink`` a plan whose shrink order is ``long_documents`` leaves out its long-document
+instances, largest worst case first, until it fits (``devrun.plan.fit_long_documents``; the count and labels go into
+the marker, and a resume leaves out the same ones), and any other plan that does not fit is refused
+``worst_case_over_headroom`` before anything is sent.
 
 A job's record (``<run dir>/calls/<label>/<model>.json``, git-ignored) holds the instance's IDs, the model and the
 outcome's codes and numbers (``AgentOutcome.as_dict``: the trace with each call's cache key), no program or text: the
@@ -33,7 +35,7 @@ from tariff_compiler.compiler.baselines import SliceGuard
 from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.devrun.run import RunDeps
 from tariff_compiler.engine.contract import Profile
-from tariff_compiler.runs import lifecycle, preflight, records
+from tariff_compiler.runs import lifecycle, records
 from tariff_compiler.runs.preflight import Instance
 
 Job = tuple[Instance, str]  # (instance, model)
@@ -92,20 +94,12 @@ def model_name(model: str) -> str:
     return model.split("/")[0]
 
 
-def _fit(plan: AgentPlan, deps: RunDeps, jobs: list[Job], shrink: bool) -> tuple[list[Job], list[str]]:
-    """The jobs that run and the labels dropped by the shrink rule; refuses when they do not fit."""
-    t = deps.client.ledger.totals(plans.EXPERIMENT)
-    room = min(plan.slice_usd, t.headroom_usd - plan.reserve_usd)
-    per = {i.label: plan.max_usd * len(plan.models) for i in plan.instances}
-    dropped: list[str] = []
-    if shrink and plan.shrink_order == (plans.LONG,):
-        dropped = plan_mod.shrunk_long(plan.rows, per, room)
-    worst = sum(v for lab, v in per.items() if lab not in dropped)
-    if worst > room + 1e-9:
-        raise preflight.RunRefused("worst_case_over_headroom", {"worst_case_usd": round(worst, 6),
-                                                                 "room_usd": round(room, 6),
-                                                                 "shrink_order": list(plan.shrink_order)})
-    return [j for j in jobs if j[0].label not in dropped], dropped
+def _owed(plan: AgentPlan, jobs: list[Job], kept: Mapping[tuple[str, str], Any]) -> dict[str, float]:
+    """Per instance, the worst case of its jobs still to run: a job a resume keeps as it was costs nothing."""
+    per: dict[str, float] = {}
+    for inst, model in jobs:
+        per[inst.label] = per.get(inst.label, 0.0) + (0.0 if (inst.label, model) in kept else plan.max_usd)
+    return per
 
 
 def run_agent_plan(deps: RunDeps, tooling: ToolDeps, *, resume: bool = False, workers: int = 4,
@@ -114,9 +108,16 @@ def run_agent_plan(deps: RunDeps, tooling: ToolDeps, *, resume: bool = False, wo
     plan = AgentPlan.from_json(deps.plan)
 
     def calls(docs: dict[str, list[str]]) -> lifecycle.Calls[Job]:
-        jobs, dropped = _fit(plan, deps, [(i, m) for i in plan.instances for m in plan.models], shrink)
-        guard, stop = SliceGuard(plan.slice_usd), threading.Event()
         kept = {} if opened.previous is None else finished(opened.out)
+        jobs = [(i, m) for i in plan.instances for m in plan.models]
+        per = _owed(plan, jobs, kept)
+        # a resume leaves out what its first start left out; the refusal, if the rest does not fit, is the lifecycle's
+        dropped = plan_mod.fit_long_documents(
+            plan.rows, per, lifecycle.room_usd(deps.client, plans.EXPERIMENT, plan.slice_usd, plan.reserve_usd),
+            shrink=shrink and plan.shrink_order == (plans.LONG,),
+            dropped_before=[] if opened.previous is None else plan_mod.dropped_before(opened.previous.marker))
+        jobs = [j for j in jobs if j[0].label not in dropped]
+        guard, stop = SliceGuard(plan.slice_usd), threading.Event()
 
         def one(job: Job) -> dict[str, Any]:
             inst, model = job
@@ -131,13 +132,13 @@ def run_agent_plan(deps: RunDeps, tooling: ToolDeps, *, resume: bool = False, wo
             return {**inst.ids(), "model": model, "outcome": o.as_dict()}
 
         return lifecycle.Calls(experiment=plans.EXPERIMENT, slice_usd=plan.slice_usd, jobs=jobs,
-                               worst_usd=plan.max_usd * len(jobs), send=one,
+                               worst_usd=plan_mod.kept_worst(plan.rows, per, dropped), send=one,
                                record_name=lambda r: model_name(r["model"]),
                                summarize=lambda recs: lifecycle.Summary.of(
                                    summarize_run(recs, guard.held_usd, lock=deps.holdout_lock())),
                                marker_head={"prompt_sha256": deps.plan["agent"]["prompt"]["sha256"],
                                             "split_sha256": deps.plan["split_sha256"]},
-                               marker_tail={"dropped_instances": len(dropped)} if dropped else {})
+                               marker_tail=plan_mod.dropped_pins(dropped), reserve_usd=plan.reserve_usd)
 
     return lifecycle.execute(deps, opened, calls, workers=workers, now=deps.now)
 
