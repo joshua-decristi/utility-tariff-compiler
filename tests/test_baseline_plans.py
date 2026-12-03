@@ -278,3 +278,129 @@ def test_dev_score_of_a_plan_run_scores_the_models_that_ran_into_its_run_dir(tmp
     assert s["run"]["dropped_models"] == [QWEN, DS]
     assert json.loads((run / "score.json").read_text())["rows"] == 78 and (run / "results.md").exists()
     assert len((run / "items.jsonl").read_text().splitlines()) == 78
+
+
+
+# Hand table of the synthetic baselines runs below: (label, model) -> (program id the reply names, status).
+BASELINE_REPLIES = {("S1", GLM): ("A", "correct"), ("S1", DS): ("A", "correct"), ("S1", QWEN): ("B", "incorrect"),
+                    ("S2", GLM): ("C", "incorrect"), ("S2", DS): ("D", "incorrect"), ("S2", QWEN): ("D", "correct"),
+                    ("L1", GLM): ("A", "correct"), ("L2", GLM): ("X", "incorrect")}
+
+
+def _baseline_plan(labels, models, run_dir):
+    return {"run_dir": run_dir, "calls_per_instance": [{"model": m} for m in models],
+            "instances": [{"label": lab, "doc_sha256": "d", "eiaid": 1} for lab in labels]}
+
+
+def _write_baseline_run(run, plan, cache, dropped=""):
+    """Each (instance, model) of the hand table that the plan holds: one ok B2 attempt whose reply, replayed from the
+    cache, is ``<program>@<model>``. A model --shrink dropped made no call."""
+    for inst in plan["instances"]:
+        for m in (c["model"] for c in plan["calls_per_instance"] if (inst["label"], c["model"]) in BASELINE_REPLIES):
+            key = f"{inst['label']}-{m}"
+            content = f"{BASELINE_REPLIES[inst['label'], m][0]}@{m}"
+            cache.put(key, {"k": key}, {"choices": [{"message": {"content": content}, "finish_reason": "stop"}]})
+            rec = {"label": inst["label"], "model": m, "sample_index": 0,
+                   "attempts": [_att(0, "ok", "saved") | {"cache_key": key}]}
+            (run / "calls" / inst["label"]).mkdir(parents=True, exist_ok=True)
+            (run / "calls" / inst["label"] / f"{m.split('/')[0]}-s0.json").write_text(json.dumps(rec))
+    marker = {"status": "completed", "commit": "test", "dropped_models": dropped}
+    (run / "run_marker.json").write_text(json.dumps(marker))
+
+
+def _stub_score_one(att, *, gt, **_):
+    """The scorer, stubbed by the reply: no reply is compile_failed; else the hand table's status and program."""
+    from types import SimpleNamespace
+
+    if att is None:
+        return SimpleNamespace(status="compile_failed", hard_fail=True, v2_failures=0, v5_flag=False, canon=None)
+    program, model = att.content.split("@")
+    return SimpleNamespace(status=BASELINE_REPLIES[gt["label"], model][1], hard_fail=False, v2_failures=0,
+                           v5_flag=False, canon={"id": program})
+
+
+class _NoEngine:
+    def __init__(self, **_):
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+
+def _committed_b2(glm_k, ds_k):
+    return json.dumps({"table": {f"B2|{GLM}": {"correct_at_full_coverage": {"k": glm_k}},
+                                 f"B2|{DS}": {"correct_at_full_coverage": {"k": ds_k}}}})
+
+
+def test_dev_baselines_puts_each_run_in_its_length_group_and_leaves_dropped_models_not_run(tmp_path, monkeypatch):
+    """$0 test of `utc dev-baselines` on three synthetic runs in a temp root: the baselines run (GLM, DeepSeek on S1,
+    S2), the Qwen short run (S1, S2) and the long run (L1, L2) whose marker says --shrink dropped Qwen and DeepSeek.
+    Scoring is stubbed by the reply (``BASELINE_REPLIES``); two programs differ by a ratio of 3 (3 tolerance units)
+    unless they are the same id (0).
+
+    By hand: two-family V4 (GLM vs DeepSeek): S1 0, S2 3. Three-family (vs DeepSeek and Qwen, the larger): GLM S1
+    max(0, 3) = 3, S2 max(3, 3) = 3; Qwen S1 3, S2 max(3, 0) = 3. So GLM's one right short output (S1) is flagged by
+    three-family V4 and not by two-family. Long: only GLM ran, so neither V4 is defined there; DeepSeek and Qwen long
+    are not run, and so is their "all" row; GLM "all" n = 2 short + 2 long. Then the refusal when the baselines
+    run's re-scored GLM correct count (1) is not the committed one (2)."""
+    from types import SimpleNamespace
+
+    from tariff_compiler.engine.contract import ProbeContext
+    from tariff_compiler.ir import roundtrip
+    from tariff_compiler.orchestrator import select
+
+    root = tmp_path / "root"
+    cache = ResponseCache(tmp_path / "responses.sqlite")
+    m3 = _baseline_plan(["S1", "S2"], [GLM, DS], "runs/m3-dev")
+    plans = {"qwen-short": _baseline_plan(["S1", "S2"], [QWEN], plan_mod.BASELINE_PLANS["qwen-short"][1]),
+             "long": _baseline_plan(["L1", "L2"], [GLM, DS, QWEN], plan_mod.BASELINE_PLANS["long"][1])}
+    (root / "prereg").mkdir(parents=True)
+    (root / plan_mod.PLAN_FILE).write_text(json.dumps(m3))
+    for name, p in plans.items():
+        (root / plan_mod.BASELINE_PLANS[name][0]).write_text(json.dumps(p))
+    _write_baseline_run(root / "runs/m3-dev", m3, cache)
+    _write_baseline_run(root / plans["qwen-short"]["run_dir"], plans["qwen-short"], cache)
+    _write_baseline_run(root / plans["long"]["run_dir"], plans["long"], cache, dropped=f"{QWEN},{DS}")
+    dev_score = tmp_path / "score.json"
+    dev_score.write_text(_committed_b2(1, 1))
+    ctx = SimpleNamespace(gt={lab: {"sector": "res", "label": lab} for lab in ("S1", "S2", "L1", "L2")},
+                          panels={"res": None}, docs={"d": []}, rows=SimpleNamespace(meta=lambda _: None),
+                          table=SimpleNamespace(price=lambda *_: None))
+    monkeypatch.setattr(paths, "ROOT", root)
+    monkeypatch.setattr(paths, "RESPONSE_CACHE_DB", tmp_path / "responses.sqlite")
+    monkeypatch.setattr(paths, "BILL_CACHE_DB", tmp_path / "bills.sqlite")
+    monkeypatch.setattr(plan_mod, "PLAN_PATH", root / plan_mod.PLAN_FILE)
+    monkeypatch.setattr(commands.run_mod, "DEV_DIR", root / "runs" / "m3-dev")
+    monkeypatch.setattr(commands, "DEV_SCORE", dev_score)
+    monkeypatch.setattr(commands, "BillEngine", _NoEngine)
+    monkeypatch.setattr(commands, "_scoring", lambda *_: ctx)
+    monkeypatch.setattr(commands.score_mod, "score_one", _stub_score_one)
+    monkeypatch.setattr(roundtrip, "ir_leg", lambda record: record)
+    monkeypatch.setattr(ProbeContext, "build", staticmethod(lambda panel, record: record["label"]))
+    monkeypatch.setattr(select, "contract_verdict",
+                        lambda engine, label: lambda a, b: (a["id"] == b["id"], 1.0 if a["id"] == b["id"] else 3.0))
+
+    s = commands.dev_baselines(out=tmp_path / "summary.json")
+    t = s["table"]
+    assert s["sources"]["long-dev"]["dropped_models"] == [QWEN, DS]
+    assert {(g, m): t[g][m].get("n", "not_run") for g in ("short", "long", "all") for m in (GLM, DS, QWEN)} == {
+        ("short", GLM): 2, ("short", DS): 2, ("short", QWEN): 2,
+        ("long", GLM): 2, ("long", DS): "not_run", ("long", QWEN): "not_run",
+        ("all", GLM): 4, ("all", DS): "not_run", ("all", QWEN): "not_run"}
+    assert [t["short"][m]["correct_at_full_coverage"]["k"] for m in (GLM, DS, QWEN)] == [1, 1, 1]
+    assert t["long"][GLM]["correct_at_full_coverage"]["k"] == 1 and t["all"][GLM]["correct_at_full_coverage"]["k"] == 2
+    g = t["short"][GLM]
+    assert (g["v4_two"]["flags_right"]["k"], g["v4_three"]["flags_right"]["k"]) == (0, 1)  # S1: 0 vs 3 units
+    assert (g["v4_two"]["flags_wrong"]["k"], g["v4_three"]["flags_wrong"]["k"]) == (1, 1)  # S2: 3 either way
+    assert t["short"][QWEN]["v4_two"] is None and t["short"][QWEN]["v4_three"]["flags_wrong"] == \
+        {"k": 1, "n": 1, "rate": 1.0, "wilson95": [0.2065, 1.0]}  # Wilson 95% of 1/1 by hand: 1/(1+1.96^2)
+    assert t["long"][GLM]["v4_two"] is None and t["long"][GLM]["v4_three"] is None
+    assert t["long"][GLM]["hard_fail"]["k"] == 0  # GLM's long rows are its own outputs, not dropped models' gaps
+
+    dev_score.write_text(_committed_b2(2, 1))
+    with pytest.raises(RunRefused) as e:
+        commands.dev_baselines(out=tmp_path / "summary2.json")
+    assert e.value.reason == "differs_from_committed_score"
