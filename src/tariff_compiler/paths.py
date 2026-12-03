@@ -23,3 +23,4 @@ LEGACY_OPENCODE_LEDGER_DB = CACHE / "ledger.sqlite"  # the earlier OpenCode ledg
 RESPONSE_CACHE_DB = CACHE / "responses.sqlite"
 BILL_CACHE_DB = CACHE / "bills.sqlite"
 SPANS_DIR = DATA / "spans"
+SANDBOX_CACHE_DB = CACHE / "sandbox.sqlite"  # run_python results, keyed by the history of programs in one instance

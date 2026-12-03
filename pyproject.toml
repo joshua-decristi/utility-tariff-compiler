@@ -44,6 +44,7 @@ markers = [
     "network: touches the internet (deselected by default)",
     "paid: spends money on inference (deselected by default; must go through the guard)",
     "slow: takes more than a few seconds (deselected by default)",
+    "docker: needs a running Docker engine and the pinned sandbox image (skipped when absent; UTC_REQUIRE_DOCKER=1 fails instead)",
 ]
 
 [tool.mypy]

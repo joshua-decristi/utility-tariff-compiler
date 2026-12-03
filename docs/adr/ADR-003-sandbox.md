@@ -121,3 +121,32 @@ the same tool-call and $ limits as the tool-calling agent.
 **Out of scope:** model calls from inside the sandbox; package installs inside it; reusing a sandbox across instances;
 running the bill engine or verifiers inside it; hosts other than macOS on Apple Silicon; defence against VM or kernel
 escapes.
+
+## Pinned image
+
+Pulled once on 2026-12-03 with `docker pull --platform linux/arm64 python:3.13-slim` (OrbStack, linux/arm64):
+
+- Reference: `python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7`
+- Image id: `sha256:4be5d4ca113d1a039585fa443f597720537df7936dbd24c078a17aae840bbb1d`
+- Python inside the image: 3.13.18
+
+Both are constants in `src/tariff_compiler/sandbox/container.py`; every run uses `--pull never`, and a missing or
+different image refuses the run. `--log-driver none` and `--ipc none` were checked on OrbStack with attached stdio and
+both work, so the run line keeps them.
+
+Where the run line differs from the one above, and why:
+
+- No `--rm`: the container must still exist after exit so the host can read its exit code and OOM flag; the host
+  removes it on every path.
+- No `--tmpfs /tmp`: stricter; `/tmp` is read-only like the rest of the root.
+- `--sig-proxy=false`, and the client started in its own session: a host Ctrl-C never reaches the program.
+- `-e PYTHONHASHSEED=0` with `python -s -P` in place of `-I`: `-I` implies `-E`, which would ignore the fixed hash
+  seed; `-s -P` keep the user site and the script directory off `sys.path`. The value is a constant, not host
+  environment.
+- The guest travels as normalised `-c` source (docstrings removed, re-printed by `ast.unparse`) instead of a stub
+  file, so no file is mounted and a comment edit does not change the pinned hashes.
+- `--ulimit cpu=60:720`: 60 s of CPU per program, which the guest re-arms at each program, under 720 s per container.
+- A container that ends early (a program stopped by a limit, a crash, or a bad frame) is replaced within the same
+  instance; the replacement still serves only that instance.
+
+The lifecycle is otherwise this ADR's: one container per instance, never reused across instances, always removed.
