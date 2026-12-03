@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from collections.abc import Callable, Mapping
 from pathlib import Path
@@ -417,6 +418,42 @@ def cmd_dev_rehearsal(args: argparse.Namespace) -> None:
     print(json.dumps(dev_rehearsal(), indent=2))
 
 
+def _target_deps(plan: Mapping[str, Any]) -> Any:
+    """The real material and the guarded client for an allowed target run (built only after both checks passed)."""
+    from tariff_compiler import paths
+    from tariff_compiler.compiler.baselines import ClientSender, SliceGuard
+    from tariff_compiler.compiler.prompt import load_template
+    from tariff_compiler.devrun import wiring
+    from tariff_compiler.llm.client import default_client
+    from tariff_compiler.runs import preflight
+    from tariff_compiler.spike import wiring as spike_wiring
+    from tariff_compiler.target_run import Deps
+
+    rows = wiring.InstanceRows.of(preflight.load_bench(paths.ROOT), plan)
+    client = default_client(paths.SPANS_DIR / f"{Path(plan['run_dir']).name}.jsonl")
+    send = ClientSender(client, plan["experiment"], plan["model"], plan["settings"], plan["temperature"], 0,
+                        SliceGuard(plan["slice_usd"]))
+
+    def log_hits(label: str, doc: str, hits: list[list[Any]]) -> None:
+        client.spans.write("prompt_instruction_hits", experiment=plan["experiment"], label=label, doc_sha256=doc,
+                           hits=hits)
+
+    return Deps(spike_wiring.pages_loader(), rows.descriptor, rows.meta, send,
+                load_template(paths.ROOT / plan["prompt"]), log_hits)
+
+
+def cmd_target_run(args: argparse.Namespace) -> None:
+    from tariff_compiler import paths
+    from tariff_compiler.target_run import TargetRefused, target_run
+
+    try:
+        out = target_run(dict(os.environ), paths.ROOT, args.plan, _target_deps)
+    except TargetRefused as e:
+        print(json.dumps({"refused": e.reasons, **e.detail}, indent=2))
+        sys.exit(2)
+    print(json.dumps(out, indent=2))
+
+
 def cmd_replay_keys(args: argparse.Namespace) -> None:
     from tariff_compiler.replay_keys import rederive
 
@@ -617,6 +654,10 @@ def main(argv: list[str] | None = None) -> None:
                    "cost and risk-coverage curve, the paired tests and the utility-clustered bootstrap; writes "
                    "runs/dev-rehearsal/summary.json, docs/dev-rehearsal.md and its chart"
                    ).set_defaults(fn=cmd_dev_rehearsal)
+    s = sub.add_parser("target-run", help="run a plan on test-split instances; refuses (exit 2) unless "
+                       "UTC_ALLOW_TEST=1 and prereg/analysis-plan.md is committed, and refuses any dev instance")
+    s.add_argument("--plan", type=Path, required=True, help="the run plan (test instances, model, settings)")
+    s.set_defaults(fn=cmd_target_run)
     sub.add_parser("replay-keys", help="($0) re-derive the cache key of every saved call from its plan and document "
                    "and print the saved and derived keys per record (no IDs or text); tools/replay_check.py counts "
                    "and judges them (exit 1 only on a refusal)").set_defaults(fn=cmd_replay_keys)
