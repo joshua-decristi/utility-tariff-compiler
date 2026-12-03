@@ -1,7 +1,7 @@
 """An agent plan end to end on an invented bench through the existing run lifecycle, a scripted fake model and the
 existing scorer: the run, its records and summary, the $0 replay of a finished run, the run's independence from the
-answer key, the shrink rule and the holdout reserve, the scores and the comparisons on the same instances, and the
-report. No network, no key, no spend.
+answer key, the refusal order with the paid switch off, the shrink rule and the holdout reserve, the scores and the
+comparisons on the same instances, and the report. No network, no key, no spend.
 
 The world (``tests/c0_world.py``): L1 (document d1, $10.00 a month and 10.0¢ per kWh) and L2 (d2, 9.0¢ per kWh, with
 an instruction-like passage) are dev tune; L4 is a long document of the same utility as L1. The scripted model, on L1,
@@ -35,7 +35,7 @@ from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.ir.model import Meta
 from tariff_compiler.llm.client import estimate_prompt_tokens
 from tariff_compiler.runs import records, stats
-from tariff_compiler.runs.preflight import Bench, RunRefused, load_bench
+from tariff_compiler.runs.preflight import Bench, DocumentUnavailable, RunRefused, load_bench
 from tariff_compiler.spike import wiring as spike_wiring
 
 ROWS = [
@@ -282,6 +282,31 @@ def test_a_plan_over_its_room_is_refused_or_shrunk_by_dropping_its_long_document
         run_agent_plan(_deps(root, tmp_path / "c", whole, World(), budget=0.035), _tooling(tmp_path, engine),
                        shrink=True)
     assert e.value.reason == "worst_case_over_headroom"
+
+
+def test_with_the_paid_switch_off_every_document_is_loaded_before_the_run_is_refused(root, tmp_path, engine):
+    """A $0 invocation of a paid plan checks every document first: with the switch off (no transport) a run whose
+    documents all load is refused ``paid_calls_disabled`` after loading each one, and a run with a missing document
+    is refused ``document_unavailable`` instead, both before any marker is written."""
+    plan = _plan(root)
+    deps = _deps(root, tmp_path / "a", plan, None)
+    loaded: list[str] = []
+    deps.load_pages = lambda sha: loaded.append(sha) or DOCS[sha]
+    with pytest.raises(RunRefused) as e:
+        run_agent_plan(deps, _tooling(tmp_path, engine))
+    assert (e.value.reason, sorted(loaded)) == ("paid_calls_disabled", ["d1", "d2"])
+    assert not (deps.out_dir / "run_marker.json").exists()
+
+    def missing(sha: str) -> list[str]:
+        if sha == "d2":
+            raise DocumentUnavailable("extract_error")
+        return DOCS[sha]
+    deps = _deps(root, tmp_path / "b", plan, None)
+    deps.load_pages = missing
+    with pytest.raises(RunRefused) as e:
+        run_agent_plan(deps, _tooling(tmp_path, engine))
+    assert (e.value.reason, e.value.detail) == ("document_unavailable", [{"label": "L2", "cause": "extract_error"}])
+    assert not (deps.out_dir / "run_marker.json").exists()
 
 
 class Reply:
