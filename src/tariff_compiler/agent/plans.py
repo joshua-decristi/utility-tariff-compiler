@@ -89,7 +89,9 @@ RULES = {
                    "tune instances the v0 run scored that also have a scored single call of the driver; for DeepSeek "
                    "or Qwen, which have no long single call, the short ones only; cached calls counted), or the "
                    "baseline's worst case without its long-document instances (a job the response cache replays "
-                   "whole counts $0) does not fit the agent sub-budget's headroom, the report says 'no equal-spend "
+                   "whole counts $0) does not fit the agent sub-budget's headroom, or the baseline would pay for some "
+                   "instance but none is left once its shrink has left out the long-document instances that do not "
+                   "fit (the run would only replay samples that already exist), the report says 'no equal-spend "
                    "baseline'. Otherwise it writes the equal-spend plan: 3 samples of the driver's retry "
                    "baseline (sample 0 at temperature 0, samples 1 and 2 at 0.7, as the existing self-consistency "
                    "samples) on every tune instance; samples the existing runs already made replay from the cache at "
@@ -244,23 +246,36 @@ def build_holdout_plan(src: Sources, driver: str, version: int, prompt_choice: M
 
 # --- the equal-spend baseline ---------------------------------------------------------------------------------------
 
-def equal_spend_decision(agent_mean_usd: float, single_mean_usd: float | None, baseline_worst_usd: float,
-                         short_worst_usd: float, room_usd: float) -> dict[str, Any]:
+@dataclass(frozen=True)
+class BaselineFit:
+    """The equal-spend plan's worst case against the room: whole, without its long-document instances (the shrink
+    order drops those first), and how many instances it would pay for (a job the cache does not replay whole), in
+    all and among those its shrink keeps."""
+
+    worst_usd: float
+    short_worst_usd: float
+    paid: int
+    paid_kept: int
+
+
+def equal_spend_decision(agent_mean_usd: float, single_mean_usd: float | None, fit: BaselineFit,
+                         room_usd: float) -> dict[str, Any]:
     """``RULES['equal_spend']`` on its numbers: 'run' or 'no_equal_spend_baseline' with the reason. The baseline's
-    long documents go first under its shrink order, so only its worst case without them (``short_worst_usd``) must
-    fit."""
+    long documents go first under its shrink order, so its worst case without them must fit; and when it would pay
+    for some instance, at least one such instance must stay after the shrink, or the run would only replay the
+    samples that already exist."""
     three = None if single_mean_usd is None else round(SAMPLES * single_mean_usd, 9)
     reason = ""
     if three is None:
         reason = "no_single_call_cost"
     elif agent_mean_usd > three + 1e-12:
         reason = "agent_costs_more_than_3_single_calls"
-    elif short_worst_usd > room_usd:
+    elif fit.short_worst_usd > room_usd or (fit.paid > 0 and fit.paid_kept == 0):
         reason = "baseline_does_not_fit_the_sub_budget"
     return {"decision": "no_equal_spend_baseline" if reason else "run", "reason": reason,
             "agent_mean_usd": round(agent_mean_usd, 9), "three_single_calls_usd": three,
-            "baseline_worst_usd": round(baseline_worst_usd, 6), "baseline_short_worst_usd": round(short_worst_usd, 6),
-            "room_usd": round(room_usd, 6),
+            "baseline_worst_usd": round(fit.worst_usd, 6), "baseline_short_worst_usd": round(fit.short_worst_usd, 6),
+            "paid_instances": fit.paid, "paid_instances_fitting": fit.paid_kept, "room_usd": round(room_usd, 6),
             "rule": RULES["equal_spend"]}
 
 

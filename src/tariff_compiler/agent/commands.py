@@ -174,7 +174,8 @@ def equal_spend(root: Path, src: plans.Sources, client: OpenRouterClient, load_p
     (the baseline is the last paid step, so it is the first the shrink order gives up): the agent's mean list-price $
     per instance against 3 times the driver's single-call mean (B2 sample 0 of the existing runs, list price), both on
     the same tune instances (the committed v0 tune score's ``cost_basis``), and the plan's worst case without its
-    long-document instances (jobs the cache replays whole count $0) against the ``agent`` headroom. Writes the
+    long-document instances (jobs the cache replays whole count $0) against the ``agent`` headroom, with at least one
+    instance it pays for left after the runner's own long-document shrink. Writes the
     decision to ``plans.DECISION`` and, when it is 'run', the plan."""
     if not lifecycle.completed(lifecycle.read_marker(root / plans.HOLDOUT_PLAN[1])):
         raise RunRefused("holdout_not_completed", plans.HOLDOUT_PLAN[1])
@@ -187,10 +188,13 @@ def equal_spend(root: Path, src: plans.Sources, client: OpenRouterClient, load_p
     plan = plans.build_equal_spend_plan(
         src, driver, lambda r: dev_plan.first_prompt_est(template, r, wiring.row_descriptor(r)))
     worst = _cached_free_worst(plan, template, client, rows, load_pages)
-    short = sum(w for lab, w in worst.items() if preflight.group_of(rows[lab]) == "short")
     room = lifecycle.room_usd(client, plans.EXPERIMENT, None)
-    decision = plans.equal_spend_decision(basis["agent_usd_per_instance"], basis["single_usd_per_instance"],
-                                          sum(worst.values()), short, room)
+    dropped = set(dev_plan.fit_long_documents(plan["instances"], worst, room, shrink=True))
+    paid = [lab for lab, w in worst.items() if w > 0]
+    fit = plans.BaselineFit(sum(worst.values()),
+                            sum(w for lab, w in worst.items() if preflight.group_of(rows[lab]) == "short"),
+                            len(paid), sum(lab not in dropped for lab in paid))
+    decision = plans.equal_spend_decision(basis["agent_usd_per_instance"], basis["single_usd_per_instance"], fit, room)
     decision |= {"driver": driver, "cost_basis": basis, "tune_score": f"{plans.tune_plan(0)[1]}/score.json"}
     out = root / plans.DECISION
     out.parent.mkdir(parents=True, exist_ok=True)

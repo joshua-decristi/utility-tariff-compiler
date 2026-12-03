@@ -21,8 +21,10 @@ from tariff_compiler.agent import commands, plans
 from tariff_compiler.agent import score as score_mod
 from tariff_compiler.agent.plans import DEEPSEEK, GLM, Sources
 from tariff_compiler.compiler import prompt as ir_prompt
+from tariff_compiler.compiler.baselines import ClientSender, SliceGuard, compile_b2
 from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.llm.client import estimate_prompt_tokens
+from tariff_compiler.llm.ledger import Ledger
 from tariff_compiler.runs import lifecycle
 from tariff_compiler.runs.preflight import Bench, RunRefused, pinned_bench
 from tariff_compiler.spike import wiring as spike_wiring
@@ -135,15 +137,20 @@ def test_the_prompt_rule_takes_the_most_correct_and_a_tie_to_the_earlier_version
     assert plans.choose_prompt({0: 40}) == 0
 
 
-@pytest.mark.parametrize(("agent", "single", "short_worst", "room", "want"), [
-    (0.006, 0.002, 0.30, 0.40, ("run", "")),  # exactly 3 single calls: equal spend is possible
-    (0.0061, 0.002, 0.30, 0.40, ("no_equal_spend_baseline", "agent_costs_more_than_3_single_calls")),
-    (0.004, 0.002, 0.40, 0.40, ("run", "")),  # the short part just fits; the long documents are shrunk away first
-    (0.004, 0.002, 0.41, 0.40, ("no_equal_spend_baseline", "baseline_does_not_fit_the_sub_budget")),
-    (0.004, None, 0.0, 1.0, ("no_equal_spend_baseline", "no_single_call_cost")),
+@pytest.mark.parametrize(("agent", "single", "short_and_kept", "room", "want"), [
+    (0.006, 0.002, (0.30, 4), 0.40, ("run", "")),  # exactly 3 single calls: equal spend is possible
+    (0.0061, 0.002, (0.30, 4), 0.40, ("no_equal_spend_baseline", "agent_costs_more_than_3_single_calls")),
+    (0.004, 0.002, (0.40, 4), 0.40, ("run", "")),  # the short part just fits; the long documents are shrunk away first
+    (0.004, 0.002, (0.41, 4), 0.40, ("no_equal_spend_baseline", "baseline_does_not_fit_the_sub_budget")),
+    # every short job cached, and no long instance it would pay for fits: the run would only replay what exists
+    (0.004, 0.002, (0.0, 0), 0.40, ("no_equal_spend_baseline", "baseline_does_not_fit_the_sub_budget")),
+    (0.004, None, (0.0, 4), 1.0, ("no_equal_spend_baseline", "no_single_call_cost")),
 ])
-def test_the_equal_spend_rule(agent, single, short_worst, room, want):
-    d = plans.equal_spend_decision(agent, single, 0.9, short_worst, room)  # the whole $0.90 never fits: no matter
+def test_the_equal_spend_rule(agent, single, short_and_kept, room, want):
+    """``short_and_kept``: the worst case without long documents, and how many of the 5 instances the baseline
+    would pay for stay after its shrink."""
+    fit = plans.BaselineFit(0.9, short_and_kept[0], 5, short_and_kept[1])  # the whole $0.90 never fits: no matter
+    d = plans.equal_spend_decision(agent, single, fit, room)
     assert (d["decision"], d["reason"]) == want
 
 
@@ -218,35 +225,68 @@ def test_the_committed_driver_plan_is_valid_and_rebuilds_from_the_pinned_bench()
     assert committed["selection"]["holdout_instances"] == 0 and len(committed["instances"]) == plans.DRIVER_N
 
 
+_BASELINE_PAGE = "Schedule. Energy Charge: 10.0¢ per kWh"
+
+
+def _baseline_pages(sha: str) -> list[str]:
+    """An invented page per document; the long documents' prompts estimate higher."""
+    return [_BASELINE_PAGE + " " + "x" * 2000 if sha[1:] in LONG else _BASELINE_PAGE]
+
+
+def _baseline_messages(template: dict[str, str], lab: str) -> list[dict[str, str]]:
+    return ir_prompt.build_messages(template, {"utility": f"U{UTILITY[lab]}", "eiaid": UTILITY[lab],
+                                               "sector": "Residential", "schedule": f"Schedule {lab}"},
+                                    _baseline_pages(f"d{lab}"))
+
+
+def _baseline_worst(root: Path) -> dict[str, float]:
+    """Each tune instance's equal-spend worst case by hand: 3 samples of B2 (one retry) at max_tokens, nothing
+    cached."""
+    template = ir_prompt.load_template(root / plan_mod.PROMPT_PATH)
+    retry = ir_prompt.retry_overhead_tokens(template)
+    return {lab: 3 * plan_mod.call_worst_usd(GLM, estimate_prompt_tokens(_baseline_messages(template, lab)), retry, 1,
+                                             16384) for lab in TUNE}
+
+
+def _tune_v0_scored(root: Path, agent_short: float) -> None:
+    """A completed v0 tune score of GLM whose cost basis is the short tune instances at $0.00005 a single call."""
+    tune_plan = {"name": "agent-tune-v0", "instances": [_row(lab) for lab in TUNE], "calls_per_instance": [
+        {"model": GLM}]}
+    (root / plans.tune_plan(0)[0]).write_text(json.dumps(tune_plan))
+    score_path = root / plans.tune_plan(0)[1] / "score.json"
+    score_path.parent.mkdir(parents=True, exist_ok=True)
+    short = sum(lab not in LONG for lab in TUNE)
+    score_path.write_text(json.dumps({
+        "by_length": {"all": {GLM: {"usd_per_instance": 0.0003}}, "short": {GLM: {"usd_per_instance": 0.0001}}},
+        "cost_basis": {"n": short, "short": short, "long": 0, "agent_usd_per_instance": agent_short,
+                       "single_usd_per_instance": 0.00005},
+        "run": {"status": "completed", "plan_sha256": lifecycle.sha256_json(tune_plan)}}))
+
+
+class Replies:
+    """A fake transport answering every request with text that is no program."""
+
+    def post_json(self, url: str, body: dict[str, Any], timeout: float) -> tuple[int, dict[str, Any]]:
+        return 200, {"choices": [{"message": {"role": "assistant", "content": "no program"}, "finish_reason": "stop"}],
+                     "usage": {"prompt_tokens": 1000, "completion_tokens": 10}, "provider": "Relace"}
+
+
+def _holdout_completed(root: Path) -> None:
+    (root / plans.HOLDOUT_PLAN[1]).mkdir(parents=True, exist_ok=True)
+    (root / plans.HOLDOUT_PLAN[1] / "run_marker.json").write_text(json.dumps({"status": "completed"}))
+
+
 def test_the_equal_spend_decision_compares_the_agent_and_the_single_call_on_the_same_instances(src, root, tmp_path):
     """The committed tune score: the agent at $0.0003 per instance over every tune instance, long ones included, but
     $0.0001 on the short ones, the only ones with a single call ($0.00005 each). The rule compares the two on those
     same instances: $0.0001 against 3 x $0.00005 = $0.00015. Comparing $0.0003 over every instance with the short
     single calls would decline the baseline for a cost difference the instances alone make. The decision comes after
     the holdout run, so nothing is reserved; the baseline is declined only if its short-document part does not fit."""
-    tune_plan = {"name": "agent-tune-v0", "instances": [_row(lab) for lab in TUNE], "calls_per_instance": [
-        {"model": GLM}]}
-    (root / plans.tune_plan(0)[0]).write_text(json.dumps(tune_plan))
-    score_path = root / plans.tune_plan(0)[1] / "score.json"
-    score_path.parent.mkdir(parents=True)
     short = sum(lab not in LONG for lab in TUNE)
-
-    def score(agent_short: float) -> None:
-        score_path.write_text(json.dumps({
-            "by_length": {"all": {GLM: {"usd_per_instance": 0.0003}}, "short": {GLM: {"usd_per_instance": 0.0001}}},
-            "cost_basis": {"n": short, "short": short, "long": 0, "agent_usd_per_instance": agent_short,
-                           "single_usd_per_instance": 0.00005},
-            "run": {"status": "completed", "plan_sha256": lifecycle.sha256_json(tune_plan)}}))
-
     c = client(tmp_path / "c", None)
     c.ledger.set_budget("agent", 1.50)
-    page = "Schedule. Energy Charge: 10.0¢ per kWh"
-    long_page = page + " " + "x" * 2000  # the long documents' prompts estimate higher
-
-    def pages(sha: str) -> list[str]:
-        return [long_page if sha[1:] in LONG else page]
-
-    score(0.0001)  # under 3 single calls on the same instances
+    pages = _baseline_pages
+    _tune_v0_scored(root, 0.0001)  # under 3 single calls on the same instances
     with pytest.raises(RunRefused) as e:
         commands.equal_spend(root, src, c, pages)
     assert e.value.reason == "holdout_not_completed" and not (root / plans.DECISION).exists()
@@ -261,11 +301,7 @@ def test_the_equal_spend_decision_compares_the_agent_and_the_single_call_on_the_
     assert d["three_single_calls_usd"] == pytest.approx(0.00015)
     assert (d["room_usd"], d["cost_basis"]["n"]) == (1.5, short)
     assert json.loads((root / plans.DECISION).read_text()) == {k: v for k, v in d.items() if k != "plan"}
-    template = ir_prompt.load_template(root / plan_mod.PROMPT_PATH)
-    retry = ir_prompt.retry_overhead_tokens(template)
-    worst = {lab: 3 * plan_mod.call_worst_usd(GLM, estimate_prompt_tokens(ir_prompt.build_messages(
-        template, {"utility": f"U{UTILITY[lab]}", "eiaid": UTILITY[lab], "sector": "Residential",
-                   "schedule": f"Schedule {lab}"}, pages(f"d{lab}"))), retry, 1, 16384) for lab in TUNE}
+    worst = _baseline_worst(root)
     want_short = sum(w for lab, w in worst.items() if lab not in LONG)
     assert d["baseline_worst_usd"] == pytest.approx(sum(worst.values()), abs=1e-6)  # nothing cached: all count
     assert d["baseline_short_worst_usd"] == pytest.approx(want_short, abs=1e-6)
@@ -279,12 +315,43 @@ def test_the_equal_spend_decision_compares_the_agent_and_the_single_call_on_the_
     d = commands.equal_spend(root, src, c, pages)
     assert (d["decision"], d["reason"]) == ("no_equal_spend_baseline", "baseline_does_not_fit_the_sub_budget")
 
-    score(0.00016)  # more than 3 single calls on the same instances
+    _tune_v0_scored(root, 0.00016)  # more than 3 single calls on the same instances
     c.ledger.set_budget("agent", 1.50)
     (root / plans.EQUAL_SPEND_PLAN[0]).unlink()
     d = commands.equal_spend(root, src, c, pages)
     assert (d["decision"], d["reason"]) == ("no_equal_spend_baseline", "agent_costs_more_than_3_single_calls")
     assert not (root / plans.EQUAL_SPEND_PLAN[0]).exists()
+
+
+def test_the_equal_spend_baseline_is_declined_when_no_instance_it_would_pay_for_fits(src, root, tmp_path):
+    """GLM's existing runs hold the three samples of every short tune instance, so those jobs replay whole from the
+    cache and count $0: the short part fits any room. A room below the cheapest long instance's worst case would let
+    the run's shrink drop every long instance and replay only what exists, which is no baseline; so the decision is
+    'no equal-spend baseline'. With room for the cheapest long instance, it is 'run'."""
+    _tune_v0_scored(root, 0.0001)
+    _holdout_completed(root)
+    template = ir_prompt.load_template(root / plan_mod.PROMPT_PATH)
+    settings = plans.SETTINGS[GLM]
+    filler = client(tmp_path / "c", Replies(), Ledger(tmp_path / "filler.sqlite"))  # the same cache, its own ledger
+    filler.ledger.set_budget("agent", 1.50)
+    for lab in (lab for lab in TUNE if lab not in LONG):
+        for s in range(plans.SAMPLES):
+            send = ClientSender(filler, "agent", GLM, settings, 0.0 if s == 0 else plans.SAMPLE_TEMPERATURE, s,
+                                SliceGuard(1.50))
+            attempts = compile_b2(send, template, _baseline_messages(template, lab), None, 1)
+            assert [a.status for a in attempts] == ["ok", "ok"]  # the reply never parses: B2 retries once
+    worst = _baseline_worst(root)
+    cheapest_long = min(worst[lab] for lab in LONG if lab in TUNE)
+    c = client(tmp_path / "c", None)
+    c.ledger.set_budget("agent", cheapest_long * 0.9)
+    d = commands.equal_spend(root, src, c, _baseline_pages)
+    assert d["baseline_short_worst_usd"] == 0.0  # every short job replays whole
+    assert (d["decision"], d["reason"]) == ("no_equal_spend_baseline", "baseline_does_not_fit_the_sub_budget")
+    assert (d["paid_instances"], d["paid_instances_fitting"]) == (sum(lab in LONG for lab in TUNE), 0)
+    assert not (root / plans.EQUAL_SPEND_PLAN[0]).exists()
+    c.ledger.set_budget("agent", cheapest_long)
+    d = commands.equal_spend(root, src, c, _baseline_pages)
+    assert (d["decision"], d["paid_instances_fitting"]) == ("run", 1)
 
 
 def test_the_cost_basis_holds_only_the_instances_with_both_an_agent_and_a_single_call_row():

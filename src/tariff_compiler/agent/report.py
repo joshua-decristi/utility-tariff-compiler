@@ -105,7 +105,8 @@ def _comparison(inp: Inputs) -> list[str]:
              "driver's retry baseline (B2, sample 0) from the existing runs on the same instances; self-consistency is "
              "3 samples of B2 with behavioural-majority selection, from the existing runs (GLM on the short "
              "instances only, so n says how many) and from the equal-spend baseline run. $ is list price from the "
-             "reported usage, cached calls counted. 'no data' marks a scored run with no row for that length group "
+             "reported usage, cached calls counted. The equal-spend run's long row covers only the long instances its "
+             "shrink kept, so n says how many. 'no data' marks a scored run with no row for that length group "
              "(long documents dropped by the shrink rule, or no existing single call on them).", "",
              _line(["Length", "Arm", "n", *COLUMNS]), _line(["---"] * (len(COLUMNS) + 3))]
     for g in GROUPS:
@@ -148,7 +149,9 @@ def _decision(inp: Inputs) -> list[str]:
             f"{'—' if d['three_single_calls_usd'] is None else '$' + format(d['three_single_calls_usd'], '.6f')}; "
             f"baseline worst case ${d['baseline_worst_usd']:.6f} "
             f"(${d['baseline_short_worst_usd']:.6f} without its long documents) "
-            f"against ${d['room_usd']:.6f} of room.", ""]
+            f"against ${d['room_usd']:.6f} of room"
+            + ("" if d.get("paid_instances") is None else
+               f"; {d['paid_instances_fitting']} of the {d['paid_instances']} instances it pays for fit") + ".", ""]
 
 
 def _trace(inp: Inputs) -> list[str]:

@@ -481,7 +481,7 @@ def test_the_report_renders_not_run_yet_rows_and_a_declined_baseline_and_holds_n
     recs = records.load(deps.out_dir)
     c = _context(tooling, engine)
     s = score.summarize(plan, score.agent_rows(plan, recs, c, deps.client.cache)[0], recs, c, deps.lock)
-    decision = plans.equal_spend_decision(0.01, 0.001, 0.0, 0.0, 1.0)
+    decision = plans.equal_spend_decision(0.01, 0.001, plans.BaselineFit(0.0, 0.0, 0, 0), 1.0)
     page, facts = report.render(report.Inputs(None, None, {0: (plan, s), 1: (None, None), 2: (None, None)}, None,
                                               None, decision, None))
     assert facts["driver"] == GLM and facts["equal_spend"] == "no_equal_spend_baseline"
@@ -525,7 +525,8 @@ def test_the_report_command_reads_each_committed_file_from_its_own_path(tmp_path
                                                                                 "usd_per_instance": 0.004444}}}})
     put(plans.DECISION, {"decision": "run", "reason": "", "agent_mean_usd": 0.005555,
                          "three_single_calls_usd": 0.006666, "baseline_worst_usd": 0.07,
-                         "baseline_short_worst_usd": 0.0123, "room_usd": 1.2})
+                         "baseline_short_worst_usd": 0.0123, "paid_instances": 39,
+                         "paid_instances_fitting": 17, "room_usd": 1.2})
     put(f"{plans.EQUAL_SPEND_PLAN[1]}/score.json", {"self_consistency": {"short": {GLM: _length_row(4, 12, 0.000777)}}})
     out = tmp_path / "page.md"
     facts = commands.agent_report(out, root)
@@ -546,5 +547,6 @@ def test_the_report_command_reads_each_committed_file_from_its_own_path(tmp_path
     assert "| short | Single call (B2) | — | no data |" in page and "| long | Agent, prompt v1 | — | no data |" in page
     assert f"- {GLM}, prompt v1: 8 of 15 correct at full coverage, 2 hard fails, $0.004444 per instance." in page
     assert ("Decision: run. Agent $0.005555 per instance against 3 single calls $0.006666; baseline worst case "
-            "$0.070000 ($0.012300 without its long documents) against $1.200000 of room.") in page
+            "$0.070000 ($0.012300 without its long documents) against $1.200000 of room; 17 of the 39 instances it "
+            "pays for fit.") in page
     assert "Instance `L7`" in page and "| 1 | 1 | check | clean=False |" in page
