@@ -11,14 +11,14 @@ Divergences we find are listed below, not adjudicated.
 
 ## Canonicalization (both sides)
 
-| Item | Rule |
-| --- | --- |
-| Base convention | Score `rate` only. `adj` (riders/adjustments, present on most records) and `sell` are dropped. PySAM's own `URDBv8_to_ElectricityRates` adds `adj` to `rate`, so we do not call it. `to_pysam_rates` builds the inputs directly |
-| Fixed charge | `$/day` × 365/12, `$/year` / 12, `¢/…` × 0.01. Any other or missing unit with a nonzero value → lossy |
-| Minimum charge | `$/month`, `$/day` (× 365/12), `¢/…`. `$/year` (annual minimum) → **lossy**: converting it to a monthly minimum would change semantics |
-| Energy | Unit must be `kWh`. `kWh/kW`, `kWh daily`, `kWh/kVA`, `kWh/hp` → lossy (hours-use / daily tiers). Candidates may mark cents with `"currency": "¢"` |
-| Demand | Unit must be `kW` (TOU and flat). `kVA`, `hp`, `kW daily` → lossy. Ratchets (`lookback*`), coincident demand, reactive power → lossy |
-| Padding | (1) Every period gets the same tier count; the last tier is duplicated. (2) A period whose tiers all share one price adopts the breakpoints of the multi-price periods it shares a month with (bill-neutral). (3) Two multi-price periods in one month with different breakpoints → `non_padable` (harmonizing them would be a semantic choice) |
+| Item            | Rule                                                                                                                                                                                                                                                                                                                                            |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Base convention | Score `rate` only. `adj` (riders/adjustments, present on most records) and `sell` are dropped. PySAM's own `URDBv8_to_ElectricityRates` adds `adj` to `rate`, so we do not call it. `to_pysam_rates` builds the inputs directly                                                                                                                 |
+| Fixed charge    | `$/day` × 365/12, `$/year` / 12, `¢/…` × 0.01. Any other or missing unit with a nonzero value → lossy                                                                                                                                                                                                                                           |
+| Minimum charge  | `$/month`, `$/day` (× 365/12), `¢/…`. `$/year` (annual minimum) → **lossy**: converting it to a monthly minimum would change semantics                                                                                                                                                                                                          |
+| Energy          | Unit must be `kWh`. `kWh/kW`, `kWh daily`, `kWh/kVA`, `kWh/hp` → lossy (hours-use / daily tiers). Candidates may mark cents with `"currency": "¢"`                                                                                                                                                                                              |
+| Demand          | Unit must be `kW` (TOU and flat). `kVA`, `hp`, `kW daily` → lossy. Ratchets (`lookback*`), coincident demand, reactive power → lossy                                                                                                                                                                                                            |
+| Padding         | (1) Every period gets the same tier count; the last tier is duplicated. (2) A period whose tiers all share one price adopts the breakpoints of the multi-price periods it shares a month with (bill-neutral). (3) Two multi-price periods in one month with different breakpoints → `non_padable` (harmonizing them would be a semantic choice) |
 
 The benchmark build's lossy detector (`canon.lossy_reasons`) is the same function canonicalization uses. The IR
 importer's drop report must agree with it, and any disagreement is a bug.
@@ -44,7 +44,7 @@ importer's drop report must agree with it, and any disagreement is a bug.
   just-material value error on a program with no gaps (flat price) be resolved at the 4× margin. Without it, the
   rung would default to 5 kWh and miss a 5% price error. This is covered by a test.
 - Hour probes spread the rung's kWh over the month's days of the probed daytype, at the probed hour, in all 12
-  months, in one annual simulation. Probe hours = both sides of every boundary in the energy *and* demand schedules
+  months, in one annual simulation. Probe hours = both sides of every boundary in the energy _and_ demand schedules
   of either program, plus a baseline probe at weekday 12:00.
 - Tier probes: every month's total is scaled to B ± δ (δ = rung; the lower end is floored at B/2), and the probe
   compares bill(B + δ) − bill(B − δ).
@@ -90,6 +90,7 @@ design asks for ResStock EV profiles.
    did not reach the 4 × $0.05 margin" (141 sensitivity rows); the impulse itself is not limited.
 3. The 4%-of-smallest-price floor on |Δp|_min and the padding "adopt breakpoints" step (both above) go beyond the
    design's text.
+
 - Annual minimum charges and blank-unit fixed charges are treated as lossy (conservative).
 
 ## Listed with IR v0 and the verifiers: divergences, not adjudicated

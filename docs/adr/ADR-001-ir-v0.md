@@ -9,17 +9,17 @@ The compile target is the URDB-expressible subset, typed with Pydantic, with pro
 class on every number, period **rules** instead of 12×24 matrices, and lists for assumptions and unsupported
 features. No arbitrary code. Code: `src/tariff_compiler/ir/`.
 
-| Part | Shape | Why |
-| --- | --- | --- |
-| Seasons | `{name, months: [1..12]}`; V1: they partition the year | months are what URDB rows index |
-| Period rules | `{period, season, daytypes, hours: [start, end)}`; `start > end` wraps past midnight; `[0, 24]` is all day; several rules per period | the model writes rules; `ir/expand.py` alone decides the period of every (daytype, month, hour) cell |
-| Energy, TOU demand | `[{period, tiers}]`, each component with its own period names (they may share names) | URDB energy and demand schedules can differ; a common refinement would change TOU demand bills (max per period) |
-| Flat demand | `[{seasons: [names], tiers}]`; a season in no entry has no flat charge (P adds a zero period) | URDB `flatdemandmonths` is month-based |
-| Tier | `{max: Constant | null, prices: [Constant]}`; `max` cumulative per month, null on the last tier | URDB convention |
-| Constant | `{value, unit, charge_class = "base", provenance}` | every scored number can be traced to the document |
-| Units | `$/kWh ¢/kWh $/kW ¢/kW kWh kW $/month $/day $/year ¢/month ¢/day ¢/year` | the canonicalization list, in URDB's strings |
-| Provenance | `{spans: [{page, quote, char_start?, char_end?}], op: identity | sum | unit_conversion, source?}` | offsets are optional because V2 locates the quote itself |
-| Meta | utility EIA ID, schedule code, variant keys, sector, document sha256 | filled from the instance descriptor, never from a model (a `meta` in a reply is dropped) |
+| Part               | Shape                                                                                                                                | Why                                                                                                             |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Seasons            | `{name, months: [1..12]}`; V1: they partition the year                                                                               | months are what URDB rows index                                                                                 |
+| Period rules       | `{period, season, daytypes, hours: [start, end)}`; `start > end` wraps past midnight; `[0, 24]` is all day; several rules per period | the model writes rules; `ir/expand.py` alone decides the period of every (daytype, month, hour) cell            |
+| Energy, TOU demand | `[{period, tiers}]`, each component with its own period names (they may share names)                                                 | URDB energy and demand schedules can differ; a common refinement would change TOU demand bills (max per period) |
+| Flat demand        | `[{seasons: [names], tiers}]`; a season in no entry has no flat charge (P adds a zero period)                                        | URDB `flatdemandmonths` is month-based                                                                          |
+| Tier               | `{max: Constant                                                                                                                      | null, prices: [Constant]}`; `max` cumulative per month, null on the last tier                                   | URDB convention            |
+| Constant           | `{value, unit, charge_class = "base", provenance}`                                                                                   | every scored number can be traced to the document                                                               |
+| Units              | `$/kWh ¢/kWh $/kW ¢/kW kWh kW $/month $/day $/year ¢/month ¢/day ¢/year`                                                             | the canonicalization list, in URDB's strings                                                                    |
+| Provenance         | `{spans: [{page, quote, char_start?, char_end?}], op: identity                                                                       | sum                                                                                                             | unit_conversion, source?}` | offsets are optional because V2 locates the quote itself |
+| Meta               | utility EIA ID, schedule code, variant keys, sector, document sha256                                                                 | filled from the instance descriptor, never from a model (a `meta` in a reply is dropped)                        |
 
 **V0** is `RateProgram.model_validate`: unknown fields refused, numbers must be finite JSON numbers (no strings or
 booleans), size caps on every list (48 periods per component and 1,152 rules, above the largest working URDB record:

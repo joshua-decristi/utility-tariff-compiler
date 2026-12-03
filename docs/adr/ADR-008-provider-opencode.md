@@ -32,13 +32,13 @@ The owner replaced OpenRouter with the **OpenCode Zen API** and set a run-wide p
 
 ## What is lost vs. the planned provider
 
-| OpenRouter feature | Status on OpenCode Zen | Consequence |
-| --- | --- | --- |
-| `provider.order` + `allow_fallbacks=false` | Not documented | Routes cannot be pinned. The model id is recorded per call; provider identity is not |
-| `:batch` half-price variants | Not available | The mid offline row and B3 cost 2× their planned estimates. Under the plan's budget rule the B3 subsample halves (100 → 50) unless the budget is re-planned |
-| `/api/v1/models` cost fields | `/v1/models` exists. Prices come from the docs table | Prices are pinned by hand in `llm/models.py` and ADR-007 |
-| Per-key credit limit | Not documented | The in-code guard is the only hard control. The owner should also watch the Console usage page |
-| `usage.cost` | Documented ("reports usage.cost like any inference request") | Its units are UNVERIFIED until the first cheap call (it must be verified under the guard) |
+| OpenRouter feature                         | Status on OpenCode Zen                                       | Consequence                                                                                                                                                 |
+| ------------------------------------------ | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `provider.order` + `allow_fallbacks=false` | Not documented                                               | Routes cannot be pinned. The model id is recorded per call; provider identity is not                                                                        |
+| `:batch` half-price variants               | Not available                                                | The mid offline row and B3 cost 2× their planned estimates. Under the plan's budget rule the B3 subsample halves (100 → 50) unless the budget is re-planned |
+| `/api/v1/models` cost fields               | `/v1/models` exists. Prices come from the docs table         | Prices are pinned by hand in `llm/models.py` and ADR-007                                                                                                    |
+| Per-key credit limit                       | Not documented                                               | The in-code guard is the only hard control. The owner should also watch the Console usage page                                                              |
+| `usage.cost`                               | Documented ("reports usage.cost like any inference request") | Its units are UNVERIFIED until the first cheap call (it must be verified under the guard)                                                                   |
 
 ## Consequences
 

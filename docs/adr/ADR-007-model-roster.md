@@ -8,10 +8,10 @@
 
 ## Roster
 
-| Role | Model | Pinned endpoint | $/M in | $/M out | Planned price |
-| --- | --- | --- | --- | --- | --- |
-| Reference family 1 / default compiler | `z-ai/glm-5.3-flash` | `relace/fp4` | 0.0356 | 0.0815 | 0.036 / 0.081 (rounded; **listing used**) |
-| Reference family 2 | `deepseek/deepseek-v4.1-flash` | `wafer/us` | 0.051 | 0.567 | same |
+| Role                                  | Model                          | Pinned endpoint | $/M in | $/M out | Planned price                             |
+| ------------------------------------- | ------------------------------ | --------------- | ------ | ------- | ----------------------------------------- |
+| Reference family 1 / default compiler | `z-ai/glm-5.3-flash`           | `relace/fp4`    | 0.0356 | 0.0815  | 0.036 / 0.081 (rounded; **listing used**) |
+| Reference family 2                    | `deepseek/deepseek-v4.1-flash` | `wafer/us`      | 0.051  | 0.567   | same                                      |
 
 No other model may be called (the guard's allow-list). Not on the roster for this run: Qwen (reference family 3),
 the mid tier, the frontier B3 model and the runway flagging models. Their code paths are tested with the fake

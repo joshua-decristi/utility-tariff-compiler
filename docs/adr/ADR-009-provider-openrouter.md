@@ -6,7 +6,7 @@
 ## Decision
 
 - **Endpoint:** `https://openrouter.ai/api/v1/chat/completions` (OpenAI-compatible). Auth: `Authorization: Bearer
-  $OPENROUTER_API_KEY`.
+$OPENROUTER_API_KEY`.
 - **Key handling.** Only `llm.client.live_transport()` reads the key, and only when `UTC_ALLOW_PAID=1`: from the
   environment, else from `.env` via `dotenv_values` (which does not export it to `os.environ`). Importing the client
   or the CLI never reads `.env` (tested in a subprocess with a sentinel `.env`). If the switch is on and the key is
@@ -16,14 +16,15 @@
   is part of the cache key and is recorded in the ledger row (`route`) and the span, together with the provider
   OpenRouter reports as having served the call (`served_provider` / `served_by`).
 
-| Model | Pinned endpoint | Reported provider | $/M in | $/M out |
-| --- | --- | --- | --- | --- |
-| `z-ai/glm-5.3-flash` | `relace/fp4` | Relace | 0.0356 | 0.0815 |
-| `deepseek/deepseek-v4.1-flash` | `wafer/us` | Wafer | 0.051 | 0.567 |
+| Model                          | Pinned endpoint | Reported provider | $/M in | $/M out |
+| ------------------------------ | --------------- | ----------------- | ------ | ------- |
+| `z-ai/glm-5.3-flash`           | `relace/fp4`    | Relace            | 0.0356 | 0.0815  |
+| `deepseek/deepseek-v4.1-flash` | `wafer/us`      | Wafer             | 0.051  | 0.567   |
 
-  Rule: pin the endpoint whose price equals the listing's model-level price. **The listing differs from the planned price
-  for GLM** (planned 0.036 / 0.081, listing 0.0356 / 0.0815: output is 0.6% higher); the listing is used. DeepSeek
-  matches the plan. A cheaper DeepSeek endpoint exists (`baidu/fp8`, 0.0507 / 0.2028); it is not pinned (left to the owner).
+Rule: pin the endpoint whose price equals the listing's model-level price. **The listing differs from the planned price
+for GLM** (planned 0.036 / 0.081, listing 0.0356 / 0.0815: output is 0.6% higher); the listing is used. DeepSeek
+matches the plan. A cheaper DeepSeek endpoint exists (`baidu/fp8`, 0.0507 / 0.2028); it is not pinned (left to the owner).
+
 - **Guard** (`llm/ledger.py`; the owner's limits of 2026-12-01): run ceiling $5.00, in-code soft cap **$4.75** (a
   ledger can be built with a lower cap, never a higher one), sub-budgets **spike $1.00 / dev_runs $3.25 /
   unallocated $0.50** seeded into every new ledger and never summing above the cap, model allow-list of exactly the
@@ -55,12 +56,12 @@
 
 ## What this restores from the planned provider, and what it does not
 
-| Planned item | Status |
-| --- | --- |
-| `provider.order`, `allow_fallbacks=false` | Restored, recorded per call |
-| Per-key credit limit | The owner sets $5.00 on the key (primary control); the in-code guard holds on its own |
-| `/api/v1/models` prices | Read 2026-12-01T19:35Z (`prereg/openrouter_prices.json`) |
-| `:batch` variants, other roster models | Not used: only the two allowed models may be called |
+| Planned item                              | Status                                                                                |
+| ----------------------------------------- | ------------------------------------------------------------------------------------- |
+| `provider.order`, `allow_fallbacks=false` | Restored, recorded per call                                                           |
+| Per-key credit limit                      | The owner sets $5.00 on the key (primary control); the in-code guard holds on its own |
+| `/api/v1/models` prices                   | Read 2026-12-01T19:35Z (`prereg/openrouter_prices.json`)                              |
+| `:batch` variants, other roster models    | Not used: only the two allowed models may be called                                   |
 
 ## Consequences
 

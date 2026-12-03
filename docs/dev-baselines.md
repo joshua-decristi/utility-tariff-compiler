@@ -4,75 +4,75 @@ Dev only. Source: `runs/dev-baselines/summary.json` (written by `utc dev-baselin
 
 ## Accuracy (dev)
 
-| Documents | Model | n | Correct at full coverage (dev) | Hard fail (dev) |
-| --- | --- | --- | --- | --- |
-| up to 20k tokens | GLM | 74 | 63.5% (47/74; 52.1–73.6%) | 9.5% (7/74; 4.7–18.3%) |
-| up to 20k tokens | DeepSeek | 74 | 62.2% (46/74; 50.8–72.4%) | 0.0% (0/74; 0.0–4.9%) |
-| up to 20k tokens | Qwen | 74 | 50.0% (37/74; 38.9–61.1%) | 24.3% (18/74; 16.0–35.2%) |
-| over 20k tokens | GLM | 39 | 43.6% (17/39; 29.3–59.0%) | 0.0% (0/39; 0.0–9.0%) |
-| over 20k tokens | DeepSeek | dropped by the plan's shrink rule | | |
-| over 20k tokens | Qwen | dropped by the plan's shrink rule | | |
-| all | GLM | 113 | 56.6% (64/113; 47.4–65.4%) | 6.2% (7/113; 3.0–12.2%) |
-| all | DeepSeek | dropped by the plan's shrink rule | | |
-| all | Qwen | dropped by the plan's shrink rule | | |
+| Documents        | Model    | n                                 | Correct at full coverage (dev) | Hard fail (dev)           |
+| ---------------- | -------- | --------------------------------- | ------------------------------ | ------------------------- |
+| up to 20k tokens | GLM      | 74                                | 63.5% (47/74; 52.1–73.6%)      | 9.5% (7/74; 4.7–18.3%)    |
+| up to 20k tokens | DeepSeek | 74                                | 62.2% (46/74; 50.8–72.4%)      | 0.0% (0/74; 0.0–4.9%)     |
+| up to 20k tokens | Qwen     | 74                                | 50.0% (37/74; 38.9–61.1%)      | 24.3% (18/74; 16.0–35.2%) |
+| over 20k tokens  | GLM      | 39                                | 43.6% (17/39; 29.3–59.0%)      | 0.0% (0/39; 0.0–9.0%)     |
+| over 20k tokens  | DeepSeek | dropped by the plan's shrink rule |                                |                           |
+| over 20k tokens  | Qwen     | dropped by the plan's shrink rule |                                |                           |
+| all              | GLM      | 113                               | 56.6% (64/113; 47.4–65.4%)     | 6.2% (7/113; 3.0–12.2%)   |
+| all              | DeepSeek | dropped by the plan's shrink rule |                                |                           |
+| all              | Qwen     | dropped by the plan's shrink rule |                                |                           |
 
 ## Cross-model agreement and verifier scores, two families beside three (dev)
 
 V4 = disagreement with the other families' baseline outputs in tolerance units (two-family: GLM and DeepSeek; three-family: GLM, DeepSeek and Qwen, the larger of the two comparisons). S = (hard fail, V2 failures, V4, V5 flag); S' = (hard fail, V4, V5 flag). A score flags an output when any part is above its best value: "wrong flagged" is the share of wrong outputs it flags, "right flagged" the share of right ones. AUROC over runnable outputs (errors/items) is a ranking statistic over pairs of outputs, so it carries no Wilson interval.
 
-| Documents | Model | Score | Dev result |
-| --- | --- | --- | --- |
-| up to 20k tokens | GLM | V4 two-family | wrong flagged 55.6% (15/27; 37.3–72.4%); right flagged 14.9% (7/47; 7.4–27.7%); AUROC 0.648 (22/69) |
-| up to 20k tokens | GLM | V4 three-family | wrong flagged 66.7% (18/27; 47.8–81.4%); right flagged 27.7% (13/47; 16.9–41.8%); AUROC 0.626 (22/69) |
-| up to 20k tokens | GLM | S (two-family V4) | wrong flagged 63.0% (17/27; 44.2–78.5%); right flagged 51.1% (24/47; 37.2–64.7%); AUROC 0.568 (22/69) |
-| up to 20k tokens | GLM | S (three-family V4) | wrong flagged 74.1% (20/27; 55.3–86.8%); right flagged 55.3% (26/47; 41.2–68.6%); AUROC 0.579 (22/69) |
-| up to 20k tokens | GLM | S' (two-family V4) | wrong flagged 59.3% (16/27; 40.7–75.5%); right flagged 14.9% (7/47; 7.4–27.7%); AUROC 0.675 (22/69) |
-| up to 20k tokens | GLM | S' (three-family V4) | wrong flagged 70.4% (19/27; 51.5–84.2%); right flagged 27.7% (13/47; 16.9–41.8%); AUROC 0.659 (22/69) |
-| up to 20k tokens | DeepSeek | V4 two-family | wrong flagged 57.1% (16/28; 39.1–73.5%); right flagged 13.0% (6/46; 6.1–25.7%); AUROC 0.712 (28/74) |
-| up to 20k tokens | DeepSeek | V4 three-family | wrong flagged 60.7% (17/28; 42.4–76.4%); right flagged 21.7% (10/46; 12.3–35.6%); AUROC 0.673 (28/74) |
-| up to 20k tokens | DeepSeek | S (two-family V4) | wrong flagged 64.3% (18/28; 45.8–79.3%); right flagged 43.5% (20/46; 30.2–57.8%); AUROC 0.578 (28/74) |
-| up to 20k tokens | DeepSeek | S (three-family V4) | wrong flagged 67.9% (19/28; 49.3–82.1%); right flagged 45.6% (21/46; 32.1–59.8%); AUROC 0.578 (28/74) |
-| up to 20k tokens | DeepSeek | S' (two-family V4) | wrong flagged 57.1% (16/28; 39.1–73.5%); right flagged 13.0% (6/46; 6.1–25.7%); AUROC 0.712 (28/74) |
+| Documents        | Model    | Score                | Dev result                                                                                            |
+| ---------------- | -------- | -------------------- | ----------------------------------------------------------------------------------------------------- |
+| up to 20k tokens | GLM      | V4 two-family        | wrong flagged 55.6% (15/27; 37.3–72.4%); right flagged 14.9% (7/47; 7.4–27.7%); AUROC 0.648 (22/69)   |
+| up to 20k tokens | GLM      | V4 three-family      | wrong flagged 66.7% (18/27; 47.8–81.4%); right flagged 27.7% (13/47; 16.9–41.8%); AUROC 0.626 (22/69) |
+| up to 20k tokens | GLM      | S (two-family V4)    | wrong flagged 63.0% (17/27; 44.2–78.5%); right flagged 51.1% (24/47; 37.2–64.7%); AUROC 0.568 (22/69) |
+| up to 20k tokens | GLM      | S (three-family V4)  | wrong flagged 74.1% (20/27; 55.3–86.8%); right flagged 55.3% (26/47; 41.2–68.6%); AUROC 0.579 (22/69) |
+| up to 20k tokens | GLM      | S' (two-family V4)   | wrong flagged 59.3% (16/27; 40.7–75.5%); right flagged 14.9% (7/47; 7.4–27.7%); AUROC 0.675 (22/69)   |
+| up to 20k tokens | GLM      | S' (three-family V4) | wrong flagged 70.4% (19/27; 51.5–84.2%); right flagged 27.7% (13/47; 16.9–41.8%); AUROC 0.659 (22/69) |
+| up to 20k tokens | DeepSeek | V4 two-family        | wrong flagged 57.1% (16/28; 39.1–73.5%); right flagged 13.0% (6/46; 6.1–25.7%); AUROC 0.712 (28/74)   |
+| up to 20k tokens | DeepSeek | V4 three-family      | wrong flagged 60.7% (17/28; 42.4–76.4%); right flagged 21.7% (10/46; 12.3–35.6%); AUROC 0.673 (28/74) |
+| up to 20k tokens | DeepSeek | S (two-family V4)    | wrong flagged 64.3% (18/28; 45.8–79.3%); right flagged 43.5% (20/46; 30.2–57.8%); AUROC 0.578 (28/74) |
+| up to 20k tokens | DeepSeek | S (three-family V4)  | wrong flagged 67.9% (19/28; 49.3–82.1%); right flagged 45.6% (21/46; 32.1–59.8%); AUROC 0.578 (28/74) |
+| up to 20k tokens | DeepSeek | S' (two-family V4)   | wrong flagged 57.1% (16/28; 39.1–73.5%); right flagged 13.0% (6/46; 6.1–25.7%); AUROC 0.712 (28/74)   |
 | up to 20k tokens | DeepSeek | S' (three-family V4) | wrong flagged 60.7% (17/28; 42.4–76.4%); right flagged 21.7% (10/46; 12.3–35.6%); AUROC 0.673 (28/74) |
-| up to 20k tokens | Qwen | V4 two-family | — (two-family V4 compares GLM and DeepSeek only) |
-| up to 20k tokens | Qwen | V4 three-family | wrong flagged 78.4% (29/37; 62.8–88.6%); right flagged 16.2% (6/37; 7.6–31.1%); AUROC 0.769 (25/62) |
-| up to 20k tokens | Qwen | S (two-family V4) | — (two-family V4 compares GLM and DeepSeek only) |
-| up to 20k tokens | Qwen | S (three-family V4) | wrong flagged 86.5% (32/37; 72.0–94.1%); right flagged 40.5% (15/37; 26.4–56.5%); AUROC 0.749 (25/62) |
-| up to 20k tokens | Qwen | S' (two-family V4) | — (two-family V4 compares GLM and DeepSeek only) |
-| up to 20k tokens | Qwen | S' (three-family V4) | wrong flagged 81.1% (30/37; 65.8–90.5%); right flagged 16.2% (6/37; 7.6–31.1%); AUROC 0.806 (25/62) |
-| over 20k tokens | GLM | V4 two-family | — (not every family this V4 compares ran on these documents) |
-| over 20k tokens | GLM | V4 three-family | — (not every family this V4 compares ran on these documents) |
-| over 20k tokens | GLM | S (two-family V4) | — (not every family this V4 compares ran on these documents) |
-| over 20k tokens | GLM | S (three-family V4) | — (not every family this V4 compares ran on these documents) |
-| over 20k tokens | GLM | S' (two-family V4) | — (not every family this V4 compares ran on these documents) |
-| over 20k tokens | GLM | S' (three-family V4) | — (not every family this V4 compares ran on these documents) |
-| over 20k tokens | DeepSeek | V4 two-family | dropped by the plan's shrink rule |
-| over 20k tokens | DeepSeek | V4 three-family | dropped by the plan's shrink rule |
-| over 20k tokens | DeepSeek | S (two-family V4) | dropped by the plan's shrink rule |
-| over 20k tokens | DeepSeek | S (three-family V4) | dropped by the plan's shrink rule |
-| over 20k tokens | DeepSeek | S' (two-family V4) | dropped by the plan's shrink rule |
-| over 20k tokens | DeepSeek | S' (three-family V4) | dropped by the plan's shrink rule |
-| over 20k tokens | Qwen | V4 two-family | dropped by the plan's shrink rule |
-| over 20k tokens | Qwen | V4 three-family | dropped by the plan's shrink rule |
-| over 20k tokens | Qwen | S (two-family V4) | dropped by the plan's shrink rule |
-| over 20k tokens | Qwen | S (three-family V4) | dropped by the plan's shrink rule |
-| over 20k tokens | Qwen | S' (two-family V4) | dropped by the plan's shrink rule |
-| over 20k tokens | Qwen | S' (three-family V4) | dropped by the plan's shrink rule |
-| all | GLM | V4 two-family | — (not every family this V4 compares ran on these documents) |
-| all | GLM | V4 three-family | — (not every family this V4 compares ran on these documents) |
-| all | GLM | S (two-family V4) | — (not every family this V4 compares ran on these documents) |
-| all | GLM | S (three-family V4) | — (not every family this V4 compares ran on these documents) |
-| all | GLM | S' (two-family V4) | — (not every family this V4 compares ran on these documents) |
-| all | GLM | S' (three-family V4) | — (not every family this V4 compares ran on these documents) |
-| all | DeepSeek | V4 two-family | dropped by the plan's shrink rule |
-| all | DeepSeek | V4 three-family | dropped by the plan's shrink rule |
-| all | DeepSeek | S (two-family V4) | dropped by the plan's shrink rule |
-| all | DeepSeek | S (three-family V4) | dropped by the plan's shrink rule |
-| all | DeepSeek | S' (two-family V4) | dropped by the plan's shrink rule |
-| all | DeepSeek | S' (three-family V4) | dropped by the plan's shrink rule |
-| all | Qwen | V4 two-family | dropped by the plan's shrink rule |
-| all | Qwen | V4 three-family | dropped by the plan's shrink rule |
-| all | Qwen | S (two-family V4) | dropped by the plan's shrink rule |
-| all | Qwen | S (three-family V4) | dropped by the plan's shrink rule |
-| all | Qwen | S' (two-family V4) | dropped by the plan's shrink rule |
-| all | Qwen | S' (three-family V4) | dropped by the plan's shrink rule |
+| up to 20k tokens | Qwen     | V4 two-family        | — (two-family V4 compares GLM and DeepSeek only)                                                      |
+| up to 20k tokens | Qwen     | V4 three-family      | wrong flagged 78.4% (29/37; 62.8–88.6%); right flagged 16.2% (6/37; 7.6–31.1%); AUROC 0.769 (25/62)   |
+| up to 20k tokens | Qwen     | S (two-family V4)    | — (two-family V4 compares GLM and DeepSeek only)                                                      |
+| up to 20k tokens | Qwen     | S (three-family V4)  | wrong flagged 86.5% (32/37; 72.0–94.1%); right flagged 40.5% (15/37; 26.4–56.5%); AUROC 0.749 (25/62) |
+| up to 20k tokens | Qwen     | S' (two-family V4)   | — (two-family V4 compares GLM and DeepSeek only)                                                      |
+| up to 20k tokens | Qwen     | S' (three-family V4) | wrong flagged 81.1% (30/37; 65.8–90.5%); right flagged 16.2% (6/37; 7.6–31.1%); AUROC 0.806 (25/62)   |
+| over 20k tokens  | GLM      | V4 two-family        | — (not every family this V4 compares ran on these documents)                                          |
+| over 20k tokens  | GLM      | V4 three-family      | — (not every family this V4 compares ran on these documents)                                          |
+| over 20k tokens  | GLM      | S (two-family V4)    | — (not every family this V4 compares ran on these documents)                                          |
+| over 20k tokens  | GLM      | S (three-family V4)  | — (not every family this V4 compares ran on these documents)                                          |
+| over 20k tokens  | GLM      | S' (two-family V4)   | — (not every family this V4 compares ran on these documents)                                          |
+| over 20k tokens  | GLM      | S' (three-family V4) | — (not every family this V4 compares ran on these documents)                                          |
+| over 20k tokens  | DeepSeek | V4 two-family        | dropped by the plan's shrink rule                                                                     |
+| over 20k tokens  | DeepSeek | V4 three-family      | dropped by the plan's shrink rule                                                                     |
+| over 20k tokens  | DeepSeek | S (two-family V4)    | dropped by the plan's shrink rule                                                                     |
+| over 20k tokens  | DeepSeek | S (three-family V4)  | dropped by the plan's shrink rule                                                                     |
+| over 20k tokens  | DeepSeek | S' (two-family V4)   | dropped by the plan's shrink rule                                                                     |
+| over 20k tokens  | DeepSeek | S' (three-family V4) | dropped by the plan's shrink rule                                                                     |
+| over 20k tokens  | Qwen     | V4 two-family        | dropped by the plan's shrink rule                                                                     |
+| over 20k tokens  | Qwen     | V4 three-family      | dropped by the plan's shrink rule                                                                     |
+| over 20k tokens  | Qwen     | S (two-family V4)    | dropped by the plan's shrink rule                                                                     |
+| over 20k tokens  | Qwen     | S (three-family V4)  | dropped by the plan's shrink rule                                                                     |
+| over 20k tokens  | Qwen     | S' (two-family V4)   | dropped by the plan's shrink rule                                                                     |
+| over 20k tokens  | Qwen     | S' (three-family V4) | dropped by the plan's shrink rule                                                                     |
+| all              | GLM      | V4 two-family        | — (not every family this V4 compares ran on these documents)                                          |
+| all              | GLM      | V4 three-family      | — (not every family this V4 compares ran on these documents)                                          |
+| all              | GLM      | S (two-family V4)    | — (not every family this V4 compares ran on these documents)                                          |
+| all              | GLM      | S (three-family V4)  | — (not every family this V4 compares ran on these documents)                                          |
+| all              | GLM      | S' (two-family V4)   | — (not every family this V4 compares ran on these documents)                                          |
+| all              | GLM      | S' (three-family V4) | — (not every family this V4 compares ran on these documents)                                          |
+| all              | DeepSeek | V4 two-family        | dropped by the plan's shrink rule                                                                     |
+| all              | DeepSeek | V4 three-family      | dropped by the plan's shrink rule                                                                     |
+| all              | DeepSeek | S (two-family V4)    | dropped by the plan's shrink rule                                                                     |
+| all              | DeepSeek | S (three-family V4)  | dropped by the plan's shrink rule                                                                     |
+| all              | DeepSeek | S' (two-family V4)   | dropped by the plan's shrink rule                                                                     |
+| all              | DeepSeek | S' (three-family V4) | dropped by the plan's shrink rule                                                                     |
+| all              | Qwen     | V4 two-family        | dropped by the plan's shrink rule                                                                     |
+| all              | Qwen     | V4 three-family      | dropped by the plan's shrink rule                                                                     |
+| all              | Qwen     | S (two-family V4)    | dropped by the plan's shrink rule                                                                     |
+| all              | Qwen     | S (three-family V4)  | dropped by the plan's shrink rule                                                                     |
+| all              | Qwen     | S' (two-family V4)   | dropped by the plan's shrink rule                                                                     |
+| all              | Qwen     | S' (three-family V4) | dropped by the plan's shrink rule                                                                     |

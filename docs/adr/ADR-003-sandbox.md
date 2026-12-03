@@ -18,14 +18,14 @@ and the PySAM bill engine, none of which belong inside the sandbox.
 The program is untrusted. Assume it may be wrong, adversarial (a document can carry injected instructions), or try
 to loop, allocate without bound, or read anything it can reach. Requirements:
 
-| Need | Meaning |
-| --- | --- |
-| No network | No sockets out, no DNS. Not even to localhost or the host's services |
-| No file system | Nothing from the host beyond what is passed in: no repository, no `.env`, no API key, no `data/`, no `bench-v0/`, no answer key, no caches, no home directory |
-| No secrets | Empty environment; the host's environment variables are never passed through |
-| Bounded resources | CPU time, memory, process count, wall clock and printed-output size are capped; hitting a cap ends the run with a code |
-| Narrow boundary | The only way out is one channel of JSON messages to the host. The host checks each one against the five tool schemas, runs it with `tools.call` on that instance's `Workspace`, and logs ids, codes and numbers (as `ToolResult.codes` already does). Unknown tools, malformed or oversized messages and calls over the limit are refusals, counted |
-| Fresh per instance | A sandbox is created for one instance and destroyed after; never reused |
+| Need               | Meaning                                                                                                                                                                                                                                                                                                                                             |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No network         | No sockets out, no DNS. Not even to localhost or the host's services                                                                                                                                                                                                                                                                                |
+| No file system     | Nothing from the host beyond what is passed in: no repository, no `.env`, no API key, no `data/`, no `bench-v0/`, no answer key, no caches, no home directory                                                                                                                                                                                       |
+| No secrets         | Empty environment; the host's environment variables are never passed through                                                                                                                                                                                                                                                                        |
+| Bounded resources  | CPU time, memory, process count, wall clock and printed-output size are capped; hitting a cap ends the run with a code                                                                                                                                                                                                                              |
+| Narrow boundary    | The only way out is one channel of JSON messages to the host. The host checks each one against the five tool schemas, runs it with `tools.call` on that instance's `Workspace`, and logs ids, codes and numbers (as `ToolResult.codes` already does). Unknown tools, malformed or oversized messages and calls over the limit are refusals, counted |
+| Fresh per instance | A sandbox is created for one instance and destroyed after; never reused                                                                                                                                                                                                                                                                             |
 
 Out of scope: escapes through kernel or hypervisor bugs, side channels, and the host process itself.
 
@@ -43,7 +43,7 @@ message. The host side is a loop over these lines; it never evaluates anything t
 - **Install:** nothing new. OrbStack, Docker Desktop and Podman are already present; colima would also work. Pull
   one image (e.g. `python:3.13-slim`) once, pinned by digest, and run with `--pull never` (no runtime pulls).
 - **Run:** `docker run --rm -i --network none --read-only --tmpfs /tmp --cpus 1 --memory 512m --memory-swap 512m
-  --pids-limit 64 --cap-drop ALL --security-opt no-new-privileges --user 65534 <image@digest> python -I /stub.py`,
+--pids-limit 64 --cap-drop ALL --security-opt no-new-privileges --user 65534 <image@digest> python -I /stub.py`,
   stub and program sent on stdin; no bind mounts, no `-e`.
 - **Guarantee:** Linux namespaces and cgroups inside a Linux VM that all containers share. `--network none` leaves
   only loopback. The container sees no host files unless mounted. An escape from the container lands in that VM,

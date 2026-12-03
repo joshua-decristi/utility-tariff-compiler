@@ -5,9 +5,9 @@
 
 ## Decision
 
-| Role | Model | Pinned endpoint | Reported provider | $/M in | $/M out |
-| --- | --- | --- | --- | --- | --- |
-| Reference family 3 | `qwen/qwen3.8-flash` | `alibaba/us-east-1` | Alibaba | 0.15 | 0.47 |
+| Role               | Model                | Pinned endpoint     | Reported provider | $/M in | $/M out |
+| ------------------ | -------------------- | ------------------- | ----------------- | ------ | ------- |
+| Reference family 3 | `qwen/qwen3.8-flash` | `alibaba/us-east-1` | Alibaba           | 0.15   | 0.47    |
 
 - **Endpoint rule:** the cheapest endpoint that lists both `tools` and `structured_outputs` (with `response_format`).
   Listing read 2026-12-02T23:09Z: `alibaba/us-east-1` and `alibaba` tie at 0.15 / 0.47; `featherless/fp8`
