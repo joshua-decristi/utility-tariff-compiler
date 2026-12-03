@@ -18,7 +18,7 @@ instead of the whole document.
   beside the whole-document baseline.
 - `commands.py`: real-data wiring, dev only, checked before any document loads: `utc retrieval-recall` ->
   `runs/dev-retrieval/recall.json`; `utc plan-retrieval`; `utc plan-retrieval-default`; `utc dev-retrieval-report`
-  -> `docs/dev-retrieval.md`.
+  -> `docs/dev-retrieval.md` (`--out PATH` writes it elsewhere).
 
 ## Public interface
 

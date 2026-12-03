@@ -10,7 +10,7 @@ import json
 
 import pytest
 
-from tariff_compiler import paths
+from tariff_compiler import cli, paths
 from tariff_compiler.devrun import score as score_mod
 from tariff_compiler.retrieval import recall, report
 
@@ -134,6 +134,10 @@ def test_the_report_command_reads_the_committed_files_and_fills_a_scored_arm(tmp
     out = commands.retrieval_report()
     text = (root / "docs" / "dev-retrieval.md").read_text()
     assert out == {"k_runs_scored": [5], "default_k": None, "default_scored": False}
+    # --out renders the same page elsewhere, leaving the committed report as it was
+    (root / "docs" / "dev-retrieval.md").unlink()
+    cli.main(["dev-retrieval-report", "--out", str(tmp_path / "elsewhere.md")])
+    assert (tmp_path / "elsewhere.md").read_text() == text and not (root / "docs" / "dev-retrieval.md").exists()
     assert "| top 5 pages | GLM | 2 | 50.0% (1/2; " in text and "| top 3 pages | GLM | not run yet |" in text
 
 
