@@ -15,10 +15,13 @@ from typing import Any
 
 import pytest
 
+from c0_world import client
 from tariff_compiler import holdout, paths, viewer
 from tariff_compiler.agent import commands, plans
 from tariff_compiler.agent.plans import DEEPSEEK, GLM, Sources
+from tariff_compiler.compiler import prompt as ir_prompt
 from tariff_compiler.devrun import plan as plan_mod
+from tariff_compiler.llm.client import estimate_prompt_tokens
 from tariff_compiler.runs import lifecycle
 from tariff_compiler.runs.preflight import Bench, RunRefused, pinned_bench
 
@@ -201,3 +204,62 @@ def test_the_committed_driver_plan_is_valid_and_rebuilds_from_the_pinned_bench()
     assert plans.validate_agent_plan(committed, paths.ROOT, bench.split["sha256"]) == []
     assert plans.build_driver_plan(Sources(bench, holdout.load().holdout, m3)) == committed
     assert committed["selection"]["holdout_instances"] == 0 and len(committed["instances"]) == plans.DRIVER_N
+
+
+def _b2(root: Path, run_dir: str, label: str, sample: int, tokens: list[tuple[int, int]], charged: float = 0.0
+        ) -> None:
+    """A saved B2 job record: one ok attempt per (prompt, completion) token pair."""
+    d = root / run_dir / "calls" / label
+    d.mkdir(parents=True, exist_ok=True)
+    atts = [{"index": k, "status": "ok", "cache_key": f"{label}-{sample}-{k}", "charged_usd": charged,
+             "prompt_tokens": p, "completion_tokens": c} for k, (p, c) in enumerate(tokens)]
+    (d / f"z-ai-s{sample}.json").write_text(json.dumps({"label": label, "eiaid": UTILITY[label], "model": GLM,
+                                                        "sample_index": sample, "attempts": atts}))
+
+
+def test_the_equal_spend_decision_reads_the_tune_score_sample_0_at_list_price_and_the_holdout_reserve(
+        src, root, tmp_path):
+    """GLM's list price is $0.0356 / $0.0815 per 1M tokens. Sample 0 of B2 on two tune instances: 1000 + 100 tokens
+    ($0.00004375, though charged $0.50) and two attempts of 1000 + 100 and 2000 + 200 ($0.00013125): a mean of
+    $0.0000875, three of them $0.0002625. Sample 1 of a third tune instance and sample 0 of a holdout instance are not
+    single calls on the tune instances and are left out."""
+    tune_plan = {"name": "agent-tune-v0", "instances": [_row(lab) for lab in TUNE], "calls_per_instance": [
+        {"model": GLM}]}
+    (root / plans.tune_plan(0)[0]).write_text(json.dumps(tune_plan))
+    score_path = root / plans.tune_plan(0)[1] / "score.json"
+    score_path.parent.mkdir(parents=True)
+
+    def score(usd_all: float) -> None:
+        score_path.write_text(json.dumps({
+            "by_length": {"all": {GLM: {"usd_per_instance": usd_all}}, "short": {GLM: {"usd_per_instance": 0.0001}}},
+            "run": {"status": "completed", "plan_sha256": lifecycle.sha256_json(tune_plan)}}))
+
+    _b2(root, "runs/m3-dev", TUNE[0], 0, [(1000, 100)], charged=0.5)
+    _b2(root, "runs/long-dev", TUNE[1], 0, [(1000, 100), (2000, 200)])
+    _b2(root, "runs/m4-dev/b2n", TUNE[2], 1, [(1000, 100)])
+    _b2(root, "runs/m3-dev", HOLDOUT[0], 0, [(90_000, 9000)])
+    c = client(tmp_path / "c", None)
+    c.ledger.set_budget("agent", 1.50)
+    page = "Schedule. Energy Charge: 10.0¢ per kWh"
+
+    score(0.0003)  # more than 3 single calls; the holdout has not run, so its $0.02 stays out of the room
+    d = commands.equal_spend(root, src, c, lambda sha: [page])
+    assert (d["decision"], d["reason"]) == ("no_equal_spend_baseline", "agent_costs_more_than_3_single_calls")
+    assert d["single_mean_usd"] == pytest.approx(0.0000875) and d["three_single_calls_usd"] == pytest.approx(0.0002625)
+    assert (d["agent_mean_usd"], d["reserve_usd"], d["room_usd"]) == (0.0003, 0.02, 1.48)
+    assert json.loads((root / plans.DECISION).read_text()) == {k: v for k, v in d.items() if k != "plan"}
+    assert not (root / plans.EQUAL_SPEND_PLAN[0]).exists()
+
+    score(0.0002)  # under 3 single calls; the holdout has completed, so nothing is kept back
+    (root / plans.HOLDOUT_PLAN[1]).mkdir(parents=True)
+    (root / plans.HOLDOUT_PLAN[1] / "run_marker.json").write_text(json.dumps({"status": "completed"}))
+    d = commands.equal_spend(root, src, c, lambda sha: [page])
+    assert (d["decision"], d["reserve_usd"], d["room_usd"]) == ("run", 0.0, 1.5)
+    template = ir_prompt.load_template(root / plan_mod.PROMPT_PATH)
+    retry = ir_prompt.retry_overhead_tokens(template)
+    want = sum(3 * plan_mod.call_worst_usd(GLM, estimate_prompt_tokens(ir_prompt.build_messages(
+        template, {"utility": f"U{UTILITY[lab]}", "eiaid": UTILITY[lab], "sector": "Residential",
+                   "schedule": f"Schedule {lab}"}, [page])), retry, 1, 16384) for lab in TUNE)
+    assert d["baseline_worst_usd"] == pytest.approx(want, abs=1e-6)  # nothing in the cache: every job counts
+    written = json.loads((root / plans.EQUAL_SPEND_PLAN[0]).read_text())
+    assert written["reserve_usd"] == 0.0 and [i["label"] for i in written["instances"]] == TUNE

@@ -12,7 +12,7 @@ numbers; holdout instances appear in totals only.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -49,8 +49,8 @@ def _sources() -> plans.Sources:
     return plans.Sources(bench, holdout.load().holdout, m3)
 
 
-def _write(plan_file: str, plan: dict[str, Any]) -> dict[str, Any]:
-    pipeline.write_plan_once(paths.ROOT / plan_file, plan)
+def _write(plan_file: str, plan: dict[str, Any], root: Path | None = None) -> dict[str, Any]:
+    pipeline.write_plan_once((paths.ROOT if root is None else root) / plan_file, plan)
     return {"path": plan_file, "n": len(plan["instances"]), "models": [c["model"] for c in plan["calls_per_instance"]],
             "holdout_instances": plan["selection"]["holdout_instances"], "worst_case_usd": plan["worst_case_usd"],
             "ceiling_usd": plan["slice_usd"], "reserve_usd": plan["reserve_usd"], "shrink_order": plan["shrink_order"]}
@@ -163,40 +163,49 @@ def single_mean_usd(existing: score_mod.Existing, model: str, labels: list[str])
 
 
 def plan_agent_baseline(client: OpenRouterClient | None = None) -> dict[str, Any]:
-    """$0, after the v0 tune run is scored: the equal-spend decision (written to ``plans.DECISION``) and, when it is
-    'run', the equal-spend plan."""
+    """$0, after the v0 tune run is scored: the equal-spend decision and, when it is 'run', the equal-spend plan
+    (``equal_spend``, on the pinned bench, the live ledger and the response cache)."""
     from tariff_compiler.llm.client import default_client
 
-    tune = completed_score(*plans.tune_plan(0))
-    src = _sources()
-    tune_plan = json.loads((paths.ROOT / plans.tune_plan(0)[0]).read_text())
-    driver = tune_plan["calls_per_instance"][0]["model"]
-    cache = ResponseCache(paths.RESPONSE_CACHE_DB)
-    labels = [i["label"] for i in tune_plan["instances"]]
-    single = single_mean_usd(existing_b2(paths.ROOT, cache), driver, labels)
-    template = ir_prompt.load_template(paths.ROOT / dev_plan.PROMPT_PATH)
-    rows = {r["label"]: r for r in src.bench.rows}
-    plan = plans.build_equal_spend_plan(
-        src, driver, lambda r: dev_plan.first_prompt_est(template, r, wiring.row_descriptor(r)))
     client = client or default_client(paths.SPANS_DIR / "agent-equal-spend.jsonl")
-    worst = _cached_free_worst(plan, template, client, rows)
-    reserve = 0.0 if lifecycle.completed(lifecycle.read_marker(paths.ROOT / plans.HOLDOUT_PLAN[1])) else \
-        plan["reserve_usd"]
+    return equal_spend(paths.ROOT, _sources(), client, spike_wiring.pages_loader())
+
+
+def equal_spend(root: Path, src: plans.Sources, client: OpenRouterClient, load_pages: Callable[[str], list[str]]
+                ) -> dict[str, Any]:
+    """``RULES['equal_spend']`` under ``root``: the agent's mean list-price $ per tune instance (the committed v0 tune
+    score), against 3 times the driver's single-call mean (B2 sample 0 of the existing runs' records, list price), and
+    the plan's worst case (jobs the cache replays whole count $0) against the ``agent`` headroom less the holdout's
+    reserve (none once the holdout run has completed). Writes the decision to ``plans.DECISION`` and, when it is
+    'run', the plan, which carries that reserve."""
+    tune = completed_score(*plans.tune_plan(0), root=root)
+    tune_plan = json.loads((root / plans.tune_plan(0)[0]).read_text())
+    driver = tune_plan["calls_per_instance"][0]["model"]
+    labels = [i["label"] for i in tune_plan["instances"]]
+    single = single_mean_usd(existing_b2(root, client.cache), driver, labels)
+    template = ir_prompt.load_template(root / dev_plan.PROMPT_PATH)
+    rows = {r["label"]: r for r in src.bench.rows}
+    holdout_done = lifecycle.completed(lifecycle.read_marker(root / plans.HOLDOUT_PLAN[1]))
+    reserve = 0.0 if holdout_done else plans.holdout_reserve(src)
+    plan = plans.build_equal_spend_plan(
+        src, driver, lambda r: dev_plan.first_prompt_est(template, r, wiring.row_descriptor(r)), reserve_usd=reserve)
+    worst = _cached_free_worst(plan, template, client, rows, load_pages)
     room = client.ledger.totals(plans.EXPERIMENT).headroom_usd - reserve
     decision = plans.equal_spend_decision(tune["by_length"]["all"][driver]["usd_per_instance"], single, worst, room)
     decision |= {"driver": driver, "single_mean_usd": single, "reserve_usd": reserve,
                  "tune_score": f"{plans.tune_plan(0)[1]}/score.json"}
-    out = paths.ROOT / plans.DECISION
+    out = root / plans.DECISION
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(decision, indent=2, sort_keys=True) + "\n")
-    return decision | ({"plan": _write(plans.EQUAL_SPEND_PLAN[0], plan)} if decision["decision"] == "run" else {})
+    return decision | ({"plan": _write(plans.EQUAL_SPEND_PLAN[0], plan, root)} if decision["decision"] == "run"
+                       else {})
 
 
 def _cached_free_worst(plan: dict[str, Any], template: dict[str, str], client: OpenRouterClient,
-                       rows: Mapping[str, dict[str, Any]]) -> float:
+                       rows: Mapping[str, dict[str, Any]], load_pages: Callable[[str], list[str]]) -> float:
     """The equal-spend plan's worst case with every job the cache replays whole at $0 (the runner's own rule)."""
     dp = dev_plan.DevPlan.from_json(plan)
-    docs = preflight.load_documents(plan, spike_wiring.pages_loader())
+    docs = preflight.load_documents(plan, load_pages)
     total = 0.0
     for inst in dp.instances:
         first = ir_prompt.build_messages(template, wiring.row_descriptor(rows[inst.label]), docs[inst.doc_sha256])
