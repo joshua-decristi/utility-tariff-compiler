@@ -5,8 +5,8 @@ It drives only the frozen CLI command names (``python -m tariff_compiler.cli <na
 cannot change the checker. It:
 
 1. builds a scratch root: the tracked files of the working tree, plus copies of the git-ignored inputs the commands
-   read (the response cache, ``runs/**/calls/``, the extracted pages, load panels and EIA-861 table); ``data/raw`` is
-   linked read-only in spirit (nothing here fetches). No ``.env``, no ledger: ``UTC_ROOT`` points at the scratch root
+   read (the response cache, ``runs/**/calls/``, every run's scored rows ``runs/*/items.jsonl``, the extracted
+   pages, load panels and EIA-861 table); ``data/raw`` is linked read-only in spirit (nothing here fetches). No ``.env``, no ledger: ``UTC_ROOT`` points at the scratch root
    and ``UTC_ALLOW_PAID`` / ``OPENROUTER_API_KEY`` are removed from the environment;
 2. runs each command there, so outputs land under the scratch root, never in ``runs/`` or ``docs/``;
 3. compares each output, as canonical JSON (or text) after removing the fields in ``tools/volatile_fields.json``, with
@@ -78,6 +78,8 @@ COMMANDS: list[tuple[str, list[str], list[str]]] = [
     ("dev-retrieval-report", [], ["docs/dev-retrieval.md"]),
     ("plan-agent-driver", [], ["prereg/agent-driver-plan.json"]),
     ("dev-agent-report", [], ["docs/dev-agent.md"]),
+    ("dev-rehearsal", [], ["runs/dev-rehearsal/summary.json", "docs/dev-rehearsal.md",
+                           "docs/dev-rehearsal-cost-quality.svg"]),
     ("inspect-audit", [], []),  # its appended audit line compared with the last committed one
 ]
 # Not re-run: ``sensitivity``. Each run of the label sensitivity test is an event counted in
@@ -97,6 +99,7 @@ ITEM_OUTPUTS = {"spike-score": ["runs/p06/items.jsonl"], "dev-score": ["runs/m3-
 IGNORED_INPUTS = ["data/cache/responses.sqlite", "data/work/pages", "data/work/panels", "data/work/eia861_prices.json",
                   "data/spans"]
 LINKED_INPUTS = ["data/raw"]
+ITEM_ROWS = "runs/*/items.jsonl"
 
 
 def _tracked(repo: Path) -> list[str]:
@@ -115,6 +118,9 @@ def build_scratch(repo: Path, scratch: Path) -> None:
     for calls in sorted(repo.glob("runs/**/calls")):
         if calls.is_dir():
             shutil.copytree(calls, scratch / calls.relative_to(repo), dirs_exist_ok=True)
+    for items in sorted(repo.glob(ITEM_ROWS)):  # the scored rows the rehearsal reads (the scorers above rewrite some)
+        (scratch / items.relative_to(repo)).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(items, scratch / items.relative_to(repo))
     for rel in IGNORED_INPUTS:
         src = repo / rel
         if src.is_dir():

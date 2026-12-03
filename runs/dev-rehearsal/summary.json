@@ -1,0 +1,3200 @@
+{
+ "mark": "DEV REHEARSAL, not a result",
+ "population": "dev tune instances (holdout as counts only)",
+ "settings": {
+  "seed": 0,
+  "bootstrap_resamples": 2000,
+  "permutations": 9999,
+  "level": 0.95,
+  "auroc_floor": 0.65,
+  "coverages": [
+   0.6,
+   0.8,
+   0.9
+  ]
+ },
+ "arms": {
+  "b1-glm-short": {
+   "name": "B1 GLM",
+   "architecture": "single call, whole document",
+   "model": "z-ai/glm-5.3-flash",
+   "population": "short",
+   "source": "runs/m4-dev",
+   "n": 59,
+   "utilities": 9,
+   "correct_at_full_coverage": {
+    "k": 26,
+    "n": 59,
+    "rate": 0.4407,
+    "wilson95": [
+     0.3215,
+     0.5671
+    ]
+   },
+   "hard_fail": {
+    "k": 26,
+    "n": 59,
+    "rate": 0.4407,
+    "wilson95": [
+     0.3215,
+     0.5671
+    ]
+   },
+   "usd_per_instance": 0.000187,
+   "selective": {
+    "0.6": {
+     "coverage": 0.9831,
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 26,
+      "n": 58,
+      "rate": 0.4483,
+      "wilson95": [
+       0.3275,
+       0.5755
+      ]
+     }
+    },
+    "0.8": {
+     "coverage": 0.9831,
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 26,
+      "n": 58,
+      "rate": 0.4483,
+      "wilson95": [
+       0.3275,
+       0.5755
+      ]
+     }
+    },
+    "0.9": {
+     "coverage": 0.9831,
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 26,
+      "n": 58,
+      "rate": 0.4483,
+      "wilson95": [
+       0.3275,
+       0.5755
+      ]
+     }
+    }
+   },
+   "risk_coverage": [
+    {
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.2881,
+     "k": 12,
+     "n": 17
+    },
+    {
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "coverage": 0.5254,
+     "k": 26,
+     "n": 31
+    },
+    {
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "coverage": 0.5424,
+     "k": 26,
+     "n": 32
+    },
+    {
+     "threshold": [
+      0.0,
+      3.0,
+      0.0
+     ],
+     "coverage": 0.5593,
+     "k": 26,
+     "n": 33
+    },
+    {
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.9831,
+     "k": 26,
+     "n": 58
+    },
+    {
+     "threshold": [
+      1.0,
+      2.0,
+      0.0
+     ],
+     "coverage": 1.0,
+     "k": 26,
+     "n": 59
+    }
+   ],
+   "holdout": {
+    "n": 15,
+    "correct": 1
+   }
+  },
+  "b1-deepseek-short": {
+   "name": "B1 DeepSeek",
+   "architecture": "single call, whole document",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "population": "short",
+   "source": "runs/m4-dev",
+   "n": 59,
+   "utilities": 9,
+   "correct_at_full_coverage": {
+    "k": 33,
+    "n": 59,
+    "rate": 0.5593,
+    "wilson95": [
+     0.4329,
+     0.6785
+    ]
+   },
+   "hard_fail": {
+    "k": 16,
+    "n": 59,
+    "rate": 0.2712,
+    "wilson95": [
+     0.1744,
+     0.396
+    ]
+   },
+   "usd_per_instance": 0.0005496,
+   "selective": {
+    "0.6": {
+     "coverage": 0.6949,
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 33,
+      "n": 41,
+      "rate": 0.8049,
+      "wilson95": [
+       0.6599,
+       0.8977
+      ]
+     }
+    },
+    "0.8": {
+     "coverage": 1.0,
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 33,
+      "n": 59,
+      "rate": 0.5593,
+      "wilson95": [
+       0.4329,
+       0.6785
+      ]
+     }
+    },
+    "0.9": {
+     "coverage": 1.0,
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 33,
+      "n": 59,
+      "rate": 0.5593,
+      "wilson95": [
+       0.4329,
+       0.6785
+      ]
+     }
+    }
+   },
+   "risk_coverage": [
+    {
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.5085,
+     "k": 23,
+     "n": 30
+    },
+    {
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "coverage": 0.6949,
+     "k": 33,
+     "n": 41
+    },
+    {
+     "threshold": [
+      0.0,
+      3.0,
+      0.0
+     ],
+     "coverage": 0.7119,
+     "k": 33,
+     "n": 42
+    },
+    {
+     "threshold": [
+      0.0,
+      5.0,
+      0.0
+     ],
+     "coverage": 0.7288,
+     "k": 33,
+     "n": 43
+    },
+    {
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 1.0,
+     "k": 33,
+     "n": 59
+    }
+   ],
+   "holdout": {
+    "n": 15,
+    "correct": 1
+   }
+  },
+  "b1-qwen-short": {
+   "name": "B1 Qwen",
+   "architecture": "single call, whole document",
+   "model": "qwen/qwen3.8-flash",
+   "population": "short",
+   "source": "runs/qwen-dev",
+   "n": 59,
+   "utilities": 9,
+   "correct_at_full_coverage": {
+    "k": 22,
+    "n": 59,
+    "rate": 0.3729,
+    "wilson95": [
+     0.2608,
+     0.5005
+    ]
+   },
+   "hard_fail": {
+    "k": 32,
+    "n": 59,
+    "rate": 0.5424,
+    "wilson95": [
+     0.4166,
+     0.663
+    ]
+   },
+   "usd_per_instance": 0.0009608,
+   "selective": {
+    "0.6": {
+     "coverage": 0.9153,
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 22,
+      "n": 54,
+      "rate": 0.4074,
+      "wilson95": [
+       0.2868,
+       0.5403
+      ]
+     }
+    },
+    "0.8": {
+     "coverage": 0.9153,
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 22,
+      "n": 54,
+      "rate": 0.4074,
+      "wilson95": [
+       0.2868,
+       0.5403
+      ]
+     }
+    },
+    "0.9": {
+     "coverage": 0.9153,
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 22,
+      "n": 54,
+      "rate": 0.4074,
+      "wilson95": [
+       0.2868,
+       0.5403
+      ]
+     }
+    }
+   },
+   "risk_coverage": [
+    {
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.3051,
+     "k": 15,
+     "n": 18
+    },
+    {
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "coverage": 0.3729,
+     "k": 18,
+     "n": 22
+    },
+    {
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "coverage": 0.4237,
+     "k": 20,
+     "n": 25
+    },
+    {
+     "threshold": [
+      0.0,
+      4.0,
+      0.0
+     ],
+     "coverage": 0.4576,
+     "k": 22,
+     "n": 27
+    },
+    {
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.9153,
+     "k": 22,
+     "n": 54
+    },
+    {
+     "threshold": [
+      1.0,
+      1.0,
+      0.0
+     ],
+     "coverage": 0.9322,
+     "k": 22,
+     "n": 55
+    },
+    {
+     "threshold": [
+      1.0,
+      2.0,
+      0.0
+     ],
+     "coverage": 0.9492,
+     "k": 22,
+     "n": 56
+    },
+    {
+     "threshold": [
+      1.0,
+      3.0,
+      0.0
+     ],
+     "coverage": 0.9831,
+     "k": 22,
+     "n": 58
+    },
+    {
+     "threshold": [
+      1.0,
+      5.0,
+      0.0
+     ],
+     "coverage": 1.0,
+     "k": 22,
+     "n": 59
+    }
+   ],
+   "holdout": {
+    "n": 15,
+    "correct": 0
+   }
+  },
+  "b2-glm-short": {
+   "name": "B2 GLM",
+   "architecture": "single call, whole document",
+   "model": "z-ai/glm-5.3-flash",
+   "population": "short",
+   "source": "runs/m4-dev",
+   "n": 59,
+   "utilities": 9,
+   "correct_at_full_coverage": {
+    "k": 40,
+    "n": 59,
+    "rate": 0.678,
+    "wilson95": [
+     0.5511,
+     0.7831
+    ]
+   },
+   "hard_fail": {
+    "k": 4,
+    "n": 59,
+    "rate": 0.0678,
+    "wilson95": [
+     0.0267,
+     0.1618
+    ]
+   },
+   "usd_per_instance": 0.0002806,
+   "selective": {
+    "0.6": {
+     "coverage": 0.6102,
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 25,
+      "n": 36,
+      "rate": 0.6944,
+      "wilson95": [
+       0.5314,
+       0.82
+      ]
+     }
+    },
+    "0.8": {
+     "coverage": 0.8644,
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 39,
+      "n": 51,
+      "rate": 0.7647,
+      "wilson95": [
+       0.6324,
+       0.86
+      ]
+     }
+    },
+    "0.9": {
+     "coverage": 0.9153,
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 40,
+      "n": 54,
+      "rate": 0.7407,
+      "wilson95": [
+       0.6107,
+       0.8388
+      ]
+     }
+    }
+   },
+   "risk_coverage": [
+    {
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.6102,
+     "k": 25,
+     "n": 36
+    },
+    {
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "coverage": 0.8644,
+     "k": 39,
+     "n": 51
+    },
+    {
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "coverage": 0.9153,
+     "k": 40,
+     "n": 54
+    },
+    {
+     "threshold": [
+      0.0,
+      3.0,
+      0.0
+     ],
+     "coverage": 0.9322,
+     "k": 40,
+     "n": 55
+    },
+    {
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 1.0,
+     "k": 40,
+     "n": 59
+    }
+   ],
+   "holdout": {
+    "n": 15,
+    "correct": 7
+   }
+  },
+  "b2-deepseek-short": {
+   "name": "B2 DeepSeek",
+   "architecture": "single call, whole document",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "population": "short",
+   "source": "runs/m4-dev",
+   "n": 59,
+   "utilities": 9,
+   "correct_at_full_coverage": {
+    "k": 41,
+    "n": 59,
+    "rate": 0.6949,
+    "wilson95": [
+     0.5685,
+     0.7975
+    ]
+   },
+   "hard_fail": {
+    "k": 0,
+    "n": 59,
+    "rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.0611
+    ]
+   },
+   "usd_per_instance": 0.0007251,
+   "selective": {
+    "0.6": {
+     "coverage": 0.6949,
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 27,
+      "n": 41,
+      "rate": 0.6585,
+      "wilson95": [
+       0.5055,
+       0.7844
+      ]
+     }
+    },
+    "0.8": {
+     "coverage": 0.9322,
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 40,
+      "n": 55,
+      "rate": 0.7273,
+      "wilson95": [
+       0.5977,
+       0.8272
+      ]
+     }
+    },
+    "0.9": {
+     "coverage": 0.9322,
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 40,
+      "n": 55,
+      "rate": 0.7273,
+      "wilson95": [
+       0.5977,
+       0.8272
+      ]
+     }
+    }
+   },
+   "risk_coverage": [
+    {
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.6949,
+     "k": 27,
+     "n": 41
+    },
+    {
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "coverage": 0.9322,
+     "k": 40,
+     "n": 55
+    },
+    {
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "coverage": 0.9661,
+     "k": 41,
+     "n": 57
+    },
+    {
+     "threshold": [
+      0.0,
+      3.0,
+      0.0
+     ],
+     "coverage": 0.9831,
+     "k": 41,
+     "n": 58
+    },
+    {
+     "threshold": [
+      0.0,
+      5.0,
+      0.0
+     ],
+     "coverage": 1.0,
+     "k": 41,
+     "n": 59
+    }
+   ],
+   "holdout": {
+    "n": 15,
+    "correct": 5
+   }
+  },
+  "b2-qwen-short": {
+   "name": "B2 Qwen",
+   "architecture": "single call, whole document",
+   "model": "qwen/qwen3.8-flash",
+   "population": "short",
+   "source": "runs/qwen-dev",
+   "n": 59,
+   "utilities": 9,
+   "correct_at_full_coverage": {
+    "k": 34,
+    "n": 59,
+    "rate": 0.5763,
+    "wilson95": [
+     0.4493,
+     0.6939
+    ]
+   },
+   "hard_fail": {
+    "k": 13,
+    "n": 59,
+    "rate": 0.2203,
+    "wilson95": [
+     0.1335,
+     0.3413
+    ]
+   },
+   "usd_per_instance": 0.0015889,
+   "selective": {
+    "0.6": {
+     "coverage": 0.6102,
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 28,
+      "n": 36,
+      "rate": 0.7778,
+      "wilson95": [
+       0.6192,
+       0.8828
+      ]
+     }
+    },
+    "0.8": {
+     "coverage": 0.9322,
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 34,
+      "n": 55,
+      "rate": 0.6182,
+      "wilson95": [
+       0.4861,
+       0.7348
+      ]
+     }
+    },
+    "0.9": {
+     "coverage": 0.9322,
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 34,
+      "n": 55,
+      "rate": 0.6182,
+      "wilson95": [
+       0.4861,
+       0.7348
+      ]
+     }
+    }
+   },
+   "risk_coverage": [
+    {
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.5424,
+     "k": 25,
+     "n": 32
+    },
+    {
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "coverage": 0.6102,
+     "k": 28,
+     "n": 36
+    },
+    {
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "coverage": 0.7119,
+     "k": 31,
+     "n": 42
+    },
+    {
+     "threshold": [
+      0.0,
+      3.0,
+      0.0
+     ],
+     "coverage": 0.7288,
+     "k": 32,
+     "n": 43
+    },
+    {
+     "threshold": [
+      0.0,
+      4.0,
+      0.0
+     ],
+     "coverage": 0.7627,
+     "k": 34,
+     "n": 45
+    },
+    {
+     "threshold": [
+      0.0,
+      5.0,
+      0.0
+     ],
+     "coverage": 0.7797,
+     "k": 34,
+     "n": 46
+    },
+    {
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.9322,
+     "k": 34,
+     "n": 55
+    },
+    {
+     "threshold": [
+      1.0,
+      1.0,
+      0.0
+     ],
+     "coverage": 0.9661,
+     "k": 34,
+     "n": 57
+    },
+    {
+     "threshold": [
+      1.0,
+      2.0,
+      0.0
+     ],
+     "coverage": 0.9831,
+     "k": 34,
+     "n": 58
+    },
+    {
+     "threshold": [
+      1.0,
+      8.0,
+      0.0
+     ],
+     "coverage": 1.0,
+     "k": 34,
+     "n": 59
+    }
+   ],
+   "holdout": {
+    "n": 15,
+    "correct": 3
+   }
+  },
+  "loop-glm-short": {
+   "name": "Repair loop GLM",
+   "architecture": "loop and selection",
+   "model": "z-ai/glm-5.3-flash",
+   "population": "short",
+   "source": "runs/m4-dev",
+   "n": 59,
+   "utilities": 9,
+   "correct_at_full_coverage": {
+    "k": 41,
+    "n": 59,
+    "rate": 0.6949,
+    "wilson95": [
+     0.5685,
+     0.7975
+    ]
+   },
+   "hard_fail": {
+    "k": 1,
+    "n": 59,
+    "rate": 0.0169,
+    "wilson95": [
+     0.003,
+     0.09
+    ]
+   },
+   "usd_per_instance": 0.0004156,
+   "selective": {
+    "0.6": {
+     "coverage": 0.7119,
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 29,
+      "n": 42,
+      "rate": 0.6905,
+      "wilson95": [
+       0.5397,
+       0.8093
+      ]
+     }
+    },
+    "0.8": {
+     "coverage": 0.9322,
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 40,
+      "n": 55,
+      "rate": 0.7273,
+      "wilson95": [
+       0.5977,
+       0.8272
+      ]
+     }
+    },
+    "0.9": {
+     "coverage": 0.9322,
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 40,
+      "n": 55,
+      "rate": 0.7273,
+      "wilson95": [
+       0.5977,
+       0.8272
+      ]
+     }
+    }
+   },
+   "risk_coverage": [
+    {
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.7119,
+     "k": 29,
+     "n": 42
+    },
+    {
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "coverage": 0.9322,
+     "k": 40,
+     "n": 55
+    },
+    {
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "coverage": 0.9661,
+     "k": 41,
+     "n": 57
+    },
+    {
+     "threshold": [
+      0.0,
+      3.0,
+      0.0
+     ],
+     "coverage": 0.9831,
+     "k": 41,
+     "n": 58
+    },
+    {
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 1.0,
+     "k": 41,
+     "n": 59
+    }
+   ],
+   "holdout": {
+    "n": 15,
+    "correct": 9
+   }
+  },
+  "b2n-glm-short": {
+   "name": "B2-n GLM (3 samples)",
+   "architecture": "loop and selection",
+   "model": "z-ai/glm-5.3-flash",
+   "population": "short",
+   "source": "runs/m4-dev",
+   "n": 59,
+   "utilities": 9,
+   "correct_at_full_coverage": {
+    "k": 45,
+    "n": 59,
+    "rate": 0.7627,
+    "wilson95": [
+     0.6403,
+     0.8531
+    ]
+   },
+   "hard_fail": {
+    "k": 1,
+    "n": 59,
+    "rate": 0.0169,
+    "wilson95": [
+     0.003,
+     0.09
+    ]
+   },
+   "usd_per_instance": 0.0008312,
+   "selective": {
+    "0.6": {
+     "coverage": 0.7797,
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 35,
+      "n": 46,
+      "rate": 0.7609,
+      "wilson95": [
+       0.6206,
+       0.8609
+      ]
+     }
+    },
+    "0.8": {
+     "coverage": 0.9492,
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 44,
+      "n": 56,
+      "rate": 0.7857,
+      "wilson95": [
+       0.6618,
+       0.8729
+      ]
+     }
+    },
+    "0.9": {
+     "coverage": 0.9492,
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 44,
+      "n": 56,
+      "rate": 0.7857,
+      "wilson95": [
+       0.6618,
+       0.8729
+      ]
+     }
+    }
+   },
+   "risk_coverage": [
+    {
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.7797,
+     "k": 35,
+     "n": 46
+    },
+    {
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "coverage": 0.9492,
+     "k": 44,
+     "n": 56
+    },
+    {
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "coverage": 0.9831,
+     "k": 45,
+     "n": 58
+    },
+    {
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 1.0,
+     "k": 45,
+     "n": 59
+    }
+   ],
+   "holdout": {
+    "n": 15,
+    "correct": 8
+   }
+  },
+  "full-system-short": {
+   "name": "Full system, dev proxy",
+   "architecture": "loop and selection",
+   "model": "z-ai/glm-5.3-flash",
+   "population": "short",
+   "source": "runs/m4-dev",
+   "n": 59,
+   "utilities": 9,
+   "correct_at_full_coverage": {
+    "k": 41,
+    "n": 59,
+    "rate": 0.6949,
+    "wilson95": [
+     0.5685,
+     0.7975
+    ]
+   },
+   "hard_fail": {
+    "k": 1,
+    "n": 59,
+    "rate": 0.0169,
+    "wilson95": [
+     0.003,
+     0.09
+    ]
+   },
+   "usd_per_instance": 0.0009332,
+   "selective": {
+    "0.6": {
+     "coverage": 0.7119,
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 29,
+      "n": 42,
+      "rate": 0.6905,
+      "wilson95": [
+       0.5397,
+       0.8093
+      ]
+     }
+    },
+    "0.8": {
+     "coverage": 0.9322,
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 40,
+      "n": 55,
+      "rate": 0.7273,
+      "wilson95": [
+       0.5977,
+       0.8272
+      ]
+     }
+    },
+    "0.9": {
+     "coverage": 0.9322,
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 40,
+      "n": 55,
+      "rate": 0.7273,
+      "wilson95": [
+       0.5977,
+       0.8272
+      ]
+     }
+    }
+   },
+   "risk_coverage": [
+    {
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.7119,
+     "k": 29,
+     "n": 42
+    },
+    {
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "coverage": 0.9322,
+     "k": 40,
+     "n": 55
+    },
+    {
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "coverage": 0.9661,
+     "k": 41,
+     "n": 57
+    },
+    {
+     "threshold": [
+      0.0,
+      3.0,
+      0.0
+     ],
+     "coverage": 0.9831,
+     "k": 41,
+     "n": 58
+    },
+    {
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 1.0,
+     "k": 41,
+     "n": 59
+    }
+   ],
+   "holdout": {
+    "n": 15,
+    "correct": 9
+   }
+  },
+  "b1-glm-long": {
+   "name": "B1 GLM",
+   "architecture": "single call, whole document",
+   "model": "z-ai/glm-5.3-flash",
+   "population": "long",
+   "source": "runs/long-dev",
+   "n": 39,
+   "utilities": 5,
+   "correct_at_full_coverage": {
+    "k": 17,
+    "n": 39,
+    "rate": 0.4359,
+    "wilson95": [
+     0.293,
+     0.5902
+    ]
+   },
+   "hard_fail": {
+    "k": 5,
+    "n": 39,
+    "rate": 0.1282,
+    "wilson95": [
+     0.056,
+     0.2671
+    ]
+   },
+   "usd_per_instance": 0.0017265,
+   "selective": {
+    "0.6": {
+     "coverage": 0.7436,
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 16,
+      "n": 29,
+      "rate": 0.5517,
+      "wilson95": [
+       0.3755,
+       0.7159
+      ]
+     }
+    },
+    "0.8": {
+     "coverage": 0.8462,
+     "threshold": [
+      0.0,
+      3.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 17,
+      "n": 33,
+      "rate": 0.5152,
+      "wilson95": [
+       0.3522,
+       0.675
+      ]
+     }
+    },
+    "0.9": {
+     "coverage": 0.9487,
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 17,
+      "n": 37,
+      "rate": 0.4595,
+      "wilson95": [
+       0.3104,
+       0.6162
+      ]
+     }
+    }
+   },
+   "risk_coverage": [
+    {
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.3333,
+     "k": 8,
+     "n": 13
+    },
+    {
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "coverage": 0.5641,
+     "k": 11,
+     "n": 22
+    },
+    {
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "coverage": 0.7436,
+     "k": 16,
+     "n": 29
+    },
+    {
+     "threshold": [
+      0.0,
+      3.0,
+      0.0
+     ],
+     "coverage": 0.8462,
+     "k": 17,
+     "n": 33
+    },
+    {
+     "threshold": [
+      0.0,
+      5.0,
+      0.0
+     ],
+     "coverage": 0.8718,
+     "k": 17,
+     "n": 34
+    },
+    {
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.9487,
+     "k": 17,
+     "n": 37
+    },
+    {
+     "threshold": [
+      1.0,
+      2.0,
+      0.0
+     ],
+     "coverage": 0.9744,
+     "k": 17,
+     "n": 38
+    },
+    {
+     "threshold": [
+      1.0,
+      3.0,
+      0.0
+     ],
+     "coverage": 1.0,
+     "k": 17,
+     "n": 39
+    }
+   ],
+   "holdout": {
+    "n": 0,
+    "correct": 0
+   }
+  },
+  "b2-glm-long": {
+   "name": "B2 GLM",
+   "architecture": "single call, whole document",
+   "model": "z-ai/glm-5.3-flash",
+   "population": "long",
+   "source": "runs/long-dev",
+   "n": 39,
+   "utilities": 5,
+   "correct_at_full_coverage": {
+    "k": 17,
+    "n": 39,
+    "rate": 0.4359,
+    "wilson95": [
+     0.293,
+     0.5902
+    ]
+   },
+   "hard_fail": {
+    "k": 0,
+    "n": 39,
+    "rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.0897
+    ]
+   },
+   "usd_per_instance": 0.0019687,
+   "selective": {
+    "0.6": {
+     "coverage": 0.641,
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 11,
+      "n": 25,
+      "rate": 0.44,
+      "wilson95": [
+       0.2667,
+       0.6293
+      ]
+     }
+    },
+    "0.8": {
+     "coverage": 0.8462,
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 16,
+      "n": 33,
+      "rate": 0.4848,
+      "wilson95": [
+       0.325,
+       0.6478
+      ]
+     }
+    },
+    "0.9": {
+     "coverage": 0.9744,
+     "threshold": [
+      0.0,
+      3.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 17,
+      "n": 38,
+      "rate": 0.4474,
+      "wilson95": [
+       0.3015,
+       0.6029
+      ]
+     }
+    }
+   },
+   "risk_coverage": [
+    {
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.4103,
+     "k": 8,
+     "n": 16
+    },
+    {
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "coverage": 0.641,
+     "k": 11,
+     "n": 25
+    },
+    {
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "coverage": 0.8462,
+     "k": 16,
+     "n": 33
+    },
+    {
+     "threshold": [
+      0.0,
+      3.0,
+      0.0
+     ],
+     "coverage": 0.9744,
+     "k": 17,
+     "n": 38
+    },
+    {
+     "threshold": [
+      0.0,
+      5.0,
+      0.0
+     ],
+     "coverage": 1.0,
+     "k": 17,
+     "n": 39
+    }
+   ],
+   "holdout": {
+    "n": 0,
+    "correct": 0
+   }
+  },
+  "retrieval-k3-glm-long": {
+   "name": "Retrieval k=3, B2 GLM",
+   "architecture": "single call, retrieved pages",
+   "model": "z-ai/glm-5.3-flash",
+   "population": "long",
+   "source": "runs/retrieval-k3",
+   "n": 39,
+   "utilities": 5,
+   "correct_at_full_coverage": {
+    "k": 13,
+    "n": 39,
+    "rate": 0.3333,
+    "wilson95": [
+     0.2063,
+     0.4902
+    ]
+   },
+   "hard_fail": {
+    "k": 4,
+    "n": 39,
+    "rate": 0.1026,
+    "wilson95": [
+     0.0406,
+     0.2358
+    ]
+   },
+   "usd_per_instance": 0.000273,
+   "selective": {
+    "0.6": {
+     "coverage": 0.6154,
+     "threshold": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "accuracy": {
+      "k": 10,
+      "n": 24,
+      "rate": 0.4167,
+      "wilson95": [
+       0.2447,
+       0.6117
+      ]
+     }
+    },
+    "0.8": {
+     "coverage": 0.8205,
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 13,
+      "n": 32,
+      "rate": 0.4062,
+      "wilson95": [
+       0.2552,
+       0.5774
+      ]
+     }
+    },
+    "0.9": {
+     "coverage": 0.9744,
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 13,
+      "n": 38,
+      "rate": 0.3421,
+      "wilson95": [
+       0.2121,
+       0.5011
+      ]
+     }
+    }
+   },
+   "risk_coverage": [
+    {
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.4103,
+     "k": 10,
+     "n": 16
+    },
+    {
+     "threshold": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "coverage": 0.6154,
+     "k": 10,
+     "n": 24
+    },
+    {
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "coverage": 0.6667,
+     "k": 11,
+     "n": 26
+    },
+    {
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "coverage": 0.8205,
+     "k": 13,
+     "n": 32
+    },
+    {
+     "threshold": [
+      0.0,
+      3.0,
+      0.0
+     ],
+     "coverage": 0.8718,
+     "k": 13,
+     "n": 34
+    },
+    {
+     "threshold": [
+      0.0,
+      5.0,
+      0.0
+     ],
+     "coverage": 0.8974,
+     "k": 13,
+     "n": 35
+    },
+    {
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.9744,
+     "k": 13,
+     "n": 38
+    },
+    {
+     "threshold": [
+      1.0,
+      1.0,
+      0.0
+     ],
+     "coverage": 1.0,
+     "k": 13,
+     "n": 39
+    }
+   ],
+   "holdout": {
+    "n": 0,
+    "correct": 0
+   }
+  },
+  "retrieval-k5-glm-long": {
+   "name": "Retrieval k=5, B2 GLM",
+   "architecture": "single call, retrieved pages",
+   "model": "z-ai/glm-5.3-flash",
+   "population": "long",
+   "source": "runs/retrieval-k5",
+   "n": 39,
+   "utilities": 5,
+   "correct_at_full_coverage": {
+    "k": 14,
+    "n": 39,
+    "rate": 0.359,
+    "wilson95": [
+     0.2274,
+     0.5158
+    ]
+   },
+   "hard_fail": {
+    "k": 4,
+    "n": 39,
+    "rate": 0.1026,
+    "wilson95": [
+     0.0406,
+     0.2358
+    ]
+   },
+   "usd_per_instance": 0.0003116,
+   "selective": {
+    "0.6": {
+     "coverage": 0.6154,
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 11,
+      "n": 24,
+      "rate": 0.4583,
+      "wilson95": [
+       0.2789,
+       0.6493
+      ]
+     }
+    },
+    "0.8": {
+     "coverage": 0.8974,
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 14,
+      "n": 35,
+      "rate": 0.4,
+      "wilson95": [
+       0.2555,
+       0.5643
+      ]
+     }
+    },
+    "0.9": {
+     "coverage": 0.9744,
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 14,
+      "n": 38,
+      "rate": 0.3684,
+      "wilson95": [
+       0.2338,
+       0.5272
+      ]
+     }
+    }
+   },
+   "risk_coverage": [
+    {
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.6154,
+     "k": 11,
+     "n": 24
+    },
+    {
+     "threshold": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "coverage": 0.6667,
+     "k": 11,
+     "n": 26
+    },
+    {
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "coverage": 0.7179,
+     "k": 12,
+     "n": 28
+    },
+    {
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "coverage": 0.8974,
+     "k": 14,
+     "n": 35
+    },
+    {
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.9744,
+     "k": 14,
+     "n": 38
+    },
+    {
+     "threshold": [
+      1.0,
+      2.0,
+      0.0
+     ],
+     "coverage": 1.0,
+     "k": 14,
+     "n": 39
+    }
+   ],
+   "holdout": {
+    "n": 0,
+    "correct": 0
+   }
+  },
+  "retrieval-k10-glm-long": {
+   "name": "Retrieval k=10, B2 GLM",
+   "architecture": "single call, retrieved pages",
+   "model": "z-ai/glm-5.3-flash",
+   "population": "long",
+   "source": "runs/retrieval-k10",
+   "n": 39,
+   "utilities": 5,
+   "correct_at_full_coverage": {
+    "k": 14,
+    "n": 39,
+    "rate": 0.359,
+    "wilson95": [
+     0.2274,
+     0.5158
+    ]
+   },
+   "hard_fail": {
+    "k": 0,
+    "n": 39,
+    "rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.0897
+    ]
+   },
+   "usd_per_instance": 0.0004915,
+   "selective": {
+    "0.6": {
+     "coverage": 0.6667,
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 11,
+      "n": 26,
+      "rate": 0.4231,
+      "wilson95": [
+       0.2554,
+       0.6105
+      ]
+     }
+    },
+    "0.8": {
+     "coverage": 0.8974,
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 14,
+      "n": 35,
+      "rate": 0.4,
+      "wilson95": [
+       0.2555,
+       0.5643
+      ]
+     }
+    },
+    "0.9": {
+     "coverage": 0.9487,
+     "threshold": [
+      0.0,
+      3.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 14,
+      "n": 37,
+      "rate": 0.3784,
+      "wilson95": [
+       0.2406,
+       0.539
+      ]
+     }
+    }
+   },
+   "risk_coverage": [
+    {
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.6667,
+     "k": 11,
+     "n": 26
+    },
+    {
+     "threshold": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "coverage": 0.7179,
+     "k": 11,
+     "n": 28
+    },
+    {
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "coverage": 0.7692,
+     "k": 12,
+     "n": 30
+    },
+    {
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "coverage": 0.8974,
+     "k": 14,
+     "n": 35
+    },
+    {
+     "threshold": [
+      0.0,
+      3.0,
+      0.0
+     ],
+     "coverage": 0.9487,
+     "k": 14,
+     "n": 37
+    },
+    {
+     "threshold": [
+      0.0,
+      4.0,
+      0.0
+     ],
+     "coverage": 1.0,
+     "k": 14,
+     "n": 39
+    }
+   ],
+   "holdout": {
+    "n": 0,
+    "correct": 0
+   }
+  },
+  "b2-glm-all": {
+   "name": "B2 GLM, whole document",
+   "architecture": "single call, whole document",
+   "model": "z-ai/glm-5.3-flash",
+   "population": "all",
+   "source": "runs/m4-dev + runs/long-dev",
+   "n": 98,
+   "utilities": 14,
+   "correct_at_full_coverage": {
+    "k": 57,
+    "n": 98,
+    "rate": 0.5816,
+    "wilson95": [
+     0.4827,
+     0.6744
+    ]
+   },
+   "hard_fail": {
+    "k": 4,
+    "n": 98,
+    "rate": 0.0408,
+    "wilson95": [
+     0.016,
+     0.1003
+    ]
+   },
+   "usd_per_instance": 0.0009524,
+   "selective": {
+    "0.6": {
+     "coverage": 0.7755,
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 50,
+      "n": 76,
+      "rate": 0.6579,
+      "wilson95": [
+       0.546,
+       0.7546
+      ]
+     }
+    },
+    "0.8": {
+     "coverage": 0.8878,
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 56,
+      "n": 87,
+      "rate": 0.6437,
+      "wilson95": [
+       0.5389,
+       0.7363
+      ]
+     }
+    },
+    "0.9": {
+     "coverage": 0.949,
+     "threshold": [
+      0.0,
+      3.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 57,
+      "n": 93,
+      "rate": 0.6129,
+      "wilson95": [
+       0.5113,
+       0.7055
+      ]
+     }
+    }
+   },
+   "risk_coverage": [
+    {
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.5306,
+     "k": 33,
+     "n": 52
+    },
+    {
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "coverage": 0.7755,
+     "k": 50,
+     "n": 76
+    },
+    {
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "coverage": 0.8878,
+     "k": 56,
+     "n": 87
+    },
+    {
+     "threshold": [
+      0.0,
+      3.0,
+      0.0
+     ],
+     "coverage": 0.949,
+     "k": 57,
+     "n": 93
+    },
+    {
+     "threshold": [
+      0.0,
+      5.0,
+      0.0
+     ],
+     "coverage": 0.9592,
+     "k": 57,
+     "n": 94
+    },
+    {
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 1.0,
+     "k": 57,
+     "n": 98
+    }
+   ],
+   "holdout": {
+    "n": 15,
+    "correct": 7
+   }
+  },
+  "retrieval-glm-all": {
+   "name": "Retrieval k=5, B2 GLM",
+   "architecture": "single call, retrieved pages",
+   "model": "z-ai/glm-5.3-flash",
+   "population": "all",
+   "source": "runs/retrieval-default",
+   "n": 98,
+   "utilities": 14,
+   "correct_at_full_coverage": {
+    "k": 55,
+    "n": 98,
+    "rate": 0.5612,
+    "wilson95": [
+     0.4625,
+     0.6553
+    ]
+   },
+   "hard_fail": {
+    "k": 7,
+    "n": 98,
+    "rate": 0.0714,
+    "wilson95": [
+     0.035,
+     0.1402
+    ]
+   },
+   "usd_per_instance": 0.0002851,
+   "selective": {
+    "0.6": {
+     "coverage": 0.6224,
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 36,
+      "n": 61,
+      "rate": 0.5902,
+      "wilson95": [
+       0.465,
+       0.7046
+      ]
+     }
+    },
+    "0.8": {
+     "coverage": 0.8265,
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 52,
+      "n": 81,
+      "rate": 0.642,
+      "wilson95": [
+       0.5333,
+       0.7378
+      ]
+     }
+    },
+    "0.9": {
+     "coverage": 0.9286,
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 55,
+      "n": 91,
+      "rate": 0.6044,
+      "wilson95": [
+       0.5017,
+       0.6987
+      ]
+     }
+    }
+   },
+   "risk_coverage": [
+    {
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.6224,
+     "k": 36,
+     "n": 61
+    },
+    {
+     "threshold": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "coverage": 0.6429,
+     "k": 36,
+     "n": 63
+    },
+    {
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "coverage": 0.8265,
+     "k": 52,
+     "n": 81
+    },
+    {
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "coverage": 0.9286,
+     "k": 55,
+     "n": 91
+    },
+    {
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.9898,
+     "k": 55,
+     "n": 97
+    },
+    {
+     "threshold": [
+      1.0,
+      2.0,
+      0.0
+     ],
+     "coverage": 1.0,
+     "k": 55,
+     "n": 98
+    }
+   ],
+   "holdout": {
+    "n": 15,
+    "correct": 6
+   }
+  },
+  "retrieval-deepseek-all": {
+   "name": "Retrieval k=5, B2 DeepSeek",
+   "architecture": "single call, retrieved pages",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "population": "all",
+   "source": "runs/retrieval-default",
+   "n": 98,
+   "utilities": 14,
+   "correct_at_full_coverage": {
+    "k": 55,
+    "n": 98,
+    "rate": 0.5612,
+    "wilson95": [
+     0.4625,
+     0.6553
+    ]
+   },
+   "hard_fail": {
+    "k": 3,
+    "n": 98,
+    "rate": 0.0306,
+    "wilson95": [
+     0.0105,
+     0.0862
+    ]
+   },
+   "usd_per_instance": 0.0007464,
+   "selective": {
+    "0.6": {
+     "coverage": 0.6633,
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 37,
+      "n": 65,
+      "rate": 0.5692,
+      "wilson95": [
+       0.4483,
+       0.6824
+      ]
+     }
+    },
+    "0.8": {
+     "coverage": 0.8163,
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 51,
+      "n": 80,
+      "rate": 0.6375,
+      "wilson95": [
+       0.5281,
+       0.7343
+      ]
+     }
+    },
+    "0.9": {
+     "coverage": 0.9184,
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 55,
+      "n": 90,
+      "rate": 0.6111,
+      "wilson95": [
+       0.5078,
+       0.7053
+      ]
+     }
+    }
+   },
+   "risk_coverage": [
+    {
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.6633,
+     "k": 37,
+     "n": 65
+    },
+    {
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "coverage": 0.8163,
+     "k": 51,
+     "n": 80
+    },
+    {
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "coverage": 0.9184,
+     "k": 55,
+     "n": 90
+    },
+    {
+     "threshold": [
+      0.0,
+      3.0,
+      0.0
+     ],
+     "coverage": 0.9592,
+     "k": 55,
+     "n": 94
+    },
+    {
+     "threshold": [
+      0.0,
+      5.0,
+      0.0
+     ],
+     "coverage": 0.9694,
+     "k": 55,
+     "n": 95
+    },
+    {
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.9898,
+     "k": 55,
+     "n": 97
+    },
+    {
+     "threshold": [
+      1.0,
+      2.0,
+      0.0
+     ],
+     "coverage": 1.0,
+     "k": 55,
+     "n": 98
+    }
+   ],
+   "holdout": {
+    "n": 15,
+    "correct": 5
+   }
+  },
+  "agent-v0-all": {
+   "name": "Agent DeepSeek, prompt v0",
+   "architecture": "tool-calling agent",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "population": "all",
+   "source": "runs/agent-tune-v0",
+   "n": 98,
+   "utilities": 14,
+   "correct_at_full_coverage": {
+    "k": 47,
+    "n": 98,
+    "rate": 0.4796,
+    "wilson95": [
+     0.3833,
+     0.5774
+    ]
+   },
+   "hard_fail": {
+    "k": 31,
+    "n": 98,
+    "rate": 0.3163,
+    "wilson95": [
+     0.2327,
+     0.4138
+    ]
+   },
+   "usd_per_instance": 0.0042776,
+   "selective": {
+    "0.6": {
+     "coverage": 0.6837,
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 47,
+      "n": 67,
+      "rate": 0.7015,
+      "wilson95": [
+       0.5834,
+       0.7977
+      ]
+     }
+    },
+    "0.8": {
+     "coverage": 1.0,
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 47,
+      "n": 98,
+      "rate": 0.4796,
+      "wilson95": [
+       0.3833,
+       0.5774
+      ]
+     }
+    },
+    "0.9": {
+     "coverage": 1.0,
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 47,
+      "n": 98,
+      "rate": 0.4796,
+      "wilson95": [
+       0.3833,
+       0.5774
+      ]
+     }
+    }
+   },
+   "risk_coverage": [
+    {
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.6837,
+     "k": 47,
+     "n": 67
+    },
+    {
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 1.0,
+     "k": 47,
+     "n": 98
+    }
+   ],
+   "holdout": {
+    "n": 0,
+    "correct": 0
+   }
+  },
+  "agent-v1-all": {
+   "name": "Agent DeepSeek, prompt v1",
+   "architecture": "tool-calling agent",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "population": "all",
+   "source": "runs/agent-tune-v1",
+   "n": 83,
+   "utilities": 12,
+   "correct_at_full_coverage": {
+    "k": 51,
+    "n": 83,
+    "rate": 0.6145,
+    "wilson95": [
+     0.5069,
+     0.7119
+    ]
+   },
+   "hard_fail": {
+    "k": 17,
+    "n": 83,
+    "rate": 0.2048,
+    "wilson95": [
+     0.132,
+     0.3038
+    ]
+   },
+   "usd_per_instance": 0.0039216,
+   "selective": {
+    "0.6": {
+     "coverage": 0.759,
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 48,
+      "n": 63,
+      "rate": 0.7619,
+      "wilson95": [
+       0.6436,
+       0.8501
+      ]
+     }
+    },
+    "0.8": {
+     "coverage": 1.0,
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 51,
+      "n": 83,
+      "rate": 0.6145,
+      "wilson95": [
+       0.5069,
+       0.7119
+      ]
+     }
+    },
+    "0.9": {
+     "coverage": 1.0,
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 51,
+      "n": 83,
+      "rate": 0.6145,
+      "wilson95": [
+       0.5069,
+       0.7119
+      ]
+     }
+    }
+   },
+   "risk_coverage": [
+    {
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.759,
+     "k": 48,
+     "n": 63
+    },
+    {
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "coverage": 0.7952,
+     "k": 51,
+     "n": 66
+    },
+    {
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 1.0,
+     "k": 51,
+     "n": 83
+    }
+   ],
+   "holdout": {
+    "n": 15,
+    "correct": 5,
+    "run": "runs/agent-holdout"
+   }
+  },
+  "workers-all": {
+   "name": "Workers DeepSeek",
+   "architecture": "workers",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "population": "all",
+   "source": "runs/workers-tune",
+   "n": 98,
+   "utilities": 14,
+   "correct_at_full_coverage": {
+    "k": 56,
+    "n": 98,
+    "rate": 0.5714,
+    "wilson95": [
+     0.4726,
+     0.6649
+    ]
+   },
+   "hard_fail": {
+    "k": 3,
+    "n": 98,
+    "rate": 0.0306,
+    "wilson95": [
+     0.0105,
+     0.0862
+    ]
+   },
+   "usd_per_instance": 0.0024443,
+   "selective": {
+    "0.6": {
+     "coverage": 0.6633,
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 39,
+      "n": 65,
+      "rate": 0.6,
+      "wilson95": [
+       0.4786,
+       0.7103
+      ]
+     }
+    },
+    "0.8": {
+     "coverage": 0.8163,
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 52,
+      "n": 80,
+      "rate": 0.65,
+      "wilson95": [
+       0.5408,
+       0.7455
+      ]
+     }
+    },
+    "0.9": {
+     "coverage": 0.9082,
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 55,
+      "n": 89,
+      "rate": 0.618,
+      "wilson95": [
+       0.5141,
+       0.7121
+      ]
+     }
+    }
+   },
+   "risk_coverage": [
+    {
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.6633,
+     "k": 39,
+     "n": 65
+    },
+    {
+     "threshold": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "coverage": 0.8163,
+     "k": 52,
+     "n": 80
+    },
+    {
+     "threshold": [
+      0.0,
+      2.0,
+      0.0
+     ],
+     "coverage": 0.9082,
+     "k": 55,
+     "n": 89
+    },
+    {
+     "threshold": [
+      0.0,
+      3.0,
+      0.0
+     ],
+     "coverage": 0.9592,
+     "k": 56,
+     "n": 94
+    },
+    {
+     "threshold": [
+      0.0,
+      4.0,
+      0.0
+     ],
+     "coverage": 0.9694,
+     "k": 56,
+     "n": 95
+    },
+    {
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.9898,
+     "k": 56,
+     "n": 97
+    },
+    {
+     "threshold": [
+      1.0,
+      2.0,
+      0.0
+     ],
+     "coverage": 1.0,
+     "k": 56,
+     "n": 98
+    }
+   ],
+   "holdout": {
+    "n": 15,
+    "correct": 5,
+    "run": "runs/workers-holdout"
+   }
+  }
+ },
+ "pairs": [
+  {
+   "a": "loop-glm-short",
+   "b": "b2n-glm-short",
+   "question": "Repair loop against compute-matched self-consistency (GLM)",
+   "alternative": "greater",
+   "n": 59,
+   "utilities": 9,
+   "a_correct": 41,
+   "b_correct": 45,
+   "only_a": 1,
+   "only_b": 5,
+   "difference": -0.0678,
+   "mcnemar_p": 0.9844,
+   "cluster_permutation_p": 1.0,
+   "cluster_bootstrap_ci": [
+    -0.1622,
+    0.0
+   ]
+  },
+  {
+   "a": "b2n-glm-short",
+   "b": "b2-glm-short",
+   "question": "Self-consistency against one sample (GLM)",
+   "alternative": "two-sided",
+   "n": 59,
+   "utilities": 9,
+   "a_correct": 45,
+   "b_correct": 40,
+   "only_a": 6,
+   "only_b": 1,
+   "difference": 0.0847,
+   "mcnemar_p": 0.125,
+   "cluster_permutation_p": 0.25,
+   "cluster_bootstrap_ci": [
+    0.0,
+    0.1739
+   ]
+  },
+  {
+   "a": "b2-qwen-short",
+   "b": "b2-glm-short",
+   "question": "Third family against GLM (single call)",
+   "alternative": "two-sided",
+   "n": 59,
+   "utilities": 9,
+   "a_correct": 34,
+   "b_correct": 40,
+   "only_a": 5,
+   "only_b": 11,
+   "difference": -0.1017,
+   "mcnemar_p": 0.2101,
+   "cluster_permutation_p": 0.375,
+   "cluster_bootstrap_ci": [
+    -0.4848,
+    0.0225
+   ]
+  },
+  {
+   "a": "retrieval-glm-all",
+   "b": "b2-glm-all",
+   "question": "Retrieved pages against the whole document (GLM)",
+   "alternative": "two-sided",
+   "n": 98,
+   "utilities": 14,
+   "a_correct": 55,
+   "b_correct": 57,
+   "only_a": 2,
+   "only_b": 4,
+   "difference": -0.0204,
+   "mcnemar_p": 0.6875,
+   "cluster_permutation_p": 0.8783,
+   "cluster_bootstrap_ci": [
+    -0.0803,
+    0.06
+   ]
+  },
+  {
+   "a": "retrieval-deepseek-all",
+   "b": "b2-deepseek-short",
+   "question": "Retrieved pages against the whole document (DeepSeek)",
+   "alternative": "two-sided",
+   "n": 59,
+   "utilities": 9,
+   "a_correct": 41,
+   "b_correct": 41,
+   "only_a": 0,
+   "only_b": 0,
+   "difference": 0.0,
+   "mcnemar_p": 1.0,
+   "cluster_permutation_p": 1.0,
+   "cluster_bootstrap_ci": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "a": "agent-v1-all",
+   "b": "b2-deepseek-short",
+   "question": "Agent against the single call, whole document (DeepSeek)",
+   "alternative": "two-sided",
+   "n": 59,
+   "utilities": 9,
+   "a_correct": 41,
+   "b_correct": 41,
+   "only_a": 4,
+   "only_b": 4,
+   "difference": 0.0,
+   "mcnemar_p": 1.0,
+   "cluster_permutation_p": 1.0,
+   "cluster_bootstrap_ci": [
+    -0.25,
+    0.1143
+   ]
+  },
+  {
+   "a": "agent-v1-all",
+   "b": "retrieval-deepseek-all",
+   "question": "Agent against the single call, retrieved pages",
+   "alternative": "two-sided",
+   "n": 83,
+   "utilities": 12,
+   "a_correct": 51,
+   "b_correct": 51,
+   "only_a": 4,
+   "only_b": 4,
+   "difference": 0.0,
+   "mcnemar_p": 1.0,
+   "cluster_permutation_p": 1.0,
+   "cluster_bootstrap_ci": [
+    -0.1346,
+    0.0702
+   ]
+  },
+  {
+   "a": "workers-all",
+   "b": "b2-deepseek-short",
+   "question": "Workers against the single call, whole document",
+   "alternative": "two-sided",
+   "n": 59,
+   "utilities": 9,
+   "a_correct": 42,
+   "b_correct": 41,
+   "only_a": 1,
+   "only_b": 0,
+   "difference": 0.0169,
+   "mcnemar_p": 1.0,
+   "cluster_permutation_p": 1.0,
+   "cluster_bootstrap_ci": [
+    0.0,
+    0.0323
+   ]
+  },
+  {
+   "a": "workers-all",
+   "b": "retrieval-deepseek-all",
+   "question": "Workers against the single call, retrieved pages",
+   "alternative": "two-sided",
+   "n": 98,
+   "utilities": 14,
+   "a_correct": 56,
+   "b_correct": 55,
+   "only_a": 1,
+   "only_b": 0,
+   "difference": 0.0102,
+   "mcnemar_p": 1.0,
+   "cluster_permutation_p": 1.0,
+   "cluster_bootstrap_ci": [
+    0.0,
+    0.0238
+   ]
+  },
+  {
+   "a": "workers-all",
+   "b": "agent-v1-all",
+   "question": "Workers against the agent",
+   "alternative": "two-sided",
+   "n": 83,
+   "utilities": 12,
+   "a_correct": 52,
+   "b_correct": 51,
+   "only_a": 4,
+   "only_b": 3,
+   "difference": 0.012,
+   "mcnemar_p": 1.0,
+   "cluster_permutation_p": 1.0,
+   "cluster_bootstrap_ci": [
+    -0.0654,
+    0.1373
+   ]
+  }
+ ],
+ "verifier": {
+  "configs": [
+   "b2-glm-short",
+   "b2-deepseek-short",
+   "loop-glm-short"
+  ],
+  "items": 173,
+  "errors": 51,
+  "error_instances": 23,
+  "error_utilities": 7,
+  "floor": {
+   "errors": 60,
+   "instances": 30,
+   "utilities": 15
+  },
+  "deduplicated": false,
+  "meets_floor": false,
+  "S": {
+   "auroc": 0.5451,
+   "cluster_bootstrap_ci": [
+    0.4084,
+    0.8302
+   ],
+   "p_above_floor": 0.7436,
+   "resamples": 2000
+  },
+  "S_prime": {
+   "auroc": 0.6442,
+   "cluster_bootstrap_ci": [
+    0.5364,
+    0.8236
+   ],
+   "p_above_floor": 0.4988,
+   "resamples": 2000
+  }
+ },
+ "holm": {
+  "p": {
+   "H4": 0.7436,
+   "H1": 0.9844
+  },
+  "adjusted": {
+   "H4": 1.0,
+   "H1": 1.0
+  }
+ },
+ "not_run": [
+  {
+   "arm": "Agent DeepSeek, prompt v2",
+   "why": "committed with its plan, then dropped by the plan's shrink rule; never run"
+  },
+  {
+   "arm": "Equal-spend self-consistency for the agent",
+   "why": "declined by its committed rule: the agent costs more than 3 single calls (runs/agent-equal-spend/decision.json)"
+  },
+  {
+   "arm": "Whole document over 20k tokens, DeepSeek and Qwen",
+   "why": "dropped by the long-document plan's shrink rule"
+  },
+  {
+   "arm": "Code Mode",
+   "why": "skipped: it waits on the owner's choice of sandbox (docs/adr/ADR-003-sandbox.md, a draft)"
+  },
+  {
+   "arm": "Agent driver choice (10 tune instances, three models)",
+   "why": "a selection run, not an arm: it picked DeepSeek"
+  }
+ ]
+}

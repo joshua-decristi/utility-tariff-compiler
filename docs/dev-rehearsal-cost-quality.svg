@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 627" width="1060" height="627" font-family="system-ui, -apple-system, Segoe UI, sans-serif" role="img" aria-label="DEV REHEARSAL, not a result">
+<style>
+.bg { fill: #fcfcfb; } .t1 { fill: #0b0b0b; } .t2 { fill: #52514e; } .grid { stroke: #e4e3df; } .axis { stroke: #8a8984; }
+.a0 { fill: #2a78d6; stroke: #2a78d6; }
+.a1 { fill: #eb6834; stroke: #eb6834; }
+.a2 { fill: #1baf7a; stroke: #1baf7a; }
+.a3 { fill: #eda100; stroke: #eda100; }
+.a4 { fill: #e87ba4; stroke: #e87ba4; }
+@media (prefers-color-scheme: dark) {
+.bg { fill: #1a1a19; } .t1 { fill: #f0efec; } .t2 { fill: #c3c2b7; } .grid { stroke: #383835; } .axis { stroke: #77766f; }
+.a0 { fill: #3987e5; stroke: #3987e5; }
+.a1 { fill: #d95926; stroke: #d95926; }
+.a2 { fill: #199e70; stroke: #199e70; }
+.a3 { fill: #c98500; stroke: #c98500; }
+.a4 { fill: #d55181; stroke: #d55181; }
+}
+</style>
+<rect class="bg" width="1060" height="627"/>
+<text class="t1" x="16" y="28" font-size="17" font-weight="600">DEV REHEARSAL, not a result: cost against correct at full coverage (dev tune instances)</text>
+<text class="t2" x="16" y="48" font-size="12">Mean list-price $ per instance, log scale. Whiskers: Wilson 95% interval on the instance count. Arms in different panels ran on different instances.</text>
+<text class="t1" x="56" y="64" font-size="13" font-weight="600">Documents up to 20k tokens</text>
+<line class="grid" x1="56" x2="336" y1="370.0" y2="370.0"/>
+<text class="t2" x="50" y="374.0" font-size="11" text-anchor="end">0%</text>
+<line class="grid" x1="56" x2="336" y1="310.0" y2="310.0"/>
+<text class="t2" x="50" y="314.0" font-size="11" text-anchor="end">20%</text>
+<line class="grid" x1="56" x2="336" y1="250.0" y2="250.0"/>
+<text class="t2" x="50" y="254.0" font-size="11" text-anchor="end">40%</text>
+<line class="grid" x1="56" x2="336" y1="190.0" y2="190.0"/>
+<text class="t2" x="50" y="194.0" font-size="11" text-anchor="end">60%</text>
+<line class="grid" x1="56" x2="336" y1="130.0" y2="130.0"/>
+<text class="t2" x="50" y="134.0" font-size="11" text-anchor="end">80%</text>
+<line class="grid" x1="56" x2="336" y1="70.0" y2="70.0"/>
+<text class="t2" x="50" y="74.0" font-size="11" text-anchor="end">100%</text>
+<line class="axis" x1="56.0" x2="56.0" y1="370" y2="374"/>
+<text class="t2" x="56.0" y="387" font-size="11" text-anchor="middle">$0.0001</text>
+<line class="axis" x1="196.0" x2="196.0" y1="370" y2="374"/>
+<text class="t2" x="196.0" y="387" font-size="11" text-anchor="middle">$0.001</text>
+<line class="axis" x1="336.0" x2="336.0" y1="370" y2="374"/>
+<text class="t2" x="336.0" y="387" font-size="11" text-anchor="middle">$0.01</text>
+<line class="axis" x1="56" x2="336" y1="370" y2="370"/>
+<g><title>B1 GLM: 44.1% (26/59), $0.000187 per instance</title><line class="a0" x1="94.1" x2="94.1" y1="199.9" y2="273.6" stroke-width="2" stroke-opacity="0.45"/><circle class="a0" cx="94.1" cy="237.8" r="5" stroke="none"/><text class="t1" x="101.1" y="232.8" font-size="10">1</text></g>
+<text class="t2" x="56" y="410" font-size="11">1. B1 GLM (n 59)</text>
+<g><title>B1 DeepSeek: 55.9% (33/59), $0.000550 per instance</title><line class="a0" x1="159.6" x2="159.6" y1="166.4" y2="240.1" stroke-width="2" stroke-opacity="0.45"/><circle class="a0" cx="159.6" cy="202.2" r="5" stroke="none"/><text class="t1" x="166.6" y="215.2" font-size="10">2</text></g>
+<text class="t2" x="56" y="425" font-size="11">2. B1 DeepSeek (n 59)</text>
+<g><title>B1 Qwen: 37.3% (22/59), $0.000961 per instance</title><line class="a0" x1="193.6" x2="193.6" y1="219.9" y2="291.8" stroke-width="2" stroke-opacity="0.45"/><circle class="a0" cx="193.6" cy="258.1" r="5" stroke="none"/><text class="t1" x="200.6" y="253.1" font-size="10">3</text></g>
+<text class="t2" x="56" y="440" font-size="11">3. B1 Qwen (n 59)</text>
+<g><title>B2 GLM: 67.8% (40/59), $0.000281 per instance</title><line class="a0" x1="118.7" x2="118.7" y1="135.1" y2="204.7" stroke-width="2" stroke-opacity="0.45"/><circle class="a0" cx="118.7" cy="166.6" r="5" stroke="none"/><text class="t1" x="125.7" y="179.6" font-size="10">4</text></g>
+<text class="t2" x="56" y="455" font-size="11">4. B2 GLM (n 59)</text>
+<g><title>B2 DeepSeek: 69.5% (41/59), $0.000725 per instance</title><line class="a0" x1="176.5" x2="176.5" y1="130.8" y2="199.4" stroke-width="2" stroke-opacity="0.45"/><circle class="a0" cx="176.5" cy="161.5" r="5" stroke="none"/><text class="t1" x="183.5" y="156.5" font-size="10">5</text></g>
+<text class="t2" x="56" y="470" font-size="11">5. B2 DeepSeek (n 59)</text>
+<g><title>B2 Qwen: 57.6% (34/59), $0.001589 per instance</title><line class="a0" x1="224.2" x2="224.2" y1="161.8" y2="235.2" stroke-width="2" stroke-opacity="0.45"/><circle class="a0" cx="224.2" cy="197.1" r="5" stroke="none"/><text class="t1" x="231.2" y="210.1" font-size="10">6</text></g>
+<text class="t2" x="56" y="485" font-size="11">6. B2 Qwen (n 59)</text>
+<g><title>Repair loop GLM: 69.5% (41/59), $0.000416 per instance</title><line class="a1" x1="142.6" x2="142.6" y1="130.8" y2="199.4" stroke-width="2" stroke-opacity="0.45"/><circle class="a1" cx="142.6" cy="161.5" r="5" stroke="none"/><text class="t1" x="149.6" y="156.5" font-size="10">7</text></g>
+<text class="t2" x="56" y="500" font-size="11">7. Repair loop GLM (n 59)</text>
+<g><title>B2-n GLM (3 samples): 76.3% (45/59), $0.000831 per instance</title><line class="a1" x1="184.8" x2="184.8" y1="114.1" y2="177.9" stroke-width="2" stroke-opacity="0.45"/><circle class="a1" cx="184.8" cy="141.2" r="5" stroke="none"/><text class="t1" x="191.8" y="154.2" font-size="10">8</text></g>
+<text class="t2" x="56" y="515" font-size="11">8. B2-n GLM (3 samples) (n 59)</text>
+<g><title>Full system, dev proxy: 69.5% (41/59), $0.000933 per instance</title><line class="a1" x1="191.8" x2="191.8" y1="130.8" y2="199.4" stroke-width="2" stroke-opacity="0.45"/><circle class="a1" cx="191.8" cy="161.5" r="5" stroke="none"/><text class="t1" x="198.8" y="156.5" font-size="10">9</text></g>
+<text class="t2" x="56" y="530" font-size="11">9. Full system, dev proxy (n 59)</text>
+<text class="t1" x="406" y="64" font-size="13" font-weight="600">Documents over 20k tokens</text>
+<line class="grid" x1="406" x2="686" y1="370.0" y2="370.0"/>
+<text class="t2" x="400" y="374.0" font-size="11" text-anchor="end">0%</text>
+<line class="grid" x1="406" x2="686" y1="310.0" y2="310.0"/>
+<text class="t2" x="400" y="314.0" font-size="11" text-anchor="end">20%</text>
+<line class="grid" x1="406" x2="686" y1="250.0" y2="250.0"/>
+<text class="t2" x="400" y="254.0" font-size="11" text-anchor="end">40%</text>
+<line class="grid" x1="406" x2="686" y1="190.0" y2="190.0"/>
+<text class="t2" x="400" y="194.0" font-size="11" text-anchor="end">60%</text>
+<line class="grid" x1="406" x2="686" y1="130.0" y2="130.0"/>
+<text class="t2" x="400" y="134.0" font-size="11" text-anchor="end">80%</text>
+<line class="grid" x1="406" x2="686" y1="70.0" y2="70.0"/>
+<text class="t2" x="400" y="74.0" font-size="11" text-anchor="end">100%</text>
+<line class="axis" x1="406.0" x2="406.0" y1="370" y2="374"/>
+<text class="t2" x="406.0" y="387" font-size="11" text-anchor="middle">$0.0001</text>
+<line class="axis" x1="546.0" x2="546.0" y1="370" y2="374"/>
+<text class="t2" x="546.0" y="387" font-size="11" text-anchor="middle">$0.001</text>
+<line class="axis" x1="686.0" x2="686.0" y1="370" y2="374"/>
+<text class="t2" x="686.0" y="387" font-size="11" text-anchor="middle">$0.01</text>
+<line class="axis" x1="406" x2="686" y1="370" y2="370"/>
+<g><title>B1 GLM: 43.6% (17/39), $0.001726 per instance</title><line class="a0" x1="579.2" x2="579.2" y1="192.9" y2="282.1" stroke-width="2" stroke-opacity="0.45"/><circle class="a0" cx="579.2" cy="239.2" r="5" stroke="none"/><text class="t1" x="586.2" y="234.2" font-size="10">10</text></g>
+<text class="t2" x="406" y="410" font-size="11">10. B1 GLM (n 39)</text>
+<g><title>B2 GLM: 43.6% (17/39), $0.001969 per instance</title><line class="a0" x1="587.2" x2="587.2" y1="192.9" y2="282.1" stroke-width="2" stroke-opacity="0.45"/><circle class="a0" cx="587.2" cy="239.2" r="5" stroke="none"/><text class="t1" x="594.2" y="252.2" font-size="10">11</text></g>
+<text class="t2" x="406" y="425" font-size="11">11. B2 GLM (n 39)</text>
+<g><title>Retrieval k=3, B2 GLM: 33.3% (13/39), $0.000273 per instance</title><line class="a2" x1="467.1" x2="467.1" y1="222.9" y2="308.1" stroke-width="2" stroke-opacity="0.45"/><circle class="a2" cx="467.1" cy="270.0" r="5" stroke="none"/><text class="t1" x="474.1" y="265.0" font-size="10">12</text></g>
+<text class="t2" x="406" y="440" font-size="11">12. Retrieval k=3, B2 GLM (n 39)</text>
+<g><title>Retrieval k=5, B2 GLM: 35.9% (14/39), $0.000312 per instance</title><line class="a2" x1="475.1" x2="475.1" y1="215.3" y2="301.8" stroke-width="2" stroke-opacity="0.45"/><circle class="a2" cx="475.1" cy="262.3" r="5" stroke="none"/><text class="t1" x="482.1" y="275.3" font-size="10">13</text></g>
+<text class="t2" x="406" y="455" font-size="11">13. Retrieval k=5, B2 GLM (n 39)</text>
+<g><title>Retrieval k=10, B2 GLM: 35.9% (14/39), $0.000491 per instance</title><line class="a2" x1="502.8" x2="502.8" y1="215.3" y2="301.8" stroke-width="2" stroke-opacity="0.45"/><circle class="a2" cx="502.8" cy="262.3" r="5" stroke="none"/><text class="t1" x="509.8" y="257.3" font-size="10">14</text></g>
+<text class="t2" x="406" y="470" font-size="11">14. Retrieval k=10, B2 GLM (n 39)</text>
+<text class="t1" x="756" y="64" font-size="13" font-weight="600">Every dev instance</text>
+<line class="grid" x1="756" x2="1036" y1="370.0" y2="370.0"/>
+<text class="t2" x="750" y="374.0" font-size="11" text-anchor="end">0%</text>
+<line class="grid" x1="756" x2="1036" y1="310.0" y2="310.0"/>
+<text class="t2" x="750" y="314.0" font-size="11" text-anchor="end">20%</text>
+<line class="grid" x1="756" x2="1036" y1="250.0" y2="250.0"/>
+<text class="t2" x="750" y="254.0" font-size="11" text-anchor="end">40%</text>
+<line class="grid" x1="756" x2="1036" y1="190.0" y2="190.0"/>
+<text class="t2" x="750" y="194.0" font-size="11" text-anchor="end">60%</text>
+<line class="grid" x1="756" x2="1036" y1="130.0" y2="130.0"/>
+<text class="t2" x="750" y="134.0" font-size="11" text-anchor="end">80%</text>
+<line class="grid" x1="756" x2="1036" y1="70.0" y2="70.0"/>
+<text class="t2" x="750" y="74.0" font-size="11" text-anchor="end">100%</text>
+<line class="axis" x1="756.0" x2="756.0" y1="370" y2="374"/>
+<text class="t2" x="756.0" y="387" font-size="11" text-anchor="middle">$0.0001</text>
+<line class="axis" x1="896.0" x2="896.0" y1="370" y2="374"/>
+<text class="t2" x="896.0" y="387" font-size="11" text-anchor="middle">$0.001</text>
+<line class="axis" x1="1036.0" x2="1036.0" y1="370" y2="374"/>
+<text class="t2" x="1036.0" y="387" font-size="11" text-anchor="middle">$0.01</text>
+<line class="axis" x1="756" x2="1036" y1="370" y2="370"/>
+<g><title>B2 GLM, whole document: 58.2% (57/98), $0.000952 per instance</title><line class="a0" x1="893.0" x2="893.0" y1="167.7" y2="225.2" stroke-width="2" stroke-opacity="0.45"/><circle class="a0" cx="893.0" cy="195.5" r="5" stroke="none"/><text class="t1" x="900.0" y="190.5" font-size="10">15</text></g>
+<text class="t2" x="756" y="410" font-size="11">15. B2 GLM, whole document (n 98)</text>
+<g><title>Retrieval k=5, B2 GLM: 56.1% (55/98), $0.000285 per instance</title><line class="a2" x1="819.7" x2="819.7" y1="173.4" y2="231.2" stroke-width="2" stroke-opacity="0.45"/><circle class="a2" cx="819.7" cy="201.6" r="5" stroke="none"/><text class="t1" x="826.7" y="214.6" font-size="10">16</text></g>
+<text class="t2" x="756" y="425" font-size="11">16. Retrieval k=5, B2 GLM (n 98)</text>
+<g><title>Retrieval k=5, B2 DeepSeek: 56.1% (55/98), $0.000746 per instance</title><line class="a2" x1="878.2" x2="878.2" y1="173.4" y2="231.2" stroke-width="2" stroke-opacity="0.45"/><circle class="a2" cx="878.2" cy="201.6" r="5" stroke="none"/><text class="t1" x="885.2" y="196.6" font-size="10">17</text></g>
+<text class="t2" x="756" y="440" font-size="11">17. Retrieval k=5, B2 DeepSeek (n 98)</text>
+<g><title>Agent DeepSeek, prompt v0: 48.0% (47/98), $0.004278 per instance</title><line class="a3" x1="984.4" x2="984.4" y1="196.8" y2="255.0" stroke-width="2" stroke-opacity="0.45"/><circle class="a3" cx="984.4" cy="226.1" r="5" stroke="none"/><text class="t1" x="991.4" y="239.1" font-size="10">18</text></g>
+<text class="t2" x="756" y="455" font-size="11">18. Agent DeepSeek, prompt v0 (n 98)</text>
+<g><title>Agent DeepSeek, prompt v1: 61.5% (51/83), $0.003922 per instance</title><line class="a3" x1="979.1" x2="979.1" y1="156.4" y2="217.9" stroke-width="2" stroke-opacity="0.45"/><circle class="a3" cx="979.1" cy="185.6" r="5" stroke="none"/><text class="t1" x="986.1" y="180.6" font-size="10">19</text></g>
+<text class="t2" x="756" y="470" font-size="11">19. Agent DeepSeek, prompt v1 (n 83)</text>
+<g><title>Workers DeepSeek: 57.1% (56/98), $0.002444 per instance</title><line class="a4" x1="950.3" x2="950.3" y1="170.5" y2="228.2" stroke-width="2" stroke-opacity="0.45"/><circle class="a4" cx="950.3" cy="198.6" r="5" stroke="none"/><text class="t1" x="957.3" y="211.6" font-size="10">20</text></g>
+<text class="t2" x="756" y="485" font-size="11">20. Workers DeepSeek (n 98)</text>
+<circle class="a0" cx="21" cy="587" r="5" stroke="none"/><text class="t1" x="31" y="591" font-size="12">single call, whole document</text>
+<circle class="a1" cx="221" cy="587" r="5" stroke="none"/><text class="t1" x="231" y="591" font-size="12">loop and selection</text>
+<circle class="a2" cx="421" cy="587" r="5" stroke="none"/><text class="t1" x="431" y="591" font-size="12">single call, retrieved pages</text>
+<circle class="a3" cx="621" cy="587" r="5" stroke="none"/><text class="t1" x="631" y="591" font-size="12">tool-calling agent</text>
+<circle class="a4" cx="821" cy="587" r="5" stroke="none"/><text class="t1" x="831" y="591" font-size="12">workers</text>
+<text class="t2" x="16" y="615" font-size="11">DEV REHEARSAL, not a result. Source: runs/dev-rehearsal/summary.json (utc dev-rehearsal).</text>
+</svg>

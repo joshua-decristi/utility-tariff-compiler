@@ -1,0 +1,112 @@
+"""The dev rehearsal on invented outcomes: the holdout stays out of every rate and test, pairs use only shared
+instances, per-instance $ comes from the right calls, and every page and chart carries the rehearsal mark."""
+
+from __future__ import annotations
+
+import json
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import pytest
+
+from tariff_compiler import holdout
+from tariff_compiler.analysis import arms, chart, rehearsal, report
+from tariff_compiler.analysis.arms import Outcome
+from tariff_compiler.bench.plan import GLM
+
+LOCK = holdout.Lock(frozenset({"99"}), True)
+TUNE = [(f"T{i}", 1 + i // 3) for i in range(12)]  # 12 tune instances in utilities 1..4
+HELD = [("H0", 99), ("H1", 99)]  # two holdout instances
+
+
+def _o(label: str, eiaid: int, correct: bool, score: tuple[float, ...] = (0.0, 0.0, 0.0), usd: float = 0.001
+       ) -> Outcome:
+    return Outcome(label, eiaid, "short", "correct" if correct else "incorrect", False, score, usd,
+                   s_v4=(0.0, score[1], 0.0, 0.0), s_prime=(0.0, 0.0, 0.0))
+
+
+def _summary(pattern: dict[str, list[bool]]) -> dict:
+    """Every arm on TUNE + HELD; ``pattern`` gives an arm's tune correctness (default: all wrong). Holdout outputs
+    are all correct, so letting one into a rate or a test would show."""
+    outcomes = {}
+    for a in arms.ARMS:
+        tune = pattern.get(a.key, [False] * len(TUNE))
+        outcomes[a.key] = [_o(lab, u, ok) for (lab, u), ok in zip(TUNE, tune, strict=True)] + \
+                          [_o(lab, u, True) for lab, u in HELD]
+    held = {run: [_o(lab, u, True) for lab, u in HELD] for _, run, _ in arms.HOLDOUT_RUNS}
+    return rehearsal.summarize(outcomes, held, LOCK)
+
+
+def test_holdout_is_counted_and_never_enters_a_rate_or_a_test():
+    s = _summary({"b2-glm-short": [True] * 6 + [False] * 6})
+    a = s["arms"]["b2-glm-short"]
+    assert (a["n"], a["correct_at_full_coverage"]["k"], a["utilities"]) == (12, 6, 4)
+    assert a["holdout"] == {"n": 2, "correct": 2}
+    assert s["arms"]["workers-all"]["holdout"] == {"n": 2, "correct": 2, "run": "runs/workers-holdout"}
+    assert all(p["n"] == 12 for p in s["pairs"])
+    text = json.dumps(s)
+    assert '"H0"' not in text and '"T0"' not in text  # no instance label reaches the summary
+
+
+def test_the_repair_loop_pair_is_one_sided_on_its_discordant_instances_by_hand():
+    # loop right on T0..T5, B2-n right on T4..T7: only the loop on T0..T3 (4), only B2-n on T6, T7 (2)
+    loop = [True] * 6 + [False] * 6
+    b2n = [False] * 4 + [True] * 4 + [False] * 4
+    s = _summary({"loop-glm-short": loop, "b2n-glm-short": b2n})
+    h1 = next(p for p in s["pairs"] if (p["a"], p["b"]) == rehearsal.H1)
+    assert (h1["only_a"], h1["only_b"], h1["alternative"]) == (4, 2, "greater")
+    assert h1["difference"] == pytest.approx(2 / 12, abs=1e-4)  # stored to four decimals
+    assert h1["mcnemar_p"] == pytest.approx(22 / 64, abs=1e-4)  # P(X >= 4), X ~ Bin(6, 1/2) = (15 + 6 + 1) / 64
+    # utility sums: u1 (T0-T2) +3, u2 (T3-T5) +1, u3 (T6-T8) -2, u4 0; T >= 2 in 6 of 16 sign patterns
+    assert h1["cluster_permutation_p"] == pytest.approx(6 / 16)
+    assert s["holm"]["p"]["H1"] == h1["mcnemar_p"]
+
+
+def test_a_pair_uses_only_the_instances_both_arms_scored():
+    outcomes = {a.key: [_o(lab, u, True) for lab, u in TUNE] for a in arms.ARMS}
+    outcomes["agent-v1-all"] = outcomes["agent-v1-all"][:5]  # the agent scored 5 of the 12
+    held = {run: [] for _, run, _ in arms.HOLDOUT_RUNS}
+    s = rehearsal.summarize(outcomes, held, LOCK)
+    assert {p["n"] for p in s["pairs"] if "agent-v1-all" in (p["a"], p["b"])} == {5}
+
+
+def test_every_page_and_the_chart_carry_the_mark():
+    s = _summary({})
+    page, svg = report.render(s), chart.render(s, rehearsal.MARK)
+    assert page.startswith(f"# {rehearsal.MARK}") and page.count(rehearsal.MARK) >= 3
+    root = ET.fromstring(svg)  # well-formed
+    assert rehearsal.MARK in "".join(root.itertext())
+    assert report.CHART in page
+
+
+def _write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+
+
+def test_single_call_cost_is_b1s_first_call_or_every_b2_attempt_and_the_group_comes_from_document_size(tmp_path):
+    _write(tmp_path / arms.GROUP_PLAN, json.dumps({"instances": [{"label": "L1", "approx_tokens": 25000},
+                                                                  {"label": "L2", "approx_tokens": 100}]}))
+    rows = [{"label": "L1", "eiaid": 1, "baseline": b, "model": GLM, "status": "correct", "hard_fail": False,
+             "S": [0, 2, 1]} for b in ("B1", "B2")] + \
+           [{"label": "L2", "eiaid": 2, "baseline": "B2", "model": GLM, "status": "gt_unavailable", "hard_fail": False}]
+    _write(tmp_path / "runs/x/items.jsonl", "".join(json.dumps(r) + "\n" for r in rows))
+    rec = {"label": "L1", "model": GLM, "attempts": [
+        {"index": 0, "status": "ok", "prompt_tokens": 1_000_000, "completion_tokens": 0},
+        {"index": 1, "status": "ok", "prompt_tokens": 0, "completion_tokens": 1_000_000},
+        {"index": 2, "status": "failed", "prompt_tokens": 9_000_000, "completion_tokens": 0}]}
+    _write(tmp_path / "runs/x/calls/L1/0.json", json.dumps(rec))
+    b1 = arms.single_call("runs/x", "B1", GLM)(tmp_path)
+    b2 = arms.single_call("runs/x", "B2", GLM)(tmp_path)
+    # GLM's pinned list price: $0.0356 per 1M input tokens, $0.0815 per 1M output tokens
+    assert [o.usd for o in b1] == [pytest.approx(0.0356)]
+    assert [o.usd for o in b2] == [pytest.approx(0.0356 + 0.0815)]  # the failed attempt costs nothing
+    assert (b2[0].group, b2[0].score) == ("long", (0.0, 2.0, 1.0))  # gt_unavailable left out
+
+
+def test_loop_rows_drop_v4_from_the_shared_score_and_read_worst_as_infinite(tmp_path):
+    row = {"label": "L1", "eiaid": 1, "config": "loop", "status": "incorrect", "hard_fail": False, "usd": 0.002,
+           "S": [0, 1, "worst", 1], "S_prime": [0, "worst", 1]}
+    _write(tmp_path / "runs/m4-dev/items.jsonl", json.dumps({"label": "L1", "rows": [row]}) + "\n")
+    (o,) = arms.loop_runs("loop")(tmp_path)
+    assert o.score == (0.0, 1.0, 1.0) and o.s_v4 == (0.0, 1.0, float("inf"), 1.0)
