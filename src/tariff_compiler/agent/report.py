@@ -103,7 +103,8 @@ def _comparison(inp: Inputs) -> list[str]:
     lines = ["## Agent against the single call and self-consistency (tune, dev)", "",
              "The agent rows are the driver on every tune instance with each prompt version; the single call is the "
              "driver's retry baseline (B2, sample 0) from the existing runs on the same instances; self-consistency is "
-             "the equal-spend baseline (3 samples of B2, behavioural-majority selection). $ is list price from the "
+             "3 samples of B2 with behavioural-majority selection, from the existing runs (GLM on the short "
+             "instances only, so n says how many) and from the equal-spend baseline run. $ is list price from the "
              "reported usage, cached calls counted. 'no data' marks a scored run with no row for that length group "
              "(long documents dropped by the shrink rule, or no existing single call on them).", "",
              _line(["Length", "Arm", "n", *COLUMNS]), _line(["---"] * (len(COLUMNS) + 3))]
@@ -117,8 +118,12 @@ def _comparison(inp: Inputs) -> list[str]:
         single = _row(inp.tune[0][1], "single_call", g, driver)
         lines.append(_line([g, "Single call (B2)", str(single["n"]) if single else "—",
                             *_cells(single, inp.tune[0][1] is not None)]))
+        existing = _row(inp.tune[0][1], "self_consistency_existing", g, driver)
+        lines.append(_line([g, "Self-consistency (3 samples, existing runs)", str(existing["n"]) if existing else "—",
+                            *_cells(existing, inp.tune[0][1] is not None)]))
         sc = _row(inp.equal_spend_score, "self_consistency", g, driver)
-        lines.append(_line([g, "Self-consistency (3 samples)", str(sc["n"]) if sc else "—", *_sc(inp, g, driver)]))
+        lines.append(_line([g, "Self-consistency (3 samples, equal-spend run)", str(sc["n"]) if sc else "—",
+                            *_sc(inp, g, driver)]))
     return [*lines, ""]
 
 

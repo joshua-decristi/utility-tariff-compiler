@@ -430,7 +430,9 @@ def test_the_report_command_reads_each_committed_file_from_its_own_path(tmp_path
         put(plans.tune_plan(v)[0], {"calls_per_instance": [{"model": GLM}]})
     trace = [{"turn": 1, "cache_key": "k"}, {"step": 1, "turn": 1, "tool": "check", "clean": False}]
     put(f"{plans.tune_plan(0)[1]}/score.json", {"by_length": {"all": {GLM: _length_row(5, 20, 0.001111)}},
-                                                "single_call": {"all": {GLM: _length_row(3, 20, 0.000222)}}})
+                                                "single_call": {"all": {GLM: _length_row(3, 20, 0.000222)}},
+                                                "self_consistency_existing": {
+                                                    "short": {GLM: _length_row(6, 15, 0.000888)}}})
     put(f"{plans.tune_plan(1)[1]}/score.json", {"by_length": {"all": {GLM: _length_row(9, 20, 0.003333)}},
                                                 "self_correction": {"label": "T7", "model": GLM, "end": "submitted",
                                                                     "trace": trace}})
@@ -449,10 +451,14 @@ def test_the_report_command_reads_each_committed_file_from_its_own_path(tmp_path
     assert "| all | Agent, prompt v0 | 20 | 25.0% (5/20;" in page and "$0.001111 |" in page
     assert "| all | Agent, prompt v1 | 20 | 45.0% (9/20;" in page and "$0.003333 |" in page
     assert "| all | Single call (B2) | 20 | 15.0% (3/20;" in page and "$0.000222 |" in page
-    assert "| short | Self-consistency (3 samples) | 12 | 33.3% (4/12;" in page and "$0.000777 |" in page
+    assert "| short | Self-consistency (3 samples, equal-spend run) | 12 | 33.3% (4/12;" in page
+    assert "$0.000777 |" in page
+    # the existing samples (GLM's, on the short tune instances), from the v0 tune score, with their own count
+    assert "| short | Self-consistency (3 samples, existing runs) | 15 | 40.0% (6/15;" in page and "$0.000888 |" in page
+    assert "| long | Self-consistency (3 samples, existing runs) | — | no data |" in page
     # a scored run that holds no row for a group (long documents shrunk away, or no existing single call on them)
     # reads 'no data', not 'not run yet'
-    assert "| long | Self-consistency (3 samples) | — | no data |" in page
+    assert "| long | Self-consistency (3 samples, equal-spend run) | — | no data |" in page
     assert "| short | Single call (B2) | — | no data |" in page and "| long | Agent, prompt v1 | — | no data |" in page
     assert f"- {GLM}, prompt v1: 8 of 15 correct at full coverage, 2 hard fails, $0.004444 per instance." in page
     assert ("Decision: run. Agent $0.005555 per instance against 3 single calls $0.006666; baseline worst case "

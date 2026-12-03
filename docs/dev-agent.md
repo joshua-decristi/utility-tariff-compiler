@@ -16,19 +16,22 @@ Driver: not run yet.
 
 ## Agent against the single call and self-consistency (tune, dev)
 
-The agent rows are the driver on every tune instance with each prompt version; the single call is the driver's retry baseline (B2, sample 0) from the existing runs on the same instances; self-consistency is the equal-spend baseline (3 samples of B2, behavioural-majority selection). $ is list price from the reported usage, cached calls counted. 'no data' marks a scored run with no row for that length group (long documents dropped by the shrink rule, or no existing single call on them).
+The agent rows are the driver on every tune instance with each prompt version; the single call is the driver's retry baseline (B2, sample 0) from the existing runs on the same instances; self-consistency is 3 samples of B2 with behavioural-majority selection, from the existing runs (GLM on the short instances only, so n says how many) and from the equal-spend baseline run. $ is list price from the reported usage, cached calls counted. 'no data' marks a scored run with no row for that length group (long documents dropped by the shrink rule, or no existing single call on them).
 
 | Length | Arm | n | Correct @ full coverage | Hard fails | Steps / instance | Input tokens / instance | Output tokens / instance | $ / instance |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | short | Agent, prompt v0 | — | not run yet | — | — | — | — | — |
 | short | Single call (B2) | — | not run yet | — | — | — | — | — |
-| short | Self-consistency (3 samples) | — | not run yet | — | — | — | — | — |
+| short | Self-consistency (3 samples, existing runs) | — | not run yet | — | — | — | — | — |
+| short | Self-consistency (3 samples, equal-spend run) | — | not run yet | — | — | — | — | — |
 | long | Agent, prompt v0 | — | not run yet | — | — | — | — | — |
 | long | Single call (B2) | — | not run yet | — | — | — | — | — |
-| long | Self-consistency (3 samples) | — | not run yet | — | — | — | — | — |
+| long | Self-consistency (3 samples, existing runs) | — | not run yet | — | — | — | — | — |
+| long | Self-consistency (3 samples, equal-spend run) | — | not run yet | — | — | — | — | — |
 | all | Agent, prompt v0 | — | not run yet | — | — | — | — | — |
 | all | Single call (B2) | — | not run yet | — | — | — | — | — |
-| all | Self-consistency (3 samples) | — | not run yet | — | — | — | — | — |
+| all | Self-consistency (3 samples, existing runs) | — | not run yet | — | — | — | — | — |
+| all | Self-consistency (3 samples, equal-spend run) | — | not run yet | — | — | — | — | — |
 
 ## Holdout, once (totals only)
 
