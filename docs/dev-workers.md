@@ -53,22 +53,28 @@ List price from the reported usage, cached calls counted.
 
 ## Against the single call and the agent on the same instances (tune, dev)
 
-Each arm's rows are on the instances the workers run scored that the arm also has (n says how many), from the existing runs' records replayed at $0: DeepSeek's retry baseline on the whole document (short documents only) and on the retrieval arm's top 5 pages, and the tool-calling agent with prompt v1.
+Each arm's row is on the instances the workers run scored that the arm also has (n says how many), from the existing runs' records replayed at $0: DeepSeek's retry baseline on the whole document (short documents only) and on the retrieval arm's top 5 pages, and the tool-calling agent with prompt v1. The row under it is the workers on exactly those instances; the workers on every instance they scored are in the first table.
 
 | Length | Arm | n | Correct @ full coverage | Hard fails | Input tokens | Output tokens | $ / instance |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| short | Workers | — | not run yet | — | — | — | — |
 | short | Single call, whole document (B2) | — | not run yet | — | — | — | — |
+| short | Workers, same instances | — | not run yet | — | — | — | — |
 | short | Single call, retrieval k = 5 (B2) | — | not run yet | — | — | — | — |
+| short | Workers, same instances | — | not run yet | — | — | — | — |
 | short | Tool-calling agent, prompt v1 | — | not run yet | — | — | — | — |
-| long | Workers | — | not run yet | — | — | — | — |
+| short | Workers, same instances | — | not run yet | — | — | — | — |
 | long | Single call, whole document (B2) | — | not run yet | — | — | — | — |
+| long | Workers, same instances | — | not run yet | — | — | — | — |
 | long | Single call, retrieval k = 5 (B2) | — | not run yet | — | — | — | — |
+| long | Workers, same instances | — | not run yet | — | — | — | — |
 | long | Tool-calling agent, prompt v1 | — | not run yet | — | — | — | — |
-| all | Workers | — | not run yet | — | — | — | — |
+| long | Workers, same instances | — | not run yet | — | — | — | — |
 | all | Single call, whole document (B2) | — | not run yet | — | — | — | — |
+| all | Workers, same instances | — | not run yet | — | — | — | — |
 | all | Single call, retrieval k = 5 (B2) | — | not run yet | — | — | — | — |
+| all | Workers, same instances | — | not run yet | — | — | — | — |
 | all | Tool-calling agent, prompt v1 | — | not run yet | — | — | — | — |
+| all | Workers, same instances | — | not run yet | — | — | — | — |
 
 ## Routes (tune, counts)
 

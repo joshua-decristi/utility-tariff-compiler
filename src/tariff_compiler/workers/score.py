@@ -126,8 +126,11 @@ def rows(plan: Mapping[str, Any], records: Iterable[Mapping[str, Any]], c: Conte
 
 # --- summaries ------------------------------------------------------------------------------------------------------
 
+SCORED = ("correct", "incorrect", "compile_failed")  # an output's status once scored (not run: not scored)
+
+
 def _scored(rs: Iterable[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
-    return [r for r in rs if r["status"] in ("correct", "incorrect", "compile_failed")]
+    return [r for r in rs if r["status"] in SCORED]
 
 
 def separation(rs: Sequence[Mapping[str, Any]], signal: str) -> dict[str, Any]:

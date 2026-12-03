@@ -400,10 +400,11 @@ def test_the_holdout_plan_is_written_only_after_the_tune_run_and_at_its_settings
     assert hold["tune_run"]["critic_repairs"] == 0 and [i["label"] for i in hold["instances"]] == ["W5"]
 
 
-def test_the_comparison_arms_are_scored_on_the_workers_instances_they_also_have(root, tmp_path, engine):
+def test_each_comparison_arm_is_paired_with_the_workers_on_the_same_instances(root, tmp_path, engine):
     """Saved single-call jobs (whole document: W1 right, W2 wrong; retrieval: W1 wrong) and an agent v1 plan of W1, W2
     and the holdout W5 with submissions for W1 (right) and W5: each arm's rows cover only the workers' scored
-    instances (W1, W2, W4) that the arm also has, and the report prints them."""
+    instances (W1, W2, W4) that the arm also has, and the workers are scored again on exactly those instances (the
+    workers got W1 right after the critic's repair, W2 wrong and W4 not compiled), printed right under the arm."""
     plan = plans.build_tune_plan(_src(root))
     deps = _deps(root, tmp_path / "a", plan, world())
     tooling = _tooling(tmp_path, engine)
@@ -434,14 +435,27 @@ def test_the_comparison_arms_are_scored_on_the_workers_instances_they_also_have(
         records.write(root / agent_dir, [{"label": label, "model": DS, "outcome": outcome}], lambda r: "deepseek")
 
     _, s = _score(plan, deps, tooling, engine)
-    arms = {k: v["all"][DS] for k, v in s["comparisons"].items()}
+    assert s["by_length"]["all"]["n"] == 3  # the workers' own row is on all three
+    arms = {k: v["arm"]["all"][DS] for k, v in s["comparisons"].items()}
     assert {k: (a["n"], a["correct_at_full_coverage"]["k"]) for k, a in arms.items()} == {
         "single_whole": (2, 1), "single_retrieval": (1, 0), "agent_v1": (1, 1)}
+    paired = {k: v["workers"]["all"] for k, v in s["comparisons"].items()}
+    assert {k: (w["n"], w["correct_at_full_coverage"]["k"], w["hard_fail"]["k"]) for k, w in paired.items()} == {
+        "single_whole": (2, 1, 0), "single_retrieval": (1, 1, 0), "agent_v1": (1, 1, 0)}  # W1 and W2; W1; W1
+    assert set(s["comparisons"]["single_whole"]["workers"]) == {"all", "short"}  # W1 and W2 are both short
     page, _ = report.render(report.Inputs(plan, s, None, None))
-    assert "| all | Single call, whole document (B2) | 2 | 50.0% (1/2; 9.5–90.5%) |" in page
-    assert "| all | Single call, retrieval k = 5 (B2) | 1 | 0.0% (0/1; 0.0–79.3%) |" in page
-    assert "| all | Tool-calling agent, prompt v1 | 1 | 100.0% (1/1; 20.7–100.0%) | 0.0% (0/1; 0.0–79.3%) | 2,000 | " \
-           "200 |" in page
+    lines = page.splitlines()
+
+    def under(arm_line: str) -> str:
+        return lines[next(i for i, x in enumerate(lines) if x.startswith(arm_line)) + 1]
+
+    assert under("| all | Single call, whole document (B2) | 2 | 50.0% (1/2; 9.5–90.5%) |").startswith(
+        "| all | Workers, same instances | 2 | 50.0% (1/2; 9.5–90.5%) | 0.0% (0/2;")
+    assert under("| all | Single call, retrieval k = 5 (B2) | 1 | 0.0% (0/1; 0.0–79.3%) |").startswith(
+        "| all | Workers, same instances | 1 | 100.0% (1/1; 20.7–100.0%) |")
+    assert under("| all | Tool-calling agent, prompt v1 | 1 | 100.0% (1/1; 20.7–100.0%) | 0.0% (0/1; 0.0–79.3%) | "
+                 "2,000 | 200 |").startswith("| all | Workers, same instances | 1 | 100.0% (1/1; 20.7–100.0%) |")
+    assert not any(x.startswith("| all | Workers, same instances | 3 |") for x in lines)
 
 
 # --- the signals ----------------------------------------------------------------------------------------------------
@@ -518,7 +532,9 @@ def test_the_static_trace_is_the_first_repair_that_turned_a_wrong_output_right()
 def test_the_report_renders_not_run_yet_rows_then_the_scored_rows_with_no_text(root, tmp_path, engine):
     page, facts = report.render(report.Inputs(None, None, None, None))
     assert facts == {"tune_planned": False, "tune_scored": False, "holdout_planned": False, "holdout_scored": False}
-    assert page.count(report.NOT_RUN) == 2 + 3 + 9 + 9 + 12 + 3 and "Wilson 95%" in page
+    # plans 2, lengths 3, signals 3 x 3, workers 3 x 3, comparisons 3 lengths x 3 arms x (arm, workers on the same
+    # instances), then routes, holdout and the trace
+    assert page.count(report.NOT_RUN) == 2 + 3 + 9 + 9 + 3 * 3 * 2 + 3 and "Wilson 95%" in page
     plan = plans.build_tune_plan(_src(root))
     deps = _deps(root, tmp_path / "a", plan, world())
     tooling = _tooling(tmp_path, engine)

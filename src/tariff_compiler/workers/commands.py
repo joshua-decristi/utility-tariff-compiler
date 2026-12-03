@@ -12,7 +12,7 @@ and numbers; holdout instances appear in totals only.
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -117,21 +117,27 @@ def replay(plan: Mapping[str, Any], marker: Mapping[str, Any], root: Path, mater
                             material_for, bills)
 
 
-def comparisons(instances: list[Mapping[str, Any]], c: agent_score.Context, cache: ResponseCache, root: Path
-                ) -> dict[str, Any]:
-    """The single call (whole document, retrieval top 5) and the agent with prompt v1 on ``instances``, by length."""
-    out: dict[str, Any] = {}
+def comparisons(workers_rows: Sequence[Mapping[str, Any]], instances: list[Mapping[str, Any]], c: agent_score.Context,
+                cache: ResponseCache, root: Path) -> dict[str, Any]:
+    """The single call (whole document, retrieval top 5) and the agent with prompt v1 on ``instances`` (the workers'
+    scored ones), by length: per arm its own rows (``arm``) and the workers' rows on exactly the instances that arm
+    scored (``workers``), so each pair is compared on the same instances."""
+    arms: dict[str, list[dict[str, Any]]] = {}
     for key, dirs in (("single_whole", SINGLE_WHOLE), ("single_retrieval", SINGLE_RETRIEVAL)):
         existing = agent_commands.existing_b2(root, cache, dirs)
         cc = agent_score.Context(c.gt_for, c.pages_for, c.panel_for, c.meta_for, c.eia_price_for, c.engine, existing)
-        out[key] = agent_score.by_length(agent_score.baseline_rows(instances, DEEPSEEK, cc, 1))
+        arms[key] = agent_score.baseline_rows(instances, DEEPSEEK, cc, 1)
     plan_file, run_dir = AGENT_V1
     if (root / plan_file).exists() and (root / run_dir / "calls").exists():
         agent_plan = json.loads((root / plan_file).read_text())
         wanted = {i["label"] for i in instances}
         agent_plan = agent_plan | {"instances": [i for i in agent_plan["instances"] if i["label"] in wanted]}
-        rows, _ = agent_score.agent_rows(agent_plan, call_records.load(root / run_dir), c, cache)
-        out["agent_v1"] = agent_score.by_length(rows)
+        arms["agent_v1"], _ = agent_score.agent_rows(agent_plan, call_records.load(root / run_dir), c, cache)
+    out: dict[str, Any] = {}
+    for key, rows in arms.items():
+        both = {r["label"] for r in rows if r["status"] in score_mod.SCORED}
+        out[key] = {"arm": agent_score.by_length(rows),
+                    "workers": score_mod.by_length([r for r in workers_rows if r["label"] in both])}
     return out
 
 
@@ -156,8 +162,8 @@ def scored(plan: Mapping[str, Any], marker: Mapping[str, Any], recs: list[dict[s
     summary = score_mod.summarize(plan, rows, recs, sc.lock)
     if plan["kind"] == "tune":
         labels = set(summary["scored_labels"])
-        summary["comparisons"] = comparisons([i for i in plan["instances"] if i["label"] in labels], sc.c, sc.cache,
-                                             sc.root)
+        summary["comparisons"] = comparisons(rows, [i for i in plan["instances"] if i["label"] in labels], sc.c,
+                                             sc.cache, sc.root)
     summary["run"] = {"commit": marker.get("commit"), "status": marker["status"],
                       "plan_sha256": marker.get("plan_sha256"),
                       **{k: marker[k] for k in ("dropped_instances", run_mod.DROPPED_REPAIR) if k in marker}}

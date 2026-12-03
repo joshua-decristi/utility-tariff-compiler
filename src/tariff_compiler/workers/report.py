@@ -23,6 +23,7 @@ SIGNAL_NAMES = {"S": "Pinned score S (hard fail, V2 failures, V5 flag)",
                 "SC": "Pinned score with the critic added (S, then C)"}
 ARMS = {"single_whole": "Single call, whole document (B2)", "single_retrieval": "Single call, retrieval k = 5 (B2)",
         "agent_v1": "Tool-calling agent, prompt v1"}
+PAIRED = "Workers, same instances"
 TRACE_KEYS = ("step", "from", "to", "reason")
 
 
@@ -152,18 +153,21 @@ def _workers_row(w: Mapping[str, Any] | None) -> Mapping[str, Any] | None:
 
 def _comparison(inp: Inputs) -> list[str]:
     lines = ["## Against the single call and the agent on the same instances (tune, dev)", "",
-             "Each arm's rows are on the instances the workers run scored that the arm also has (n says how many), "
+             "Each arm's row is on the instances the workers run scored that the arm also has (n says how many), "
              "from the existing runs' records replayed at $0: DeepSeek's retry baseline on the whole document "
              "(short documents only) and on the retrieval arm's top 5 pages, and the tool-calling agent with prompt "
-             "v1.", "", *_head(["Length", "Arm", "n", "Correct @ full coverage", "Hard fails", "Input tokens",
-                                "Output tokens", "$ / instance"])]
+             "v1. The row under it is the workers on exactly those instances; the workers on every instance they "
+             "scored are in the first table.", "",
+             *_head(["Length", "Arm", "n", "Correct @ full coverage", "Hard fails", "Input tokens", "Output tokens",
+                     "$ / instance"])]
     s = inp.tune_score
     for g in GROUPS:
-        lines.append(_line([g, "Workers", *_arm_cells(_workers_row(_by(s, g)), s is not None)]))
         for key, name in ARMS.items():
-            by = (((s or {}).get("comparisons") or {}).get(key) or {}).get(g) or {}
-            row = next(iter(by.values()), None)
+            pair = ((s or {}).get("comparisons") or {}).get(key) or {}
+            row = next(iter(((pair.get("arm") or {}).get(g) or {}).values()), None)
             lines.append(_line([g, name, *_arm_cells(row, s is not None)]))
+            lines.append(_line([g, PAIRED, *_arm_cells(_workers_row((pair.get("workers") or {}).get(g)),
+                                                       s is not None)]))
     return [*lines, ""]
 
 
