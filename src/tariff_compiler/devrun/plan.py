@@ -141,20 +141,25 @@ class DevPlan:
     max_schema_retries: int
     slice_usd: float
     shrink_order: tuple[str, ...] = ()  # models a run with --shrink drops, in order, until it fits (further plans)
+    retrieval_k: int | None = None  # send only the k pages the page index ranks best (retrieval plans); None: all
+    cached_jobs_free: bool = False  # a job the response cache replays whole adds $0 to the worst case (plans saying so)
 
     @classmethod
     def from_json(cls, plan: Mapping[str, Any]) -> DevPlan:
         return cls(plan["experiment"], tuple(Instance.from_json(i) for i in plan["instances"]),
                    tuple(Call.from_json(c) for c in plan["calls_per_instance"]), plan["models"], plan["prompt"]["path"],
                    plan["prompt"]["retry_overhead_tokens_est"], plan["max_schema_retries"], plan["slice_usd"],
-                   tuple(plan.get("shrink_order") or ()))
+                   tuple(plan.get("shrink_order") or ()), (plan.get("retrieval") or {}).get("k"),
+                   bool(plan.get("cached_jobs_free", False)))
 
     def to_json(self) -> dict[str, Any]:
         out = {"experiment": self.experiment, "instances": [i.to_json() for i in self.instances],
                "calls_per_instance": [c.to_json() for c in self.calls], "models": dict(self.settings),
                "prompt": {"path": self.prompt_path, "retry_overhead_tokens_est": self.retry_overhead},
                "max_schema_retries": self.max_schema_retries, "slice_usd": self.slice_usd}
-        return out | ({"shrink_order": list(self.shrink_order)} if self.shrink_order else {})
+        out |= {"shrink_order": list(self.shrink_order)} if self.shrink_order else {}
+        out |= {"cached_jobs_free": True} if self.cached_jobs_free else {}
+        return out | ({"retrieval": {"k": self.retrieval_k}} if self.retrieval_k is not None else {})
 
 
 @dataclass(frozen=True)
@@ -443,7 +448,7 @@ def derive_n(loop_mean_usd: float, b2_mean_usd: float, limit: int = 99) -> int |
 def choose_tau(coverage: dict[float | None, float]) -> float | None:
     """The smallest tau (None = no bound, the largest) with coverage >= min(target, coverage(None))."""
     target = min(TAU_TARGET_COVERAGE, coverage[None])
-    order = sorted((t for t in coverage if t is not None)) + [None]
+    order = sorted(t for t in coverage if t is not None) + [None]
     return next(t for t in order if coverage[t] >= target - 1e-12)
 
 
@@ -491,14 +496,14 @@ def _settings(model: str, qwen: Settings) -> Settings:
     return dict(qwen) if model == QWEN else dict(MODEL_SETTINGS[model])
 
 
-def _worst(instances: list[dict[str, Any]], models: list[str], settings: Mapping[str, Settings], retry_overhead: int
-           ) -> dict[str, float]:
-    by = {m: sum(call_worst_usd(m, i["prompt_tokens_est"], retry_overhead, MAX_SCHEMA_RETRIES, settings[m]["max_tokens"])
-                 for i in instances) for m in models}
+def worst_by_model(instances: list[dict[str, Any]], models: list[str], settings: Mapping[str, Settings],
+                   retry_overhead: int) -> dict[str, float]:
+    by = {m: sum(call_worst_usd(m, i["prompt_tokens_est"], retry_overhead, MAX_SCHEMA_RETRIES,
+                                settings[m]["max_tokens"]) for i in instances) for m in models}
     return {m: round(v, 6) for m, v in sorted(by.items())} | {"total": round(sum(by.values()), 6)}
 
 
-def _ceil_cents(x: float) -> float:
+def ceil_cents(x: float) -> float:
     return math.ceil(round(x * 100, 6)) / 100
 
 
@@ -532,11 +537,11 @@ def build_baseline_plans(rows: list[dict[str, Any]], split: dict[str, Any], inde
     out: dict[str, dict[str, Any]] = {}
     # the short plan's ceiling is fixed by the primary settings; under the fallback the plan keeps the longest
     # sha256-order prefix whose worst case fits that same ceiling, so it never takes more of the sub-budget
-    short_ceiling = _ceil_cents(_worst(short, [QWEN], {QWEN: QWEN_SETTINGS}, ro)["total"])
+    short_ceiling = ceil_cents(worst_by_model(short, [QWEN], {QWEN: QWEN_SETTINGS}, ro)["total"])
     n_all = len(short)
-    while fallback and short and _worst(short, [QWEN], {QWEN: qwen}, ro)["total"] > short_ceiling:
+    while fallback and short and worst_by_model(short, [QWEN], {QWEN: qwen}, ro)["total"] > short_ceiling:
         short = short[:-1]
-    sw = _worst(short, [QWEN], {QWEN: qwen}, ro)
+    sw = worst_by_model(short, [QWEN], {QWEN: qwen}, ro)
     out["qwen-short"] = {
         "plan": "Qwen retry baseline (B1 and B2) on the baselines plan's short dev instances",
         "name": "qwen-short", "run_dir": BASELINE_PLANS["qwen-short"][1], **common,
@@ -554,7 +559,7 @@ def build_baseline_plans(rows: list[dict[str, Any]], split: dict[str, Any], inde
     }
     models = [GLM, DEEPSEEK, QWEN]
     settings = {m: _settings(m, qwen) for m in models}
-    lw = _worst(long, models, settings, ro)
+    lw = worst_by_model(long, models, settings, ro)
     out["long"] = {
         "plan": "Retry baseline (B1 and B2) of GLM, DeepSeek and Qwen on the dev instances over the token limit",
         "name": "long", "run_dir": BASELINE_PLANS["long"][1], **common,
@@ -605,11 +610,13 @@ def validate_baseline_plan(plan: dict[str, Any], root: Path, split_sha256: str) 
     pr = plan.get("prompt") or {}
     if bad_prompt := preflight.prompt_problem(pr, root):
         problems.append(bad_prompt)
-    elif prompt_mod.retry_overhead_tokens(prompt_mod.load_template(root / pr["path"])) != pr.get("retry_overhead_tokens_est"):
+    elif (prompt_mod.retry_overhead_tokens(prompt_mod.load_template(root / pr["path"]))
+          != pr.get("retry_overhead_tokens_est")):
         problems.append("retry_overhead_mismatch")
     if not (problems and any(p.startswith("model_") for p in problems)):
         settings = plan.get("models") or {}
-        recomputed = _worst(plan.get("instances", []), models, settings, pr.get("retry_overhead_tokens_est", 0))
+        recomputed = worst_by_model(plan.get("instances", []), models, settings,
+                                    pr.get("retry_overhead_tokens_est", 0))
         if recomputed != plan.get("worst_case_usd"):
             problems.append("worst_case_mismatch")
         order = list(plan.get("shrink_order") or [])

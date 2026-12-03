@@ -1,0 +1,740 @@
+{
+  "plan": "Retrieval arm at k = 5: GLM retry baseline (B1 and B2) on the top 5 pages, long tune dev instances",
+  "name": "retrieval-k5",
+  "run_dir": "runs/retrieval-k5",
+  "experiment": "retrieval",
+  "split_sha256": "f255263759c0d4c3007684e85d558d89c12c223ae7f5972b51755fcd2e85a35c",
+  "baselines": [
+    "B1",
+    "B2"
+  ],
+  "max_schema_retries": 1,
+  "samples": 1,
+  "order": "sha256(label)",
+  "prompt": {
+    "path": "prereg/m3-ir-prompt.md",
+    "sha256": "eb69d5dd03b8b0c5a941df9703130bc74885c39759a50212b878cff19ce36655",
+    "retry_overhead_tokens_est": 1101
+  },
+  "versions": {
+    "ir_version": "0.1",
+    "importer_version": "urdb-ir-0.1",
+    "scoring_version": "urdbjson-contract-1",
+    "engine_version": "pysam-7.1.1/rates-1/timed"
+  },
+  "v5_source": {
+    "eia861_zip_sha256": "f59f6c732bf685fe0a1591b32227f5ce572dc0dfd26bb5caaeed128ac4e3a396"
+  },
+  "sub_budget_usd": 0.6,
+  "failure_rule": "Never retried shorter. A reply cut off at max_tokens (finish_reason length) is scored as it parses (a hard fail if it does not, after B2's one schema retry). A call that fails for time (the client's deadline) or any error other than a provider outage leaves its output missing: compile_failed, a hard fail. A provider outage (an HTTP 5xx or no-endpoint error) is retried later, as for the existing arms: the run is resumed once with --resume (finished calls replay at $0) only if every failed call in its summary is an outage, since a resume re-sends every failed call. Whatever is still failed is scored with --allow-incomplete and counted in the summary.",
+  "default_k_rule": "After the k = 3, 5 and 10 runs on the long tune instances are scored (utc dev-score --plan), the default k is the k whose GLM retry baseline (B2) has the most instances correct at full coverage in its committed score; a tie goes to the smaller k. `utc plan-retrieval-default` applies this rule and writes the default-k plan: every dev instance, holdout included (reported as totals only), GLM and DeepSeek.",
+  "shrink_rule": "If the default-k plan's worst case does not fit min(its ceiling, the retrieval sub-budget's headroom), the orchestrator runs it with --shrink, which drops DeepSeek. If GLM alone still does not fit (the runner refuses, nothing sent) and the default k is 10, the orchestrator runs the fallback plan instead: GLM alone at the next smaller k (5), written beside the default plan by the same command. Otherwise the default-k run is reported as not run.",
+  "worst_case_rule": "Each job (an instance and a model) is B2 at max_tokens on both calls, as in the baselines plan, on its real retrieved prompt; worst_case_usd counts every job. When the run starts, a job that the response cache replays whole ($0, nothing sent: the same requests were made by an earlier run, e.g. a short document sent whole, or a long one at the same k) counts $0 toward the run's worst case and its --shrink decision (cached_jobs_free); the run marker records how many.",
+  "cached_jobs_free": true,
+  "run_once": true,
+  "retrieval": {
+    "k": 5,
+    "index": "bm25-1",
+    "k1": 1.5,
+    "b": 0.75,
+    "token": "[a-z0-9]+",
+    "stopwords": [
+      "a",
+      "an",
+      "and",
+      "as",
+      "at",
+      "by",
+      "for",
+      "in",
+      "is",
+      "of",
+      "on",
+      "or",
+      "the",
+      "to",
+      "with"
+    ],
+    "descriptor_fields": [
+      "utility",
+      "sector",
+      "schedule"
+    ],
+    "generic_terms": [
+      "rate",
+      "schedule",
+      "charge",
+      "charges",
+      "energy",
+      "kwh",
+      "demand",
+      "kw",
+      "customer",
+      "monthly",
+      "minimum",
+      "summer",
+      "winter",
+      "peak"
+    ],
+    "tie_break": "page number, earlier first",
+    "pages_rule": "Each instance's prompt is the baselines prompt with the top k pages of the BM25 page index in place of the whole document: the query is the descriptor's utility, sector and schedule name plus the fixed generic terms (never the answer key); the pages are sent in page order, each behind its [page N] marker with its number in the whole document, so a citation names the page it was copied from and V2 checks it against that page of the whole document. A document of at most k pages is sent whole. Only the pages sent are scanned for instruction-like passages, logged by page number and pattern name."
+  },
+  "instances": [
+    {
+      "label": "67cefc044fc6ec6f680f363e",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        5,
+        21
+      ],
+      "prompt_tokens_est": 10997
+    },
+    {
+      "label": "68c303da071fbce7f505bbd8",
+      "eiaid": 24889,
+      "doc_sha256": "651ca2e8bbdb41eafbe2e63875d0874498a9442b5f23da8850ead0a3babe319d",
+      "complexity": "TOU",
+      "approx_tokens": 23605,
+      "n_pages": 43,
+      "pages_sent": [
+        9,
+        11,
+        13,
+        15,
+        27
+      ],
+      "prompt_tokens_est": 7762
+    },
+    {
+      "label": "69392d5e0b0bb3768e0b5588",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "demand",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "pages_sent": [
+        15,
+        21,
+        24,
+        122,
+        132
+      ],
+      "prompt_tokens_est": 9458
+    },
+    {
+      "label": "69392659e9e91cb48b093acc",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "TOU",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "pages_sent": [
+        8,
+        11,
+        17,
+        21,
+        132
+      ],
+      "prompt_tokens_est": 8562
+    },
+    {
+      "label": "67cf26e7da3a7a657708aa8b",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "pages_sent": [
+        2,
+        3,
+        5,
+        13,
+        16
+      ],
+      "prompt_tokens_est": 10864
+    },
+    {
+      "label": "689b0b3b6646d62458061528",
+      "eiaid": 9726,
+      "doc_sha256": "2ddc5d1144982adfb9390a6d8abd6dae799b8d0e54bd26cb064170e93bea248f",
+      "complexity": "TOU",
+      "approx_tokens": 55490,
+      "n_pages": 73,
+      "pages_sent": [
+        9,
+        14,
+        23,
+        24,
+        68
+      ],
+      "prompt_tokens_est": 11854
+    },
+    {
+      "label": "67cf1bc7035ffa4f310631cf",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        5,
+        21
+      ],
+      "prompt_tokens_est": 10996
+    },
+    {
+      "label": "69392d900b0bb3768e0b5589",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "demand",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "pages_sent": [
+        21,
+        27,
+        33,
+        122,
+        132
+      ],
+      "prompt_tokens_est": 9408
+    },
+    {
+      "label": "67cef953035ffa4f310631ce",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "tiered",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        5,
+        13
+      ],
+      "prompt_tokens_est": 10381
+    },
+    {
+      "label": "67cefb4bd924c9ab0001b77d",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "tiered",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        5,
+        13
+      ],
+      "prompt_tokens_est": 10381
+    },
+    {
+      "label": "693922d1934ab414e30871cb",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "flat",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "pages_sent": [
+        7,
+        10,
+        11,
+        21,
+        132
+      ],
+      "prompt_tokens_est": 9012
+    },
+    {
+      "label": "69ef9bb3cbf94a26ea0fddfa",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        8,
+        12
+      ],
+      "prompt_tokens_est": 11332
+    },
+    {
+      "label": "69ef9bbdb6ac982d0805bcb9",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        8,
+        12
+      ],
+      "prompt_tokens_est": 11331
+    },
+    {
+      "label": "69af0aa087487464bd09786c",
+      "eiaid": 18429,
+      "doc_sha256": "35adcb56b2e754afd4fa903394a087a7442e500f83123ca118c41849921958d3",
+      "complexity": "demand",
+      "approx_tokens": 21825,
+      "n_pages": 57,
+      "pages_sent": [
+        14,
+        15,
+        21,
+        23,
+        57
+      ],
+      "prompt_tokens_est": 5798
+    },
+    {
+      "label": "66a7d0902b9349479d03c238",
+      "eiaid": 18429,
+      "doc_sha256": "103440e415bb13e1865f4236a1c9f30bdb3085d48dff25a0d59a41a27d0f925b",
+      "complexity": "demand",
+      "approx_tokens": 21162,
+      "n_pages": 57,
+      "pages_sent": [
+        14,
+        15,
+        21,
+        23,
+        57
+      ],
+      "prompt_tokens_est": 5794
+    },
+    {
+      "label": "69efca55e4a94db8a80bfc3a",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        21,
+        31
+      ],
+      "prompt_tokens_est": 11294
+    },
+    {
+      "label": "66a7d0f5ad5e5f4d84062c73",
+      "eiaid": 18429,
+      "doc_sha256": "103440e415bb13e1865f4236a1c9f30bdb3085d48dff25a0d59a41a27d0f925b",
+      "complexity": "demand",
+      "approx_tokens": 21162,
+      "n_pages": 57,
+      "pages_sent": [
+        14,
+        15,
+        21,
+        38,
+        57
+      ],
+      "prompt_tokens_est": 5531
+    },
+    {
+      "label": "69ef9ad6ca9e815b0e0a185a",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "tiered",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        12,
+        30
+      ],
+      "prompt_tokens_est": 10046
+    },
+    {
+      "label": "69af0ab4cdc3e6e8f607286f",
+      "eiaid": 18429,
+      "doc_sha256": "35adcb56b2e754afd4fa903394a087a7442e500f83123ca118c41849921958d3",
+      "complexity": "demand",
+      "approx_tokens": 21825,
+      "n_pages": 57,
+      "pages_sent": [
+        14,
+        15,
+        21,
+        38,
+        57
+      ],
+      "prompt_tokens_est": 5534
+    },
+    {
+      "label": "67cf2b674fc6ec6f680f3641",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        5,
+        9
+      ],
+      "prompt_tokens_est": 10398
+    },
+    {
+      "label": "693927c9e9e91cb48b093acd",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "flat",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "pages_sent": [
+        15,
+        17,
+        19,
+        21,
+        132
+      ],
+      "prompt_tokens_est": 9220
+    },
+    {
+      "label": "67cf1ff3dcb3eeba2900c08c",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        5,
+        24
+      ],
+      "prompt_tokens_est": 11075
+    },
+    {
+      "label": "69ef9bae99dfb306b503f3a8",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        8,
+        30
+      ],
+      "prompt_tokens_est": 10198
+    },
+    {
+      "label": "69efc9719c8c5a071f0e879c",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        20,
+        31
+      ],
+      "prompt_tokens_est": 11117
+    },
+    {
+      "label": "67cefc0b1bc9ccd1460a70f8",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        5,
+        24
+      ],
+      "prompt_tokens_est": 11075
+    },
+    {
+      "label": "69af0a8db1d9b6a59b04abb8",
+      "eiaid": 18429,
+      "doc_sha256": "35adcb56b2e754afd4fa903394a087a7442e500f83123ca118c41849921958d3",
+      "complexity": "demand",
+      "approx_tokens": 21825,
+      "n_pages": 57,
+      "pages_sent": [
+        14,
+        15,
+        20,
+        23,
+        57
+      ],
+      "prompt_tokens_est": 5955
+    },
+    {
+      "label": "69af0a6897631c243109929b",
+      "eiaid": 18429,
+      "doc_sha256": "35adcb56b2e754afd4fa903394a087a7442e500f83123ca118c41849921958d3",
+      "complexity": "demand",
+      "approx_tokens": 21825,
+      "n_pages": 57,
+      "pages_sent": [
+        14,
+        15,
+        20,
+        23,
+        57
+      ],
+      "prompt_tokens_est": 5953
+    },
+    {
+      "label": "69efca50cbf94a26ea0fddfb",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        21,
+        31
+      ],
+      "prompt_tokens_est": 11295
+    },
+    {
+      "label": "66a7d083ad5e5f4d84062c72",
+      "eiaid": 18429,
+      "doc_sha256": "103440e415bb13e1865f4236a1c9f30bdb3085d48dff25a0d59a41a27d0f925b",
+      "complexity": "demand",
+      "approx_tokens": 21162,
+      "n_pages": 57,
+      "pages_sent": [
+        14,
+        15,
+        20,
+        23,
+        57
+      ],
+      "prompt_tokens_est": 5949
+    },
+    {
+      "label": "693926c9609159984e05d579",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "demand",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "pages_sent": [
+        8,
+        11,
+        17,
+        21,
+        132
+      ],
+      "prompt_tokens_est": 8562
+    },
+    {
+      "label": "69ef9adf3d69ffb8fd0df10a",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "tiered",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        12,
+        30
+      ],
+      "prompt_tokens_est": 10045
+    },
+    {
+      "label": "66a7d087b1fd9c6dc702d3e1",
+      "eiaid": 18429,
+      "doc_sha256": "103440e415bb13e1865f4236a1c9f30bdb3085d48dff25a0d59a41a27d0f925b",
+      "complexity": "demand",
+      "approx_tokens": 21162,
+      "n_pages": 57,
+      "pages_sent": [
+        14,
+        15,
+        20,
+        23,
+        57
+      ],
+      "prompt_tokens_est": 5951
+    },
+    {
+      "label": "69ef9bb753db1c57090774aa",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        8,
+        30
+      ],
+      "prompt_tokens_est": 10198
+    },
+    {
+      "label": "69af0a7d2c306a42be03652b",
+      "eiaid": 18429,
+      "doc_sha256": "35adcb56b2e754afd4fa903394a087a7442e500f83123ca118c41849921958d3",
+      "complexity": "demand",
+      "approx_tokens": 21825,
+      "n_pages": 57,
+      "pages_sent": [
+        14,
+        15,
+        20,
+        23,
+        57
+      ],
+      "prompt_tokens_est": 5955
+    },
+    {
+      "label": "66a7d08cb1fd9c6dc702d3e2",
+      "eiaid": 18429,
+      "doc_sha256": "103440e415bb13e1865f4236a1c9f30bdb3085d48dff25a0d59a41a27d0f925b",
+      "complexity": "demand",
+      "approx_tokens": 21162,
+      "n_pages": 57,
+      "pages_sent": [
+        14,
+        15,
+        20,
+        23,
+        57
+      ],
+      "prompt_tokens_est": 5951
+    },
+    {
+      "label": "67cf26e2da3a7a657708aa8a",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "pages_sent": [
+        2,
+        3,
+        5,
+        13,
+        16
+      ],
+      "prompt_tokens_est": 10865
+    },
+    {
+      "label": "693927fe76958f400409465b",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "flat",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "pages_sent": [
+        15,
+        17,
+        19,
+        21,
+        132
+      ],
+      "prompt_tokens_est": 9220
+    },
+    {
+      "label": "69efc96c99dfb306b503f3aa",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        20,
+        31
+      ],
+      "prompt_tokens_est": 11117
+    },
+    {
+      "label": "67cf2b5f4fc6ec6f680f3640",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "pages_sent": [
+        2,
+        3,
+        4,
+        5,
+        9
+      ],
+      "prompt_tokens_est": 10399
+    }
+  ],
+  "calls_per_instance": [
+    {
+      "model": "z-ai/glm-5.3-flash",
+      "sample_index": 0,
+      "temperature": 0.0
+    }
+  ],
+  "models": {
+    "z-ai/glm-5.3-flash": {
+      "reasoning": {
+        "effort": "low"
+      },
+      "max_tokens": 16384
+    }
+  },
+  "worst_case_usd": {
+    "z-ai/glm-5.3-flash": 0.176583,
+    "total": 0.176583
+  },
+  "selection": {
+    "rule": "dev GT-R (status gtr) passing the dev check whose document is over doc_token_limit tokens, holdout utilities left out; sha256(label) order",
+    "doc_token_limit": 20000,
+    "refused_by_dev_check": 0,
+    "over_doc_token_limit": 39,
+    "holdout_left_out": 0,
+    "n": 39,
+    "docs": 7,
+    "utilities": 5,
+    "holdout_instances": 0
+  },
+  "slice_usd": 0.18,
+  "shrink_order": []
+}

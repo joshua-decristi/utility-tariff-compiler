@@ -145,16 +145,22 @@ def m4_deps(client: OpenRouterClient | None = None) -> run_mod.RunDeps:
     return _run_deps(plan_mod.LOOP_PLAN_PATH, run_mod.M4_DIR, client, SPANS)
 
 
+def plan_validator(plan: Mapping[str, Any]) -> lifecycle.Validator:
+    """A further plan's own validator: a retrieval plan's (it names its retrieval) or a further baseline plan's."""
+    from tariff_compiler.retrieval.plans import validate_retrieval_plan
+
+    return validate_retrieval_plan if "retrieval" in plan else plan_mod.validate_baseline_plan
+
+
 def dev_run(resume: bool = False, workers: int = 4, plan_path: Path | None = None, shrink: bool = False
             ) -> dict[str, Any]:
-    """The baselines run, or (``plan_path``) a further baseline plan run into its own ``run_dir`` under its own
-    validator; ``shrink`` applies that plan's shrink order when its worst case does not fit."""
+    """The baselines run, or (``plan_path``) a further baseline or retrieval plan run into its own ``run_dir`` under
+    its own validator; ``shrink`` applies that plan's shrink order when its worst case does not fit."""
     if plan_path is None:
         return run_mod.run_dev(dev_deps(), resume=resume, workers=workers)
     plan = json.loads(plan_path.read_text())
     deps = _run_deps(plan_path, paths.ROOT / plan["run_dir"], None, paths.SPANS_DIR / f"{Path(plan['run_dir']).name}.jsonl")
-    return run_mod.run_dev(deps, resume=resume, workers=workers, validate=plan_mod.validate_baseline_plan,
-                           shrink=shrink)
+    return run_mod.run_dev(deps, resume=resume, workers=workers, validate=plan_validator(plan), shrink=shrink)
 
 
 def loop_run(resume: bool = False, workers: int = 4) -> dict[str, Any]:
@@ -211,12 +217,12 @@ def baseline_outputs(plan: Mapping[str, Any]) -> ScoreOutputs:
 def dev_score(allow_incomplete: bool = False, outputs: ScoreOutputs | None = None, plan_path: Path | None = None
               ) -> dict[str, Any]:
     """The baselines run's score, written to ``outputs`` (default ``ScoreOutputs.dev()``); or (``plan_path``) a
-    further baseline plan's, from its run directory (default ``baseline_outputs``), checked by its own validator and
-    without the models its run dropped."""
+    further baseline or retrieval plan's, from its run directory (default ``baseline_outputs``), checked by its own
+    validator and without the models its run dropped."""
     run_dir, validate = run_mod.DEV_DIR, None
     plan = json.loads((plan_mod.PLAN_PATH if plan_path is None else plan_path).read_text())
     if plan_path is not None:
-        run_dir, validate = paths.ROOT / plan["run_dir"], plan_mod.validate_baseline_plan
+        run_dir, validate = paths.ROOT / plan["run_dir"], plan_validator(plan)
         outputs = baseline_outputs(plan) if outputs is None else outputs
     outputs = ScoreOutputs.dev() if outputs is None else outputs
     marker = lifecycle.read_marker(run_dir)

@@ -33,7 +33,7 @@ from typing import Any
 from tariff_compiler import holdout, paths, viewer
 from tariff_compiler.bench.plan import GLM
 from tariff_compiler.compiler import prompt as prompt_mod
-from tariff_compiler.compiler.baselines import Attempt, ClientSender, Send, SliceGuard, compile_b2
+from tariff_compiler.compiler.baselines import Attempt, CacheSender, ClientSender, Send, SliceGuard, compile_b2
 from tariff_compiler.data.extract import instruction_hits
 from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.devrun.plan import Call, DevPlan, LoopInstance, LoopPlan, Settings
@@ -42,6 +42,7 @@ from tariff_compiler.llm.client import OpenRouterClient, estimate_prompt_tokens
 from tariff_compiler.llm.models import price_for
 from tariff_compiler.llm.template import Descriptor
 from tariff_compiler.orchestrator.machine import Config, Limits, Orchestrator, Outcome, OutcomeRecord, Tier
+from tariff_compiler.retrieval.query import select_pages
 from tariff_compiler.runs import lifecycle, preflight
 from tariff_compiler.runs.preflight import Instance
 from tariff_compiler.runs.records import token_totals
@@ -166,14 +167,19 @@ def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
         template = prompt_mod.load_template(deps.root / plan.prompt_path)
         jobs: list[Job] = []
         by_model: Counter[str] = Counter()
+        cached = 0  # jobs that replay whole from the response cache (counted only when the plan says they cost $0)
         for inst in plan.instances:
-            first, n_hits = _first(deps, template, inst, docs[inst.doc_sha256], {"experiment": plan.experiment})
-            est = estimate_prompt_tokens(first)
+            pages = docs[inst.doc_sha256]
+            if plan.retrieval_k is None:
+                first, n_hits = _first(deps, template, inst, pages, {"experiment": plan.experiment})
+            else:
+                first, n_hits = _first_retrieved(deps, template, inst, pages, plan.retrieval_k)
             for call in plan.calls:
-                by_model[call.model] += plan_mod.call_worst_usd(call.model, est, plan.retry_overhead,
-                                                                plan.max_schema_retries,
-                                                                plan.settings[call.model]["max_tokens"])
-                jobs.append((inst, call, first, n_hits))
+                job = (inst, call, first, n_hits)
+                w = _job_worst(deps, plan, template, job)
+                cached += int(w == 0.0)
+                by_model[call.model] += w
+                jobs.append(job)
         if shrink and plan.shrink_order:
             t = deps.client.ledger.totals(plan.experiment)
             room = min(plan.slice_usd, t.headroom_usd)
@@ -195,9 +201,26 @@ def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
                                summarize=lambda recs: lifecycle.Summary.of(
                                    summarize_run(recs, guard.held_usd, lock=deps.holdout_lock())),
                                marker_head=lifecycle.plan_pins(deps.plan),
-                               marker_tail={"dropped_models": ",".join(dropped)} if dropped else {})
+                               marker_tail=({"dropped_models": ",".join(dropped)} if dropped else {})
+                               | ({"cached_jobs": cached} if plan.cached_jobs_free else {}))
 
     return lifecycle.execute(deps, opened, calls, workers=workers, now=deps.now)
+
+
+def _job_worst(deps: RunDeps, plan: DevPlan, template: dict[str, str], job: Job) -> float:
+    """A job's worst case in $: B2 at ``max_tokens`` on every call. A plan that says a cached job costs nothing
+    (``cached_jobs_free``) first replays the job from the response cache alone ($0, nothing sent): if every attempt
+    is found there, the run will replay the same requests and the job's worst case is $0."""
+    inst, call, first, _ = job
+    settings = plan.settings[call.model]
+    if plan.cached_jobs_free:
+        replay = CacheSender(deps.client.cache, call.model, settings, call.temperature, call.sample_index,
+                             url=deps.client.url)
+        compile_b2(replay, template, first, deps.meta_of(inst.label), plan.max_schema_retries)
+        if replay.misses == 0:
+            return 0.0
+    return plan_mod.call_worst_usd(call.model, estimate_prompt_tokens(first), plan.retry_overhead,
+                                   plan.max_schema_retries, settings["max_tokens"])
 
 
 def summarize_run(records: list[dict[str, Any]], slice_held_usd: float = 0.0, *, lock: holdout.Lock) -> dict[str, Any]:
@@ -221,7 +244,8 @@ def summarize_run(records: list[dict[str, Any]], slice_held_usd: float = 0.0, *,
     failed, withheld = lock.tune_only(failed, lambda f: f["eiaid"])
     return {
         "jobs": len(jobs), "calls": sum(status.values()), "by_status": dict(sorted(status.items())),
-        "complete": complete, "attempt0_parse": dict(sorted(first_parse.items())), "retries": dict(sorted(retried.items())),
+        "complete": complete, "attempt0_parse": dict(sorted(first_parse.items())),
+        "retries": dict(sorted(retried.items())),
         "by_model": token_totals((j.model, a.as_dict()) for j in jobs for a in j.attempts),
         "failed_calls": failed,
         "failed_calls_holdout_withheld": withheld,
@@ -250,6 +274,20 @@ def _first(deps: RunDeps, template: dict[str, str], inst: Instance, pages: list[
     hits = [[p + 1, name] for p, name in instruction_hits(pages)]
     deps.client.spans.write("prompt_instruction_hits", **tags, label=inst.label, doc_sha256=inst.doc_sha256, hits=hits)
     return prompt_mod.build_messages(template, deps.descriptor_of(inst.label), pages), len(hits)
+
+
+def _first_retrieved(deps: RunDeps, template: dict[str, str], inst: Instance, pages: list[str], k: int
+                     ) -> tuple[list[dict[str, str]], int]:
+    """``_first`` for a retrieval plan: the prompt sends only the ``k`` pages the page index ranks best for the
+    instance's descriptor, in page order, each behind its number in the whole document. Only those pages are scanned
+    for instruction-like passages; the log line gives their page numbers in the whole document and names the pages
+    sent."""
+    descriptor = deps.descriptor_of(inst.label)
+    numbers = select_pages(descriptor, pages, k)
+    hits = [[numbers[i], name] for i, name in instruction_hits([pages[n - 1] for n in numbers])]
+    deps.client.spans.write("prompt_instruction_hits", experiment=deps.plan["experiment"], label=inst.label,
+                            doc_sha256=inst.doc_sha256, hits=hits, pages_sent=numbers)
+    return prompt_mod.build_messages(template, descriptor, pages, numbers), len(hits)
 
 
 def run_loop(deps: RunDeps, *, resume: bool = False, workers: int = 4) -> dict[str, Any]:

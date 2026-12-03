@@ -266,6 +266,20 @@ def cmd_retrieval_recall(args: argparse.Namespace) -> None:
 
 
 @_refusable
+def cmd_plan_retrieval(args: argparse.Namespace) -> None:
+    from tariff_compiler.retrieval.commands import plan_retrieval
+
+    print(json.dumps(plan_retrieval(), indent=2))
+
+
+@_refusable
+def cmd_plan_retrieval_default(args: argparse.Namespace) -> None:
+    from tariff_compiler.retrieval.commands import plan_retrieval_default
+
+    print(json.dumps(plan_retrieval_default(), indent=2))
+
+
+@_refusable
 def cmd_plan_baselines(args: argparse.Namespace) -> None:
     from tariff_compiler.devrun.commands import plan_baselines
 
@@ -440,16 +454,17 @@ def main(argv: list[str] | None = None) -> None:
                         "UTC_ALLOW_PAID=1; exit 2 = refused)")
     dr.add_argument("--resume", action="store_true", help="finish a started run (same commit and plan); done calls replay at $0")
     dr.add_argument("--workers", type=int, default=4)
-    dr.add_argument("--plan", default=None, help="a further baseline plan (prereg/qwen-dev-plan.json, "
-                    "prereg/long-dev-plan.json) instead of the baselines plan; it runs into its own run_dir")
+    dr.add_argument("--plan", default=None, help="a further baseline or retrieval plan (prereg/qwen-dev-plan.json, "
+                    "prereg/long-dev-plan.json, prereg/retrieval-*-plan.json) instead of the baselines plan; it runs "
+                    "into its own run_dir")
     dr.add_argument("--shrink", action="store_true", help="with --plan: drop the plan's shrink_order models, in order, "
                     "until the worst case fits (the plan's pre-stated rule)")
     dr.set_defaults(fn=cmd_dev_run)
     ds = sub.add_parser("dev-score", help="score the single-call baselines run from the cache ($0); writes "
                         "runs/m3-dev/score.json and docs/m3-dev-results.md")
     ds.add_argument("--allow-incomplete", action="store_true", help="score a run whose marker is not completed")
-    ds.add_argument("--plan", default=None, help="score a further baseline plan's run instead (writes score.json, "
-                    "results.md and the git-ignored items.jsonl in its run_dir)")
+    ds.add_argument("--plan", default=None, help="score a further baseline or retrieval plan's run instead (writes "
+                    "score.json, results.md and the git-ignored items.jsonl in its run_dir)")
     ds.set_defaults(fn=cmd_dev_score)
     pb = sub.add_parser("plan-baselines", help="write the further baseline plans: Qwen on the short dev instances "
                         "(prereg/qwen-dev-plan.json) and all three models on the dev instances over 20k tokens "
@@ -491,6 +506,12 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("retrieval-recall", help="($0) recall of the answer key's schedule pages in the top k = 3, 5, 10 "
                    "pages of the BM25 page index, on every dev GT-R instance; writes runs/dev-retrieval/recall.json "
                    "(totals by document length; holdout as totals only)").set_defaults(fn=cmd_retrieval_recall)
+    sub.add_parser("plan-retrieval", help="($0) write the retrieval plans prereg/retrieval-k{3,5,10}-plan.json: GLM's "
+                   "retry baseline on the top k pages, long tune dev instances (run each with `utc dev-run --plan`)"
+                   ).set_defaults(fn=cmd_plan_retrieval)
+    sub.add_parser("plan-retrieval-default", help="($0, after the three k runs are scored) pick the default k by the "
+                   "plans' rule and write prereg/retrieval-default-plan.json (every dev instance, GLM and DeepSeek; "
+                   "the fallback plan too when the default k is 10)").set_defaults(fn=cmd_plan_retrieval_default)
     sub.add_parser("replay-keys", help="($0) re-derive the cache key of every saved call from its plan and document "
                    "and print the saved and derived keys per record (no IDs or text); tools/replay_check.py counts "
                    "and judges them (exit 1 only on a refusal)").set_defaults(fn=cmd_replay_keys)

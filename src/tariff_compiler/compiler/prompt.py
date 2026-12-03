@@ -33,9 +33,14 @@ def load_template(path: Path) -> dict[str, str]:
     return load_sections(path, SECTIONS)
 
 
-def build_messages(template: dict[str, str], descriptor: Descriptor, pages: list[str]) -> list[dict[str, str]]:
+def build_messages(template: dict[str, str], descriptor: Descriptor, pages: list[str], numbers: list[int] | None = None
+                   ) -> list[dict[str, str]]:
+    """The first prompt: the whole document, or (``numbers``, 1-based and in page order) only those of its pages,
+    each behind its own number."""
     values = descriptor_values(descriptor)
-    user = fill_with_document(template["open_book"], values, pages)
+    if numbers is not None:
+        pages = [pages[n - 1] for n in numbers]
+    user = fill_with_document(template["open_book"], values, pages, numbers)
     return [{"role": "system", "content": template["system"]}, {"role": "user", "content": user}]
 
 

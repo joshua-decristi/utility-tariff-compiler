@@ -11,17 +11,23 @@ instead of the whole document.
   name) and a fixed list of generic tariff words; `select_pages` gives the k best pages in page order.
 - `recall.py`: the free measure ($0): recall of the answer key's schedule pages in the top k = 3, 5, 10, as totals by
   document length (pinned GT-R region pages that print one of the record's values; the key grades, never steers).
+- `plans.py`: the paid plans the existing runner runs (`utc dev-run --plan`, `utc dev-score --plan`): GLM's retry
+  baseline on the top k pages for k = 3, 5, 10 on the long tune instances; then the default k (most correct, ties
+  to the smaller k) on every dev instance with GLM and DeepSeek, DeepSeek shrunk first, then k = 10 to 5.
 - `commands.py`: real-data wiring, dev only, checked before any document loads: `utc retrieval-recall` ->
-  `runs/dev-retrieval/recall.json` (counts and rates; holdout as totals).
+  `runs/dev-retrieval/recall.json`; `utc plan-retrieval`; `utc plan-retrieval-default`.
 
 ## Public interface
 
 `index.PageIndex(pages)` with `.score`, `.rank`, `.top`; `index.tokens`; `index.VERSION`, `K1`, `B`;
 `query.query_terms`, `query.select_pages`, `query.settings`, `query.GENERIC_TERMS`, `query.DESCRIPTOR_FIELDS`;
-`recall.answer_pages`, `recall.measure`, `recall.summarize`, `recall.K_GRID`; `commands.retrieval_recall`.
+`recall.answer_pages`, `recall.measure`, `recall.summarize`, `recall.K_GRID`; `plans.Sources`,
+`plans.build_k_plans`, `plans.build_default_plans`, `plans.choose_k`, `plans.validate_retrieval_plan`,
+`plans.read_k_scores`; `commands.*`.
 
 ## What it does not do
 
 - No embeddings and no model call: the ranking is a function of the page text and the query alone.
 - The answer key (the URDB record and anything derived from it) never shapes a query or a page choice.
 - Nothing is written to disk: an index is built in memory from the extracted pages each time it is needed.
+- It sends nothing and spends nothing itself; runs go through the existing runner, its guard and its cache.

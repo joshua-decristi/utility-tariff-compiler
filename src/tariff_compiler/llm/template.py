@@ -51,9 +51,11 @@ def descriptor_values(descriptor: Descriptor) -> dict[str, Any]:
     return {k: fields[k] for k in DESCRIPTOR_FIELDS}
 
 
-def render_document(pages: list[str]) -> str:
-    """Whole document, every page behind a 1-based ``[page N]`` marker (the whole document; no page is pre-selected)."""
-    return "\n\n".join(f"[page {i}]\n{text}" for i, text in enumerate(pages, 1))
+def render_document(pages: list[str], numbers: list[int] | None = None) -> str:
+    """Every page given behind a ``[page N]`` marker: the whole document numbered 1..n, or (``numbers``) some of its
+    pages, each behind its 1-based number in the whole document so a citation names the page it was copied from."""
+    nums = range(1, len(pages) + 1) if numbers is None else numbers
+    return "\n\n".join(f"[page {i}]\n{text}" for i, text in zip(nums, pages, strict=True))
 
 
 def fill(template: str, values: Mapping[str, Any]) -> str:
@@ -65,7 +67,9 @@ def fill(template: str, values: Mapping[str, Any]) -> str:
     return out
 
 
-def fill_with_document(template: str, values: Mapping[str, Any], pages: list[str]) -> str:
-    """``template`` with ``values`` and ``n_pages`` filled, then ``{{document}}`` replaced by the rendered pages."""
+def fill_with_document(template: str, values: Mapping[str, Any], pages: list[str], numbers: list[int] | None = None
+                       ) -> str:
+    """``template`` with ``values`` and ``n_pages`` (the pages sent) filled, then ``{{document}}`` replaced by the
+    rendered pages (``render_document``)."""
     text = fill(template.replace(_DOCUMENT, _DOCUMENT_SLOT), {**values, "n_pages": len(pages)})
-    return text.replace(_DOCUMENT_SLOT, render_document(pages))
+    return text.replace(_DOCUMENT_SLOT, render_document(pages, numbers))
