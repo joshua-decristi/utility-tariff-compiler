@@ -14,7 +14,8 @@ instead of the whole document.
 - `plans.py`: the paid plans the existing runner runs (`utc dev-run --plan`, `utc dev-score --plan`): GLM's retry
   baseline on the top k pages for k = 3, 5, 10 on the long tune instances; then the default k (most correct, ties
   to the smaller k) on every dev instance with GLM and DeepSeek, DeepSeek shrunk first, then k = 10 to 5.
-- `report.py`: an arm's rows by document length (added to its `score.json`) beside the whole-document baseline.
+- `report.py`: each arm's rows by document length (its score's `by_length`, written by `utc dev-score --plan`)
+  beside the whole-document baseline.
 - `commands.py`: real-data wiring, dev only, checked before any document loads: `utc retrieval-recall` ->
   `runs/dev-retrieval/recall.json`; `utc plan-retrieval`; `utc plan-retrieval-default`; `utc dev-retrieval-report`
   -> `docs/dev-retrieval.md`.
@@ -25,7 +26,7 @@ instead of the whole document.
 `query.query_terms`, `query.select_pages`, `query.settings`, `query.GENERIC_TERMS`, `query.DESCRIPTOR_FIELDS`;
 `recall.answer_pages`, `recall.measure`, `recall.summarize`, `recall.K_GRID`; `plans.Sources`,
 `plans.build_k_plans`, `plans.build_default_plans`, `plans.choose_k`, `plans.validate_retrieval_plan`,
-`plans.read_k_scores`; `report.arm_summary`, `report.whole_document`, `report.render`; `commands.*`.
+`plans.read_k_scores`; `report.whole_document`, `report.render`; `commands.*`.
 
 ## What it does not do
 

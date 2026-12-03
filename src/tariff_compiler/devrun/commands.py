@@ -218,8 +218,8 @@ def dev_score(allow_incomplete: bool = False, outputs: ScoreOutputs | None = Non
               ) -> dict[str, Any]:
     """The baselines run's score, written to ``outputs`` (default ``ScoreOutputs.dev()``); or (``plan_path``) a
     further baseline or retrieval plan's, from its run directory (default ``baseline_outputs``), checked by its own
-    validator and without the models its run dropped. A retrieval plan's score adds ``by_length``
-    (``retrieval.report.arm_summary``)."""
+    validator and without the models its run dropped. A further plan's score adds ``by_length``
+    (``score.by_length``: its B2 rows by document length, compared across arms on the same instances)."""
     run_dir, validate = run_mod.DEV_DIR, None
     plan = json.loads((plan_mod.PLAN_PATH if plan_path is None else plan_path).read_text())
     if plan_path is not None:
@@ -240,10 +240,8 @@ def dev_score(allow_incomplete: bool = False, outputs: ScoreOutputs | None = Non
                                     panel_for=ctx.panels.__getitem__, engine=engine, meta_for=ctx.rows.meta,
                                     eia_price_for=ctx.table.price)
     summary = score_mod.summarize(items, records)
-    if "retrieval" in plan:  # a retrieval arm is compared by document length with the whole-document baseline
-        from tariff_compiler.retrieval.report import arm_summary
-
-        summary["by_length"] = arm_summary(plan, items, records)
+    if plan_path is not None:
+        summary["by_length"] = score_mod.by_length(plan, items, records)
     run = {"commit": marker.get("commit"), "status": marker["status"], "plan_sha256": marker.get("plan_sha256"),
            "cache_replay": replay} | ({"dropped_models": dropped} if dropped else {})
     summary["run"] = run

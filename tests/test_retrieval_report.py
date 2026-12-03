@@ -11,6 +11,7 @@ import json
 import pytest
 
 from tariff_compiler import paths
+from tariff_compiler.devrun import score as score_mod
 from tariff_compiler.retrieval import recall, report
 
 GLM, DS = "z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash"
@@ -41,7 +42,7 @@ RECORDS = [_rec("A", GLM, [("ok", 1000, 100)]), _rec("A", DS, [("ok", 800, 50), 
 
 
 def test_an_arm_is_summarised_by_document_length_from_its_b2_rows_and_reported_tokens():
-    s = report.arm_summary(PLAN, ITEMS, RECORDS)
+    s = score_mod.by_length(PLAN, ITEMS, RECORDS)
     glm_long, glm_all, ds_long, ds_all = s["long"][GLM], s["all"][GLM], s["long"][DS], s["all"][DS]
     assert (s["short"][GLM]["n"], glm_long["n"], glm_all["n"]) == (1, 2, 3)
     assert (glm_long["correct_at_full_coverage"]["k"], glm_all["correct_at_full_coverage"]["k"]) == (1, 2)
@@ -123,7 +124,7 @@ def test_the_report_command_reads_the_committed_files_and_fills_a_scored_arm(tmp
                      ("runs/dev-baselines/summary.json", BASELINES),
                      ("runs/m3-dev/summary.json", RUN_SUMMARIES["m3-dev"]),
                      ("runs/long-dev/summary.json", RUN_SUMMARIES["long-dev"]),
-                     ("runs/retrieval-k5/score.json", {"by_length": report.arm_summary(PLAN, ITEMS, RECORDS)})):
+                     ("runs/retrieval-k5/score.json", {"by_length": score_mod.by_length(PLAN, ITEMS, RECORDS)})):
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         (root / rel).write_text(json.dumps(obj))
     (root / "docs").mkdir()
@@ -157,7 +158,7 @@ def test_the_report_fills_the_default_k_rows_per_model_and_names_the_fallback_wh
                      ("runs/long-dev/summary.json", RUN_SUMMARIES["long-dev"]),
                      (plans.DEFAULT_PLAN[0], {"retrieval": {"k": 10}}),
                      (plans.FALLBACK_PLAN[0], {"retrieval": {"k": 5}}),
-                     (f"{plans.DEFAULT_PLAN[1]}/score.json", {"by_length": report.arm_summary(PLAN, ITEMS, RECORDS)})):
+                     (f"{plans.DEFAULT_PLAN[1]}/score.json", {"by_length": score_mod.by_length(PLAN, ITEMS, RECORDS)})):
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         (root / rel).write_text(json.dumps(obj))
     (root / "docs").mkdir()
@@ -184,7 +185,7 @@ def test_the_report_fills_the_default_k_rows_per_model_and_names_the_fallback_wh
     (root / plans.DEFAULT_PLAN[1] / "score.json").unlink()
     (root / plans.FALLBACK_PLAN[1]).mkdir(parents=True)
     (root / plans.FALLBACK_PLAN[1] / "score.json").write_text(
-        json.dumps({"by_length": report.arm_summary(glm_only, fallback_items, RECORDS)}))
+        json.dumps({"by_length": score_mod.by_length(glm_only, fallback_items, RECORDS)}))
     assert commands.retrieval_report() == {"k_runs_scored": [], "default_k": 5, "default_scored": True}
     text = (root / "docs" / "dev-retrieval.md").read_text()
     assert "Default k = 5 (plan `prereg/retrieval-default-fallback-plan.json`)." in text
@@ -194,10 +195,9 @@ def test_the_report_fills_the_default_k_rows_per_model_and_names_the_fallback_wh
     for group in ("up to 20k tokens", "over 20k tokens", "all"):
         assert _cells(text, f"| {group} | top k pages | DeepSeek |")[0] == "not run yet"
 
-def test_dev_score_of_a_retrieval_plan_uses_its_own_validator_and_adds_the_length_rows(tmp_path, monkeypatch):
-    """`utc dev-score --plan` on a retrieval plan's run, with the scorer's inputs stubbed: the plan is checked by the
-    retrieval validator and the score gains ``by_length``; a further baseline plan keeps its own validator and no
-    such rows."""
+def test_dev_score_of_a_further_plan_uses_its_own_validator_and_adds_the_length_rows(tmp_path, monkeypatch):
+    """`utc dev-score --plan` on a further plan's run, with the scorer's inputs stubbed: a retrieval plan is checked
+    by the retrieval validator, a further baseline plan by its own, and each score gains ``by_length``."""
     from types import SimpleNamespace
 
     import tariff_compiler.devrun.commands as commands
@@ -232,7 +232,5 @@ def test_dev_score_of_a_retrieval_plan_uses_its_own_validator_and_adds_the_lengt
         plan_path.write_text(json.dumps(plan))
         s = commands.dev_score(plan_path=plan_path)
         assert seen[-1] is validator
-        assert ("by_length" in s) == bool(extra)
-        if extra:
-            assert s["by_length"] == json.loads(json.dumps(report.arm_summary(plan, ITEMS, RECORDS)))
-            assert json.loads((tmp_path / "runs" / name / "score.json").read_text())["by_length"]["all"][GLM]["n"] == 3
+        assert s["by_length"] == json.loads(json.dumps(score_mod.by_length(plan, ITEMS, RECORDS)))
+        assert json.loads((tmp_path / "runs" / name / "score.json").read_text())["by_length"]["all"][GLM]["n"] == 3

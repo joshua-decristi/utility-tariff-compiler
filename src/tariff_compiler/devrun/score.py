@@ -11,12 +11,16 @@ document's pages)) -> ``contract.score`` against the GT program (the scoring con
   everything but ``correct`` counts as wrong.
 * ``hard_fail`` (the hard-fail rate): not runnable, or a V0 or V1 failure (so not clean).
 * The verifier score without V4 (the loop runs add it): ``S = (hard_fail, V2 failures, V5 flag)``.
+* ``by_length`` (what ``utc dev-score --plan`` adds to every further plan's score): per length group
+  (``runs.preflight.GROUPS``) and model, B2's correct at full coverage and hard fails (Wilson 95% on the instance
+  count), and per instance the prompt and completion tokens the provider reported over all attempts and their cost at
+  list price (cached calls counted, so a call an earlier run already paid for costs what it cost then).
 """
 
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, NotRequired, TypedDict
 
@@ -29,8 +33,9 @@ from tariff_compiler.ir.importer import ImportFailed
 from tariff_compiler.ir.model import Meta
 from tariff_compiler.ir.project import ProjectionError
 from tariff_compiler.ir.roundtrip import ir_leg
+from tariff_compiler.llm.models import price_for
 from tariff_compiler.runs import stats
-from tariff_compiler.runs.preflight import Instance
+from tariff_compiler.runs.preflight import GROUPS, Instance, group_of
 from tariff_compiler.runs.stats import pct
 from tariff_compiler.verify.checks import check
 from tariff_compiler.verify.v1 import codes
@@ -290,6 +295,38 @@ def summarize(rows: list[ScoreRow], records: list[dict[str, Any]] | None = None)
                 cost[job.model] = cost.get(job.model, 0) + (a.charged_usd or 0.0)
         out["charged_usd"] = {m: round(v, 6) for m, v in sorted(cost.items())} | {"total": round(sum(cost.values()), 6)}
     return out
+
+
+def length_row(model: str, n: int, correct: int, hard: int, tokens: tuple[int, int]) -> dict[str, Any]:
+    """One arm's row from its counts and its (prompt, completion) token totals."""
+    prompt, completion = tokens
+    return {"n": n, "correct_at_full_coverage": stats.rate(correct, n), "hard_fail": stats.rate(hard, n),
+            "prompt_tokens_per_instance": round(prompt / n, 1),
+            "completion_tokens_per_instance": round(completion / n, 1),
+            "usd_per_instance": round(price_for(model).usage_usd(prompt, completion) / n, 6)}
+
+
+def by_length(plan: Mapping[str, Any], rows: Iterable[Mapping[str, Any]], records: Iterable[Mapping[str, Any]]
+              ) -> dict[str, dict[str, Any]]:
+    """Per length group and model (only those the run's ``plan`` calls), from its B2 score rows and its call records;
+    an instance whose answer key gives no program (``gt_unavailable``) is left out of every count."""
+    group = {i["label"]: group_of(i) for i in plan["instances"]}
+    models = [c["model"] for c in plan["calls_per_instance"]]
+    scored = {(r["label"], r["model"]): r for r in rows if r["baseline"] == "B2" and r["status"] != "gt_unavailable"}
+    tokens: dict[tuple[str, str], tuple[int, int]] = {}
+    for job in map(SavedB2Job.from_json, records):
+        ok = [a for a in job.attempts if a.status == "ok"]
+        tokens[job.label, job.model] = (sum(a.prompt_tokens for a in ok), sum(a.completion_tokens for a in ok))
+    out: dict[str, dict[str, Any]] = defaultdict(dict)
+    for g in GROUPS:
+        for m in models:
+            keys = [(lab, m) for lab, gg in group.items() if g in ("all", gg) and (lab, m) in scored]
+            if not keys:
+                continue
+            used = (sum(tokens.get(k, (0, 0))[0] for k in keys), sum(tokens.get(k, (0, 0))[1] for k in keys))
+            out[g][m] = length_row(m, len(keys), sum(scored[k]["status"] == "correct" for k in keys),
+                                   sum(bool(scored[k]["hard_fail"]) for k in keys), used)
+    return dict(out)
 
 
 def render(summary: dict[str, Any], run: dict[str, Any]) -> str:

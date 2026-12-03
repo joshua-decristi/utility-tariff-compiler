@@ -1,11 +1,9 @@
 """``docs/dev-retrieval.md``, generated from committed result files only ($0): keyword recall at each k, and each
 retrieval arm beside the whole-document retry baseline on the same instances and model.
 
-* ``arm_summary``: what ``utc dev-score --plan`` adds to a retrieval run's ``score.json`` (key ``by_length``): per
-  length group (``short``: up to the 20k-token limit; ``long``: over; ``all``) and model, the retry baseline's (B2)
-  correct at full coverage and hard fails (Wilson 95% on the instance count), and per instance the prompt and
-  completion tokens the provider reported over all attempts and their cost at list price (cached calls counted, so a
-  call an earlier run already paid for costs what it cost then).
+Each retrieval run's rows are its score's ``by_length`` (``devrun.score.by_length``, written by ``utc dev-score
+--plan``): per length group and model, correct at full coverage, hard fails, and tokens and $ per instance.
+
 * ``whole_document``: the same quantities for the whole-document retry baseline, from the committed baselines summary
   (``runs/dev-baselines/summary.json``: correct, hard fails) and the two run summaries behind it
   (``runs/m3-dev/summary.json`` for the short documents, ``runs/long-dev/summary.json`` for the long ones: tokens).
@@ -14,54 +12,19 @@ retrieval arm beside the whole-document retry baseline on the same instances and
 
 from __future__ import annotations
 
-from collections import defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from typing import Any
 
 from tariff_compiler.bench.plan import DEEPSEEK, GLM
-from tariff_compiler.devrun.run import SavedB2Job
-from tariff_compiler.llm.models import price_for
+from tariff_compiler.devrun import score as score_mod
 from tariff_compiler.retrieval.recall import K_GRID
-from tariff_compiler.runs import stats
-from tariff_compiler.runs.preflight import GROUPS, group_of
+from tariff_compiler.runs.preflight import GROUPS
 from tariff_compiler.runs.stats import exact_pct
 
 NOT_RUN = "not run yet"
 GROUP_NAME = {"short": "up to 20k tokens", "long": "over 20k tokens", "all": "all"}
 MODEL_NAME = {GLM: "GLM", DEEPSEEK: "DeepSeek"}
 WHOLE_RUNS = {"short": "m3-dev", "long": "long-dev"}  # the run summary holding each group's whole-document tokens
-
-
-def _row(model: str, n: int, correct: int, hard: int, tokens: tuple[int, int]) -> dict[str, Any]:
-    """One arm's row from its counts and its (prompt, completion) token totals."""
-    prompt, completion = tokens
-    return {"n": n, "correct_at_full_coverage": stats.rate(correct, n), "hard_fail": stats.rate(hard, n),
-            "prompt_tokens_per_instance": round(prompt / n, 1),
-            "completion_tokens_per_instance": round(completion / n, 1),
-            "usd_per_instance": round(price_for(model).usage_usd(prompt, completion) / n, 6)}
-
-
-def arm_summary(plan: Mapping[str, Any], items: Iterable[Mapping[str, Any]], records: Iterable[Mapping[str, Any]]
-                ) -> dict[str, dict[str, Any]]:
-    """Per group and model (only those the run's ``plan`` calls), from its B2 score rows and its call records; an
-    instance whose answer key gives no program (``gt_unavailable``) is left out of every count."""
-    group = {i["label"]: group_of(i) for i in plan["instances"]}
-    models = [c["model"] for c in plan["calls_per_instance"]]
-    scored = {(r["label"], r["model"]): r for r in items if r["baseline"] == "B2" and r["status"] != "gt_unavailable"}
-    tokens: dict[tuple[str, str], tuple[int, int]] = {}
-    for job in map(SavedB2Job.from_json, records):
-        ok = [a for a in job.attempts if a.status == "ok"]
-        tokens[job.label, job.model] = (sum(a.prompt_tokens for a in ok), sum(a.completion_tokens for a in ok))
-    out: dict[str, dict[str, Any]] = defaultdict(dict)
-    for g in GROUPS:
-        for m in models:
-            keys = [(lab, m) for lab, gg in group.items() if g in ("all", gg) and (lab, m) in scored]
-            if not keys:
-                continue
-            used = (sum(tokens.get(k, (0, 0))[0] for k in keys), sum(tokens.get(k, (0, 0))[1] for k in keys))
-            out[g][m] = _row(m, len(keys), sum(scored[k]["status"] == "correct" for k in keys),
-                             sum(bool(scored[k]["hard_fail"]) for k in keys), used)
-    return dict(out)
 
 
 def whole_document(baselines: Mapping[str, Any], run_summaries: Mapping[str, Mapping[str, Any] | None]
@@ -79,7 +42,7 @@ def whole_document(baselines: Mapping[str, Any], run_summaries: Mapping[str, Map
                 out[g][m] = {"not_run": True}
                 continue
             used = (sum(int(t["prompt_tokens"]) for t in per if t), sum(int(t["completion_tokens"]) for t in per if t))
-            out[g][m] = _row(m, b["n"], b["correct_at_full_coverage"]["k"], b["hard_fail"]["k"], used)
+            out[g][m] = score_mod.length_row(m, b["n"], b["correct_at_full_coverage"]["k"], b["hard_fail"]["k"], used)
     return out
 
 
