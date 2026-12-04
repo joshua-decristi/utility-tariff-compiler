@@ -1,6 +1,7 @@
 """``run_python``: the agent's tools as a Python API in a sandbox, through the loop and a scripted fake model. The real
 guest runs as a local subprocess (``LocalBackend``, no isolation: tests only) or a fake process plays canned guest
-lines. No network, no key, no spend. Expected values are worked out by hand from the tool's contract.
+lines. A code-mode plan also runs through the run lifecycle with fake Docker seams (preflight, sweep, backend). No
+network, no key, no spend, no docker CLI. Expected values are worked out by hand from the tool's contract.
 """
 
 from __future__ import annotations
@@ -12,23 +13,30 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 
 from agent_world import FIRST, PAGES, SETTINGS, TURN_USD, Model, make_ws, tc
 from sandbox_world import READY, FakeBackend, FakeProcess, LocalBackend, done, line
-from scripted_world import GLM, GOOD_L1, client
+from scripted_world import GLM, GOOD_L1, ROWS, SPLIT, client, desc, write_bench
+from scripted_world import PAGES as SCRIPTED_PAGES
 from tariff_compiler import holdout, paths, viewer
 from tariff_compiler.agent import code_plans, code_tool, commands, plans, tools
 from tariff_compiler.agent import prompt as agent_prompt
 from tariff_compiler.agent.code_tool import DEFAULT_LIMITS, RUN_PYTHON, TOOLSET, CodeSession
+from tariff_compiler.agent.run import ToolDeps, run_agent_plan, sandbox_counts
 from tariff_compiler.agent.loop import CacheChat, ClientChat, Limits, Task, run_agent
 from tariff_compiler.bench.plan import DEEPSEEK
 from tariff_compiler.compiler.baselines import SliceGuard
+from tariff_compiler.devrun import commands as dev_commands
 from tariff_compiler.devrun import plan as plan_mod
+from tariff_compiler.devrun.run import RunDeps
+from tariff_compiler.engine.contract import Profile
 from tariff_compiler.engine.engine import BillEngine
+from tariff_compiler.ir.model import Meta
 from tariff_compiler.llm.cache import ResponseCache
-from tariff_compiler.runs import lifecycle
-from tariff_compiler.runs.preflight import Bench, RunRefused
+from tariff_compiler.runs import lifecycle, records
+from tariff_compiler.runs.preflight import Bench, RunRefused, load_bench
 from tariff_compiler.sandbox import container
 from tariff_compiler.sandbox.cache import SandboxCache
 from tariff_compiler.sandbox.container import DockerBackend
@@ -520,3 +528,187 @@ def test_the_prompt_keeps_the_agents_guidance_and_fills_every_placeholder():
 def test_the_rules_cite_nothing_outside_themselves():
     text = json.dumps(code_plans.RULES, ensure_ascii=False)
     assert [w for w in ("§", "plan §", "spec", "sub-step", "A3", "A5") if w in text] == []
+
+
+# --- a code-mode plan through the run lifecycle -------------------------------------------------------------------------
+# The scripted world's bench: L1 (d1, two pages) and L2 (d2, one page) are dev tune, so the smoke plan built by
+# code_plans holds both. Every job runs the same three programs: one that exits 3 (a reset), one that fills a bill's
+# load and a page number with page text, and a submit.
+
+JOB_SCRIPT = [run("import os; os._exit(3)"),
+              run(f"p = {GOOD_L1}\n"
+                  "try: bill(p, read_page(1))\nexcept ToolError: pass\n"
+                  "try: read_page(int.from_bytes(read_page(1)[:100].encode(), 'big'))\nexcept ToolError: pass"),
+              run("submit(p)")]
+
+
+class Recorder:
+    """The sandbox seams a lifecycle test passes: a preflight giving ``reasons``, a sweep, and a backend factory,
+    each recording that it was called and in what order."""
+
+    def __init__(self, backends: list[Any], reasons: tuple[str, ...] = ()) -> None:
+        self.backends, self.reasons, self.calls = list(backends), list(reasons), []
+
+    def preflight(self) -> list[str]:
+        self.calls.append("preflight")
+        return self.reasons
+
+    def sweep(self) -> None:
+        self.calls.append("sweep")
+
+    def backend(self, limits: Any) -> Any:
+        self.calls.append("backend")
+        assert limits == DEFAULT_LIMITS  # the plan's pinned limits
+        return self.backends.pop(0)
+
+
+@pytest.fixture
+def run_root(tmp_path) -> Path:
+    r = tmp_path / "run_root"
+    (r / "prereg").mkdir(parents=True)
+    shutil.copy(paths.ROOT / code_plans.PROMPT, r / code_plans.PROMPT)
+    (r / holdout.HOLDOUT_FILE).write_text(json.dumps({"version": holdout.VERSION, "holdout_utilities": [9]}))
+    write_bench(r, SPLIT, ROWS)
+    return r
+
+
+def _smoke(root: Path) -> dict[str, Any]:
+    bench = Bench(SPLIT, ROWS, viewer.Index.build(SPLIT, ROWS), {})
+    src = plans.Sources(bench, frozenset({"9"}), json.loads((paths.ROOT / plan_mod.PLAN_FILE).read_text()), root)
+    return code_plans.build_smoke_plan(src, DEEPSEEK)
+
+
+def _run_deps(root: Path, tmp: Path, plan: dict[str, Any], transport: Any, loaded: list[str] | None = None) -> RunDeps:
+    b = load_bench(root)
+    by = {r["label"]: r for r in ROWS}
+    c = client(tmp, transport)
+    c.ledger.set_budget("code_mode", 1.50)
+
+    def pages(sha: str) -> list[str]:
+        if loaded is not None:
+            loaded.append(sha)
+        return SCRIPTED_PAGES[sha]
+
+    return RunDeps(plan=plan, split=b.split, index=b.index, descriptor_of=lambda lab: desc(by[lab]),
+                   meta_of=lambda lab: Meta(utility_eia_id=by[lab]["eiaid"], schedule_code="R",
+                                            sector=by[lab]["sector"]),
+                   load_pages=pages, client=c, bench_sha256=b.sha256, out_dir=tmp / "out", root=root,
+                   commit=lambda: ("c0ffee", False), lock=holdout.load(root), now=lambda: "2026-12-03T00:00:00+00:00")
+
+
+def _tooling(tmp: Path, engine: BillEngine, seams: Recorder, cache_path: Path) -> ToolDeps:
+    np.save(tmp / "flat.npy", np.full(8760, 1.0))
+    flat = [Profile("flat", str(tmp / "flat.npy"), np.full(8760, 1.0))]
+    return ToolDeps({"Residential": flat, "Commercial": flat}, engine.bills, backend=seams.backend,
+                    sandbox_cache=cache_path, preflight=seams.preflight, sweep=seams.sweep)
+
+
+def _real_cache() -> tuple[bool, float | None]:
+    p = paths.SANDBOX_CACHE_DB
+    return p.exists(), p.stat().st_mtime if p.exists() else None
+
+
+def _big_ints(obj: Any) -> list[int]:
+    if isinstance(obj, dict):
+        return [n for v in obj.values() for n in _big_ints(v)]
+    if isinstance(obj, list):
+        return [n for v in obj for n in _big_ints(v)]
+    return [obj] if isinstance(obj, int) and not isinstance(obj, bool) and obj > 10**6 else []
+
+
+def test_a_plan_runs_through_the_lifecycle_records_codes_only(run_root, tmp_path, engine):
+    real = _real_cache()
+    plan = _smoke(run_root)
+    assert [i["label"] for i in plan["instances"]] == sorted(["L1", "L2"], key=_sha_order)
+    # the scorer validates the plan as a code-mode plan, not as the tool-calling agent's
+    assert dev_commands.plan_validator(plan) is code_plans.validate_code_plan
+    local = LocalBackend(tmp_path)
+    seams = Recorder([local, local])
+    deps = _run_deps(run_root, tmp_path / "a", plan, Model(JOB_SCRIPT))
+    store = tmp_path / "sandbox.sqlite"
+    out = run_agent_plan(deps, _tooling(tmp_path, engine, seams, store))
+    assert seams.calls[:2] == ["preflight", "sweep"] and seams.calls.count("sweep") == 1
+    assert json.loads((deps.out_dir / lifecycle.MARKER).read_text())["status"] == "completed"
+    j = 2
+    ds = out["by_model"][DEEPSEEK]
+    assert (ds["jobs"], ds["ends"], ds["api_calls"]) == (j, {"submitted": j}, 5 * j)
+    assert ds["sandbox"] == {"run_python": 3 * j, "status": {"exited": j, "ok": j, "submitted": j},
+                             "refusals": {}, "tool_errors": {"no_such_page": j, "unknown_load": j},
+                             "containers": 2 * j, "resets": j, "rebuilds": 0}
+    assert (local.starts, local.removes) == (2 * j, 2 * j)  # each job's first container and the one after its reset
+    recs = [json.loads(p.read_text()) for p in (deps.out_dir / "calls").glob("*/*.json")]
+    assert len(recs) == j
+    steps = [e for r in recs for e in r["outcome"]["trace"] if "step" in e]
+    assert [e["started"] for e in steps] == [True, True, False] * j
+    assert all(len(e["sandbox_key"]) == 64 for e in steps)
+    inner = [x for e in steps for x in e["inner"] if "error" in x]
+    assert sorted((x["tool"], x.get("load_id", x.get("page"))) for x in inner) == \
+        [("bill", "other"), ("bill", "other"), ("read_page", "other"), ("read_page", "other")]
+    summary = (deps.out_dir / lifecycle.SUMMARY).read_text()
+    text = summary + "".join(p.read_text() for p in (deps.out_dir / "calls").glob("*/*.json"))
+    assert [s for s in ("Customer Charge", "Energy", "Ignore all", "Schedule", '"seasons"', "_exit", "read_page(")
+            if s in text] == []
+    assert _big_ints(recs) == _big_ints(json.loads(summary)) == []
+    assert len(_rows(SandboxCache(store))) == 3 * j and _real_cache() == real
+
+
+def test_a_start_failure_leaves_the_run_started_and_a_resume_reruns_only_that_job(run_root, tmp_path, engine):
+    plan = _smoke(run_root)
+    first, second = (i["label"] for i in plan["instances"])
+    store = tmp_path / "sandbox.sqlite"
+    failing = FakeBackend(FakeProcess([], code=125, then_exit=True))  # docker run exits before the guest is ready
+    seams = Recorder([LocalBackend(tmp_path), failing])
+    deps = _run_deps(run_root, tmp_path / "a", plan, Model(JOB_SCRIPT))
+    out = run_agent_plan(deps, _tooling(tmp_path, engine, seams, store), workers=1)
+    assert json.loads((deps.out_dir / lifecycle.MARKER).read_text())["status"] == "started"
+    by = {r["label"]: r for r in records.load(deps.out_dir)}
+    assert (by[first]["outcome"]["end"], by[second]["outcome"]["end"]) == ("submitted", "sandbox:start_failed")
+    failed = [e for e in by[second]["outcome"]["trace"] if "step" in e]
+    assert [(e["status"], e["cache"]) for e in failed] == [("start_failed", "none")]
+    assert SandboxCache(store).get(failed[0]["sandbox_key"]) is None
+    assert out["unfinished"] == [{"label": second, "eiaid": by[second]["eiaid"], "model": DEEPSEEK,
+                                  "end": "sandbox:start_failed"}]
+
+    local = LocalBackend(tmp_path)
+    model = Model(JOB_SCRIPT)
+    again = _run_deps(run_root, tmp_path / "a", plan, model)
+    resumed = run_agent_plan(again, _tooling(tmp_path, engine, Recorder([local]), store), resume=True)
+    assert json.loads((deps.out_dir / lifecycle.MARKER).read_text())["status"] == "completed"
+    assert resumed["by_model"][DEEPSEEK]["ends"] == {"submitted": 2}
+    schedule = {r["label"]: r["name"] for r in ROWS}
+    assert model.bodies and all(schedule[second] in b["messages"][1]["content"] for b in model.bodies)
+    assert local.starts == 2  # the second job's programs ran: its first container and the one after its reset
+
+
+def test_without_docker_the_run_is_refused_before_any_document_or_marker(run_root, tmp_path, engine):
+    seams = Recorder([], reasons=("docker_missing",))
+    loaded: list[str] = []
+    deps = _run_deps(run_root, tmp_path / "a", _smoke(run_root), Model(JOB_SCRIPT), loaded)
+    with pytest.raises(RunRefused) as e:
+        run_agent_plan(deps, _tooling(tmp_path, engine, seams, tmp_path / "sandbox.sqlite"))
+    assert (e.value.reason, e.value.detail) == ("sandbox_unavailable", ["docker_missing"])
+    assert (seams.calls, loaded, (deps.out_dir / lifecycle.MARKER).exists()) == (["preflight"], [], False)
+
+
+def test_a_job_that_ends_with_its_container_running_still_removes_it(run_root, tmp_path, engine):
+    # the model stops after an ok program, so only the job's own close() can remove the container
+    local = LocalBackend(tmp_path)
+    deps = _run_deps(run_root, tmp_path / "a", _smoke(run_root), Model([run("x = 1"), "no more calls"]))
+    out = run_agent_plan(deps, _tooling(tmp_path, engine, Recorder([local, local]), tmp_path / "sandbox.sqlite"))
+    assert out["by_model"][DEEPSEEK]["ends"] == {"no_tool_call": 2}
+    assert (local.starts, local.removes) == (2, 2)
+
+
+def test_the_sandbox_counts_come_from_the_trace_codes():
+    def entry(status: str, started: bool = False, rebuilt: int = 0, **codes: Any) -> dict[str, Any]:
+        return {"status": status, "started": started, "rebuilt": rebuilt, "refusals": {}, "tool_errors": {}} | codes
+
+    entries = [entry("ok", True, tool_errors={"no_such_page": 2}), entry("timeout", refusals={"result_cut": 1}),
+               entry("ok", rebuilt=3), entry("cpu_limit"), entry("start_failed", True),
+               entry("protocol_error", refusals={"result_cut": 1, "unknown_tool": 1}), entry("code_too_long")]
+    # containers: two starts (a failed one included) plus one rebuild; resets: timeout, cpu_limit, protocol_error
+    assert sandbox_counts(entries) == {
+        "run_python": 7, "status": {"code_too_long": 1, "cpu_limit": 1, "ok": 2, "protocol_error": 1,
+                                    "start_failed": 1, "timeout": 1},
+        "refusals": {"result_cut": 2, "unknown_tool": 1}, "tool_errors": {"no_such_page": 2},
+        "containers": 3, "resets": 3, "rebuilds": 1}

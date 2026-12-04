@@ -146,14 +146,19 @@ def m4_deps(client: OpenRouterClient | None = None) -> run_mod.RunDeps:
 
 
 def plan_validator(plan: Mapping[str, Any]) -> lifecycle.Validator:
-    """A further plan's own validator: a workers plan's (it names its workers), an agent plan's (it names its agent),
-    the agent's equal-spend baseline's, a retrieval plan's (it names its retrieval) or a further baseline plan's."""
+    """A further plan's own validator: a workers plan's (it names its workers), a code-mode plan's (it names its
+    sandbox, and its agent), an agent plan's (it names its agent), the agent's equal-spend baseline's, a retrieval
+    plan's (it names its retrieval) or a further baseline plan's. An agent or code-mode run validates its plan itself
+    (``agent.run.run_agent_plan``); this serves the scorer."""
+    from tariff_compiler.agent.code_plans import validate_code_plan
     from tariff_compiler.agent.plans import EQUAL_SPEND_PLAN, validate_agent_plan, validate_equal_spend_plan
     from tariff_compiler.retrieval.plans import validate_retrieval_plan
     from tariff_compiler.workers.plans import validate_workers_plan
 
     if "workers" in plan:
         return validate_workers_plan
+    if "sandbox" in plan:
+        return validate_code_plan
     if "agent" in plan:
         return validate_agent_plan
     if plan.get("run_dir") == EQUAL_SPEND_PLAN[1]:
