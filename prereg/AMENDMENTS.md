@@ -434,3 +434,17 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
   cross-model agreement can be computed with three families as the design defines it.
 - **Admitted counts: unchanged** (no benchmark definition, split, label, scoring code or filter changed).
 - **Live values** (appended by the orchestrator after running the `utc ledger` commands): set on 2026-12-02 with `utc ledger`: stored soft cap $6.75. Sub-budget caps: diagnosis $0.80, retrieval $0.60, agent $1.50, workers $1.50, code_mode $1.50, rerun_reserve $0.60; e3, e4, e5, e8 and unallocated $0; spike $0.042137 and dev_runs $0.146298 unchanged (both fully spent). Caps sum to $6.688435, under the soft cap. Committed spend at the time: $0.188413, held $0.000022.
+
+## Amendment 20 (2026-12-04, owner): the critic signal becomes a secondary test in the analysis plan
+
+- **What.** `prereg/analysis-plan.md`, choice 2: "descriptive only" -> a secondary one-sided test that the workers'
+  critic signal C has AUROC above 0.65 on arm 7's runnable final outputs on GT-R test, with H4's utility-clustered
+  bootstrap (B = 10,000, seed 0), alpha 0.05, outside the Holm family of H4 and H1. It is a test only if arm 7 runs
+  and its outputs hold at least 30 wrong outputs in at least 15 utilities; otherwise descriptive. C never routes an
+  output. Section 4 gains the row and the condition; the arm table's role for arm 7 names it.
+- **Why.** On dev tune C separated wrong from right outputs far better than the pinned score (AUROC 0.768 against
+  0.548, `docs/dev-workers.md`), a finding made after the fact on one arm's outputs. A pre-declared test on test
+  checks it at no extra cost, since arm 7 already runs the critic. Routing on C was not chosen: it would need a new
+  dev run to freeze a threshold.
+- **When.** Before any call on the test split.
+- **Admitted counts: unchanged** (no benchmark definition, split, label, scoring code or filter changed).
