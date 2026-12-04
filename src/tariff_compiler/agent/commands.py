@@ -5,7 +5,7 @@ plan-agent-baseline`` (the equal-spend decision, and its plan when the rule says
 plan-code-mode-smoke``, ``utc plan-code-mode-tune`` (after a clean smoke run) and ``utc plan-code-mode-holdout``
 (after the tune run is scored). Runs and scores are the existing runner's (``utc dev-run --plan``, ``utc dev-score
 --plan``), which hand agent plans to ``run`` and ``score`` here. ``utc dev-agent-report`` writes
-``docs/dev-agent.md``.
+``docs/dev-agent.md`` and ``utc dev-code-mode-report`` ``docs/dev-code-mode.md``.
 
 Dev instances only: every plan and score re-checks the split before a document is loaded. Outputs are IDs, counts and
 numbers; holdout instances appear in totals only.
@@ -34,12 +34,16 @@ from tariff_compiler.llm.cache import ResponseCache
 from tariff_compiler.llm.client import OpenRouterClient
 from tariff_compiler.runs import lifecycle, preflight
 from tariff_compiler.runs.preflight import RunRefused
+from tariff_compiler.sandbox.cache import SandboxCache
 from tariff_compiler.spike import wiring as spike_wiring
 
 if TYPE_CHECKING:
     from tariff_compiler.devrun.commands import ScoreOutputs, _Scoring
 
 REPORT = Path("docs/dev-agent.md")
+CODE_MODE_REPORT = Path("docs/dev-code-mode.md")
+# The tool-calling agent's tune runs a Code Mode tune run is paired with, by the same instances.
+AGENT_TUNE_VERSIONS = (0, 1)
 # The existing single-call runs whose B2 records the comparisons replay (sample 0 of GLM and DeepSeek, of GLM on the
 # long documents, of Qwen; GLM's self-consistency samples 1 and 2).
 EXISTING_RUNS = ("runs/m3-dev", "runs/long-dev", "runs/qwen-dev", "runs/m4-dev/b2n")
@@ -267,8 +271,11 @@ def score(plan: dict[str, Any], marker: Mapping[str, Any], ctx: _Scoring, output
                               ctx.table.price, engine, existing)
         if agent:
             recs = call_records.load(run_dir)
-            rows, missing = score_mod.agent_rows(plan, recs, c, cache)
-            summary = score_mod.summarize(plan, rows, recs, c, holdout.load()) | {"submitted_missing_in_cache": missing}
+            sandboxes = SandboxCache(paths.SANDBOX_CACHE_DB) if "sandbox" in plan else None
+            rows, missing = score_mod.agent_rows(plan, recs, c, cache, sandboxes)
+            summary = score_mod.summarize(plan, rows, recs, c, holdout.load(),
+                                          agent_tune_scores(paths.ROOT) if sandboxes else None) \
+                | {"submitted_missing_in_cache": missing}
         else:
             model = plan["calls_per_instance"][0]["model"]
             rows = score_mod.baseline_rows(plan["instances"], model, c, plans.SAMPLES)
@@ -282,6 +289,26 @@ def score(plan: dict[str, Any], marker: Mapping[str, Any], ctx: _Scoring, output
             f.write(json.dumps(r, sort_keys=True) + "\n")
     outputs.results.write_text(report.results_page(plan, summary))
     return summary
+
+
+def agent_tune_scores(root: Path) -> dict[str, dict[str, Any]]:
+    """The committed scores of the tool-calling agent's tune runs, by run name (a run not scored yet is left out)."""
+    out = {}
+    for v in AGENT_TUNE_VERSIONS:
+        run_dir = plans.tune_plan(v)[1]
+        if (s := plans.read_json(root / run_dir / "score.json")) is not None:
+            out[Path(run_dir).name] = dict(s)
+    return out
+
+
+def code_mode_report(out: Path | None = None, root: Path | None = None) -> dict[str, Any]:
+    """$0: ``docs/dev-code-mode.md`` (default ``out``) from the committed Code Mode plans, run summaries and scores,
+    the tool-calling agent's tune scores and the sandbox check; a run not made yet is 'not run yet'."""
+    root = paths.ROOT if root is None else root
+    page, facts = report.render_code_mode(report.CodeModeInputs.read(root))
+    target = root / CODE_MODE_REPORT if out is None else out
+    target.write_text(page)
+    return facts
 
 
 def agent_report(out: Path | None = None, root: Path | None = None) -> dict[str, Any]:

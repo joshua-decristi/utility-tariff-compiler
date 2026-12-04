@@ -276,6 +276,12 @@ def cmd_dev_agent_report(args: argparse.Namespace) -> None:
     print(json.dumps(agent_report(out=args.out), indent=2))
 
 
+def cmd_dev_code_mode_report(args: argparse.Namespace) -> None:
+    from tariff_compiler.agent.commands import code_mode_report
+
+    print(json.dumps(code_mode_report(out=args.out), indent=2))
+
+
 @_refusable
 def cmd_plan_workers(args: argparse.Namespace) -> None:
     from tariff_compiler.workers import commands
@@ -622,6 +628,11 @@ def main(argv: list[str] | None = None) -> None:
                        "equal-spend decision ('not run yet' where a run is missing)")
     s.add_argument("--out", type=Path, default=None, help="write the page here instead (default: docs/dev-agent.md)")
     s.set_defaults(fn=cmd_dev_agent_report)
+    s = sub.add_parser("dev-code-mode-report", help="($0) docs/dev-code-mode.md from the committed Code Mode plans, "
+                       "run summaries and scores, the agent's tune scores and the sandbox check ('not run yet' where "
+                       "a run is missing)")
+    s.add_argument("--out", type=Path, default=None, help="write the page here instead (default: docs/dev-code-mode.md)")
+    s.set_defaults(fn=cmd_dev_code_mode_report)
     workers_plans = {
         "plan-workers-tune": "($0) write prereg/workers-tune-plan.json: locator, compiler (B2) and critic on every "
                              "tune dev instance (refused if a worker prompt holds document text); prints its worst "

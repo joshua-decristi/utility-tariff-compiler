@@ -18,14 +18,19 @@ and submits it. The submitted program is scored by the existing scorer, like any
 - `run.py`: an agent plan's run through the existing lifecycle (`utc dev-run --plan`), shrink by long documents.
 - `score.py`: rows through `devrun.score.score_one`, by length, against the single call and self-consistency on the
   same instances; holdout as counts; the self-correction trace.
-- `report.py`, `commands.py`: `docs/dev-agent.md` and the `utc plan-agent-*` and `utc dev-agent-report` commands.
+- `code_tool.py`, `code_plans.py`: Code Mode, the five tools as Python functions behind one `run_python` tool, run
+  in one sandbox container per job (`sandbox/`); its smoke, tune and holdout plans. The scorer reads its submissions
+  from the sandbox cache and pairs it with the agent's tune runs.
+- `report.py`, `commands.py`: `docs/dev-agent.md`, `docs/dev-code-mode.md` and the `utc plan-agent-*`,
+  `utc plan-code-mode-*`, `utc dev-agent-report` and `utc dev-code-mode-report` commands.
 
 ## Public interface
 
 `tools.Workspace`, `tools.call`, `tools.TOOL_SCHEMAS`; `prompt.load`, `prompt.first_messages`; `loop.run_agent`,
 `loop.Task`, `loop.Limits`, `loop.ClientChat`, `loop.CacheChat`, `loop.agent_send`; `plans.build_*_plan`,
 `plans.validate_agent_plan`, `plans.validate_equal_spend_plan`; `run.run_agent_plan`; `score.agent_rows`,
-`score.summarize`; `report.render`; `commands.*`.
+`score.summarize`; `code_tool.CodeSession`, `code_plans.validate_code_plan`; `report.render`,
+`report.render_code_mode`; `commands.*`.
 
 ## What it does not do
 

@@ -78,6 +78,7 @@ COMMANDS: list[tuple[str, list[str], list[str]]] = [
     ("dev-retrieval-report", [], ["docs/dev-retrieval.md"]),
     ("plan-agent-driver", [], ["prereg/agent-driver-plan.json"]),
     ("dev-agent-report", [], ["docs/dev-agent.md"]),
+    ("dev-code-mode-report", [], ["docs/dev-code-mode.md"]),
     ("dev-rehearsal", [], ["runs/dev-rehearsal/summary.json", "docs/dev-rehearsal.md",
                            "docs/dev-rehearsal-cost-quality.svg"]),
     ("inspect-audit", [], []),  # its appended audit line compared with the last committed one
@@ -96,8 +97,8 @@ REWRITE_FRESH = {"prereg/p05-plan.json", "prereg/m3-dev-plan.json", "prereg/m4-d
 ITEM_OUTPUTS = {"spike-score": ["runs/p06/items.jsonl"], "dev-score": ["runs/m3-dev/items.jsonl"],
                 "m4-dev-score": ["runs/m4-dev/items.jsonl"], "error-breakdown": ["runs/dev-diagnosis/items.jsonl"]}
 
-IGNORED_INPUTS = ["data/cache/responses.sqlite", "data/work/pages", "data/work/panels", "data/work/eia861_prices.json",
-                  "data/spans"]
+IGNORED_INPUTS = ["data/cache/responses.sqlite", "data/cache/sandbox.sqlite", "data/work/pages", "data/work/panels",
+                  "data/work/eia861_prices.json", "data/spans"]
 LINKED_INPUTS = ["data/raw"]
 ITEM_ROWS = "runs/*/items.jsonl"
 

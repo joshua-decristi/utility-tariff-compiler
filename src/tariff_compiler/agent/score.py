@@ -3,8 +3,9 @@ from PySAM, every output scored by the existing scorer (``devrun.score.score_one
 contract against the answer key, V5), so an agent's program is scored like any other candidate.
 
 * **agent** rows (``agent_rows``): per (instance, model) job, its submitted program (read back from the cache: the
-  ``submit`` call of the run's last reply), or no output (compile_failed) when the run ended any other way; with the
-  run's end code, steps, turns, reported tokens and list-price $ (cached replies counted).
+  ``submit`` call of the run's last reply, or, for a Code Mode run, the sandbox cache's row of its last ``run_python``
+  call), or no output (compile_failed) when the run ended any other way; with the run's end code, steps, turns,
+  reported tokens and list-price $ (cached replies counted), and for Code Mode the API calls its programs made.
 * **single call**: the driver's retry baseline (B2, sample 0) from the existing runs' records, on the same instances.
 * **self-consistency** (``sc_output``): 3 samples of B2, the output chosen by the existing behavioural-majority
   selection (``orchestrator.select``); $ and tokens summed over the samples.
@@ -13,6 +14,9 @@ contract against the answer key, V5), so an agent's program is scored like any o
 * ``by_length``: per length group (``runs.preflight.GROUPS``) and model, correct at full coverage and hard fails
   (Wilson 95% on the instance count, dev), valid submissions, steps, tokens and $ per instance. ``holdout_totals``:
   the same as counts only, no rate.
+* Code Mode adds ``sandbox`` (the run's ``run_python`` status, refusal and tool-error counts) and, for a tune run,
+  ``vs_agent``: against each tool-calling agent tune run, the Code Mode rows on that run's scored instances and the
+  paired counts with the exact McNemar p (two-sided, descriptive).
 * ``self_correction``: the first tune job, in plan order, where ``check`` found a problem (or ``bill`` returned an
   error), a later ``check`` on another program was clean, and the run submitted a valid program: its trace (ids,
   codes and numbers only).
@@ -27,8 +31,10 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from tariff_compiler import holdout
-from tariff_compiler.agent import tools
+from tariff_compiler.agent import code_tool, tools
 from tariff_compiler.agent.plans import SAMPLES
+from tariff_compiler.agent.run import sandbox_counts
+from tariff_compiler.analysis.stats import mcnemar_exact
 from tariff_compiler.compiler.baselines import Attempt, final_attempt, list_usd
 from tariff_compiler.devrun.score import Score, score_one
 from tariff_compiler.engine.canon import NotScorable
@@ -44,6 +50,7 @@ from tariff_compiler.llm.models import price_for
 from tariff_compiler.orchestrator.select import Candidate, Comparator, contract_verdict, select
 from tariff_compiler.runs import stats
 from tariff_compiler.runs.preflight import GROUPS, group_of
+from tariff_compiler.sandbox.cache import SandboxCache
 from tariff_compiler.verify.checks import check
 
 Existing = Mapping[tuple[str, str, int], list[Attempt]]  # (label, model, sample) -> a saved B2 job's attempts
@@ -88,11 +95,18 @@ def grade(c: Context, inst: Mapping[str, Any]) -> Graded:
     return Graded(inst, gt, ProbeContext.build(list(c.panel_for(record["sector"])), record))
 
 
-def submitted_program(record: Mapping[str, Any], cache: ResponseCache) -> tuple[str | None, bool]:
-    """(the submitted program's text, whether the cache held the reply): None unless the run ended ``submitted``."""
+def submitted_program(record: Mapping[str, Any], cache: ResponseCache, sandboxes: SandboxCache | None = None
+                      ) -> tuple[str | None, bool]:
+    """(the submitted program's text, whether the cache held it): None unless the run ended ``submitted``. A run whose
+    last tool call was ``run_python`` submitted from inside a program, so the text is that call's sandbox cache row's,
+    not the reply's."""
     o = record["outcome"]
     if o["end"] != "submitted":
         return None, True
+    last = next((e for e in reversed(o["trace"]) if "step" in e), None)
+    if last is not None and last["tool"] == code_tool.NAME:
+        row = None if sandboxes is None else sandboxes.get(last["sandbox_key"])
+        return (None, False) if row is None else (row["submitted_program"], True)
     key = [e for e in o["trace"] if "step" not in e][-1]["cache_key"]
     hit = cache.get(key)
     if hit is None:
@@ -106,9 +120,11 @@ def _ids(inst: Mapping[str, Any]) -> dict[str, Any]:
     return {"label": inst["label"], "eiaid": inst["eiaid"], "complexity": inst["complexity"], "group": group_of(inst)}
 
 
-def agent_rows(plan: Mapping[str, Any], records: Iterable[Mapping[str, Any]], c: Context, cache: ResponseCache
-               ) -> tuple[list[dict[str, Any]], int]:
-    """One row per (instance, model) job of the plan, in plan order, and how many submitted replies the cache lacked."""
+def agent_rows(plan: Mapping[str, Any], records: Iterable[Mapping[str, Any]], c: Context, cache: ResponseCache,
+               sandboxes: SandboxCache | None = None) -> tuple[list[dict[str, Any]], int]:
+    """One row per (instance, model) job of the plan, in plan order, and how many submissions the caches lacked. A
+    Code Mode plan's rows add ``api_calls``, the calls its programs made."""
+    code_mode = "sandbox" in plan
     recs = {(r["label"], r["model"]): r for r in records}
     rows, missing = [], 0
     for inst in plan["instances"]:
@@ -123,10 +139,12 @@ def agent_rows(plan: Mapping[str, Any], records: Iterable[Mapping[str, Any]], c:
             if rec is None:
                 rows.append(row | {"status": "not_run"})
                 continue
-            program, found = submitted_program(rec, cache)
+            program, found = submitted_program(rec, cache, sandboxes)
             missing += int(not found)
             o = rec["outcome"]
             attempt = None if program is None else Attempt(0, "ok", content=program, finish_reason="stop")
+            if code_mode:
+                row["api_calls"] = sum(e["calls"] for e in o["trace"] if e.get("tool") == code_tool.NAME)
             rows.append(row | {k: o[k] for k in ("end", "valid", "turns", "steps", "prompt_tokens",
                                                   "completion_tokens", "usd", "charged_usd")}
                         | g.score(c, attempt).to_json())
@@ -200,6 +218,8 @@ def _row(rs: Sequence[Mapping[str, Any]], counts_only: bool) -> dict[str, Any]:
         out |= {"valid_submissions": sum(bool(r.get("valid")) and r.get("end") == "submitted" for r in rs),
                 "steps_per_instance": _per(rs, "steps"), "turns_per_instance": _per(rs, "turns"),
                 "ends": dict(sorted(Counter(r.get("end", "") for r in rs).items()))}
+    if "api_calls" in rs[0]:
+        out["api_calls_per_instance"] = _per(rs, "api_calls")
     return out
 
 
@@ -260,14 +280,42 @@ def self_correction(records: Iterable[Mapping[str, Any]], order: Sequence[str], 
             return {"label": r["label"], "model": r["model"], "end": o["end"], "trace": o["trace"]}
     return None
 
+def paired(code: Iterable[str], agent: Iterable[str], common: Iterable[str]) -> dict[str, Any]:
+    """Code Mode against an agent run on the ``common`` instances, from each side's correct labels: the four cells
+    and the exact McNemar p (two-sided) on the discordant ones."""
+    cs, ags = set(code), set(agent)
+    cells = Counter((lab in cs, lab in ags) for lab in common)
+    code_only, agent_only = cells[True, False], cells[False, True]
+    return {"both": cells[True, True], "code_only": code_only, "agent_only": agent_only,
+            "neither": cells[False, False], "mcnemar_p": mcnemar_exact(code_only, agent_only)}
+
+
+def vs_agent(rows: Sequence[Mapping[str, Any]], agent_scores: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
+    """Per tool-calling agent tune run (name -> its committed score): the instances both scored, the Code Mode rows
+    on that run's scored instances by length, and the paired counts."""
+    scored = _scored(rows)
+    correct = [r["label"] for r in scored if r["status"] == "correct"]
+    out: dict[str, Any] = {}
+    for name, s in agent_scores.items():
+        labels = set(s["scored_labels"])
+        common = sorted(labels & {r["label"] for r in scored})
+        out[name] = {"common_n": len(common), "code_mode": by_length([r for r in scored if r["label"] in labels]),
+                     "paired": paired(correct, s["correct_labels"], common)}
+    return out
+
+
+def _sandbox(records: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
+    return sandbox_counts([e for r in records for e in r["outcome"]["trace"] if e.get("tool") == code_tool.NAME])
 
 
 def summarize(plan: Mapping[str, Any], rows: list[dict[str, Any]], records: list[dict[str, Any]], c: Context,
-              lock: holdout.Lock) -> dict[str, Any]:
+              lock: holdout.Lock, agent_scores: Mapping[str, Mapping[str, Any]] | None = None) -> dict[str, Any]:
     """An agent run's score: the holdout as totals only; a driver-choice or tune run by length, with (tune) the
-    driver's single-call and self-consistency rows on the same instances, and the self-correction trace."""
+    driver's single-call and self-consistency rows on the same instances, and the self-correction trace. A Code Mode
+    run adds its ``sandbox`` counts and, for tune, ``vs_agent`` against ``agent_scores``."""
+    extra: dict[str, Any] = {"sandbox": _sandbox(records)} if "sandbox" in plan else {}
     if plan["kind"] == "holdout":
-        return {"holdout_totals": by_length(rows, counts_only=True), "by_model": by_model(rows)}
+        return {"holdout_totals": by_length(rows, counts_only=True), "by_model": by_model(rows)} | extra
     scored = _scored(rows)
     out: dict[str, Any] = {"by_length": by_length(rows), "by_model": by_model(rows),
                            "scored_labels": sorted({r["label"] for r in scored}),
@@ -279,4 +327,6 @@ def summarize(plan: Mapping[str, Any], rows: list[dict[str, Any]], records: list
         out["single_call"] = by_length(single)
         out["cost_basis"] = cost_basis(rows, single)
         out["self_consistency_existing"] = by_length(baseline_rows(plan["instances"], model, c, SAMPLES))
-    return out
+        if extra:
+            extra["vs_agent"] = vs_agent(rows, agent_scores or {})
+    return out | extra

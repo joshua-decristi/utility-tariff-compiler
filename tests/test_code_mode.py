@@ -18,10 +18,10 @@ import pytest
 
 from agent_world import FIRST, PAGES, SETTINGS, TURN_USD, Model, make_ws, tc
 from sandbox_world import READY, FakeBackend, FakeProcess, LocalBackend, done, line
-from scripted_world import GLM, GOOD_L1, ROWS, SPLIT, client, desc, write_bench
+from scripted_world import FLAT, GLM, GOOD_L1, ROWS, SPLIT, client, desc, write_bench
 from scripted_world import PAGES as SCRIPTED_PAGES
 from tariff_compiler import holdout, paths, viewer
-from tariff_compiler.agent import code_plans, code_tool, commands, plans, tools
+from tariff_compiler.agent import code_plans, code_tool, commands, plans, report, score, tools
 from tariff_compiler.agent import prompt as agent_prompt
 from tariff_compiler.agent.code_tool import DEFAULT_LIMITS, RUN_PYTHON, TOOLSET, CodeSession
 from tariff_compiler.agent.run import ToolDeps, run_agent_plan, sandbox_counts
@@ -36,6 +36,7 @@ from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.ir.model import Meta
 from tariff_compiler.llm.cache import ResponseCache
 from tariff_compiler.runs import lifecycle, records
+from tariff_compiler.runs.stats import rate as stats_rate
 from tariff_compiler.runs.preflight import Bench, RunRefused, load_bench
 from tariff_compiler.sandbox import container
 from tariff_compiler.sandbox.cache import SandboxCache
@@ -712,3 +713,128 @@ def test_the_sandbox_counts_come_from_the_trace_codes():
                                     "start_failed": 1, "timeout": 1},
         "refusals": {"result_cut": 2, "unknown_tool": 1}, "tool_errors": {"no_such_page": 2},
         "containers": 3, "resets": 3, "rebuilds": 1}
+
+
+# --- scoring and the report ------------------------------------------------------------------------------------------
+
+GT = {"L1": {"label": "L1", "eiaid": 1, "sector": "Residential", "name": "Schedule R", "fixedchargefirstmeter": 10.0,
+             "fixedchargeunits": "$/month", "energyratestructure": [[{"rate": 0.10}]],
+             "energyweekdayschedule": FLAT, "energyweekendschedule": FLAT},
+      "L2": {"label": "L2", "eiaid": 2, "sector": "Commercial", "name": "Schedule G",
+             "energyratestructure": [[{"rate": 0.09}]], "energyweekdayschedule": FLAT,
+             "energyweekendschedule": FLAT}}
+
+
+def test_a_scored_run_reads_each_submission_from_the_sandbox_cache_and_reports_codes_only(run_root, tmp_path,
+                                                                                          engine):
+    plan = _smoke(run_root)
+    store = tmp_path / "sandbox.sqlite"
+    deps = _run_deps(run_root, tmp_path / "a", plan, Model(JOB_SCRIPT))
+    tooling = _tooling(tmp_path, engine, Recorder([LocalBackend(tmp_path)] * 2), store)
+    summary = run_agent_plan(deps, tooling)
+    recs = records.load(deps.out_dir)
+    c = score.Context(GT.__getitem__, SCRIPTED_PAGES.__getitem__, tooling.panels.__getitem__, lambda lab: None,
+                      lambda u, s: None, engine)
+    sandboxes = SandboxCache(store)
+    # both jobs submit GOOD_L1, built inside a program: L1's answer key matches it, L2's (9.0¢, no charge) does not
+    rows, missing = score.agent_rows(plan, recs, c, deps.client.cache, sandboxes)
+    assert missing == 0
+    # API calls per job by hand: program 1 none; program 2 read_page + bill, then read_page twice; program 3 submit
+    assert {r["label"]: (r["status"], r["end"], r["steps"], r["api_calls"]) for r in rows} == {
+        "L1": ("correct", "submitted", 3, 5), "L2": ("incorrect", "submitted", 3, 5)}
+    s = score.summarize(plan, rows, recs, c, deps.lock)
+    assert s["sandbox"] == {"run_python": 6, "status": {"exited": 2, "ok": 2, "submitted": 2}, "refusals": {},
+                            "tool_errors": {"no_such_page": 2, "unknown_load": 2}, "containers": 4, "resets": 2,
+                            "rebuilds": 0}
+    all_rows = s["by_length"]["all"][DEEPSEEK]
+    assert (all_rows["api_calls_per_instance"], all_rows["steps_per_instance"]) == (5.0, 3.0)
+
+    # the report, from the committed files of that run only
+    root = tmp_path / "report_root"
+    (root / "prereg").mkdir(parents=True)
+    (root / code_plans.SMOKE_PLAN[0]).write_text(json.dumps(plan))
+    (root / code_plans.SMOKE_PLAN[1]).mkdir(parents=True)
+    (root / code_plans.SMOKE_PLAN[1] / lifecycle.SUMMARY).write_text(json.dumps(summary))
+    (root / code_plans.SMOKE_PLAN[1] / "score.json").write_text(json.dumps(s))
+    out = tmp_path / "page.md"
+    facts = commands.code_mode_report(out=out, root=root)
+    page = out.read_text()
+    assert facts["runs"] == {"smoke": True, "tune": False, "holdout": False}
+    for line in ("| `ok` | status | 2 | not run yet | not run yet |", "| `exited` | status | 2 |",
+                 "| `timeout` | status | 0 |", "| `no_such_page` | tool error | 2 |", "| `unknown_load` | tool error | 2 |",
+                 "| `malformed_tool_call` | refusal | 0 |", "| containers started | count | 4 |",
+                 "| sandbox resets | count | 2 |", "| smoke | 4 | 2 | 0 |", f"`{container.IMAGE_REF}`"):
+        assert line in page, line
+    assert [t for t in ("Customer Charge", "Energy", "Ignore all", "_exit", "read_page(") if t in page] == []
+
+    # a submission whose sandbox row is gone is counted, not scored as the model's failure silently
+    last = [e for r in recs if r["label"] == "L1" for e in r["outcome"]["trace"] if "step" in e][-1]
+    with sqlite3.connect(store) as db:
+        db.execute("DELETE FROM runs WHERE key = ?", (last["sandbox_key"],))
+    assert score.submitted_program(next(r for r in recs if r["label"] == "L1"), deps.client.cache, sandboxes) == \
+        (None, False)
+    rows, missing = score.agent_rows(plan, recs, c, deps.client.cache, sandboxes)
+    assert missing == 1 and {r["label"]: r["status"] for r in rows} == {"L1": "compile_failed", "L2": "incorrect"}
+    assert score.submitted_program({"outcome": {"end": "limit:steps", "trace": []}}, deps.client.cache,
+                                   sandboxes) == (None, True)
+
+
+def _scored_row(label: str, status: str) -> dict[str, Any]:
+    return {"label": label, "model": "m", "group": "short", "status": status, "hard_fail": False,
+            "prompt_tokens": 10, "completion_tokens": 1, "usd": 0.001, "api_calls": 4}
+
+
+def test_the_score_pairs_code_mode_with_the_agent_on_the_instances_both_scored():
+    # invented labels: Code Mode correct on a, b, c (and g, which the agent run never scored); the agent on b, c, d, e
+    # (and h, which Code Mode never scored)
+    rows = [_scored_row(lab, "correct" if lab in "abcg" else "incorrect") for lab in "abcdefg"]
+    agent = {"agent-tune-v1": {"scored_labels": list("abcdefh"), "correct_labels": list("bcdeh")}}
+    v = score.vs_agent(rows, agent)["agent-tune-v1"]
+    # common a..f: both b, c; Code Mode only a; agent only d, e; neither f. McNemar: min(1, 2 * (1 + 3) / 8) = 1.0
+    assert (v["common_n"], v["paired"]) == (6, {"both": 2, "code_only": 1, "agent_only": 2, "neither": 1,
+                                                "mcnemar_p": 1.0})
+    assert v["code_mode"]["all"]["m"]["correct_at_full_coverage"]["k"] == 3  # a, b, c: g is not on the agent's
+    lopsided = score.paired(list("abcde"), [], list("abcdef"))
+    assert lopsided == {"both": 0, "code_only": 5, "agent_only": 0, "neither": 1, "mcnemar_p": 2 / 32}
+
+
+def test_the_report_lists_every_code_and_not_run_rows_and_reads_each_arms_tool_calls():
+    empty = report.CodeModeInputs({k: (None, None, None) for k in report.CODE_KINDS}, {0: None, 1: None}, DEEPSEEK,
+                                  None)
+    page, facts = report.render_code_mode(empty)
+    assert facts == {"runs": {"smoke": False, "tune": False, "holdout": False}, "agent_scored": [], "check": None}
+    codes = [*report.STATUSES, *report.REFUSALS, *report.TOOL_ERRORS]
+    assert len(codes) == 21
+    for code in codes:
+        assert f"| `{code}` |" in page and page.count(f"| `{code}` |") == 1
+    assert page.count("| not run yet | not run yet | not run yet |") == 24  # 21 codes and the three counts
+    assert "| all | Code Mode, every tune instance | — | not run yet |" in page
+
+    row = {"n": 2, "correct_at_full_coverage": stats_rate(1, 2), "hard_fail": stats_rate(0, 2),
+           "prompt_tokens_per_instance": 100.0, "completion_tokens_per_instance": 10.0, "usd_per_instance": 0.001,
+           "turns_per_instance": 4.0, "steps_per_instance": 3.0}
+    tune = {"by_length": {"all": {DEEPSEEK: row | {"api_calls_per_instance": 7.5}}},
+            "vs_agent": {"agent-tune-v1": {"common_n": 2, "code_mode": {}, "paired": {
+                "both": 1, "code_only": 0, "agent_only": 1, "neither": 0, "mcnemar_p": 1.0}}}}
+    summary = {"by_model": {DEEPSEEK: {"sandbox": {"status": {"ok": 3, "odd_status": 1},
+                                                   "tool_errors": {"engine_error:timeout": 2}, "refusals": {},
+                                                   "containers": 1, "resets": 0, "rebuilds": 0}},
+                          GLM: {"sandbox": {"status": {"ok": 1}, "tool_errors": {}, "refusals": {},
+                                            "containers": 2, "resets": 1, "rebuilds": 1}}}}
+    inp = report.CodeModeInputs({"smoke": (None, None, None), "tune": (None, summary, tune),
+                                 "holdout": (None, None, None)}, {0: None, 1: {"by_length": {"all": {DEEPSEEK: row}}}},
+                                DEEPSEEK, None)
+    page, _ = report.render_code_mode(inp)
+    # Code Mode's tool calls are its programs' API calls and its steps are run_python calls; the agent's are its steps
+    assert "| all | Code Mode, every tune instance | 2 | 50.0% (1/2; 9.5–90.5%) | 0.0% (0/2; 0.0–65.8%) | 4 | 7.5 | 3 |" \
+        in page
+    assert "| all | Agent, prompt v1 | 2 | 50.0% (1/2; 9.5–90.5%) | 0.0% (0/2; 0.0–65.8%) | 4 | 3 | — |" in page
+    assert "| all | Code Mode on the agent v1 instances | — | no data |" in page
+    assert "| Agent, prompt v1 | 2 | 1 | 0 | 1 | 0 | 1.0000 |" in page
+    assert "| Agent, prompt v0 | no data |" in page
+    # engine errors are one row whatever their reason; a code outside the closed list still gets its own row
+    assert "| `engine_error` | tool error | not run yet | 2 | not run yet |" in page
+    assert "| `odd_status` | status | not run yet | 1 | not run yet |" in page
+    # a summary's models are summed
+    assert "| `ok` | status | not run yet | 4 | not run yet |" in page
+    assert "| tune | 3 | 1 | 1 |" in page
