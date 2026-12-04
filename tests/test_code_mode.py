@@ -24,7 +24,7 @@ from tariff_compiler import holdout, paths, viewer
 from tariff_compiler.agent import code_plans, code_tool, commands, plans, report, score, tools
 from tariff_compiler.agent import prompt as agent_prompt
 from tariff_compiler.agent.code_tool import DEFAULT_LIMITS, RUN_PYTHON, TOOLSET, CodeSession
-from tariff_compiler.agent.run import ToolDeps, run_agent_plan, sandbox_counts
+from tariff_compiler.agent.run import UNFINISHED, ToolDeps, run_agent_plan, sandbox_counts
 from tariff_compiler.agent.loop import CacheChat, ClientChat, Limits, Task, run_agent
 from tariff_compiler.bench.plan import DEEPSEEK
 from tariff_compiler.compiler.baselines import SliceGuard
@@ -240,6 +240,7 @@ def test_a_miss_after_hits_rebuilds_the_namespace_or_ends_on_a_mismatch(tmp_path
     r = code_tool.call(c, "run_python", {"code": "print(x + 1)"})
     c.close()
     assert (code_tool.ending("run_python", r), r.codes["rebuilt"]) == ("sandbox:state_mismatch", 1)
+    assert not code_tool.ending("run_python", r).startswith(UNFINISHED)  # a resume would replay the same mismatch
     assert other.get(r.codes["sandbox_key"]) is None
     assert local.starts == local.removes == 1
 
@@ -271,7 +272,7 @@ def test_a_refused_call_counts_and_deep_arguments_never_reach_the_tools(tmp_path
 def test_bill_and_page_codes_never_carry_guest_text(tmp_path, ws, cache):
     code = ("big = int.from_bytes(read_page(2)[:100].encode(), 'big')\n"
             "for f, a in ((bill, ({}, read_page(2))), (read_page, (big,)), (bill, ({}, 'flat')), (read_page, (9,))):\n"
-            "    try: f(*a)\n    except ToolError: pass")
+            "    try: f(*a)\n    except ToolError as e: print(str(e).split(':')[0])")
     s = CodeSession(ws, LocalBackend(tmp_path), cache, mat())
     try:
         r = code_tool.call(s, "run_python", {"code": code})
@@ -282,6 +283,18 @@ def test_bill_and_page_codes_never_carry_guest_text(tmp_path, ws, cache):
         ("bill", "other", "unknown_load"), ("read_page", "other", "no_such_page"),
         ("bill", "flat", "not_runnable"), ("read_page", "other", "no_such_page")]
     assert r.codes["tool_errors"] == {"unknown_load": 1, "no_such_page": 2, "not_runnable": 1}
+    assert r.text.splitlines()[:4] == ["unknown_load", "no_such_page", "not_runnable", "no_such_page"]
+
+
+def test_a_reset_clears_the_namespace_so_a_later_miss_rebuilds_nothing(tmp_path, ws, cache):
+    s = CodeSession(ws, LocalBackend(tmp_path), cache, mat())
+    try:
+        r = [code_tool.call(s, "run_python", {"code": c}) for c in ("x = 1", "import os; os._exit(3)", "print(x)")]
+    finally:
+        s.close()
+    assert [e.codes["status"] for e in r] == ["ok", "exited", "error"]
+    assert (r[2].codes["rebuilt"], r[2].codes["started"]) == (0, True)
+    assert "error: NameError" in r[2].text
 
 
 def test_the_status_line_and_hits_are_on_the_text_the_model_sees(tmp_path, ws, cache):
