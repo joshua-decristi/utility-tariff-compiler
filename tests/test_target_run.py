@@ -232,14 +232,14 @@ def test_an_allowed_test_plan_with_a_non_test_instance_sends_nothing(tmp_path, l
 
 
 @pytest.mark.parametrize("run_plan", [True, False])
-def test_the_command_refuses_in_this_repository_without_the_variable_or_the_plan(monkeypatch, capsys, tmp_path,
-                                                                                  run_plan):
-    # the refusal comes before argument checks: a bare `utc target-run` names both missing conditions
+def test_the_command_refuses_in_this_repository_without_the_variable(monkeypatch, capsys, tmp_path, run_plan):
+    # the analysis plan is committed here, so the variable is the one missing condition; the refusal comes before
+    # argument checks, so a bare `utc target-run` names it too
     monkeypatch.delenv("UTC_ALLOW_TEST", raising=False)
     with pytest.raises(SystemExit) as e:
         cli.main(["target-run", *(["--plan", str(tmp_path / "absent.json")] if run_plan else [])])
     assert e.value.code == 2
     err = json.loads(capsys.readouterr().err)
-    assert (err["refused"], err["detail"]) == ("test_not_allowed", ["allow_test_not_set", "analysis_plan_missing"])
-    # a person reading the refusal learns what to set and what to commit, not only the codes
-    assert err["requires"] == ["UTC_ALLOW_TEST=1", "prereg/analysis-plan.md committed"]
+    assert (err["refused"], err["detail"]) == ("test_not_allowed", ["allow_test_not_set"])
+    # a person reading the refusal learns what to set, not only the code
+    assert err["requires"] == ["UTC_ALLOW_TEST=1"]

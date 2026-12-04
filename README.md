@@ -2,7 +2,11 @@
 
 ## Headline
 
-_Left empty on purpose: the owner writes this section._
+On dev, one cheap call with a schema retry is as good as anything more elaborate built here. B2 with DeepSeek or
+GLM is the strongest arm in the table below. The repair loop, retrieval, the tool-calling agent, the workers and Code
+Mode each cost more, and none beats the single call on a paired test. The one new idea worth keeping is the workers'
+critic: it tells wrong outputs from right ones far better than the pinned verifier score, most of all on long
+documents (`docs/dev-workers.md`). Dev is small and clustered in few utilities, and the test split has not been run.
 
 ## The problem
 
@@ -83,8 +87,8 @@ tolerances are pinned in `prereg/` and changed only by a logged amendment (`prer
 
 ## Limits
 
-- Dev only so far. The test split has not been touched; `utc target-run` refuses until the owner commits
-  `prereg/analysis-plan.md` (a draft is `prereg/analysis-plan.DRAFT.md`).
+- Dev only so far. The test split has not been touched; `utc target-run` runs only with the committed
+  `prereg/analysis-plan.md` unchanged and `UTC_ALLOW_TEST=1` set.
 - Dev is small and clustered in few utilities, so most differences between arms are inside their intervals.
 - The answer key covers schedules URDB already holds and that the filter could match: a filtered, easier slice.
 - Three small model families only; no mid-tier or frontier baseline was run.
@@ -92,7 +96,17 @@ tolerances are pinned in `prereg/` and changed only by a logged amendment (`prer
 
 ## What didn't work
 
-_Left empty on purpose: the owner writes this section._
+- **Long documents.** Every arm falls off above 20k tokens. Keyword retrieval misses schedule pages, and the agent,
+  the locator and Code Mode run out of steps or money; the best long-document result is still the whole document in
+  one GLM call (`docs/dev-baselines.md`, `docs/dev-retrieval.md`, `docs/dev-code-mode.md`).
+- **Giving the model control.** The agent, the workers and Code Mode let the model choose what to read and when to
+  check its work. None scored clearly above the single call, and each cost several times as much
+  (`docs/dev-rehearsal.md`).
+- **The pinned verifier score.** On dev it ranks wrong outputs below right ones barely better than chance, and the
+  error corpus fell short of the floor that would make that test confirmatory (`docs/dev-rehearsal.md`, H4).
+- **Repair from verifier findings.** The loop fixed few outputs that the single call got wrong; most errors are about
+  structure (summer prices all year, programs that do not compile, wrong values) rather than slips a finding points
+  at (`docs/dev-error-breakdown.md`).
 
 ## Commands
 

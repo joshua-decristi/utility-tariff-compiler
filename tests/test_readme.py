@@ -2,7 +2,7 @@
 
 Its arms table must equal, cell for cell, the arms of the committed rehearsal summary it names, so a number in it can
 only come from that file, and an arm whose run fell short of its plan is labelled partial there; no result-shaped number may appear anywhere else in it. The headline and "what didn't work"
-are the owner's and hold only their placeholder. Its ``utc`` commands must be subcommands the CLI actually has.
+are the owner's prose and are held to the same no-typed-number rule. Its ``utc`` commands must be subcommands the CLI actually has.
 """
 
 from __future__ import annotations
@@ -20,7 +20,6 @@ SOURCE = "runs/dev-rehearsal/summary.json"
 BEGIN = f"<!-- arms: from {SOURCE}, checked by tests/test_readme.py -->"
 END = "<!-- end arms -->"
 POPULATION = {"short": "up to 20k tokens", "long": "over 20k tokens", "all": "every dev instance"}
-PLACEHOLDER = "_Left empty on purpose: the owner writes this section._"
 
 
 def _n(a: dict) -> str:
@@ -58,11 +57,8 @@ def test_readme_has_no_result_number_outside_the_quoted_block():
     assert not re.findall(r"\d+(?:\.\d+)?%|\b\d+/\d+\b|\$\d+\.\d", rest)
 
 
-def test_the_owners_sections_hold_only_their_placeholder_and_the_chart_is_the_committed_one():
+def test_the_chart_is_the_committed_one():
     text = README.read_text()
-    for heading in ("## Headline", "## What didn't work"):
-        body = text.split(heading + "\n", 1)[1].split("\n## ", 1)[0].strip()
-        assert body == PLACEHOLDER, heading
     charts = re.findall(r"!\[[^]]*\]\(([^)]+)\)", text)
     assert charts == ["docs/dev-rehearsal-cost-quality.svg"] and (paths.ROOT / charts[0]).is_file()
 
