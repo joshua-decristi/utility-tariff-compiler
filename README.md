@@ -25,8 +25,8 @@ from `runs/dev-rehearsal/summary.json` (written by `uv run utc dev-rehearsal`; t
 clustered bootstrap and the risk-coverage curves is `docs/dev-rehearsal.md`). DEV REHEARSAL, not a result: they are a
 rehearsal on the dev tune instances; intervals are Wilson 95 percent intervals on the instance count. An arm whose run
 scored fewer tune instances than its committed plan named is marked partial in the n column, and its rates are on what
-it reached. Code Mode was not built: it waits on the owner's choice of sandbox (`docs/adr/ADR-003-sandbox.md`, a
-draft), so that step was skipped. The agent's second prompt revision was dropped by its plan's shrink rule.
+it reached. Code Mode ran in the sandbox the owner approved (`docs/adr/ADR-003-sandbox.md`); its own page, with the
+sandbox's counts, is `docs/dev-code-mode.md`. The agent's second prompt revision was dropped by its plan's shrink rule.
 
 <!-- arms: from runs/dev-rehearsal/summary.json, checked by tests/test_readme.py -->
 | Arm | Architecture | Documents | n | Correct @ full coverage (dev) | $ / instance (dev) |
@@ -51,6 +51,7 @@ draft), so that step was skipped. The agent's second prompt revision was dropped
 | Agent DeepSeek, prompt v0 | tool-calling agent | every dev instance | 98 | 48.0% (47/98; 38.3–57.7%) | $0.004278 |
 | Agent DeepSeek, prompt v1 | tool-calling agent | every dev instance | 83 of 98 planned, partial | 61.4% (51/83; 50.7–71.2%) | $0.003922 |
 | Workers DeepSeek | workers | every dev instance | 98 | 57.1% (56/98; 47.3–66.5%) | $0.002444 |
+| Code Mode DeepSeek | Code Mode | every dev instance | 98 | 46.9% (46/98; 37.4–56.7%) | $0.003536 |
 <!-- end arms -->
 
 ![DEV REHEARSAL, not a result: cost against correct at full coverage](docs/dev-rehearsal-cost-quality.svg)
@@ -64,8 +65,10 @@ draft), so that step was skipped. The agent's second prompt revision was dropped
   pinned score ranks outputs; abstaining on the worst-ranked ones trades coverage for accuracy.
 - **Arms:** a single call with one schema retry (B2); a repair loop that feeds verifier findings back; self-consistency
   with behavioural-majority selection; retrieval of the best-ranked pages (BM25) before the call; a tool-calling agent
-  that searches, reads, bills its own program and submits; and workers (a locator, the single call on the located
-  pages, and a critic) routed by a deterministic state machine. No model decides the control flow or what is scored.
+  that searches, reads, bills its own program and submits; workers (a locator, the single call on the located
+  pages, and a critic) routed by a deterministic state machine; and Code Mode, where the agent's tools are a Python
+  API and the model's one tool runs its program in a fresh, network-less container per instance. No model decides
+  the control flow or what is scored.
 - **Money and replay:** every paid call goes through a budget guard and a response cache keyed by the full request,
   so every score is re-computed at $0 and `tools/replay_check.py` re-runs every $0 command against the committed files.
 

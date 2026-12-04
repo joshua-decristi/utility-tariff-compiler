@@ -11,7 +11,7 @@ Each has a default; the default is what this draft assumes. They come from the o
 
 | # | Choice | Default assumed here |
 | - | ------ | -------------------- |
-| 1 | **Code Mode (ADR-003).** `docs/adr/ADR-003-sandbox.md` is a draft and Code Mode was not built. Approve a sandbox (runtime, image digest, limits) and run Code Mode on dev first, or leave it out. | Left out of the test run. |
+| 1 | **Code Mode.** The owner approved the sandbox (`docs/adr/ADR-003-sandbox.md`: a fresh Docker container per instance on OrbStack, image pinned by digest) and Code Mode ran on dev: 46.9% correct on the 98 tune instances, 3 of 15 on the holdout (`runs/code-mode-tune/score.json`, `runs/code-mode-holdout/score.json`, `docs/dev-code-mode.md`). Run it on test, or leave it out? | Run once, at the settings of `prereg/code-mode-holdout-plan.json`, as a descriptive arm. |
 | 2 | **The critic signal.** The workers' critic is a new, separately reported signal: on dev tune, AUROC 0.768 for the critic alone against 0.548 for the pinned S without V4 (`docs/dev-workers.md`). Confirmatory, secondary, or descriptive on test? | Descriptive only; H4 stays on the pinned S and S'. |
 | 3 | **Embedding search.** Keyword page recall at k = 10 is under the 90% floor on dev (`runs/dev-retrieval/recall.json`). Build embedding retrieval before the test run? | Not built; the retrieval arm uses BM25 at k = 5. |
 | 4 | **Agent and locator limits.** Agent: 20 tool calls, $0.01 list price and 600 s per job, one list-price cap for every model. Workers: locator 8 steps and $0.002, critic 3 steps and $0.003, $0.013 per instance. | As committed in `prereg/agent-holdout-plan.json` and `prereg/workers-holdout-plan.json`. |
@@ -49,7 +49,7 @@ never resumed.
 | 6 | Tool-calling agent, prompt v1 | DeepSeek | `prereg/agent-holdout-plan.json` | descriptive |
 | 7 | Workers: locator, B2 compiler on the located pages, critic, routed by the state machine | DeepSeek | `prereg/workers-holdout-plan.json` | descriptive; critic signal (choice 2) |
 | 8 | Full system (two families, no escalation) | GLM, DeepSeek | `prereg/m4-dev-plan.json` | headline risk-coverage curve |
-| - | Code Mode | - | - | not run (choice 1) |
+| 9 | Code Mode: the agent's tools as a Python API, one `run_python` tool, one sandbox container per instance | DeepSeek | `prereg/code-mode-holdout-plan.json` | descriptive (choice 1) |
 
 Mid-tier and frontier baselines (B3, H3) stay parked and are not in this plan.
 
@@ -84,7 +84,7 @@ Mid-tier and frontier baselines (B3, H3) stay parked and are not in this plan.
 ## 5. Money and shrink order
 
 Each arm's worst case is computed from its frozen settings before the run, against the test sub-budget (choice 11).
-If the total does not fit, arms are dropped whole, in this order: 7 (workers), 6 (agent), 5 (retrieval: DeepSeek, then
+If the total does not fit, arms are dropped whole, in this order: 9 (Code Mode), 7 (workers), 6 (agent), 5 (retrieval: DeepSeek, then
 GLM), 8 (full system). Arms 1 to 4 (the confirmatory set) are never dropped; if they do not fit, the run does not start.
 
 ## 6. Reporting rules

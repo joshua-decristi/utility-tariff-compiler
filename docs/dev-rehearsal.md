@@ -1,6 +1,6 @@
 # DEV REHEARSAL, not a result
 
-**DEV REHEARSAL, not a result.** A rehearsal of the analysis on dev, written by `utc dev-rehearsal` ($0) from the committed runs' scored rows; every number below is in `runs/dev-rehearsal/summary.json`. Rates are dev, on the tune instances only, with Wilson 95% intervals on the instance count; the holdout appears as counts only. Code Mode was not built: it waits on the owner's choice of sandbox.
+**DEV REHEARSAL, not a result.** A rehearsal of the analysis on dev, written by `utc dev-rehearsal` ($0) from the committed runs' scored rows; every number below is in `runs/dev-rehearsal/summary.json`. Rates are dev, on the tune instances only, with Wilson 95% intervals on the instance count; the holdout appears as counts only.
 
 ![DEV REHEARSAL, not a result: cost against correct at full coverage](dev-rehearsal-cost-quality.svg)
 
@@ -30,8 +30,9 @@ Each arm on the dev tune instances it ran on. $ is list price from the reported 
 | Agent DeepSeek, prompt v0 (tool-calling agent) | every dev instance | 98 | 48.0% (47/98; 38.3–57.7%) | 31.6% (31/98; 23.3–41.4%) | $0.004278 | 70.1% (47/67; 58.3–79.8%) at 68% | 48.0% (47/98; 38.3–57.7%) at 100% | 48.0% (47/98; 38.3–57.7%) at 100% | — |
 | Agent DeepSeek, prompt v1 (tool-calling agent) | every dev instance | 83 of 98 planned, partial | 61.4% (51/83; 50.7–71.2%) | 20.5% (17/83; 13.2–30.4%) | $0.003922 | 76.2% (48/63; 64.4–85.0%) at 76% | 61.4% (51/83; 50.7–71.2%) at 100% | 61.4% (51/83; 50.7–71.2%) at 100% | 5 of 15 (`runs/agent-holdout`) |
 | Workers DeepSeek (workers) | every dev instance | 98 | 57.1% (56/98; 47.3–66.5%) | 3.1% (3/98; 1.0–8.6%) | $0.002444 | 60.0% (39/65; 47.9–71.0%) at 66% | 65.0% (52/80; 54.1–74.5%) at 82% | 61.8% (55/89; 51.4–71.2%) at 91% | 5 of 15 (`runs/workers-holdout`) |
+| Code Mode DeepSeek (Code Mode) | every dev instance | 98 | 46.9% (46/98; 37.4–56.7%) | 38.8% (38/98; 29.7–48.7%) | $0.003536 | 76.7% (46/60; 64.6–85.6%) at 61% | 46.9% (46/98; 37.4–56.7%) at 100% | 46.9% (46/98; 37.4–56.7%) at 100% | 3 of 15 (`runs/code-mode-holdout`) |
 
-Not run, so no row: Agent DeepSeek, prompt v2: committed with its plan, then dropped by the plan's shrink rule; never run; Equal-spend self-consistency for the agent: declined by its committed rule: the agent costs more than 3 single calls (runs/agent-equal-spend/decision.json); Whole document over 20k tokens, DeepSeek and Qwen: dropped by the long-document plan's shrink rule; Code Mode: skipped: it waits on the owner's choice of sandbox (docs/adr/ADR-003-sandbox.md, a draft); Agent driver choice (10 tune instances, three models): a selection run, not an arm: it picked DeepSeek.
+Not run, so no row: Agent DeepSeek, prompt v2: committed with its plan, then dropped by the plan's shrink rule; never run; Equal-spend self-consistency for the agent: declined by its committed rule: the agent costs more than 3 single calls (runs/agent-equal-spend/decision.json); Whole document over 20k tokens, DeepSeek and Qwen: dropped by the long-document plan's shrink rule; Agent driver choice (10 tune instances, three models): a selection run, not an arm: it picked DeepSeek.
 
 ## Paired comparisons
 
@@ -49,6 +50,8 @@ On the dev tune instances both arms scored. McNemar is the exact test on the dis
 | Workers against the single call, whole document | Workers DeepSeek | B2 DeepSeek | 59 (9) | 42/59 | 41/59 | 1 / 0 | +1.7 pts | 1.0000 | 1.0000 | +0.0 to +3.2 pts | two |
 | Workers against the single call, retrieved pages | Workers DeepSeek | Retrieval k=5, B2 DeepSeek | 98 (14) | 56/98 | 55/98 | 1 / 0 | +1.0 pts | 1.0000 | 1.0000 | +0.0 to +2.4 pts | two |
 | Workers against the agent | Workers DeepSeek | Agent DeepSeek, prompt v1 | 83 (12) | 52/83 | 51/83 | 4 / 3 | +1.2 pts | 1.0000 | 1.0000 | -6.5 to +13.7 pts | two |
+| Code Mode against the tool-calling agent | Code Mode DeepSeek | Agent DeepSeek, prompt v1 | 83 (12) | 46/83 | 51/83 | 0 / 5 | -6.0 pts | 0.0625 | 0.2500 | -9.2 to +0.0 pts | two |
+| Code Mode against the single call, whole document (DeepSeek) | Code Mode DeepSeek | B2 DeepSeek | 59 (9) | 37/59 | 41/59 | 3 / 7 | -6.8 pts | 0.3438 | 0.4375 | -25.9 to +7.3 pts | two |
 
 ## Verifier score
 
@@ -85,5 +88,6 @@ Each point: the outputs whose score is at most the threshold, and how many of th
 - Agent DeepSeek, prompt v0 (every dev instance): 68%: 47/67; 100%: 47/98
 - Agent DeepSeek, prompt v1 (every dev instance): 76%: 48/63; 80%: 51/66; 100%: 51/83
 - Workers DeepSeek (every dev instance): 66%: 39/65; 82%: 52/80; 91%: 55/89; 96%: 56/94; 97%: 56/95; 99%: 56/97; 100%: 56/98
+- Code Mode DeepSeek (every dev instance): 61%: 46/60; 100%: 46/98
 
 _DEV REHEARSAL, not a result._

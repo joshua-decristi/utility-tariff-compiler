@@ -112,6 +112,6 @@ def render(s: Mapping[str, Any]) -> str:
     head = [f"# {MARK}", "", f"**{MARK}.** A rehearsal of the analysis on dev, written by `utc dev-rehearsal` ($0) "
             "from the committed runs' scored rows; every number below is in `runs/dev-rehearsal/summary.json`. "
             "Rates are dev, on the tune instances only, with Wilson 95% intervals on the instance count; the holdout "
-            "appears as counts only. Code Mode was not built: it waits on the owner's choice of sandbox.", "",
+            "appears as counts only.", "",
             f"![{MARK}: cost against correct at full coverage]({CHART})", ""]
     return "\n".join([*head, *_arms(s), *_pairs(s), *_verifier(s), *_curves(s), f"_{MARK}._", ""])

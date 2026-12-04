@@ -61,6 +61,9 @@ PAIRS: tuple[Pair, ...] = (
     Pair("workers-all", "b2-deepseek-short", "two-sided", "Workers against the single call, whole document"),
     Pair("workers-all", "retrieval-deepseek-all", "two-sided", "Workers against the single call, retrieved pages"),
     Pair("workers-all", "agent-v1-all", "two-sided", "Workers against the agent"),
+    Pair("code-mode-all", "agent-v1-all", "two-sided", "Code Mode against the tool-calling agent"),
+    Pair("code-mode-all", "b2-deepseek-short", "two-sided",
+         "Code Mode against the single call, whole document (DeepSeek)"),
 )
 
 

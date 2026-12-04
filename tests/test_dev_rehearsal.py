@@ -100,6 +100,14 @@ def test_every_page_and_the_chart_carry_the_mark():
     assert report.CHART in page
 
 
+def test_the_code_mode_pairs_are_the_committed_comparisons():
+    # the comparisons were fixed in the smoke plan before any Code Mode number existed; the rehearsal may only copy them
+    from tariff_compiler import paths
+    committed = json.loads((paths.ROOT / "prereg/code-mode-smoke-plan.json").read_text())["rules"]["comparisons"]
+    ours = [[p.a, p.b, p.alternative, p.question] for p in rehearsal.PAIRS if "code-mode-all" in (p.a, p.b)]
+    assert committed and ours == committed
+
+
 def _write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)

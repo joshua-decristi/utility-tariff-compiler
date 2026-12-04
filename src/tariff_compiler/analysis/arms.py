@@ -154,6 +154,7 @@ def union(*loaders: Loader) -> Loader:
 
 WHOLE, LOOP, RETRIEVAL, AGENT, WORKERS = ("single call, whole document", "loop and selection",
                                           "single call, retrieved pages", "tool-calling agent", "workers")
+CODE_MODE = "Code Mode"
 # B1 and B2 ran under the baselines plan, the loop, B2-n and the full system under the loop plan
 SINGLE_PLAN, LOOP_PLAN = ("prereg/m3-dev-plan.json",), ("prereg/m4-dev-plan.json",)
 QWEN_PLAN, LONG_PLAN = ("prereg/qwen-dev-plan.json",), ("prereg/long-dev-plan.json",)
@@ -201,6 +202,9 @@ ARMS: tuple[Arm, ...] = (
     Arm("workers-all", "Workers DeepSeek", WORKERS, DEEPSEEK, "all", "runs/workers-tune",
         workers_run("runs/workers-tune"),
         ("prereg/workers-tune-plan.json",)),
+    Arm("code-mode-all", "Code Mode DeepSeek", CODE_MODE, DEEPSEEK, "all", "runs/code-mode-tune",
+        agent_run("runs/code-mode-tune"),
+        ("prereg/code-mode-tune-plan.json",)),
 )
 BY_KEY = {a.key: a for a in ARMS}
 
@@ -208,6 +212,7 @@ BY_KEY = {a.key: a for a in ARMS}
 HOLDOUT_RUNS: tuple[tuple[str, str, Loader], ...] = (
     ("agent-v1-all", "runs/agent-holdout", agent_run("runs/agent-holdout")),
     ("workers-all", "runs/workers-holdout", workers_run("runs/workers-holdout")),
+    ("code-mode-all", "runs/code-mode-holdout", agent_run("runs/code-mode-holdout")),
 )
 
 # Arms with no committed result, and why (shown on the page; never a number)
@@ -216,6 +221,5 @@ NOT_RUN: tuple[tuple[str, str], ...] = (
     ("Equal-spend self-consistency for the agent", "declined by its committed rule: the agent costs more than 3 "
                                                    "single calls (runs/agent-equal-spend/decision.json)"),
     ("Whole document over 20k tokens, DeepSeek and Qwen", "dropped by the long-document plan's shrink rule"),
-    ("Code Mode", "skipped: it waits on the owner's choice of sandbox (docs/adr/ADR-003-sandbox.md, a draft)"),
     ("Agent driver choice (10 tune instances, three models)", "a selection run, not an arm: it picked DeepSeek"),
 )

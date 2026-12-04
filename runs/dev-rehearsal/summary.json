@@ -2975,6 +2975,116 @@
     "correct": 5,
     "run": "runs/workers-holdout"
    }
+  },
+  "code-mode-all": {
+   "name": "Code Mode DeepSeek",
+   "architecture": "Code Mode",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "population": "all",
+   "source": "runs/code-mode-tune",
+   "n": 98,
+   "planned": 98,
+   "partial": false,
+   "utilities": 14,
+   "correct_at_full_coverage": {
+    "k": 46,
+    "n": 98,
+    "rate": 0.4694,
+    "wilson95": [
+     0.3736,
+     0.5675
+    ]
+   },
+   "hard_fail": {
+    "k": 38,
+    "n": 98,
+    "rate": 0.3878,
+    "wilson95": [
+     0.2973,
+     0.4867
+    ]
+   },
+   "usd_per_instance": 0.0035355,
+   "selective": {
+    "0.6": {
+     "coverage": 0.6122,
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 46,
+      "n": 60,
+      "rate": 0.7667,
+      "wilson95": [
+       0.6456,
+       0.8556
+      ]
+     }
+    },
+    "0.8": {
+     "coverage": 1.0,
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 46,
+      "n": 98,
+      "rate": 0.4694,
+      "wilson95": [
+       0.3736,
+       0.5675
+      ]
+     }
+    },
+    "0.9": {
+     "coverage": 1.0,
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "accuracy": {
+      "k": 46,
+      "n": 98,
+      "rate": 0.4694,
+      "wilson95": [
+       0.3736,
+       0.5675
+      ]
+     }
+    }
+   },
+   "risk_coverage": [
+    {
+     "threshold": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 0.6122,
+     "k": 46,
+     "n": 60
+    },
+    {
+     "threshold": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "coverage": 1.0,
+     "k": 46,
+     "n": 98
+    }
+   ],
+   "holdout": {
+    "n": 15,
+    "correct": 3,
+    "run": "runs/code-mode-holdout"
+   }
   }
  },
  "pairs": [
@@ -3167,6 +3277,44 @@
     -0.0654,
     0.1373
    ]
+  },
+  {
+   "a": "code-mode-all",
+   "b": "agent-v1-all",
+   "question": "Code Mode against the tool-calling agent",
+   "alternative": "two-sided",
+   "n": 83,
+   "utilities": 12,
+   "a_correct": 46,
+   "b_correct": 51,
+   "only_a": 0,
+   "only_b": 5,
+   "difference": -0.0602,
+   "mcnemar_p": 0.0625,
+   "cluster_permutation_p": 0.25,
+   "cluster_bootstrap_ci": [
+    -0.0921,
+    0.0
+   ]
+  },
+  {
+   "a": "code-mode-all",
+   "b": "b2-deepseek-short",
+   "question": "Code Mode against the single call, whole document (DeepSeek)",
+   "alternative": "two-sided",
+   "n": 59,
+   "utilities": 9,
+   "a_correct": 37,
+   "b_correct": 41,
+   "only_a": 3,
+   "only_b": 7,
+   "difference": -0.0678,
+   "mcnemar_p": 0.3438,
+   "cluster_permutation_p": 0.4375,
+   "cluster_bootstrap_ci": [
+    -0.2593,
+    0.0732
+   ]
   }
  ],
  "verifier": {
@@ -3227,10 +3375,6 @@
   {
    "arm": "Whole document over 20k tokens, DeepSeek and Qwen",
    "why": "dropped by the long-document plan's shrink rule"
-  },
-  {
-   "arm": "Code Mode",
-   "why": "skipped: it waits on the owner's choice of sandbox (docs/adr/ADR-003-sandbox.md, a draft)"
   },
   {
    "arm": "Agent driver choice (10 tune instances, three models)",

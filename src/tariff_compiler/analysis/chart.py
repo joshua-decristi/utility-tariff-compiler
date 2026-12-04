@@ -15,16 +15,17 @@ from collections.abc import Mapping
 from html import escape
 from typing import Any
 
-from tariff_compiler.analysis.arms import AGENT, LOOP, RETRIEVAL, WHOLE, WORKERS
+from tariff_compiler.analysis.arms import AGENT, CODE_MODE, LOOP, RETRIEVAL, WHOLE, WORKERS
 from tariff_compiler.analysis.report import n_cell
 
 # categorical slots in a fixed order (light, dark), one per architecture
 COLOURS = {WHOLE: ("#2a78d6", "#3987e5"), LOOP: ("#eb6834", "#d95926"), RETRIEVAL: ("#1baf7a", "#199e70"),
-           AGENT: ("#eda100", "#c98500"), WORKERS: ("#e87ba4", "#d55181")}
+           AGENT: ("#eda100", "#c98500"), WORKERS: ("#e87ba4", "#d55181"), CODE_MODE: ("#8a63d2", "#7a52c7")}
 PANELS = (("short", "Documents up to 20k tokens"), ("long", "Documents over 20k tokens"),
           ("all", "Every dev instance"))
 W, PW, PH, TOP, LEFT, STEP = 1060, 280, 300, 70, 56, 350
 KEY_LINE = 15
+LEGEND_CHAR = 7  # a generous width of one 12 px sans-serif character, so legend entries never overlap
 
 
 def _ticks(lo: float, hi: float) -> list[float]:
@@ -88,10 +89,11 @@ def render(summary: Mapping[str, Any], mark: str) -> str:
             out.append(f'<text class="t2" x="{x0}" y="{TOP + PH + 40 + KEY_LINE * i}" font-size="11">'
                        f'{number}. {escape(a["name"])} (n {escape(n_cell(a))})</text>')
     ly = height - 40
+    x = 16
     for i, arch in enumerate(COLOURS):
-        x = 16 + i * 200
         out.append(f'<circle class="a{i}" cx="{x + 5}" cy="{ly}" r="5" stroke="none"/>'
                    f'<text class="t1" x="{x + 15}" y="{ly + 4}" font-size="12">{escape(arch)}</text>')
+        x += 15 + LEGEND_CHAR * len(arch) + 24  # six fixed-width slots would run past the right edge
     out.append(f'<text class="t2" x="16" y="{height - 12}" font-size="11">{escape(mark)}. Source: '
                "runs/dev-rehearsal/summary.json (utc dev-rehearsal).</text>")
     return "\n".join([*out, "</svg>"]) + "\n"

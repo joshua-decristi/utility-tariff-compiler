@@ -6,6 +6,7 @@
 .a2 { fill: #1baf7a; stroke: #1baf7a; }
 .a3 { fill: #eda100; stroke: #eda100; }
 .a4 { fill: #e87ba4; stroke: #e87ba4; }
+.a5 { fill: #8a63d2; stroke: #8a63d2; }
 @media (prefers-color-scheme: dark) {
 .bg { fill: #1a1a19; } .t1 { fill: #f0efec; } .t2 { fill: #c3c2b7; } .grid { stroke: #383835; } .axis { stroke: #77766f; }
 .a0 { fill: #3987e5; stroke: #3987e5; }
@@ -13,6 +14,7 @@
 .a2 { fill: #199e70; stroke: #199e70; }
 .a3 { fill: #c98500; stroke: #c98500; }
 .a4 { fill: #d55181; stroke: #d55181; }
+.a5 { fill: #7a52c7; stroke: #7a52c7; }
 }
 </style>
 <rect class="bg" width="1060" height="627"/>
@@ -118,10 +120,13 @@
 <text class="t2" x="756" y="470" font-size="11">19. Agent DeepSeek, prompt v1 (n 83 of 98 planned, partial)</text>
 <g><title>Workers DeepSeek: 57.1% (56/98), $0.002444 per instance</title><line class="a4" x1="950.3" x2="950.3" y1="170.5" y2="228.2" stroke-width="2" stroke-opacity="0.45"/><circle class="a4" cx="950.3" cy="198.6" r="5" stroke="none"/><text class="t1" x="957.3" y="211.6" font-size="10">20</text></g>
 <text class="t2" x="756" y="485" font-size="11">20. Workers DeepSeek (n 98)</text>
+<g><title>Code Mode DeepSeek: 46.9% (46/98), $0.003536 per instance</title><line class="a5" x1="972.8" x2="972.8" y1="199.8" y2="257.9" stroke-width="2" stroke-opacity="0.45"/><circle class="a5" cx="972.8" cy="229.2" r="5" stroke="none"/><text class="t1" x="979.8" y="224.2" font-size="10">21</text></g>
+<text class="t2" x="756" y="500" font-size="11">21. Code Mode DeepSeek (n 98)</text>
 <circle class="a0" cx="21" cy="587" r="5" stroke="none"/><text class="t1" x="31" y="591" font-size="12">single call, whole document</text>
-<circle class="a1" cx="221" cy="587" r="5" stroke="none"/><text class="t1" x="231" y="591" font-size="12">loop and selection</text>
-<circle class="a2" cx="421" cy="587" r="5" stroke="none"/><text class="t1" x="431" y="591" font-size="12">single call, retrieved pages</text>
-<circle class="a3" cx="621" cy="587" r="5" stroke="none"/><text class="t1" x="631" y="591" font-size="12">tool-calling agent</text>
-<circle class="a4" cx="821" cy="587" r="5" stroke="none"/><text class="t1" x="831" y="591" font-size="12">workers</text>
+<circle class="a1" cx="249" cy="587" r="5" stroke="none"/><text class="t1" x="259" y="591" font-size="12">loop and selection</text>
+<circle class="a2" cx="414" cy="587" r="5" stroke="none"/><text class="t1" x="424" y="591" font-size="12">single call, retrieved pages</text>
+<circle class="a3" cx="649" cy="587" r="5" stroke="none"/><text class="t1" x="659" y="591" font-size="12">tool-calling agent</text>
+<circle class="a4" cx="814" cy="587" r="5" stroke="none"/><text class="t1" x="824" y="591" font-size="12">workers</text>
+<circle class="a5" cx="902" cy="587" r="5" stroke="none"/><text class="t1" x="912" y="591" font-size="12">Code Mode</text>
 <text class="t2" x="16" y="615" font-size="11">DEV REHEARSAL, not a result. Source: runs/dev-rehearsal/summary.json (utc dev-rehearsal).</text>
 </svg>
