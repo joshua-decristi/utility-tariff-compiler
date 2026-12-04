@@ -12,7 +12,7 @@ Dev only: every rate is correct at full coverage (or hard fails) with its Wilson
 | Run | Containers started | Sandbox resets | Rebuilds |
 | --- | --- | --- | --- |
 | smoke | 5 | 0 | 0 |
-| tune | not run yet | — | — |
+| tune | 93 | 0 | 0 |
 | holdout | not run yet | — | — |
 
 ## Code Mode against tool calls (tune, dev)
@@ -21,21 +21,21 @@ Code Mode and the tool-calling agent run the same driver with the same limits on
 
 | Length | Arm | n | Correct @ full coverage | Hard fails | Turns / instance | Tool calls / instance | run_python calls / instance | Input tokens / instance | Output tokens / instance | $ / instance |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| short | Code Mode, every tune instance | — | not run yet | — | — | — | — | — | — | — |
-| short | Code Mode on the agent v1 instances | — | not run yet | — | — | — | — | — | — | — |
+| short | Code Mode, every tune instance | 59 | 62.7% (37/59; 50.0–73.9%) | 16.9% (10/59; 9.5–28.5%) | 7.8 | 12 | 7.7 | 39,349 | 1,991 | $0.003135 |
+| short | Code Mode on the agent v1 instances | 59 | 62.7% (37/59; 50.0–73.9%) | 16.9% (10/59; 9.5–28.5%) | 7.8 | 12 | 7.7 | 39,349 | 1,991 | $0.003135 |
 | short | Agent, prompt v1 | 59 | 69.5% (41/59; 56.9–79.7%) | 11.9% (7/59; 5.9–22.5%) | 6.9 | 8.8 | — | 34,533 | 3,318 | $0.003643 |
 | short | Agent, prompt v0 | 59 | 62.7% (37/59; 50.0–73.9%) | 15.3% (9/59; 8.2–26.5%) | 7.1 | 9.2 | — | 34,722 | 3,212 | $0.003592 |
-| short | Single call (B2) | — | not run yet | — | — | — | — | — | — | — |
-| long | Code Mode, every tune instance | — | not run yet | — | — | — | — | — | — | — |
-| long | Code Mode on the agent v1 instances | — | not run yet | — | — | — | — | — | — | — |
+| short | Single call (B2) | 59 | 69.5% (41/59; 56.9–79.7%) | 0.0% (0/59; 0.0–6.1%) | — | — | — | 5,028 | 827 | $0.000725 |
+| long | Code Mode, every tune instance | 39 | 23.1% (9/39; 12.6–38.3%) | 71.8% (28/39; 56.2–83.5%) | 8.9 | 17.2 | 8.8 | 59,342 | 1,965 | $0.004141 |
+| long | Code Mode on the agent v1 instances | 24 | 37.5% (9/24; 21.2–57.3%) | 58.3% (14/24; 38.8–75.5%) | 8.8 | 17.1 | 8.7 | 57,417 | 1,410 | $0.003727 |
 | long | Agent, prompt v1 | 24 | 41.7% (10/24; 24.5–61.2%) | 41.7% (10/24; 24.5–61.2%) | 8.5 | 12.8 | — | 59,453 | 2,778 | $0.004607 |
 | long | Agent, prompt v0 | 39 | 25.6% (10/39; 14.6–41.1%) | 56.4% (22/39; 41.0–70.7%) | 9.2 | 14.7 | — | 67,413 | 3,311 | $0.005315 |
-| long | Single call (B2) | — | not run yet | — | — | — | — | — | — | — |
-| all | Code Mode, every tune instance | — | not run yet | — | — | — | — | — | — | — |
-| all | Code Mode on the agent v1 instances | — | not run yet | — | — | — | — | — | — | — |
+| long | Single call (B2) | — | no data | — | — | — | — | — | — | — |
+| all | Code Mode, every tune instance | 98 | 46.9% (46/98; 37.4–56.7%) | 38.8% (38/98; 29.7–48.7%) | 8.3 | 14.1 | 8.2 | 47,305 | 1,980 | $0.003536 |
+| all | Code Mode on the agent v1 instances | 83 | 55.4% (46/83; 44.7–65.6%) | 28.9% (24/83; 20.3–39.4%) | 8.1 | 13.5 | 8 | 44,574 | 1,823 | $0.003307 |
 | all | Agent, prompt v1 | 83 | 61.4% (51/83; 50.7–71.2%) | 20.5% (17/83; 13.2–30.4%) | 7.4 | 9.9 | — | 41,739 | 3,162 | $0.003922 |
 | all | Agent, prompt v0 | 98 | 48.0% (47/98; 38.3–57.7%) | 31.6% (31/98; 23.3–41.4%) | 7.9 | 11.4 | — | 47,732 | 3,251 | $0.004278 |
-| all | Single call (B2) | — | not run yet | — | — | — | — | — | — | — |
+| all | Single call (B2) | 59 | 69.5% (41/59; 56.9–79.7%) | 0.0% (0/59; 0.0–6.1%) | — | — | — | 5,028 | 827 | $0.000725 |
 
 ## Paired, on the same instances (tune, dev)
 
@@ -43,8 +43,8 @@ Correct at full coverage on the instances both runs scored. The exact McNemar p 
 
 | Against | n | Both | Code Mode only | Agent only | Neither | McNemar p |
 | --- | --- | --- | --- | --- | --- | --- |
-| Agent, prompt v1 | not run yet | — | — | — | — | — |
-| Agent, prompt v0 | not run yet | — | — | — | — | — |
+| Agent, prompt v1 | 83 | 46 | 0 | 5 | 32 | 0.0625 |
+| Agent, prompt v0 | 98 | 46 | 0 | 1 | 51 | 1.0000 |
 
 ## Holdout, once (totals only)
 
@@ -56,27 +56,27 @@ Per run_python call: its status. Per API call inside a program: a refusal (the c
 
 | Code | Kind | smoke | tune | holdout |
 | --- | --- | --- | --- | --- |
-| `ok` | status | 42 | not run yet | not run yet |
-| `error` | status | 0 | not run yet | not run yet |
-| `submitted` | status | 3 | not run yet | not run yet |
-| `limit_steps` | status | 1 | not run yet | not run yet |
-| `timeout` | status | 0 | not run yet | not run yet |
-| `cpu_limit` | status | 0 | not run yet | not run yet |
-| `memory_limit` | status | 0 | not run yet | not run yet |
-| `exited` | status | 0 | not run yet | not run yet |
-| `protocol_error` | status | 0 | not run yet | not run yet |
-| `code_too_long` | status | 0 | not run yet | not run yet |
-| `start_failed` | status | 0 | not run yet | not run yet |
-| `host_failed` | status | 0 | not run yet | not run yet |
-| `cache_miss` | status | 0 | not run yet | not run yet |
-| `state_mismatch` | status | 0 | not run yet | not run yet |
-| `unknown_tool` | refusal | 0 | not run yet | not run yet |
-| `malformed_tool_call` | refusal | 0 | not run yet | not run yet |
-| `result_cut` | refusal | 0 | not run yet | not run yet |
-| `no_such_page` | tool error | 0 | not run yet | not run yet |
-| `unknown_load` | tool error | 0 | not run yet | not run yet |
-| `not_runnable` | tool error | 0 | not run yet | not run yet |
-| `engine_error` | tool error | 0 | not run yet | not run yet |
-| containers started | count | 5 | not run yet | not run yet |
-| sandbox resets | count | 0 | not run yet | not run yet |
-| rebuilds | count | 0 | not run yet | not run yet |
+| `ok` | status | 42 | 714 | not run yet |
+| `error` | status | 0 | 0 | not run yet |
+| `submitted` | status | 3 | 60 | not run yet |
+| `limit_steps` | status | 1 | 25 | not run yet |
+| `timeout` | status | 0 | 0 | not run yet |
+| `cpu_limit` | status | 0 | 0 | not run yet |
+| `memory_limit` | status | 0 | 0 | not run yet |
+| `exited` | status | 0 | 0 | not run yet |
+| `protocol_error` | status | 0 | 0 | not run yet |
+| `code_too_long` | status | 0 | 0 | not run yet |
+| `start_failed` | status | 0 | 0 | not run yet |
+| `host_failed` | status | 0 | 0 | not run yet |
+| `cache_miss` | status | 0 | 0 | not run yet |
+| `state_mismatch` | status | 0 | 0 | not run yet |
+| `unknown_tool` | refusal | 0 | 0 | not run yet |
+| `malformed_tool_call` | refusal | 0 | 0 | not run yet |
+| `result_cut` | refusal | 0 | 0 | not run yet |
+| `no_such_page` | tool error | 0 | 0 | not run yet |
+| `unknown_load` | tool error | 0 | 0 | not run yet |
+| `not_runnable` | tool error | 0 | 0 | not run yet |
+| `engine_error` | tool error | 0 | 0 | not run yet |
+| containers started | count | 5 | 93 | not run yet |
+| sandbox resets | count | 0 | 0 | not run yet |
+| rebuilds | count | 0 | 0 | not run yet |
