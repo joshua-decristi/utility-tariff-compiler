@@ -11,7 +11,7 @@ Dev only: every rate is correct at full coverage (or hard fails) with its Wilson
 
 | Run | Containers started | Sandbox resets | Rebuilds |
 | --- | --- | --- | --- |
-| smoke | not run yet | — | — |
+| smoke | 5 | 0 | 0 |
 | tune | not run yet | — | — |
 | holdout | not run yet | — | — |
 
@@ -56,27 +56,27 @@ Per run_python call: its status. Per API call inside a program: a refusal (the c
 
 | Code | Kind | smoke | tune | holdout |
 | --- | --- | --- | --- | --- |
-| `ok` | status | not run yet | not run yet | not run yet |
-| `error` | status | not run yet | not run yet | not run yet |
-| `submitted` | status | not run yet | not run yet | not run yet |
-| `limit_steps` | status | not run yet | not run yet | not run yet |
-| `timeout` | status | not run yet | not run yet | not run yet |
-| `cpu_limit` | status | not run yet | not run yet | not run yet |
-| `memory_limit` | status | not run yet | not run yet | not run yet |
-| `exited` | status | not run yet | not run yet | not run yet |
-| `protocol_error` | status | not run yet | not run yet | not run yet |
-| `code_too_long` | status | not run yet | not run yet | not run yet |
-| `start_failed` | status | not run yet | not run yet | not run yet |
-| `host_failed` | status | not run yet | not run yet | not run yet |
-| `cache_miss` | status | not run yet | not run yet | not run yet |
-| `state_mismatch` | status | not run yet | not run yet | not run yet |
-| `unknown_tool` | refusal | not run yet | not run yet | not run yet |
-| `malformed_tool_call` | refusal | not run yet | not run yet | not run yet |
-| `result_cut` | refusal | not run yet | not run yet | not run yet |
-| `no_such_page` | tool error | not run yet | not run yet | not run yet |
-| `unknown_load` | tool error | not run yet | not run yet | not run yet |
-| `not_runnable` | tool error | not run yet | not run yet | not run yet |
-| `engine_error` | tool error | not run yet | not run yet | not run yet |
-| containers started | count | not run yet | not run yet | not run yet |
-| sandbox resets | count | not run yet | not run yet | not run yet |
-| rebuilds | count | not run yet | not run yet | not run yet |
+| `ok` | status | 42 | not run yet | not run yet |
+| `error` | status | 0 | not run yet | not run yet |
+| `submitted` | status | 3 | not run yet | not run yet |
+| `limit_steps` | status | 1 | not run yet | not run yet |
+| `timeout` | status | 0 | not run yet | not run yet |
+| `cpu_limit` | status | 0 | not run yet | not run yet |
+| `memory_limit` | status | 0 | not run yet | not run yet |
+| `exited` | status | 0 | not run yet | not run yet |
+| `protocol_error` | status | 0 | not run yet | not run yet |
+| `code_too_long` | status | 0 | not run yet | not run yet |
+| `start_failed` | status | 0 | not run yet | not run yet |
+| `host_failed` | status | 0 | not run yet | not run yet |
+| `cache_miss` | status | 0 | not run yet | not run yet |
+| `state_mismatch` | status | 0 | not run yet | not run yet |
+| `unknown_tool` | refusal | 0 | not run yet | not run yet |
+| `malformed_tool_call` | refusal | 0 | not run yet | not run yet |
+| `result_cut` | refusal | 0 | not run yet | not run yet |
+| `no_such_page` | tool error | 0 | not run yet | not run yet |
+| `unknown_load` | tool error | 0 | not run yet | not run yet |
+| `not_runnable` | tool error | 0 | not run yet | not run yet |
+| `engine_error` | tool error | 0 | not run yet | not run yet |
+| containers started | count | 5 | not run yet | not run yet |
+| sandbox resets | count | 0 | not run yet | not run yet |
+| rebuilds | count | 0 | not run yet | not run yet |
