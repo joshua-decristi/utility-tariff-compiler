@@ -1,5 +1,5 @@
 {
- "about": "The response cache's key count and the number of saved call keys when the paid replies were last backed up (backup/a4-paid-replies.tar, sha256 b22c99283b8f590778a585878279599ac8f520d974dc97f275f27bccd56d29d7, after the worker pipeline's tune and holdout runs added 795 keys to the 2658 of backup/a3-paid-replies.tar). tools/replay_check.py requires both to be equal now.",
- "cache_keys": 3453,
+ "about": "The response cache's key count and the number of saved call keys when the paid replies were last backed up (backup/a5-smoke-paid-replies.tar, sha256 463d615a80e15bee3f808b1430d1eab8a3342330640c95fd06ba9e58e6fb9d51, after the Code Mode smoke run added 47 keys to the 3453 of backup/a4-paid-replies.tar). tools/replay_check.py requires both to be equal now.",
+ "cache_keys": 3500,
  "saved_keys": 715
 }

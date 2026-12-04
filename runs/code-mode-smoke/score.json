@@ -1,0 +1,145 @@
+{
+  "by_length": {
+    "all": {
+      "deepseek/deepseek-v4.1-flash": {
+        "api_calls_per_instance": 14.8,
+        "completion_tokens_per_instance": 2655.8,
+        "correct_at_full_coverage": {
+          "k": 2,
+          "n": 5,
+          "rate": 0.4,
+          "wilson95": [
+            0.1176,
+            0.7693
+          ]
+        },
+        "ends": {
+          "limit:steps": 1,
+          "submitted": 3,
+          "truncated": 1
+        },
+        "hard_fail": {
+          "k": 2,
+          "n": 5,
+          "rate": 0.4,
+          "wilson95": [
+            0.1176,
+            0.7693
+          ]
+        },
+        "n": 5,
+        "prompt_tokens_per_instance": 55001.0,
+        "steps_per_instance": 9.2,
+        "turns_per_instance": 9.4,
+        "usd_per_instance": 0.00431089,
+        "valid_submissions": 3
+      }
+    },
+    "long": {
+      "deepseek/deepseek-v4.1-flash": {
+        "api_calls_per_instance": 15.0,
+        "completion_tokens_per_instance": 3412.0,
+        "correct_at_full_coverage": {
+          "k": 0,
+          "n": 3,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.5615
+          ]
+        },
+        "ends": {
+          "limit:steps": 1,
+          "submitted": 1,
+          "truncated": 1
+        },
+        "hard_fail": {
+          "k": 2,
+          "n": 3,
+          "rate": 0.6667,
+          "wilson95": [
+            0.2077,
+            0.9385
+          ]
+        },
+        "n": 3,
+        "prompt_tokens_per_instance": 67701.7,
+        "steps_per_instance": 10.0,
+        "turns_per_instance": 10.3,
+        "usd_per_instance": 0.005387389,
+        "valid_submissions": 1
+      }
+    },
+    "short": {
+      "deepseek/deepseek-v4.1-flash": {
+        "api_calls_per_instance": 14.5,
+        "completion_tokens_per_instance": 1521.5,
+        "correct_at_full_coverage": {
+          "k": 2,
+          "n": 2,
+          "rate": 1.0,
+          "wilson95": [
+            0.3424,
+            1.0
+          ]
+        },
+        "ends": {
+          "submitted": 2
+        },
+        "hard_fail": {
+          "k": 0,
+          "n": 2,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.6576
+          ]
+        },
+        "n": 2,
+        "prompt_tokens_per_instance": 35950.0,
+        "steps_per_instance": 8.0,
+        "turns_per_instance": 8.0,
+        "usd_per_instance": 0.00269614,
+        "valid_submissions": 2
+      }
+    }
+  },
+  "by_model": {
+    "deepseek/deepseek-v4.1-flash": {
+      "charged_usd": 0.021554448,
+      "jobs": 5,
+      "valid": 3
+    }
+  },
+  "correct_labels": [
+    "6877df8065c930276d0ce25e",
+    "69b321fa821b99a1830c1c3d"
+  ],
+  "run": {
+    "commit": "0d98f832d8b0c6af6b0c982ad44d165a44cac0db",
+    "plan_sha256": "e1a810963f764bae936579509c45762b2775d62b43ab6f8320c17e6e1052f2c9",
+    "status": "completed"
+  },
+  "sandbox": {
+    "containers": 5,
+    "rebuilds": 0,
+    "refusals": {},
+    "resets": 0,
+    "run_python": 46,
+    "status": {
+      "limit_steps": 1,
+      "ok": 42,
+      "submitted": 3
+    },
+    "tool_errors": {}
+  },
+  "scored_labels": [
+    "67cefc044fc6ec6f680f363e",
+    "6877df8065c930276d0ce25e",
+    "68c303da071fbce7f505bbd8",
+    "69392d5e0b0bb3768e0b5588",
+    "69b321fa821b99a1830c1c3d"
+  ],
+  "self_correction": null,
+  "submitted_missing_in_cache": 0
+}

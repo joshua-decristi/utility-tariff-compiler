@@ -1,0 +1,43 @@
+{
+  "jobs": 5,
+  "complete": true,
+  "by_model": {
+    "deepseek/deepseek-v4.1-flash": {
+      "jobs": 5,
+      "valid": 3,
+      "ends": {
+        "limit:steps": 1,
+        "submitted": 3,
+        "truncated": 1
+      },
+      "turns": 47,
+      "steps": 46,
+      "prompt_tokens": 275005,
+      "completion_tokens": 13279,
+      "usd": 0.021554448,
+      "charged_usd": 0.021554448,
+      "cached_turns": 0,
+      "instruction_hits": 0,
+      "prompt_tokens_over_estimate": 0,
+      "api_calls": 74,
+      "sandbox": {
+        "run_python": 46,
+        "status": {
+          "limit_steps": 1,
+          "ok": 42,
+          "submitted": 3
+        },
+        "refusals": {},
+        "tool_errors": {},
+        "containers": 5,
+        "resets": 0,
+        "rebuilds": 0
+      }
+    }
+  },
+  "unfinished": [],
+  "unfinished_holdout_withheld": 0,
+  "slice_held_usd": 0.021554,
+  "commit": "0d98f832d8b0c6af6b0c982ad44d165a44cac0db",
+  "plan_sha256": "e1a810963f764bae936579509c45762b2775d62b43ab6f8320c17e6e1052f2c9"
+}
