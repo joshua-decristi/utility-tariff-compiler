@@ -13,7 +13,7 @@ Dev only: every rate is correct at full coverage (or hard fails) with its Wilson
 | --- | --- | --- | --- |
 | smoke | 5 | 0 | 0 |
 | tune | 93 | 0 | 0 |
-| holdout | not run yet | — | — |
+| holdout | 15 | 0 | 0 |
 
 ## Code Mode against tool calls (tune, dev)
 
@@ -48,7 +48,7 @@ Correct at full coverage on the instances both runs scored. The exact McNemar p 
 
 ## Holdout, once (totals only)
 
-not run yet
+- deepseek/deepseek-v4.1-flash: 3 of 15 correct at full coverage, 5 hard fails, $0.004564 per instance.
 
 ## Sandbox refusals and failures
 
@@ -56,27 +56,27 @@ Per run_python call: its status. Per API call inside a program: a refusal (the c
 
 | Code | Kind | smoke | tune | holdout |
 | --- | --- | --- | --- | --- |
-| `ok` | status | 42 | 714 | not run yet |
-| `error` | status | 0 | 0 | not run yet |
-| `submitted` | status | 3 | 60 | not run yet |
-| `limit_steps` | status | 1 | 25 | not run yet |
-| `timeout` | status | 0 | 0 | not run yet |
-| `cpu_limit` | status | 0 | 0 | not run yet |
-| `memory_limit` | status | 0 | 0 | not run yet |
-| `exited` | status | 0 | 0 | not run yet |
-| `protocol_error` | status | 0 | 0 | not run yet |
-| `code_too_long` | status | 0 | 0 | not run yet |
-| `start_failed` | status | 0 | 0 | not run yet |
-| `host_failed` | status | 0 | 0 | not run yet |
-| `cache_miss` | status | 0 | 0 | not run yet |
-| `state_mismatch` | status | 0 | 0 | not run yet |
-| `unknown_tool` | refusal | 0 | 0 | not run yet |
-| `malformed_tool_call` | refusal | 0 | 0 | not run yet |
-| `result_cut` | refusal | 0 | 0 | not run yet |
-| `no_such_page` | tool error | 0 | 0 | not run yet |
-| `unknown_load` | tool error | 0 | 0 | not run yet |
-| `not_runnable` | tool error | 0 | 0 | not run yet |
-| `engine_error` | tool error | 0 | 0 | not run yet |
-| containers started | count | 5 | 93 | not run yet |
-| sandbox resets | count | 0 | 0 | not run yet |
-| rebuilds | count | 0 | 0 | not run yet |
+| `ok` | status | 42 | 714 | 115 |
+| `error` | status | 0 | 0 | 0 |
+| `submitted` | status | 3 | 60 | 10 |
+| `limit_steps` | status | 1 | 25 | 2 |
+| `timeout` | status | 0 | 0 | 0 |
+| `cpu_limit` | status | 0 | 0 | 0 |
+| `memory_limit` | status | 0 | 0 | 0 |
+| `exited` | status | 0 | 0 | 0 |
+| `protocol_error` | status | 0 | 0 | 0 |
+| `code_too_long` | status | 0 | 0 | 0 |
+| `start_failed` | status | 0 | 0 | 0 |
+| `host_failed` | status | 0 | 0 | 0 |
+| `cache_miss` | status | 0 | 0 | 0 |
+| `state_mismatch` | status | 0 | 0 | 0 |
+| `unknown_tool` | refusal | 0 | 0 | 0 |
+| `malformed_tool_call` | refusal | 0 | 0 | 0 |
+| `result_cut` | refusal | 0 | 0 | 0 |
+| `no_such_page` | tool error | 0 | 0 | 0 |
+| `unknown_load` | tool error | 0 | 0 | 0 |
+| `not_runnable` | tool error | 0 | 0 | 0 |
+| `engine_error` | tool error | 0 | 0 | 0 |
+| containers started | count | 5 | 93 | 15 |
+| sandbox resets | count | 0 | 0 | 0 |
+| rebuilds | count | 0 | 0 | 0 |
