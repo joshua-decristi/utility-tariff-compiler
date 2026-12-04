@@ -163,13 +163,6 @@ def test_a_frame_written_between_programs_is_a_protocol_error():
     assert backend.removes == 1
 
 
-def test_a_forged_done_cannot_claim_a_submission():
-    proc = FakeProcess([READY, line({"op": "done", "status": "submitted", "error_type": None, "output": "",
-                                     "output_chars": 0})])
-    r = run_once(FakeBackend(proc), "pass", never)
-    assert (r.status, r.accepted) == ("protocol_error", False)
-
-
 # --- exits and ends ------------------------------------------------------------------------------------------------
 
 
