@@ -1,5 +1,5 @@
 {
- "about": "The response cache's key count and the number of saved call keys when the paid replies were last backed up (backup/frontier-probe-replies-2.tar, sha256 14fcf42653c880eb83519e2d5aa5e105755e3635d897887563d77eae6eb1b6bf, after Gemini 4 Neon's probe on its standard endpoint added 1 key to the 4615 of backup/frontier-probe-replies.tar). tools/replay_check.py requires both to be equal now.",
- "cache_keys": 4616,
+ "about": "The response cache's key count and the number of saved call keys when the paid replies were last backed up (backup/frontier-rep-paid-replies.tar, sha256 47c1af5fd3ee8246d64b766acd608728d83c6b5afe93f481a8fad71c2a1dc893, after the frontier representative-tariff runs added 8 keys to the 4616 of backup/frontier-probe-replies-2.tar). tools/replay_check.py requires both to be equal now.",
+ "cache_keys": 4624,
  "saved_keys": 715
 }

@@ -22,14 +22,14 @@ Probes:
 
 | Plan | Model | Condition | Group | Status | Calls | Stop | Length | Charged $ | List $ | Final correct |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `frontier-rep-bm25-gpt` | GPT 6.2 Sol | bm25_k5 | short | not run | 0 | 0 | 0 | $0.000000 | $0.000000 | — |
-| `frontier-rep-bm25-gpt` | GPT 6.2 Sol | bm25_k5 | long | not run | 0 | 0 | 0 | $0.000000 | $0.000000 | — |
-| `frontier-rep-bm25-gemini` | Gemini 4 Neon | bm25_k5 | short | not run | 0 | 0 | 0 | $0.000000 | $0.000000 | — |
-| `frontier-rep-bm25-gemini` | Gemini 4 Neon | bm25_k5 | long | not run | 0 | 0 | 0 | $0.000000 | $0.000000 | — |
-| `frontier-rep-oracle-gpt` | GPT 6.2 Sol | value_pages | short | not run | 0 | 0 | 0 | $0.000000 | $0.000000 | — |
-| `frontier-rep-oracle-gpt` | GPT 6.2 Sol | value_pages | long | not run | 0 | 0 | 0 | $0.000000 | $0.000000 | — |
-| `frontier-rep-oracle-gemini` | Gemini 4 Neon | value_pages | short | not run | 0 | 0 | 0 | $0.000000 | $0.000000 | — |
-| `frontier-rep-oracle-gemini` | Gemini 4 Neon | value_pages | long | not run | 0 | 0 | 0 | $0.000000 | $0.000000 | — |
+| `frontier-rep-bm25-gpt` | GPT 6.2 Sol | bm25_k5 | short | completed | 1 | 1 | 0 | $0.010446 | $0.010446 | 1/1 |
+| `frontier-rep-bm25-gpt` | GPT 6.2 Sol | bm25_k5 | long | completed | 1 | 1 | 0 | $0.024449 | $0.021274 | 0/1 |
+| `frontier-rep-bm25-gemini` | Gemini 4 Neon | bm25_k5 | short | completed | 1 | 1 | 0 | $0.028713 | $0.028713 | 1/1 |
+| `frontier-rep-bm25-gemini` | Gemini 4 Neon | bm25_k5 | long | completed | 1 | 1 | 0 | $0.056406 | $0.056406 | 0/1 |
+| `frontier-rep-oracle-gpt` | GPT 6.2 Sol | value_pages | short | completed | 1 | 1 | 0 | $0.008438 | $0.008438 | 1/1 |
+| `frontier-rep-oracle-gpt` | GPT 6.2 Sol | value_pages | long | completed | 1 | 1 | 0 | $0.031229 | $0.029720 | 0/1 |
+| `frontier-rep-oracle-gemini` | Gemini 4 Neon | value_pages | short | completed | 1 | 1 | 0 | $0.024975 | $0.024975 | 1/1 |
+| `frontier-rep-oracle-gemini` | Gemini 4 Neon | value_pages | long | completed | 1 | 1 | 0 | $0.075876 | $0.075876 | 0/1 |
 
 ## Subset sizing
 
@@ -151,10 +151,10 @@ Rows with no number, and instances left out:
 
 | Plan | Status | Scored | Cached jobs | Worst case $ | Sized $ | Charged $ |
 | --- | --- | --- | --- | --- | --- | --- |
-| `prereg/frontier-rep-bm25-gpt-plan.json` | not run | no | — | $0.466384 | — | — |
-| `prereg/frontier-rep-bm25-gemini-plan.json` | not run | no | — | $0.699576 | — | — |
-| `prereg/frontier-rep-oracle-gpt-plan.json` | not run | no | — | $0.482016 | — | — |
-| `prereg/frontier-rep-oracle-gemini-plan.json` | not run | no | — | $0.723024 | — | — |
+| `prereg/frontier-rep-bm25-gpt-plan.json` | completed | yes | 0 | $0.466384 | — | $0.034895 |
+| `prereg/frontier-rep-bm25-gemini-plan.json` | completed | yes | 0 | $0.699576 | — | $0.085119 |
+| `prereg/frontier-rep-oracle-gpt-plan.json` | completed | yes | 0 | $0.482016 | — | $0.039667 |
+| `prereg/frontier-rep-oracle-gemini-plan.json` | completed | yes | 0 | $0.723024 | — | $0.100851 |
 | `prereg/frontier-bm25-gpt-plan.json` | not run (no plan) | — | — | — | — | — |
 | `prereg/frontier-bm25-gemini-plan.json` | not run (no plan) | — | — | — | — | — |
 | `prereg/frontier-oracle-gpt-plan.json` | not run (no plan) | — | — | — | — | — |

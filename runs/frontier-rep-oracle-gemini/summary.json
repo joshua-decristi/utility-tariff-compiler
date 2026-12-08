@@ -1,0 +1,31 @@
+{
+  "jobs": 2,
+  "calls": 2,
+  "by_status": {
+    "ok": 2
+  },
+  "complete": true,
+  "attempt0_parse": {
+    "google/gemini-4-neon|ok": 2
+  },
+  "retries": {
+    "google/gemini-4-neon|retries=0": 2
+  },
+  "by_model": {
+    "google/gemini-4-neon": {
+      "calls": 2,
+      "cached": 0,
+      "prompt_tokens": 14767,
+      "completion_tokens": 3770,
+      "reasoning_tokens": 2484,
+      "charged_usd": 0.100851,
+      "prompt_tokens_over_estimate": 0
+    }
+  },
+  "failed_calls": [],
+  "failed_calls_holdout_withheld": 0,
+  "instruction_hits": 0,
+  "slice_held_usd": 0.309057,
+  "commit": "9879d9b8bdd9f299c06eae0d4afc772c97a4792e",
+  "plan_sha256": "ddc6bb3fca691660a9ec3b701209e2e85155420e76439c9b2b368e69b767889b"
+}
