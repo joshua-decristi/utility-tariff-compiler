@@ -180,18 +180,30 @@ def _by_name(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
 
 def test_the_report_on_an_invented_root(tmp_path: Path) -> None:
     _world(tmp_path)
+    # step 3 started and was scored: region GLM 3 of 3 against GLM's whole document 2 of 3
+    step1, step3 = oracle.run_dir(oracle.STEPS[0][0]), oracle.run_dir(oracle.STEPS[2][0])
+    _single_call_run(tmp_path, step3, GLM, dict.fromkeys(LONG, True))
+    _write(tmp_path, f"{step3}/run_marker.json", {"status": "started", "commit": "c0ffee"})
+    _write(tmp_path, f"{step3}/score.json", {})
+    # an outage on one value pages GLM job: it was sent and failed, so it stays in the pairs as wrong
+    rows = [json.loads(x) for x in (tmp_path / step1 / "items.jsonl").read_text().splitlines()]
+    for r in rows:
+        if r["label"] == LONG[2]:
+            r |= {"attempt_status": ["failed"], "status": "compile_failed"}
+    _jsonl(tmp_path, f"{step1}/items.jsonl", rows)
     s = oracle_report.summarize(tmp_path)
     assert not (tmp_path / "data").exists()  # no page-list file was needed
 
     oracle_rows = [r for r in s["long"] + s["short"] if r["oracle"]]
     assert len(oracle_rows) == 5
     assert all(r["label"] == ORACLE_LABEL and r["name"].endswith(f" — {ORACLE_LABEL}") for r in oracle_rows)
-    assert [st["status"] for st in s["steps"]] == ["completed", "completed", "not run", "not run", "not run"]
-    assert [r["status"] for r in oracle_rows if "cell" not in r] == ["not run"] * 3
+    assert [st["status"] for st in s["steps"]] == ["completed", "completed", "started (partial)", "not run",
+                                                         "not run"]
+    assert [r["status"] for r in oracle_rows if "cell" not in r] == ["not run"] * 2
 
     long = _by_name(s["long"])
     value_glm = long[f"Value pages, B2 GLM — {ORACLE_LABEL}"]
-    assert value_glm["cell"]["final_accuracy"]["k"] == 3
+    assert (value_glm["cell"]["n"], value_glm["cell"]["final_accuracy"]["k"], value_glm["not_sent"]) == (3, 2, 0)
     assert value_glm["input_tokens_per_instance"] == pytest.approx((150 + 200 + 300) / 3, abs=0.05)
     assert value_glm["pages_sent_per_instance"] == 2.0
     for name, k in (("BM25 k = 5, B2 GLM", 1), ("BM25 k = 5, B2 DeepSeek", 1), ("Whole document, B2 GLM", 2)):
@@ -202,9 +214,12 @@ def test_the_report_on_an_invented_root(tmp_path: Path) -> None:
     assert short["Whole document, B2 DeepSeek"]["cell"]["n"] == short["BM25 k = 5, B2 DeepSeek"]["cell"]["n"] == 2
 
     d = s["decision"]
-    assert (d["evaluated"], d["better"], d["yes"], d["partial"]) == (True, "value_pages", True, False)
-    assert d["conditions"]["region"]["eligible"] is False and d["region_vs_whole_glm"] is None
-    assert d["conditions"]["value_pages"]["by_model"][GLM]["difference_points"] == pytest.approx(66.6667)
+    # region GLM's run is still started, so the rule's result is partial
+    assert (d["evaluated"], d["better"], d["yes"], d["partial"]) == (True, "value_pages", True, True)
+    assert d["conditions"]["region"]["eligible"] is False
+    assert d["region_vs_whole_glm"] == {"n": 3, "region_correct": 3, "whole_correct": 2, "beats": True}
+    assert d["conditions"]["value_pages"]["paired_n"] == 3
+    assert d["conditions"]["value_pages"]["by_model"][GLM]["difference_points"] == pytest.approx(33.3333)
     assert all(lab not in json.dumps(s) for lab in [*LONG, OUTSIDE, *SHORT])
 
     commands.dev_oracle_report(root=tmp_path)
@@ -231,7 +246,7 @@ def test_the_report_on_an_invented_root(tmp_path: Path) -> None:
     assert (value_ds["status"], value_ds["cell"]["n"], value_ds["not_sent"]) == ("started (partial)", 2, 1)
     assert "1 jobs not sent (run stopped or refused); left out" in oracle_report.render(s)
 
-    for name, *_ in oracle.STEPS[:2]:
+    for name, *_ in oracle.STEPS[:3]:
         (tmp_path / oracle.run_dir(name) / "score.json").unlink()
     d = oracle_report.summarize(tmp_path)["decision"]
     assert d["sentence"] == "The decision rule was not evaluated: the oracle runs have not run."
