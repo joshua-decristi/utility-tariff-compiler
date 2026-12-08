@@ -129,13 +129,13 @@ class Facts(NamedTuple):
     billed_missing: int
 
 
-def facts(rd: Reader, model: str, recs: Iterable[Mapping[str, Any]], live_only: bool = False) -> Facts:
-    """``live_only``: only attempts actually sent (not cached replays) count, as the ledger does."""
+def facts(rd: Reader, price: models.ModelPrice, recs: Iterable[Mapping[str, Any]], live_only: bool = False) -> Facts:
+    """``price``: the run's model's, at which list $ is counted (an effort-high run's is the plans' own,
+    ``rp.price_of``). ``live_only``: only attempts actually sent (not cached replays) count, as the ledger does."""
     atts = [a for r in recs for a in r["attempts"] if not (live_only and a.get("cached"))]
     oks = [a for a in atts if a.get("status") == "ok"]
     costs = rd.costs(a["cache_key"] for a in oks if a.get("cache_key"))
     billed = [costs.get(a.get("cache_key") or "") for a in oks]
-    price = models.price_for(model)
     return Facts(
         calls=sum(a.get("status") in ("ok", "failed") for a in atts),
         stop=sum(a.get("finish_reason") == "stop" for a in atts),
@@ -157,12 +157,13 @@ def _billed(f: Facts) -> float | None:
 
 # --- rows -------------------------------------------------------------------------------------------------------------
 
-def _row(rd: Reader, name: str, model: str, parts: Sequence[tuple[str, Sequence[str]]]) -> dict[str, Any]:
-    """One row over the labels of each (run, labels) part."""
+def _row(rd: Reader, name: str, model: str, price: models.ModelPrice, parts: Sequence[tuple[str, Sequence[str]]]
+         ) -> dict[str, Any]:
+    """One row over the labels of each (run, labels) part, its runs' list $ at ``price``."""
     if not any(labels for _, labels in parts):
         return {"name": name, "status": NO_SHARED}
     cards = [rd.rows.cards(run, model)[x] for run, labels in parts for x in labels]
-    f = facts(rd, model, [rd.records(run, model)[x] for run, labels in parts for x in labels])
+    f = facts(rd, price, [rd.records(run, model)[x] for run, labels in parts for x in labels])
     n, correct = len(cards), sum(c.correct for c in cards)
     billed = _billed(f)
     return {"name": name, "status": "scored", "cell": scorecard.cell(cards, scorecard.B2, counts_only=False),
@@ -207,17 +208,18 @@ def _model(rd: Reader, m: str, high_name: str) -> tuple[dict[str, Any], list[dic
         if low_run is None or not low_ok:
             own = _sent(H, pop)
             tables[g] = [{"name": low_name, "status": NO_COMMITTED if low_run is None else NOT_RUN},
-                         _row(rd, high_name, m, [(high_run, own)])]
+                         _row(rd, high_name, m, rp.price_of(m), [(high_run, own)])]
             continue
         C = rd.b2(low_run, m)
         P = [x for x in _sent(H, pop) if x in C and C[x].sent]
         paired[g] = (high_run, low_run, P)
-        tables[g] = [_row(rd, low_name, m, [(low_run, P)]), _row(rd, high_name, m, [(high_run, P)])]
+        tables[g] = [_row(rd, low_name, m, models.price_for(m), [(low_run, P)]),
+                     _row(rd, high_name, m, rp.price_of(m), [(high_run, P)])]
         pairs.append(_pair_entry(m, g, H, C, P))
     if paired:
         both = list(paired.values())
-        tables["all"] = [_row(rd, low_name, m, [(lo, P) for _, lo, P in both]),
-                         _row(rd, high_name, m, [(hi, P) for hi, _, P in both])]
+        tables["all"] = [_row(rd, low_name, m, models.price_for(m), [(lo, P) for _, lo, P in both]),
+                         _row(rd, high_name, m, rp.price_of(m), [(hi, P) for hi, _, P in both])]
         H_all = {x: rd.b2(hi, m)[x] for hi, _, P in both for x in P}
         C_all = {x: rd.b2(lo, m)[x] for _, lo, P in both for x in P}
         pairs.append(_pair_entry(m, "all", H_all, C_all, sorted(H_all)))
@@ -296,7 +298,7 @@ def _representative(rd: Reader) -> list[dict[str, Any]]:
         run = plan["run_dir"]
         recs = rd.records(run, m)
         labels = [i["label"] for i in plan["instances"]]
-        f = facts(rd, m, [recs[x] for x in labels if x in recs])
+        f = facts(rd, rp.price_of(m), [recs[x] for x in labels if x in recs])
         rows = rd.b2(run, m) if _scored(rd.root, run) else {}
         out.append(entry | {"status": _status(rd.root, run), "calls": f.calls, "stop": f.stop, "length": f.length,
                             "reasoning_tokens": f.reasoning, "reasoning_tokens_null": f.reasoning_null,
@@ -354,7 +356,7 @@ def _run_facts(rd: Reader, name: str, m: str) -> tuple[dict[str, Any] | None, Fa
     plan = _json(rd.root / rp.plan_file(name))
     if plan is None or lifecycle.read_marker(rd.root / plan["run_dir"]) is None:
         return plan, None
-    return plan, facts(rd, m, rd.records(plan["run_dir"], m).values(), live_only=True)
+    return plan, facts(rd, rp.price_of(m), rd.records(plan["run_dir"], m).values(), live_only=True)
 
 
 def _spend(rd: Reader) -> dict[str, dict[str, Any]]:

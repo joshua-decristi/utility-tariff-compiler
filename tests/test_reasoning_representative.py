@@ -12,6 +12,7 @@ import pytest
 from tariff_compiler import cli, holdout
 from tariff_compiler.bench.plan import DEEPSEEK, GLM
 from tariff_compiler.compiler import prompt as prompt_mod
+from tariff_compiler.compiler.baselines import CappedGuard, ClientSender, SliceGuard
 from tariff_compiler.devrun import commands
 from tariff_compiler.devrun import frontier_plans as fp
 from tariff_compiler.devrun import plan as plan_mod
@@ -301,6 +302,23 @@ def test_a_written_representative_plan_runs_to_completion_on_the_fake_transport(
         rp.price_of(cell[0]).compile_worst_usd(est, 32768, dp.retry_overhead, 1)
 
 
+def test_a_call_is_held_against_the_per_instance_cap_at_the_plans_own_prices(tmp_path) -> None:
+    _, src = _world(tmp_path / "w")
+    commands.plan_reasoning_representative(src)
+    plan = _written(src)[rp.rep_name(QWEN, "short")]
+    settings = plan["models"][QWEN]
+    messages = [{"role": "system", "content": "s"}, {"role": "user", "content": "u " * 5000}]
+    est = estimate_prompt_tokens(messages)
+    roster = rp.price_for(QWEN).worst_case_usd(est, settings["max_tokens"])
+    table = rp.price_of(QWEN).worst_case_usd(est, settings["max_tokens"])
+    assert roster < table
+    t, led = Fake(), _ledger(tmp_path)
+    send = ClientSender(_client(tmp_path, t, led, rp.plan_prices(plan)), rp.EXPERIMENT, QWEN, settings, 0.0, 0,
+                        CappedGuard((roster + table) / 2, SliceGuard(plan["slice_usd"])))
+    got = send(messages, 0)
+    assert (got.status, got.error.split(":")[0]) == ("refused", "InstanceCapExceeded") and t.calls == []
+
+
 def test_dev_run_builds_its_client_at_the_plans_own_prices(tmp_path, monkeypatch) -> None:
     _, src = _world(tmp_path)
     commands.plan_reasoning_representative(src)
@@ -351,12 +369,14 @@ def _edit_probe_plan(p: dict, src) -> None:
 
 
 def _with_cell_excluded(p: dict, src) -> None:
-    """GLM long in the probe plan's cell exclusions (as a smaller listed context would put it), plan unchanged."""
+    """GLM long in the probe plan's cell exclusions (as a smaller listed context would put it), the block's copy and
+    its sha256 brought along, the plan otherwise unchanged."""
     path = src.root / rp.PROBE_PLAN
     probe_plan = json.loads(path.read_text())
     probe_plan["cell_exclusions"] = {GLM: {"long": "context_below_need"}}
     path.write_text(json.dumps(probe_plan, indent=2) + "\n")
     p["reasoning_effort"]["probe_plan_sha256"] = rp._sha256_file(path)
+    p["reasoning_effort"]["cell_exclusions"] = copy.deepcopy(probe_plan["cell_exclusions"])
 
 
 def _second_call(p: dict, src) -> None:
@@ -397,12 +417,15 @@ EDITS = {
                            "price_overrides_not_the_rule's"),
     "not_the_representative": (lambda p, s: p["reasoning_effort"]["representative"]["long"].update(population_n=9),
                                "not_the_representative_instances"),
+    "excluded_edited": (lambda p, s: p["reasoning_effort"].update(excluded={QWEN: ["x"]}), "settings_not_the_rule's"),
+    "cached_jobs_not_free": (lambda p, s: p.update(cached_jobs_free=False), "rules_changed"),
+    "shrink_order_set": (lambda p, s: p.update(shrink_order=[GLM]), "rules_changed"),
 }
 
 
 # what an edit also trips, besides its own code
 ALSO = {"glm_medium": {"settings_not_the_rule's"}, "max_tokens_16384": {"settings_not_the_rule's"},
-        "holdout_swapped_in": {"not_the_representative_instances"},
+        "holdout_swapped_in": {"not_the_representative_instances"}, "shrink_order_set": {"shrink_order_invalid"},
         "second_call": {"settings_not_the_rule's", "worst_case_over_slice_after_shrink"}}
 
 

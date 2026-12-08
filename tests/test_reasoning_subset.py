@@ -48,6 +48,12 @@ CORE, SET2 = [GL, DL, QS, GS, DS], [GL, DL, QS]
      dict.fromkeys([GL, QS, GS], 25), False),
     # only Qwen: set 2 is set 1, not evaluated again; N 7 (0.0525; 8 costs 0.06) anecdotal; 0.0025 left, no Qwen long
     ({QS: 0.005, QL: 0.006}, 0.055, _sets(([QS], 7)), {QS: 7}, True),
+    # the thresholds at their edges: set 1 at N 10 is not anecdotal (11 costs 0.363) ...
+    (CELLS, 0.33, _sets((CORE, 10)), dict.fromkeys(CORE, 10), False),
+    # ... set 2 runs at N 5 (0.1125; 6 costs 0.135), set 1 N 3 ...
+    (CELLS, 0.1125, _sets((CORE, 3), (SET2, 5)), dict.fromkeys(SET2, 5), True),
+    # ... and set 1 runs at N 5 when set 2 is set 1 (0.0375)
+    ({QS: 0.005}, 0.0375, _sets(([QS], 5)), {QS: 5}, True),
 ])
 def test_the_sizing_rule_by_hand(cells, available, sets, chosen, anecdotal) -> None:
     sized = rp.size(cells, available)
@@ -178,6 +184,16 @@ def test_a_failed_job_counts_at_its_b2_worst_case_and_an_over_list_charge_at_the
     assert m.excluded_after_representative == {DEEPSEEK: ["charged_over_list_price"]}
     assert m.representative_spend_usd == pytest.approx(0.0016543 + 0.03 * LIST[DEEPSEEK])
     assert m.cells == pytest.approx({GL: LIST[GLM], QS: LIST[QWEN], GS: LIST[GLM], QL: LIST[QWEN]})
+
+
+def test_a_model_kept_after_a_failed_or_cap_refused_job_prices_that_cell_at_its_b2_worst_case(tmp_path) -> None:
+    refused = {"index": 1, "status": "refused", "error": "InstanceCapExceeded"}
+    _, src = _rep_world(tmp_path, {DS: [_failed("http_500: x")], GS: [_att(GLM), refused]})
+    m = rp.measure(src)
+    assert m.excluded_after_representative == {}
+    assert m.cells[DS] == pytest.approx(_hand_b2_worst(src, DS))
+    assert m.cells[GS] == pytest.approx(LIST[GLM] + _hand_b2_worst(src, GS))
+    assert m.cap_refused_jobs == 1
 
 
 @pytest.mark.parametrize(("edits", "refusal"), [

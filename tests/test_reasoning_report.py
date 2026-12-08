@@ -162,12 +162,13 @@ def test_rows_are_paired_on_the_same_instances(tmp_path: Path) -> None:
     assert committed == {("GLM", "short"): (1, 3), ("GLM", "long"): (5, 8)}
 
     rep = {r["name"]: r for r in s["representative"]}[rp.rep_name(GLM, "long")]
-    # list $ of 1000 + 1000 prompt and 300 + 20 completion tokens at GLM's 0.0356 / 0.0815 per 1M; the cached
-    # replay counts what it cost when made, but not in the step's spend (live calls only)
+    # list $ of 1000 + 1000 prompt and 300 + 20 completion tokens at the effort-high plans' GLM price, 0.0399 / 0.0815
+    # per 1M (79.8 + 26.08 = 105.88 micro-$; the roster's 0.0356 would give 97.28); the cached replay counts what it
+    # cost when made, but not in the step's spend (live calls only)
     assert {k: rep[k] for k in ("calls", "stop", "transport_errors", "reasoning_tokens", "charged_usd", "list_usd",
                                 "billed_usd", "final_correct")} == \
         {"calls": 4, "stop": 2, "transport_errors": 1, "reasoning_tokens": 110, "charged_usd": 0.0002,
-         "list_usd": 0.000097, "billed_usd": 0.00007, "final_correct": 1}
+         "list_usd": 0.000106, "billed_usd": 0.00007, "final_correct": 1}
     # probe: charged 0.0003 + 0.0002, billed 0.0001 + 0.00005
     assert s["spend"][GLM]["probe"] == {"charged_usd": 0.0005, "billed_usd": 0.00015}
     (probe,) = s["settings"]["models"][GLM]["probes"]

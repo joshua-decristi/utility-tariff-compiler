@@ -33,7 +33,7 @@ from tariff_compiler.llm.client import (
     request_material,
 )
 from tariff_compiler.llm.ledger import BudgetRefused
-from tariff_compiler.llm.models import ListPrice, ModelNotAllowed, price_for
+from tariff_compiler.llm.models import ListPrice, ModelNotAllowed
 from tariff_compiler.verify.v1 import codes
 
 BASELINES = ("B1", "B2")
@@ -171,7 +171,8 @@ class ClientSender:
         if self.stop.is_set():
             return Attempt(k, "not_sent", error="run_stopped")
         try:
-            worst = price_for(self.model).worst_case_usd(estimate_prompt_tokens(messages), self.settings["max_tokens"])
+            worst = self.client.price_for(self.model).worst_case_usd(estimate_prompt_tokens(messages),
+                                                                     self.settings["max_tokens"])
         except ModelNotAllowed:  # the guard's allow-list of models: nothing reserved, nothing sent
             return Attempt(k, "refused", error="ModelNotAllowed")
         try:
