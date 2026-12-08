@@ -1,0 +1,454 @@
+{
+ "label": "dev",
+ "report_rule": "Dev tune counts with Wilson 95% intervals. Each model's committed row and its effort-high row are on the same instances: those scored and sent in both, per length group and over both. Paired counts and the one-sided exact McNemar test (effort high better) are reported and decide nothing; no sentence says one setting is better. Each row gives reasoning and completion tokens per instance, calls stopped at max_tokens, calls ended by a transport error (the per-call deadline or a silent read), and $ per correct at list price and at the provider-billed cost (each call's billed cost as its reply recorded it). Qwen's long-document rows stand alone. Every row names its reasoning setting and max_tokens. No holdout run.",
+ "measures": [
+  {
+   "key": "first_accuracy",
+   "name": "First-attempt accuracy",
+   "definition": "correct at full coverage of the arm's first complete output, before any retry or repair"
+  },
+  {
+   "key": "final_accuracy",
+   "name": "Final accuracy",
+   "definition": "correct at full coverage of the final output after the arm's own correction"
+  },
+  {
+   "key": "error_detection",
+   "name": "Error detection",
+   "definition": "of first outputs that are wrong, the share the arm's own checks flagged"
+  },
+  {
+   "key": "false_flag",
+   "name": "False flags",
+   "definition": "of first outputs that are correct, the share flagged"
+  },
+  {
+   "key": "correction",
+   "name": "Correction",
+   "definition": "of first outputs that are wrong, the share whose final output is correct"
+  },
+  {
+   "key": "right_to_wrong",
+   "name": "Right to wrong",
+   "definition": "the count of first outputs that are correct whose final output is wrong"
+  },
+  {
+   "key": "incorrect_accepted",
+   "name": "Incorrect accepted as valid",
+   "definition": "of the outputs the arm accepted (did not abstain on), the share that are wrong"
+  },
+  {
+   "key": "incorrect_accepted_of_all",
+   "name": "Incorrect accepted, of all",
+   "definition": "the count of accepted outputs that are wrong, over every instance"
+  },
+  {
+   "key": "runnable",
+   "name": "Coverage: runnable program",
+   "definition": "the share of instances whose final output is a runnable program"
+  },
+  {
+   "key": "accepted",
+   "name": "Coverage: accepted",
+   "definition": "the share of instances the arm accepted (1 - abstention)"
+  },
+  {
+   "key": "usd_per_instance",
+   "name": "$ per compilation",
+   "definition": "mean list $ per instance, cached calls counted"
+  },
+  {
+   "key": "usd_per_correct",
+   "name": "$ per correct",
+   "definition": "total list $ over the correct instances"
+  }
+ ],
+ "population_n": {
+  "short": 59,
+  "long": 39
+ },
+ "settings": {
+  "probe_plan_written": false,
+  "models": {
+   "z-ai/glm-5.3-flash": {
+    "name": "GLM",
+    "endpoint": "relace/fp4",
+    "provider": "Relace",
+    "usd_per_m_in": 0.0356,
+    "usd_per_m_out": 0.0815,
+    "listing_read": false,
+    "listing_efforts": null,
+    "effort_sent": null,
+    "variant": null,
+    "max_tokens": null,
+    "committed": "reasoning effort low, max_tokens 16384, temperature 0",
+    "not_run": [],
+    "cell_exclusions": {},
+    "context_need": {},
+    "probes": []
+   },
+   "deepseek/deepseek-v4.1-flash": {
+    "name": "DeepSeek",
+    "endpoint": "wafer/us",
+    "provider": "Wafer",
+    "usd_per_m_in": 0.051,
+    "usd_per_m_out": 0.567,
+    "listing_read": false,
+    "listing_efforts": null,
+    "effort_sent": null,
+    "variant": null,
+    "max_tokens": null,
+    "committed": "reasoning off, max_tokens 4096, temperature 0",
+    "not_run": [],
+    "cell_exclusions": {},
+    "context_need": {},
+    "probes": []
+   },
+   "qwen/qwen3.8-flash": {
+    "name": "Qwen",
+    "endpoint": "alibaba/us-east-1",
+    "provider": "Alibaba",
+    "usd_per_m_in": 0.15,
+    "usd_per_m_out": 0.47,
+    "listing_read": false,
+    "listing_efforts": null,
+    "effort_sent": null,
+    "variant": null,
+    "max_tokens": null,
+    "committed": "reasoning off, max_tokens 4096, temperature 0",
+    "not_run": [],
+    "cell_exclusions": {},
+    "context_need": {},
+    "probes": []
+   }
+  }
+ },
+ "representative": [
+  {
+   "name": "reasoning-high-rep-glm-long",
+   "model": "GLM",
+   "group": "long",
+   "condition": "whole_document",
+   "status": "not run"
+  },
+  {
+   "name": "reasoning-high-rep-deepseek-long",
+   "model": "DeepSeek",
+   "group": "long",
+   "condition": "bm25_k5",
+   "status": "not run"
+  },
+  {
+   "name": "reasoning-high-rep-qwen-short",
+   "model": "Qwen",
+   "group": "short",
+   "condition": "whole_document",
+   "status": "not run"
+  },
+  {
+   "name": "reasoning-high-rep-glm-short",
+   "model": "GLM",
+   "group": "short",
+   "condition": "whole_document",
+   "status": "not run"
+  },
+  {
+   "name": "reasoning-high-rep-deepseek-short",
+   "model": "DeepSeek",
+   "group": "short",
+   "condition": "whole_document",
+   "status": "not run"
+  },
+  {
+   "name": "reasoning-high-rep-qwen-long",
+   "model": "Qwen",
+   "group": "long",
+   "condition": "bm25_k5",
+   "status": "not run"
+  }
+ ],
+ "excluded_after_representative": null,
+ "sizing": null,
+ "committed": [
+  {
+   "model": "GLM",
+   "group": "short",
+   "run": "runs/m3-dev",
+   "setting": "reasoning effort low, max_tokens 16384, temperature 0",
+   "status": "scored",
+   "k": 40,
+   "n": 59
+  },
+  {
+   "model": "GLM",
+   "group": "long",
+   "run": "runs/long-dev",
+   "setting": "reasoning effort low, max_tokens 16384, temperature 0",
+   "status": "scored",
+   "k": 17,
+   "n": 39
+  },
+  {
+   "model": "DeepSeek",
+   "group": "short",
+   "run": "runs/m3-dev",
+   "setting": "reasoning off, max_tokens 4096, temperature 0",
+   "status": "scored",
+   "k": 41,
+   "n": 59
+  },
+  {
+   "model": "DeepSeek",
+   "group": "long",
+   "run": "runs/retrieval-default",
+   "setting": "reasoning off, max_tokens 4096, temperature 0",
+   "status": "scored",
+   "k": 14,
+   "n": 39
+  },
+  {
+   "model": "Qwen",
+   "group": "short",
+   "run": "runs/qwen-dev",
+   "setting": "reasoning off, max_tokens 4096, temperature 0",
+   "status": "scored",
+   "k": 34,
+   "n": 59
+  }
+ ],
+ "models": {
+  "z-ai/glm-5.3-flash": {
+   "name": "GLM",
+   "all_groups": [],
+   "groups": {
+    "short": [
+     {
+      "name": "GLM, B2 \u2014 reasoning effort low, max_tokens 16384, temperature 0",
+      "status": "no effort-high run to pair with"
+     },
+     {
+      "name": "GLM, B2 \u2014 reasoning effort high, max_tokens 32768, temperature 0",
+      "status": "not run"
+     }
+    ],
+    "long": [
+     {
+      "name": "GLM, B2 \u2014 reasoning effort low, max_tokens 16384, temperature 0",
+      "status": "no effort-high run to pair with"
+     },
+     {
+      "name": "GLM, B2 \u2014 reasoning effort high, max_tokens 32768, temperature 0",
+      "status": "not run"
+     }
+    ],
+    "all": [
+     {
+      "name": "GLM, B2 \u2014 reasoning effort low, max_tokens 16384, temperature 0",
+      "status": "not run"
+     },
+     {
+      "name": "GLM, B2 \u2014 reasoning effort high, max_tokens 32768, temperature 0",
+      "status": "not run"
+     }
+    ]
+   }
+  },
+  "deepseek/deepseek-v4.1-flash": {
+   "name": "DeepSeek",
+   "all_groups": [],
+   "groups": {
+    "short": [
+     {
+      "name": "DeepSeek, B2 \u2014 reasoning off, max_tokens 4096, temperature 0",
+      "status": "no effort-high run to pair with"
+     },
+     {
+      "name": "DeepSeek, B2 \u2014 reasoning effort high, max_tokens 32768, temperature 0",
+      "status": "not run"
+     }
+    ],
+    "long": [
+     {
+      "name": "DeepSeek, B2 \u2014 reasoning off, max_tokens 4096, temperature 0",
+      "status": "no effort-high run to pair with"
+     },
+     {
+      "name": "DeepSeek, B2 \u2014 reasoning effort high, max_tokens 32768, temperature 0",
+      "status": "not run"
+     }
+    ],
+    "all": [
+     {
+      "name": "DeepSeek, B2 \u2014 reasoning off, max_tokens 4096, temperature 0",
+      "status": "not run"
+     },
+     {
+      "name": "DeepSeek, B2 \u2014 reasoning effort high, max_tokens 32768, temperature 0",
+      "status": "not run"
+     }
+    ]
+   }
+  },
+  "qwen/qwen3.8-flash": {
+   "name": "Qwen",
+   "all_groups": [],
+   "groups": {
+    "short": [
+     {
+      "name": "Qwen, B2 \u2014 reasoning off, max_tokens 4096, temperature 0",
+      "status": "no effort-high run to pair with"
+     },
+     {
+      "name": "Qwen, B2 \u2014 reasoning effort high, max_tokens 32768, temperature 0",
+      "status": "not run"
+     }
+    ],
+    "long": [
+     {
+      "name": "Qwen, B2 \u2014 reasoning off, max_tokens 4096, temperature 0",
+      "status": "no committed row"
+     },
+     {
+      "name": "Qwen, B2 \u2014 reasoning effort high, max_tokens 32768, temperature 0",
+      "status": "not run"
+     }
+    ],
+    "all": [
+     {
+      "name": "Qwen, B2 \u2014 reasoning off, max_tokens 4096, temperature 0",
+      "status": "not run"
+     },
+     {
+      "name": "Qwen, B2 \u2014 reasoning effort high, max_tokens 32768, temperature 0",
+      "status": "not run"
+     }
+    ]
+   }
+  }
+ },
+ "pairs": [],
+ "spend": {
+  "z-ai/glm-5.3-flash": {
+   "probe": {
+    "charged_usd": 0.0,
+    "billed_usd": 0.0
+   },
+   "representative": {
+    "charged_usd": 0,
+    "billed_usd": 0,
+    "billed_missing": 0
+   },
+   "subset": {
+    "charged_usd": 0,
+    "billed_usd": 0,
+    "billed_missing": 0
+   }
+  },
+  "deepseek/deepseek-v4.1-flash": {
+   "probe": {
+    "charged_usd": 0.0,
+    "billed_usd": 0.0
+   },
+   "representative": {
+    "charged_usd": 0,
+    "billed_usd": 0,
+    "billed_missing": 0
+   },
+   "subset": {
+    "charged_usd": 0,
+    "billed_usd": 0,
+    "billed_missing": 0
+   }
+  },
+  "qwen/qwen3.8-flash": {
+   "probe": {
+    "charged_usd": 0.0,
+    "billed_usd": 0.0
+   },
+   "representative": {
+    "charged_usd": 0,
+    "billed_usd": 0,
+    "billed_missing": 0
+   },
+   "subset": {
+    "charged_usd": 0,
+    "billed_usd": 0,
+    "billed_missing": 0
+   }
+  }
+ },
+ "runs": [
+  {
+   "name": "reasoning-high-rep-glm-long",
+   "plan": "prereg/reasoning-high-rep-glm-long-plan.json",
+   "written": false,
+   "status": "not run"
+  },
+  {
+   "name": "reasoning-high-rep-deepseek-long",
+   "plan": "prereg/reasoning-high-rep-deepseek-long-plan.json",
+   "written": false,
+   "status": "not run"
+  },
+  {
+   "name": "reasoning-high-rep-qwen-short",
+   "plan": "prereg/reasoning-high-rep-qwen-short-plan.json",
+   "written": false,
+   "status": "not run"
+  },
+  {
+   "name": "reasoning-high-rep-glm-short",
+   "plan": "prereg/reasoning-high-rep-glm-short-plan.json",
+   "written": false,
+   "status": "not run"
+  },
+  {
+   "name": "reasoning-high-rep-deepseek-short",
+   "plan": "prereg/reasoning-high-rep-deepseek-short-plan.json",
+   "written": false,
+   "status": "not run"
+  },
+  {
+   "name": "reasoning-high-rep-qwen-long",
+   "plan": "prereg/reasoning-high-rep-qwen-long-plan.json",
+   "written": false,
+   "status": "not run"
+  },
+  {
+   "name": "reasoning-high-glm-long",
+   "plan": "prereg/reasoning-high-glm-long-plan.json",
+   "written": false,
+   "status": "not run"
+  },
+  {
+   "name": "reasoning-high-deepseek-long",
+   "plan": "prereg/reasoning-high-deepseek-long-plan.json",
+   "written": false,
+   "status": "not run"
+  },
+  {
+   "name": "reasoning-high-qwen-short",
+   "plan": "prereg/reasoning-high-qwen-short-plan.json",
+   "written": false,
+   "status": "not run"
+  },
+  {
+   "name": "reasoning-high-glm-short",
+   "plan": "prereg/reasoning-high-glm-short-plan.json",
+   "written": false,
+   "status": "not run"
+  },
+  {
+   "name": "reasoning-high-deepseek-short",
+   "plan": "prereg/reasoning-high-deepseek-short-plan.json",
+   "written": false,
+   "status": "not run"
+  },
+  {
+   "name": "reasoning-high-qwen-long",
+   "plan": "prereg/reasoning-high-qwen-long-plan.json",
+   "written": false,
+   "status": "not run"
+  }
+ ]
+}

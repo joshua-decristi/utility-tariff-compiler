@@ -488,6 +488,12 @@ def cmd_dev_frontier_report(args: argparse.Namespace) -> None:
     print(json.dumps(dev_frontier_report(out=args.out), indent=2))
 
 
+def cmd_dev_reasoning_report(args: argparse.Namespace) -> None:
+    from tariff_compiler.analysis.commands import dev_reasoning_report
+
+    print(json.dumps(dev_reasoning_report(out=args.out), indent=2))
+
+
 @_refusable
 def cmd_target_run(args: argparse.Namespace) -> None:
     from tariff_compiler.devrun.commands import target_run
@@ -757,6 +763,13 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--out", type=Path, default=None, help="write the two files under this directory instead of the "
                    "project root (same relative paths); the committed copies are left as they are")
     s.set_defaults(fn=cmd_dev_frontier_report)
+    s = sub.add_parser("dev-reasoning-report", help="($0) GLM, DeepSeek and Qwen on the retry baseline at reasoning "
+                       "effort high against each model's committed setting on the same instances, from the committed "
+                       "plans, probe records and runs; writes runs/dev-reasoning/summary.json and "
+                       "docs/dev-reasoning.md")
+    s.add_argument("--out", type=Path, default=None, help="write the two files under this directory instead of the "
+                   "project root (same relative paths); the committed copies are left as they are")
+    s.set_defaults(fn=cmd_dev_reasoning_report)
     s = sub.add_parser("target-run", help="run a test-split plan once through its runner; refuses (exit 2) unless "
                        "UTC_ALLOW_TEST=1 and prereg/analysis-plan.md is committed, then refuses any plan or instance "
                        "not on the test split and every check a dev run has (needs UTC_ALLOW_PAID=1 to send)")

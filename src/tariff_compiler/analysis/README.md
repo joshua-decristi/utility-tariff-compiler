@@ -20,18 +20,18 @@ every page and chart it writes says "DEV REHEARSAL, not a result".
   false flags, correction, incorrect outputs accepted, coverage and $, from fields the scorers already stored; a
   measure an arm has no notion of is a dash with its reason, an unknown fact is left out and counted. Written by
   `utc dev-scorecard` to `runs/dev-scorecard/summary.json` and `docs/dev-scorecard.md` (`--out DIR` as above).
-- `oracle_report.py`, `frontier_report.py`: the oracle diagnostic (answer key's pages; not a system) beside BM25
-  k = 5 and the whole document, with its decision rule and BM25's recall; the frontier models beside GLM and DeepSeek
-  on each condition's shared instances. `utc dev-oracle-report` / `dev-frontier-report` write
-  `runs/dev-<name>/summary.json` and `docs/dev-<name>.md` (`--out DIR` as above); neither reads a page list.
+- `oracle_report.py`, `frontier_report.py`, `reasoning_report.py`: the oracle diagnostic (answer key's pages; not a
+  system) with its decision rule and BM25's recall; the frontier models beside GLM and DeepSeek; the cheap models at
+  reasoning effort high against their committed settings. `utc dev-<oracle|frontier|reasoning>-report` writes
+  `runs/dev-<name>/summary.json` and `docs/dev-<name>.md` (`--out DIR` as above); none reads a page list.
 
 ## Public interface
 
-`stats.*`; `arms.ARMS`, `arms.Outcome`; `rehearsal.summarize`, `rehearsal.load_all`, `rehearsal.PAIRS`,
-`rehearsal.MARK`; `chart.render`; `report.render`; `scorecard.load`, `scorecard.summarize`, `scorecard.cell`, `scorecard.card`;
-`scorecard_page.render`, `scorecard_page.tune_value`, `scorecard_page.reasons`; `oracle_report.summarize`,
-`oracle_report.render`, `oracle_report.decide`, `oracle_report.pair`; `frontier_report.summarize`, `.render`,
-`.sentence`; `commands.dev_rehearsal`, `.dev_scorecard`, `.dev_oracle_report`, `.dev_frontier_report`.
+`stats.*`; `arms.ARMS`, `arms.Outcome`; `rehearsal.summarize`, `.load_all`, `.PAIRS`, `.MARK`; `chart.render`;
+`report.render`; `scorecard.load`, `.summarize`, `.cell`, `.card`; `scorecard_page.render`, `.tune_value`, `.reasons`;
+`oracle_report.summarize`, `.render`, `.decide`, `.pair`; `frontier_report.summarize`, `.render`, `.sentence`;
+`reasoning_report.summarize`, `.render`; `commands.dev_rehearsal`, `.dev_scorecard`, `.dev_oracle_report`,
+`.dev_frontier_report`, `.dev_reasoning_report`.
 
 ## What it does not do
 

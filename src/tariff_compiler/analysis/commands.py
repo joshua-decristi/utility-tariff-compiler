@@ -1,5 +1,6 @@
-"""``utc dev-rehearsal``, ``utc dev-scorecard``, ``utc dev-oracle-report`` and ``utc dev-frontier-report``: their
-summaries and pages (and the rehearsal's chart), written from the committed runs ($0)."""
+"""``utc dev-rehearsal``, ``utc dev-scorecard``, ``utc dev-oracle-report``, ``utc dev-frontier-report`` and
+``utc dev-reasoning-report``: their summaries and pages (and the rehearsal's chart), written from the committed runs
+($0)."""
 
 from __future__ import annotations
 
@@ -8,7 +9,16 @@ from pathlib import Path
 from typing import Any
 
 from tariff_compiler import holdout, paths
-from tariff_compiler.analysis import chart, frontier_report, oracle_report, rehearsal, report, scorecard, scorecard_page
+from tariff_compiler.analysis import (
+    chart,
+    frontier_report,
+    oracle_report,
+    reasoning_report,
+    rehearsal,
+    report,
+    scorecard,
+    scorecard_page,
+)
 
 SUMMARY = Path("runs/dev-rehearsal/summary.json")
 PAGE = Path("docs/dev-rehearsal.md")
@@ -19,6 +29,8 @@ ORACLE_SUMMARY = Path("runs/dev-oracle/summary.json")
 ORACLE_PAGE = Path("docs/dev-oracle.md")
 FRONTIER_SUMMARY = Path("runs/dev-frontier/summary.json")
 FRONTIER_PAGE = Path("docs/dev-frontier.md")
+REASONING_SUMMARY = Path("runs/dev-reasoning/summary.json")
+REASONING_PAGE = Path("docs/dev-reasoning.md")
 
 
 def dev_rehearsal(root: Path | None = None, out: Path | None = None) -> dict[str, Any]:
@@ -85,3 +97,20 @@ def dev_frontier_report(root: Path | None = None, out: Path | None = None) -> di
         [base / r for r in (FRONTIER_SUMMARY, FRONTIER_PAGE)]
     return {"shared_n": {c: v["shared_n"] for c, v in s["conditions"].items()},
             "runs_written": sum(r["written"] for r in s["runs"]), "written": [str(w) for w in written]}
+
+
+def dev_reasoning_report(root: Path | None = None, out: Path | None = None) -> dict[str, Any]:
+    """Like ``dev_frontier_report``: reads the committed reasoning-effort plans, probe records and runs under ``root``
+    and writes the report's summary and page at the same relative paths under ``out`` (default: ``root``). Returns
+    counts and the written paths only."""
+    root = paths.ROOT if root is None else root
+    s = reasoning_report.summarize(root)
+    base = root if out is None else Path(out)
+    for rel in (REASONING_SUMMARY, REASONING_PAGE):
+        (base / rel).parent.mkdir(parents=True, exist_ok=True)
+    (base / REASONING_SUMMARY).write_text(json.dumps(s, indent=1) + "\n")
+    (base / REASONING_PAGE).write_text(reasoning_report.render(s))
+    written = [REASONING_SUMMARY, REASONING_PAGE] if out is None else \
+        [base / r for r in (REASONING_SUMMARY, REASONING_PAGE)]
+    return {"pairs": len(s["pairs"]), "runs_written": sum(r["written"] for r in s["runs"]),
+            "written": [str(w) for w in written]}
