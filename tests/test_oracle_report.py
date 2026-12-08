@@ -183,8 +183,11 @@ def test_the_report_on_an_invented_root(tmp_path: Path) -> None:
     # step 3 started and was scored: region GLM 3 of 3 against GLM's whole document 2 of 3
     step1, step3 = oracle.run_dir(oracle.STEPS[0][0]), oracle.run_dir(oracle.STEPS[2][0])
     _single_call_run(tmp_path, step3, GLM, dict.fromkeys(LONG, True))
-    _write(tmp_path, f"{step3}/run_marker.json", {"status": "started", "commit": "c0ffee"})
     _write(tmp_path, f"{step3}/score.json", {})
+    # every run in the rule completed and steps 4 and 5 never ran: the result is not partial
+    _write(tmp_path, f"{step3}/run_marker.json", {"status": "completed", "commit": "c0ffee", "cached_jobs": 0})
+    assert oracle_report.summarize(tmp_path)["decision"]["partial"] is False
+    _write(tmp_path, f"{step3}/run_marker.json", {"status": "started", "commit": "c0ffee"})
     # an outage on one value pages GLM job: it was sent and failed, so it stays in the pairs as wrong
     rows = [json.loads(x) for x in (tmp_path / step1 / "items.jsonl").read_text().splitlines()]
     for r in rows:
