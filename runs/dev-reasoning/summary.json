@@ -407,72 +407,1206 @@
  "models": {
   "z-ai/glm-5.3-flash": {
    "name": "GLM",
-   "all_groups": [],
+   "all_groups": [
+    "short",
+    "long"
+   ],
    "groups": {
     "short": [
      {
       "name": "GLM, B2 \u2014 reasoning effort low, max_tokens 16384, temperature 0",
-      "status": "no effort-high run to pair with"
+      "status": "scored",
+      "cell": {
+       "n": 39,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 18,
+        "n": 39,
+        "rate": 0.4615,
+        "wilson95": [
+         0.3157,
+         0.6143
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 28,
+        "n": 39,
+        "rate": 0.7179,
+        "wilson95": [
+         0.5622,
+         0.8346
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 17,
+        "n": 21,
+        "rate": 0.8095,
+        "wilson95": [
+         0.6,
+         0.9233
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 18,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.1759
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 10,
+        "n": 21,
+        "rate": 0.4762,
+        "wilson95": [
+         0.2834,
+         0.6763
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 36,
+        "n": 39,
+        "rate": 0.9231,
+        "wilson95": [
+         0.7968,
+         0.9735
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0002704,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.0003766,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0,
+      "transport_errors": 0,
+      "reasoning_tokens_per_instance": 83.87,
+      "reasoning_tokens_null": 0,
+      "completion_tokens_per_instance": 977.59,
+      "billed_usd": 0.009911,
+      "billed_missing": 0,
+      "billed_usd_per_correct": 0.000354
      },
      {
       "name": "GLM, B2 \u2014 reasoning effort high, max_tokens 32768, temperature 0",
-      "status": "not run"
+      "status": "scored",
+      "cell": {
+       "n": 39,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 27,
+        "n": 39,
+        "rate": 0.6923,
+        "wilson95": [
+         0.5358,
+         0.8143
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 36,
+        "n": 39,
+        "rate": 0.9231,
+        "wilson95": [
+         0.7968,
+         0.9735
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 11,
+        "n": 12,
+        "rate": 0.9167,
+        "wilson95": [
+         0.6461,
+         0.9851
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 27,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.1246
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 9,
+        "n": 12,
+        "rate": 0.75,
+        "wilson95": [
+         0.4677,
+         0.9111
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 38,
+        "n": 39,
+        "rate": 0.9744,
+        "wilson95": [
+         0.8682,
+         0.9955
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0002809,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.0003043,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0,
+      "transport_errors": 0,
+      "reasoning_tokens_per_instance": 449.38,
+      "reasoning_tokens_null": 0,
+      "completion_tokens_per_instance": 1328.95,
+      "billed_usd": 0.010646,
+      "billed_missing": 0,
+      "billed_usd_per_correct": 0.0002957
      }
     ],
     "long": [
      {
       "name": "GLM, B2 \u2014 reasoning effort low, max_tokens 16384, temperature 0",
-      "status": "no effort-high run to pair with"
+      "status": "scored",
+      "cell": {
+       "n": 39,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 17,
+        "n": 39,
+        "rate": 0.4359,
+        "wilson95": [
+         0.293,
+         0.5902
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 17,
+        "n": 39,
+        "rate": 0.4359,
+        "wilson95": [
+         0.293,
+         0.5902
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 5,
+        "n": 22,
+        "rate": 0.2273,
+        "wilson95": [
+         0.1012,
+         0.4344
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 17,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.1843
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 0,
+        "n": 22,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.1487
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 39,
+        "n": 39,
+        "rate": 1.0,
+        "wilson95": [
+         0.9103,
+         1.0
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0019687,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.0045164,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0,
+      "transport_errors": 0,
+      "reasoning_tokens_per_instance": 133.95,
+      "reasoning_tokens_null": 0,
+      "completion_tokens_per_instance": 886.77,
+      "billed_usd": 0.075055,
+      "billed_missing": 0,
+      "billed_usd_per_correct": 0.004415
      },
      {
       "name": "GLM, B2 \u2014 reasoning effort high, max_tokens 32768, temperature 0",
-      "status": "not run"
+      "status": "scored",
+      "cell": {
+       "n": 39,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 15,
+        "n": 39,
+        "rate": 0.3846,
+        "wilson95": [
+         0.2489,
+         0.541
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 17,
+        "n": 39,
+        "rate": 0.4359,
+        "wilson95": [
+         0.293,
+         0.5902
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 6,
+        "n": 24,
+        "rate": 0.25,
+        "wilson95": [
+         0.12,
+         0.449
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 15,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.2039
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 2,
+        "n": 24,
+        "rate": 0.0833,
+        "wilson95": [
+         0.0232,
+         0.2585
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 39,
+        "n": 39,
+        "rate": 1.0,
+        "wilson95": [
+         0.9103,
+         1.0
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0019897,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.0045647,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0,
+      "transport_errors": 0,
+      "reasoning_tokens_per_instance": 848.95,
+      "reasoning_tokens_null": 0,
+      "completion_tokens_per_instance": 1702.9,
+      "billed_usd": 0.083641,
+      "billed_missing": 0,
+      "billed_usd_per_correct": 0.0049201
      }
     ],
     "all": [
      {
       "name": "GLM, B2 \u2014 reasoning effort low, max_tokens 16384, temperature 0",
-      "status": "not run"
+      "status": "scored",
+      "cell": {
+       "n": 78,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 35,
+        "n": 78,
+        "rate": 0.4487,
+        "wilson95": [
+         0.3433,
+         0.5589
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 45,
+        "n": 78,
+        "rate": 0.5769,
+        "wilson95": [
+         0.4662,
+         0.6804
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 22,
+        "n": 43,
+        "rate": 0.5116,
+        "wilson95": [
+         0.3675,
+         0.6538
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 35,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.0989
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 10,
+        "n": 43,
+        "rate": 0.2326,
+        "wilson95": [
+         0.1315,
+         0.3774
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 75,
+        "n": 78,
+        "rate": 0.9615,
+        "wilson95": [
+         0.8929,
+         0.9868
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0011195,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.0019405,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0,
+      "transport_errors": 0,
+      "reasoning_tokens_per_instance": 108.91,
+      "reasoning_tokens_null": 0,
+      "completion_tokens_per_instance": 932.18,
+      "billed_usd": 0.084966,
+      "billed_missing": 0,
+      "billed_usd_per_correct": 0.0018881
      },
      {
       "name": "GLM, B2 \u2014 reasoning effort high, max_tokens 32768, temperature 0",
-      "status": "not run"
+      "status": "scored",
+      "cell": {
+       "n": 78,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 42,
+        "n": 78,
+        "rate": 0.5385,
+        "wilson95": [
+         0.4286,
+         0.6447
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 53,
+        "n": 78,
+        "rate": 0.6795,
+        "wilson95": [
+         0.5696,
+         0.7725
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 17,
+        "n": 36,
+        "rate": 0.4722,
+        "wilson95": [
+         0.3199,
+         0.6299
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 42,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.0838
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 11,
+        "n": 36,
+        "rate": 0.3056,
+        "wilson95": [
+         0.18,
+         0.4686
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 77,
+        "n": 78,
+        "rate": 0.9872,
+        "wilson95": [
+         0.9309,
+         0.9977
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0011353,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.0016708,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0,
+      "transport_errors": 0,
+      "reasoning_tokens_per_instance": 649.17,
+      "reasoning_tokens_null": 0,
+      "completion_tokens_per_instance": 1515.92,
+      "billed_usd": 0.094287,
+      "billed_missing": 0,
+      "billed_usd_per_correct": 0.001779
      }
     ]
    }
   },
   "deepseek/deepseek-v4.1-flash": {
    "name": "DeepSeek",
-   "all_groups": [],
+   "all_groups": [
+    "short",
+    "long"
+   ],
    "groups": {
     "short": [
      {
       "name": "DeepSeek, B2 \u2014 reasoning off, max_tokens 4096, temperature 0",
-      "status": "no effort-high run to pair with"
+      "status": "scored",
+      "cell": {
+       "n": 29,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 16,
+        "n": 29,
+        "rate": 0.5517,
+        "wilson95": [
+         0.3755,
+         0.7159
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 20,
+        "n": 29,
+        "rate": 0.6897,
+        "wilson95": [
+         0.5077,
+         0.8272
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 8,
+        "n": 13,
+        "rate": 0.6154,
+        "wilson95": [
+         0.3552,
+         0.8229
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 16,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.1936
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 4,
+        "n": 13,
+        "rate": 0.3077,
+        "wilson95": [
+         0.1268,
+         0.5763
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 29,
+        "n": 29,
+        "rate": 1.0,
+        "wilson95": [
+         0.883,
+         1.0
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0007514,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.0010895,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0,
+      "transport_errors": 0,
+      "reasoning_tokens_per_instance": 0.0,
+      "reasoning_tokens_null": 0,
+      "completion_tokens_per_instance": 854.24,
+      "billed_usd": 0.019201,
+      "billed_missing": 0,
+      "billed_usd_per_correct": 0.00096
      },
      {
       "name": "DeepSeek, B2 \u2014 reasoning effort high, max_tokens 32768, temperature 0",
-      "status": "not run"
+      "status": "scored",
+      "cell": {
+       "n": 29,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 22,
+        "n": 29,
+        "rate": 0.7586,
+        "wilson95": [
+         0.5789,
+         0.8778
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 25,
+        "n": 29,
+        "rate": 0.8621,
+        "wilson95": [
+         0.6944,
+         0.945
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 5,
+        "n": 7,
+        "rate": 0.7143,
+        "wilson95": [
+         0.3589,
+         0.9178
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 22,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.1487
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 3,
+        "n": 7,
+        "rate": 0.4286,
+        "wilson95": [
+         0.1582,
+         0.7495
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 27,
+        "n": 29,
+        "rate": 0.931,
+        "wilson95": [
+         0.7804,
+         0.9809
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.003491,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.0040496,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 1,
+      "transport_errors": 0,
+      "reasoning_tokens_per_instance": 5077.59,
+      "reasoning_tokens_null": 0,
+      "completion_tokens_per_instance": 5765.45,
+      "billed_usd": 0.084748,
+      "billed_missing": 0,
+      "billed_usd_per_correct": 0.0033899
      }
     ],
     "long": [
      {
       "name": "DeepSeek, B2 \u2014 reasoning off, max_tokens 4096, temperature 0",
-      "status": "no effort-high run to pair with"
+      "status": "scored",
+      "cell": {
+       "n": 39,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 14,
+        "n": 39,
+        "rate": 0.359,
+        "wilson95": [
+         0.2274,
+         0.5158
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 14,
+        "n": 39,
+        "rate": 0.359,
+        "wilson95": [
+         0.2274,
+         0.5158
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 10,
+        "n": 25,
+        "rate": 0.4,
+        "wilson95": [
+         0.234,
+         0.5926
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 14,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.2153
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 0,
+        "n": 25,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.1332
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 36,
+        "n": 39,
+        "rate": 0.9231,
+        "wilson95": [
+         0.7968,
+         0.9735
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0007818,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.0021778,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0,
+      "transport_errors": 0,
+      "reasoning_tokens_per_instance": 0.0,
+      "reasoning_tokens_null": 0,
+      "completion_tokens_per_instance": 794.95,
+      "billed_usd": 0.024349,
+      "billed_missing": 0,
+      "billed_usd_per_correct": 0.0017392
      },
      {
       "name": "DeepSeek, B2 \u2014 reasoning effort high, max_tokens 32768, temperature 0",
-      "status": "not run"
+      "status": "scored",
+      "cell": {
+       "n": 39,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 14,
+        "n": 39,
+        "rate": 0.359,
+        "wilson95": [
+         0.2274,
+         0.5158
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 14,
+        "n": 39,
+        "rate": 0.359,
+        "wilson95": [
+         0.2274,
+         0.5158
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 14,
+        "n": 25,
+        "rate": 0.56,
+        "wilson95": [
+         0.3707,
+         0.7333
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 14,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.2153
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 0,
+        "n": 25,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.1332
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 32,
+        "n": 39,
+        "rate": 0.8205,
+        "wilson95": [
+         0.6733,
+         0.9102
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0116834,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.0325465,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 16,
+      "transport_errors": 0,
+      "reasoning_tokens_per_instance": 19538.95,
+      "reasoning_tokens_null": 0,
+      "completion_tokens_per_instance": 19973.64,
+      "billed_usd": 0.383947,
+      "billed_missing": 0,
+      "billed_usd_per_correct": 0.0274248
      }
     ],
     "all": [
      {
       "name": "DeepSeek, B2 \u2014 reasoning off, max_tokens 4096, temperature 0",
-      "status": "not run"
+      "status": "scored",
+      "cell": {
+       "n": 68,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 30,
+        "n": 68,
+        "rate": 0.4412,
+        "wilson95": [
+         0.3295,
+         0.5592
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 34,
+        "n": 68,
+        "rate": 0.5,
+        "wilson95": [
+         0.3844,
+         0.6156
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 18,
+        "n": 38,
+        "rate": 0.4737,
+        "wilson95": [
+         0.3248,
+         0.6274
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 30,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.1135
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 4,
+        "n": 38,
+        "rate": 0.1053,
+        "wilson95": [
+         0.0417,
+         0.2413
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 65,
+        "n": 68,
+        "rate": 0.9559,
+        "wilson95": [
+         0.8781,
+         0.9849
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0007688,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.0015376,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0,
+      "transport_errors": 0,
+      "reasoning_tokens_per_instance": 0.0,
+      "reasoning_tokens_null": 0,
+      "completion_tokens_per_instance": 820.24,
+      "billed_usd": 0.04355,
+      "billed_missing": 0,
+      "billed_usd_per_correct": 0.0012809
      },
      {
       "name": "DeepSeek, B2 \u2014 reasoning effort high, max_tokens 32768, temperature 0",
-      "status": "not run"
+      "status": "scored",
+      "cell": {
+       "n": 68,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 36,
+        "n": 68,
+        "rate": 0.5294,
+        "wilson95": [
+         0.4124,
+         0.6433
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 39,
+        "n": 68,
+        "rate": 0.5735,
+        "wilson95": [
+         0.4552,
+         0.684
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 19,
+        "n": 32,
+        "rate": 0.5938,
+        "wilson95": [
+         0.4226,
+         0.7448
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 36,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.0964
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 3,
+        "n": 32,
+        "rate": 0.0938,
+        "wilson95": [
+         0.0324,
+         0.2422
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 59,
+        "n": 68,
+        "rate": 0.8676,
+        "wilson95": [
+         0.7672,
+         0.9288
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0081896,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.0142793,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 17,
+      "transport_errors": 0,
+      "reasoning_tokens_per_instance": 13371.6,
+      "reasoning_tokens_null": 0,
+      "completion_tokens_per_instance": 13914.26,
+      "billed_usd": 0.468695,
+      "billed_missing": 0,
+      "billed_usd_per_correct": 0.0120178
      }
     ]
    }
@@ -514,7 +1648,74 @@
    }
   }
  },
- "pairs": [],
+ "pairs": [
+  {
+   "model": "GLM",
+   "group": "short",
+   "n": 39,
+   "high_correct": 36,
+   "committed_correct": 28,
+   "high_only": 9,
+   "committed_only": 1,
+   "difference_points": 20.5128,
+   "mcnemar_one_sided_p": 0.0107421875
+  },
+  {
+   "model": "GLM",
+   "group": "long",
+   "n": 39,
+   "high_correct": 17,
+   "committed_correct": 17,
+   "high_only": 1,
+   "committed_only": 1,
+   "difference_points": 0.0,
+   "mcnemar_one_sided_p": 0.75
+  },
+  {
+   "model": "GLM",
+   "group": "all",
+   "n": 78,
+   "high_correct": 53,
+   "committed_correct": 45,
+   "high_only": 10,
+   "committed_only": 2,
+   "difference_points": 10.2564,
+   "mcnemar_one_sided_p": 0.019287109375
+  },
+  {
+   "model": "DeepSeek",
+   "group": "short",
+   "n": 29,
+   "high_correct": 25,
+   "committed_correct": 20,
+   "high_only": 6,
+   "committed_only": 1,
+   "difference_points": 17.2414,
+   "mcnemar_one_sided_p": 0.0625
+  },
+  {
+   "model": "DeepSeek",
+   "group": "long",
+   "n": 39,
+   "high_correct": 14,
+   "committed_correct": 14,
+   "high_only": 0,
+   "committed_only": 0,
+   "difference_points": 0.0,
+   "mcnemar_one_sided_p": 1.0
+  },
+  {
+   "model": "DeepSeek",
+   "group": "all",
+   "n": 68,
+   "high_correct": 39,
+   "committed_correct": 34,
+   "high_only": 6,
+   "committed_only": 1,
+   "difference_points": 7.3529,
+   "mcnemar_one_sided_p": 0.0625
+  }
+ ],
  "spend": {
   "z-ai/glm-5.3-flash": {
    "probe": {
@@ -527,8 +1728,8 @@
     "billed_missing": 0
    },
    "subset": {
-    "charged_usd": 0,
-    "billed_usd": 0,
+    "charged_usd": 0.096383,
+    "billed_usd": 0.092595,
     "billed_missing": 0
    }
   },
@@ -543,8 +1744,8 @@
     "billed_missing": 0
    },
    "subset": {
-    "charged_usd": 0,
-    "billed_usd": 0,
+    "charged_usd": 0.547921,
+    "billed_usd": 0.461086,
     "billed_missing": 0
    }
   },
@@ -630,25 +1831,25 @@
    "name": "reasoning-high-glm-long",
    "plan": "prereg/reasoning-high-glm-long-plan.json",
    "written": true,
-   "status": "not run",
-   "scored": false,
-   "cached_jobs": null,
+   "status": "completed",
+   "scored": true,
+   "cached_jobs": 1,
    "worst_case_usd": 0.607794,
    "sized_usd": 0.087138,
-   "charged_usd": null,
-   "billed_usd": null
+   "charged_usd": 0.084829,
+   "billed_usd": 0.082159
   },
   {
    "name": "reasoning-high-deepseek-long",
    "plan": "prereg/reasoning-high-deepseek-long-plan.json",
    "written": true,
-   "status": "not run",
-   "scored": false,
-   "cached_jobs": null,
+   "status": "completed",
+   "scored": true,
+   "cached_jobs": 1,
    "worst_case_usd": 1.618136,
    "sized_usd": 0.417393,
-   "charged_usd": null,
-   "billed_usd": null
+   "charged_usd": 0.448516,
+   "billed_usd": 0.377863
   },
   {
    "name": "reasoning-high-qwen-short",
@@ -660,25 +1861,25 @@
    "name": "reasoning-high-glm-short",
    "plan": "prereg/reasoning-high-glm-short-plan.json",
    "written": true,
-   "status": "not run",
-   "scored": false,
-   "cached_jobs": null,
+   "status": "completed",
+   "scored": true,
+   "cached_jobs": 1,
    "worst_case_usd": 0.333349,
    "sized_usd": 0.012461,
-   "charged_usd": null,
-   "billed_usd": null
+   "charged_usd": 0.011554,
+   "billed_usd": 0.010436
   },
   {
    "name": "reasoning-high-deepseek-short",
    "plan": "prereg/reasoning-high-deepseek-short-plan.json",
    "written": true,
-   "status": "not run",
-   "scored": false,
-   "cached_jobs": null,
+   "status": "started (partial)",
+   "scored": true,
+   "cached_jobs": 1,
    "worst_case_usd": 1.609027,
    "sized_usd": 0.107332,
-   "charged_usd": null,
-   "billed_usd": null
+   "charged_usd": 0.099405,
+   "billed_usd": 0.083223
   },
   {
    "name": "reasoning-high-qwen-long",

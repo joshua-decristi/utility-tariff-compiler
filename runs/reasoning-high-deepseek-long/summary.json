@@ -1,0 +1,34 @@
+{
+  "jobs": 39,
+  "calls": 53,
+  "by_status": {
+    "ok": 53
+  },
+  "complete": true,
+  "attempt0_parse": {
+    "deepseek/deepseek-v4.1-flash|ok": 25,
+    "deepseek/deepseek-v4.1-flash|truncated": 9,
+    "deepseek/deepseek-v4.1-flash|v0_invalid": 5
+  },
+  "retries": {
+    "deepseek/deepseek-v4.1-flash|retries=0": 25,
+    "deepseek/deepseek-v4.1-flash|retries=1": 14
+  },
+  "by_model": {
+    "deepseek/deepseek-v4.1-flash": {
+      "calls": 53,
+      "cached": 1,
+      "prompt_tokens": 274006,
+      "completion_tokens": 778972,
+      "reasoning_tokens": 762019,
+      "charged_usd": 0.4485165,
+      "prompt_tokens_over_estimate": 0
+    }
+  },
+  "failed_calls": [],
+  "failed_calls_holdout_withheld": 0,
+  "instruction_hits": 0,
+  "slice_held_usd": 0.448516,
+  "commit": "7796a6a8223b52b546e9dd9febfa47a3309e1a99",
+  "plan_sha256": "3422bde171d2161c28b66525b501f07f732e5ede9629aa2aba2518ea94d83e32"
+}
