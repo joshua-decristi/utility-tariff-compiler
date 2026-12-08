@@ -204,7 +204,8 @@ def target_run(env: Mapping[str, str], plan_path: Path | None, *, root: Path | N
                workers: int = 4, shrink: bool = False, loop_part: str = run_mod.LOOP,
                run: Callable[..., dict[str, Any]] | None = None) -> dict[str, Any]:
     """The test-split run: refuses ``test_not_allowed`` (naming every missing condition) before anything else is read,
-    then ``run_plan_not_given`` and ``not_a_test_plan`` (a plan without ``"split": "test"``: dev has ``dev-run``), then
+    then ``run_plan_not_given``, ``not_a_test_plan`` (a plan without ``"split": "test"``: dev has ``dev-run``) and
+    ``oracle_not_a_system`` (an oracle plan never runs on the test split), then
     hands the plan to the runner of its kind (``run``, ``dev_run`` by default), whose lifecycle checks the gate again
     and the rest: pinned bench, the plan's own validator, test instances only, committed tree, worst case against the
     run slice and the sub-budget's headroom, the run marker, per-call records and resume."""
@@ -213,8 +214,10 @@ def target_run(env: Mapping[str, str], plan_path: Path | None, *, root: Path | N
         raise preflight.refuse_test_run(reasons)
     if plan_path is None:
         raise RunRefused("run_plan_not_given")
-    if not preflight.targets_test(json.loads(plan_path.read_text())):
+    plan = json.loads(plan_path.read_text())
+    if not preflight.targets_test(plan):
         raise RunRefused("not_a_test_plan")
+    preflight.refuse_oracle(plan)
     return (run or dev_run)(resume=resume, workers=workers, plan_path=plan_path, shrink=shrink, env=env,
                             loop_part=loop_part)
 

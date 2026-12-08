@@ -156,14 +156,16 @@ def call_name(call: dict[str, Any]) -> str:
 
 
 def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
-            validate: lifecycle.Validator = plan_mod.validate_plan, shrink: bool = False) -> dict[str, Any]:
+            validate: lifecycle.Validator = plan_mod.validate_plan, shrink: bool = False,
+            oracle: bool = False) -> dict[str, Any]:
     """``validate`` is the plan's own validator (the baselines plan's by default; B3 and the further baseline plans
     pass their own). ``shrink``: when the worst case with the real prompts does not fit min(run slice, the
     sub-budget's headroom), drop the plan's ``shrink_order`` models (or, for
     ``long_documents``, its long-document instances, ``plan.fit_long_documents``) in order until it does (what was
     dropped goes into the marker; a resume leaves out the long-document instances its first start left out); without
-    it such a run is refused ``worst_case_over_headroom`` before anything is sent."""
-    opened = lifecycle.open_run(deps, Path(deps.out_dir), validate, resume=resume, env=deps.env)
+    it such a run is refused ``worst_case_over_headroom`` before anything is sent. ``oracle``: the plan is the oracle
+    diagnostic's (the answer key's pages), the one path that may run one; every other call refuses such a plan."""
+    opened = lifecycle.open_run(deps, Path(deps.out_dir), validate, resume=resume, env=deps.env, oracle=oracle)
     plan = DevPlan.from_json(deps.plan)
 
     def calls(docs: dict[str, list[str]]) -> lifecycle.Calls[Job]:

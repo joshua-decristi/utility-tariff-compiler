@@ -63,7 +63,7 @@ from tariff_compiler.orchestrator.machine import (
 )
 from tariff_compiler.orchestrator.select import Candidate, Comparator, contract_verdict, select, v4
 from tariff_compiler.orchestrator.trace import jsonable
-from tariff_compiler.runs import stats
+from tariff_compiler.runs import preflight, stats
 from tariff_compiler.runs.stats import pct
 from tariff_compiler.verify.checks import InstanceVerifier, check
 from tariff_compiler.verify.v5 import V5Status, v5
@@ -228,6 +228,9 @@ def build_insts(plan: dict[str, Any], template: dict[str, str], *, gt_for: Calla
                 pages_for: Callable[[str], list[str]], panel_for: Callable[[str], Any], meta_for: Callable[[str], Meta | None],
                 eia_price_for: Callable[[Any, str], float | None],
                 descriptor_for: Callable[[str], Descriptor]) -> list[Inst]:
+    """Each instance's inputs: the V4 reference set and every replay and score built on it take their prompts from
+    here, so an oracle plan is refused (``oracle_not_a_system``) before anything is read."""
+    preflight.refuse_oracle(plan)
     out = []
     for p in plan["instances"]:
         record = gt_for(p["label"])

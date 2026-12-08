@@ -1,8 +1,9 @@
 """The lifecycle of a paid run: a plan is run once, in a run directory of its own.
 
-``open_run``, in order, each a ``RunRefused`` before anything is sent or written: for a plan on the test split
-(``preflight.targets_test``) first ``test_not_allowed`` (the environment the run is given and the committed analysis
-plan, ``preflight.target_refusals``); ``bench_unpinned``; ``plan_invalid`` (the run's own validator);
+``open_run``, in order, each a ``RunRefused`` before anything is sent or written: ``oracle_not_a_system`` for an
+oracle plan (``preflight.is_oracle``) unless its caller says it runs one, and always on the test split; for a plan on
+the test split (``preflight.targets_test``) ``test_not_allowed`` (the environment the run is given and the committed
+analysis plan, ``preflight.target_refusals``); ``bench_unpinned``; ``plan_invalid`` (the run's own validator);
 ``non_dev_instance`` (``non_test_instance`` for a test plan); ``uncommitted_changes``
 (nothing under ``WATCHED`` differs from HEAD, ``git_commit``); the run marker
 ``<run dir>/run_marker.json``: ``already_run`` if it is completed, ``already_started`` unless resuming,
@@ -36,8 +37,9 @@ from typing import Any, Literal, Protocol, TypeGuard
 from tariff_compiler import paths, viewer
 from tariff_compiler.llm.client import KeyNotFound, OpenRouterClient, PaidCallsDisabled
 from tariff_compiler.runs import records
-from tariff_compiler.runs.preflight import (RunRefused, check_dev, check_test, load_documents, require_pinned,
-                                            refuse_test_run, target_refusals, targets_test)
+from tariff_compiler.runs.preflight import (ORACLE_REFUSED, RunRefused, check_dev, check_test, is_oracle,
+                                            load_documents, refuse_test_run, require_pinned, target_refusals,
+                                            targets_test)
 
 MARKER = "run_marker.json"
 SUMMARY = "summary.json"
@@ -197,11 +199,16 @@ def _marker(out: Path, commit: str, plan_sha: str, resume: bool) -> Resume | Non
 
 
 def open_run(inputs: Inputs, out: Path, validate: Validator, *, resume: bool,
-             dirty_detail: list[str] | None = None, env: Mapping[str, str] | None = None) -> Opened:
-    """The preflight refusals, up to the run marker. ``dirty_detail``: what an ``uncommitted_changes`` refusal names.
-    ``env``: the environment a test-split plan is checked against (None: empty, so such a plan is refused)."""
+             dirty_detail: list[str] | None = None, env: Mapping[str, str] | None = None,
+             oracle: bool = False) -> Opened:
+    """The preflight refusals, up to the run marker. First, ``oracle_not_a_system``: an oracle plan is refused unless
+    ``oracle`` (only the oracle diagnostic's runner passes it), and on the test split even then. ``dirty_detail``:
+    what an ``uncommitted_changes`` refusal names. ``env``: the environment a test-split plan is checked against
+    (None: empty, so such a plan is refused)."""
     plan = inputs.plan
     test = targets_test(plan)
+    if is_oracle(plan) and (not oracle or test):
+        raise RunRefused(ORACLE_REFUSED)
     if test and (reasons := target_refusals(env or {}, inputs.root)):
         raise refuse_test_run(reasons)
     require_pinned(inputs.root, inputs.bench_sha256)

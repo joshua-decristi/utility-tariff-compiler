@@ -2,6 +2,8 @@
 
 Each failed check is a ``RunRefused`` with a reason code and IDs only, never content:
 
+- ``oracle_not_a_system`` (``refuse_oracle``): a plan that says ``"oracle": true`` is given the answer key's pages, a
+  diagnostic and never a system: no runner, reference set or decision reads it, and none runs it on the test split;
 - ``bench_unpinned`` (``require_pinned``; ``pinned_bench`` loads the bench and checks it, the bench preflight of every
   $0 command): the split and instance table are the bytes whose sha256 ``prereg/hashes.json`` pins, so the dev check
   below cannot run on an edited file whose own ``sha256`` field is stale;
@@ -45,6 +47,8 @@ ALLOW_TEST = "UTC_ALLOW_TEST"
 ANALYSIS_PLAN = "prereg/analysis-plan.md"
 GIT_TIMEOUT_S = 60
 GROUPS = ("short", "long", "all")  # length groups: up to DOC_TOKEN_LIMIT tokens, over it, both
+ORACLE_LABEL = "oracle (uses the answer key; not a system)"
+ORACLE_REFUSED = "oracle_not_a_system"
 
 type Detail = str | int | float | bool | None | Sequence[Detail] | Mapping[str, Detail]  # JSON: IDs, codes, counts
 
@@ -129,6 +133,18 @@ def check_dev(plan: dict[str, Any], split: dict[str, Any], index: viewer.Index) 
 def targets_test(plan: Mapping[str, Any]) -> bool:
     """The plan says it runs on the test split (``"split": "test"``); every other plan is a dev plan."""
     return plan.get("split") == "test"
+
+
+def is_oracle(plan: Mapping[str, Any]) -> bool:
+    """The plan says it is the oracle diagnostic (``"oracle": true``): it is given the answer key's pages."""
+    return bool(plan.get("oracle"))
+
+
+def refuse_oracle(*plans: Mapping[str, Any]) -> None:
+    """``RunRefused(ORACLE_REFUSED)`` if any plan ``is_oracle``. Any code that builds a model input, a reference, a
+    signal, or a routing, escalation, repair or abstain decision from a plan calls this on that plan first."""
+    if any(is_oracle(p) for p in plans):
+        raise RunRefused(ORACLE_REFUSED)
 
 
 def committed(root: Path, rel: str) -> bool:
