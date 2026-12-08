@@ -9,11 +9,14 @@ It checks what the ledger relies on:
 The request uses the model's reasoning setting from the spike plan (``prereg/p05-plan.json`` ``probes``; ``utc probe``
 reads it there), so the probe checks the same setting the spike sends.
 Any failure, including a failed call or a missing key under the switch, stops all paid work (``Ledger.stop``)
-until the owner clears it. Without the switch the probe reports ``paid_calls_disabled`` and stops nothing.
+until the owner clears it. Without the switch the probe reports ``paid_calls_disabled`` and stops nothing; a
+reservation the ledger refuses (``paid_work_stopped``, ``budget_refused``) is reported the same way, since nothing was
+sent and a stop already set keeps its reason.
 """
 
 from __future__ import annotations
 
+import time
 from typing import Any
 
 from tariff_compiler.llm.client import (
@@ -25,6 +28,7 @@ from tariff_compiler.llm.client import (
     ReasoningRequired,
     reply_finish_reason,
 )
+from tariff_compiler.llm.ledger import BudgetRefused, PaidWorkStopped
 from tariff_compiler.llm.models import price_for
 
 PROBE_MESSAGES = [{"role": "user", "content": "Reply with the single word OK."}]
@@ -36,22 +40,31 @@ def _num(x: Any) -> bool:
 
 
 def probe(client: OpenRouterClient, model: str, *, reasoning: Reasoning | None,
-          max_tokens: int = PROBE_MAX_TOKENS, experiment: str = "spike") -> dict[str, Any]:
-    """``reasoning`` is sent as given (a disable on a mandatory-reasoning model is refused at $0 and stops paid work)."""
+          max_tokens: int = PROBE_MAX_TOKENS, experiment: str = "spike",
+          temperature: float | None = 0.0) -> dict[str, Any]:
+    """``reasoning`` is sent as given (a disable on a mandatory-reasoning model is refused at $0 and stops paid work).
+    ``temperature`` None sends none (the provider's default). ``latency_s`` is the call's wall time, given only when a
+    reply came back."""
     price = price_for(model)
     out: dict[str, Any] = {"model": model, "pinned_endpoint": price.endpoint, "expected_provider": price.provider_name,
                            "price_in_per_m": price.usd_per_m_in, "price_out_per_m": price.usd_per_m_out,
-                           "reasoning": reasoning, "max_tokens": max_tokens}
+                           "reasoning": reasoning, "max_tokens": max_tokens, "temperature": temperature}
+    clock = time.monotonic if client.clock is None else client.clock
+    t0 = clock()
     try:
         r = client.chat(experiment=experiment, model=model, messages=PROBE_MESSAGES, max_tokens=max_tokens,
-                        temperature=0.0, reasoning=reasoning, read_cache=False)
+                        temperature=temperature, reasoning=reasoning, read_cache=False)
     except PaidCallsDisabled:
         return out | {"ok": False, "problems": ["paid_calls_disabled"], "stopped": False}
+    except BudgetRefused as e:  # refused at reservation: nothing sent, so nothing to stop
+        code = "paid_work_stopped" if isinstance(e, PaidWorkStopped) else "budget_refused"
+        return out | {"ok": False, "problems": [code], "stopped": False}
     except (CallFailed, KeyNotFound, ReasoningRequired) as e:
         kind = {CallFailed: "call_failed", KeyNotFound: "key_not_found", ReasoningRequired: "reasoning_required"}[type(e)]
         problems = [f"{kind}:{e}"]
         client.ledger.stop(f"probe {model}: " + "; ".join(problems))
         return out | {"ok": False, "problems": problems, "stopped": True}
+    out["latency_s"] = round(clock() - t0, 3)
     usage = r.raw.get("usage") or {}
     served = r.raw.get("provider")
     cost = usage.get("cost")

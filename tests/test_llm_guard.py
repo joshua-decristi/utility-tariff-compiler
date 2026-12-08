@@ -680,6 +680,83 @@ def test_cli_probe_reads_another_plans_probes_and_its_fallback_only_when_asked(t
 
 
 
+def test_a_none_temperature_is_left_out_of_the_body_and_keys_apart_from_0_and_0_0(tmp_path, ledger):
+    """A model whose listing names no temperature parameter is sent none; the replay key is built from the same body."""
+    t = FakeTransport()
+    client = make_client(tmp_path, ledger, t)
+    low = {"effort": "low"}
+    client.chat(experiment="spike", model=GLM, messages=MSG, max_tokens=100, temperature=None, reasoning=low)
+    material, _ = client_mod.request_material(client.url, GLM, MSG, max_tokens=100, temperature=None, sample_index=0,
+                                              reasoning=low)
+    assert "temperature" not in t.calls[0][1] and material["body"] == t.calls[0][1]
+    keys = {client_mod.request_material(client.url, GLM, MSG, max_tokens=100, temperature=x, sample_index=0,
+                                        reasoning=low)[1] for x in (None, 0.0, 0)}
+    assert len(keys) == 3
+
+
+def test_probe_sends_the_given_temperature_times_the_call_and_reports_a_ledger_refusal_unsent(tmp_path, ledger):
+    t = FakeTransport({"prompt_tokens": 20, "completion_tokens": 5, "cost": 1e-6}, provider="Wafer")
+    ticks = iter([10.0, 11.0, 12.0, 13.5])  # probe start, the client's own start and end, probe end
+    client = OpenRouterClient(ledger=ledger, cache=ResponseCache(tmp_path / "c.sqlite"),
+                              spans=SpanWriter(tmp_path / "s.jsonl"), transport=t, clock=lambda: next(ticks))
+    out = probe(client, DS, temperature=None, **DS_PROBE)
+    assert out["ok"] is True and out["temperature"] is None and "temperature" not in t.calls[0][1]
+    assert out["latency_s"] == 3.5
+    ledger.stop("x")
+    stopped = probe(make_client(tmp_path, ledger, t), DS, **DS_PROBE)
+    assert (stopped["problems"], stopped["stopped"], "latency_s" in stopped) == (["paid_work_stopped"], False, False)
+    assert len(t.calls) == 1 and ledger.stop_reason().endswith(" x")
+    ledger.clear_stop("test")
+    other = probe(make_client(tmp_path, ledger, t), DS, experiment="no_such_budget", **DS_PROBE)
+    assert (other["problems"], other["stopped"], len(t.calls)) == (["budget_refused"], False, 1)
+    assert ledger.stop_reason() is None
+
+
+def test_cli_probe_out_writes_the_record_once_and_never_for_a_probe_that_was_not_sent(tmp_path, monkeypatch, capsys):
+    led = Ledger(tmp_path / "ledger.sqlite")
+    plan = tmp_path / "plan.json"
+    plan.write_text(json.dumps({"probes": [
+        {"model": DS, "variant": "primary", "reasoning": {"enabled": False}, "max_tokens": 256, "temperature": None},
+        {"model": DS, "variant": "zero", "reasoning": {"enabled": False}, "max_tokens": 256}]}))
+    t = FakeTransport({"prompt_tokens": 20, "completion_tokens": 5, "cost": 1e-6}, provider="Wafer")
+    monkeypatch.setattr(client_mod, "default_client", lambda *a, **k: make_client(tmp_path, led, t))
+    rec = tmp_path / "probes" / "ds-primary.json"
+    cli.main(["probe", "--model", DS, "--plan", str(plan), "--out", str(rec)])
+    printed = capsys.readouterr().out
+    assert rec.read_text() == printed and json.loads(printed)["ok"] is True and "temperature" not in t.calls[-1][1]
+    with pytest.raises(SystemExit) as ei:
+        cli.main(["probe", "--model", DS, "--plan", str(plan), "--out", str(rec)])
+    assert ei.value.code == 2 and len(t.calls) == 1 and json.loads(capsys.readouterr().err) == {"refused": "out_exists"}
+    cli.main(["probe", "--model", DS, "--plan", str(plan), "--variant", "zero"])  # no temperature key: 0.0, as before
+    capsys.readouterr()
+    assert t.calls[-1][1]["temperature"] == 0.0
+
+    class NoKey(OpenRouterClient):
+        @property
+        def transport(self):
+            raise KeyNotFound("OPENROUTER_API_KEY not found")
+
+    monkeypatch.delenv("UTC_ALLOW_PAID", raising=False)
+    unsent = {"paid_calls_disabled": lambda *a, **k: OpenRouterClient(
+                  ledger=led, cache=ResponseCache(tmp_path / "c.sqlite"), spans=SpanWriter(tmp_path / "s.jsonl")),
+              "key_not_found": lambda *a, **k: NoKey(
+                  ledger=led, cache=ResponseCache(tmp_path / "c.sqlite"), spans=SpanWriter(tmp_path / "s.jsonl"))}
+    for problem, make in unsent.items():
+        monkeypatch.setattr(client_mod, "default_client", make)
+        out = tmp_path / f"{problem}.json"
+        with pytest.raises(SystemExit) as ei:
+            cli.main(["probe", "--model", DS, "--plan", str(plan), "--out", str(out)])
+        assert ei.value.code == 1 and json.loads(capsys.readouterr().out)["problems"][0].startswith(problem)
+        assert not out.exists()
+    led.clear_stop("test")  # the missing key stopped paid work
+    led.stop("x")
+    monkeypatch.setattr(client_mod, "default_client", lambda *a, **k: make_client(tmp_path, led, t))
+    out = tmp_path / "stopped.json"
+    with pytest.raises(SystemExit) as ei:
+        cli.main(["probe", "--model", DS, "--plan", str(plan), "--out", str(out)])
+    assert ei.value.code == 1 and json.loads(capsys.readouterr().out)["problems"] == ["paid_work_stopped"]
+    assert not out.exists() and len(t.calls) == 2
+
 _ISSUED_KEY = re.compile(r"sk-or-v1-[0-9a-f]{64}")
 
 

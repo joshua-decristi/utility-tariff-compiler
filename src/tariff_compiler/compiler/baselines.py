@@ -160,7 +160,7 @@ class ClientSender:
     experiment: str
     model: str
     settings: dict[str, Any]  # {"reasoning": ..., "max_tokens": ...} from the plan
-    temperature: float
+    temperature: float | None  # None: the request carries no temperature
     sample_index: int
     guard: SliceGuard
     stop: threading.Event = field(default_factory=threading.Event)
@@ -216,7 +216,7 @@ class CacheSender:
     cache: ResponseCache
     model: str
     settings: dict[str, Any]
-    temperature: float
+    temperature: float | None  # None: the request carries no temperature
     sample_index: int
     url: str = CHAT_URL
     misses: int = 0

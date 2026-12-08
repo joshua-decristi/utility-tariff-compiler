@@ -179,6 +179,12 @@ def _legacy_ledger(path: Path) -> dict[str, object] | None:
     return {"path": path.name, "calls": n, "charged_usd": charged}
 
 
+def _probe_not_sent(problems: list[str]) -> bool:
+    """The probe was refused before anything was sent: no record, so a rerun is not refused."""
+    return any(p in ("paid_calls_disabled", "paid_work_stopped", "budget_refused") or p.startswith("key_not_found")
+               for p in problems)
+
+
 def cmd_probe(args: argparse.Namespace) -> None:
     from tariff_compiler.llm import client
     from tariff_compiler.llm.probe import probe
@@ -190,9 +196,18 @@ def cmd_probe(args: argparse.Namespace) -> None:
     if not settings:
         print(json.dumps({"model": args.model, "ok": False, "problems": ["not_in_plan_probes"]}))
         sys.exit(1)
+    record = None if args.out is None else Path(args.out)
+    if record is not None and record.exists():  # a probe record is written once
+        print(json.dumps({"refused": "out_exists"}), file=sys.stderr)
+        sys.exit(2)
     out = probe(client.default_client(), args.model, reasoning=settings[0]["reasoning"],
-                max_tokens=settings[0]["max_tokens"], experiment=args.experiment)
-    print(json.dumps(out, indent=2))
+                max_tokens=settings[0]["max_tokens"], experiment=args.experiment,
+                temperature=settings[0].get("temperature", 0.0))
+    text = json.dumps(out, indent=2)
+    print(text)
+    if record is not None and not _probe_not_sent(out["problems"]):
+        record.parent.mkdir(parents=True, exist_ok=True)
+        record.write_text(text + "\n")
     if not out["ok"]:
         sys.exit(1)
 
@@ -535,6 +550,9 @@ def main(argv: list[str] | None = None) -> None:
                     "plan prereg/p05-plan.json)")
     pr.add_argument("--variant", default="primary", help="which of the plan's probe settings for the model: "
                     "`primary`, or `fallback` once a plan's pre-stated rule applies it")
+    pr.add_argument("--out", default=None, help="also write the probe's JSON here (refused if the file exists; nothing "
+                    "is written for a probe that was not sent). The plan's probe entry may carry `temperature` "
+                    "(null: none sent; absent: 0.0)")
     pr.set_defaults(fn=cmd_probe)
     ir = sub.add_parser("ir-schema", help="print the RateProgram IR v0 JSON Schema (--write: docs/ir/rate-program-v0.schema.json)")
     ir.add_argument("--write", action="store_true")

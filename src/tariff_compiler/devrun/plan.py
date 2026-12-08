@@ -118,7 +118,7 @@ class Call:
 
     model: str
     sample_index: int
-    temperature: float  # as the plan holds it: 0 and 0.0 give different cache keys
+    temperature: float | None  # as the plan holds it: 0 and 0.0 give different cache keys; None (null) sends none
 
     @classmethod
     def from_json(cls, d: Mapping[str, Any]) -> Call:

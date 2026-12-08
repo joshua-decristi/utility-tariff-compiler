@@ -213,18 +213,19 @@ def estimate_prompt_tokens(messages: list[dict[str, Any]], tools: list[dict[str,
     return total
 
 
-def request_material(url: str, model: str, messages: list[dict[str, Any]], *, max_tokens: int, temperature: float,
-                     sample_index: int, reasoning: Reasoning | None = None,
+def request_material(url: str, model: str, messages: list[dict[str, Any]], *, max_tokens: int,
+                     temperature: float | None, sample_index: int, reasoning: Reasoning | None = None,
                      response_format: dict[str, Any] | None = None,
                      tools: list[dict[str, Any]] | None = None) -> tuple[dict[str, Any], str]:
     """(cache key material, cache key) of one request: the body as sent (pinned route included) and the sample index.
     ``chat`` and the cache-only replay senders (``compiler.baselines.CacheSender``, the agent's cache chat) share it,
     so a replay finds exactly the calls a run made. ``tools`` (function schemas) goes into the body only when given,
-    so a request without tools has the body, and the key, it always had."""
-    body: dict[str, Any] = {
-        "model": model, "messages": messages, "max_tokens": max_tokens, "temperature": temperature,
-        "provider": price_for(model).route(), "usage": {"include": True},
-    }
+    so a request without tools has the body, and the key, it always had. A ``temperature`` of None leaves the field
+    out (the provider's default), for a model whose listing names no temperature parameter."""
+    body: dict[str, Any] = {"model": model, "messages": messages, "max_tokens": max_tokens}
+    if temperature is not None:
+        body["temperature"] = temperature
+    body |= {"provider": price_for(model).route(), "usage": {"include": True}}
     if reasoning is not None:
         body["reasoning"] = reasoning
     if response_format is not None:
@@ -268,7 +269,7 @@ class OpenRouterClient:
         model: str,
         messages: list[dict[str, Any]],
         max_tokens: int,
-        temperature: float = 0.0,
+        temperature: float | None = 0.0,
         sample_index: int = 0,
         reasoning: Reasoning | None = None,
         response_format: dict[str, Any] | None = None,

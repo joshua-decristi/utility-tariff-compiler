@@ -185,6 +185,24 @@ def test_client_sender_goes_through_the_guard_and_the_cache_and_holds_worst_case
     assert (a.status, a.error, capped.stop.is_set(), capped.guard.held_usd, len(t.calls)) == ("refused", "BudgetRefused", True, 0.0, 2)
 
 
+def test_a_job_sent_without_temperature_replays_from_the_cache_at_no_cost(tmp_path):
+    """A model run at the provider's default temperature (None: the field is left out) must be scorable from the
+    cache: the replay sender builds the same key the live sender's call was stored under."""
+    from tariff_compiler.compiler.baselines import CacheSender
+    t = Fake(glm_replies=("no JSON", GOOD_L1))
+    client = _client(tmp_path, t)
+    template = prompt_mod.load_template(paths.ROOT / plan_mod.PROMPT_PATH)
+    first = [{"role": "system", "content": "s"}, {"role": "user", "content": "u"}]
+    settings = {"reasoning": {"effort": "low"}, "max_tokens": 16384}
+    send = ClientSender(client, "dev_runs", GLM, settings, None, 0, SliceGuard(1.0))
+    live = compile_b2(send, template, first, None, 1)
+    assert [a.status for a in live] == ["ok", "ok"] and not any("temperature" in b for b in t.calls)
+    replay = CacheSender(client.cache, GLM, settings, None, 0)
+    again = compile_b2(replay, template, first, None, 1)
+    assert [(a.status, a.cached, a.content) for a in again] == [("ok", True, "no JSON"), ("ok", True, GOOD_L1)]
+    assert replay.misses == 0 and len(t.calls) == 2
+
+
 # --- plan ------------------------------------------------------------------------------------------------------------
 
 ROWS = [
