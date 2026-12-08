@@ -498,3 +498,17 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
   $0.40, frontier_models $3.00, scoped_workers $1.50, routing $1.50, rerun_reserve $0.60; spike $0.042137 and
   dev_runs $0.146298 unchanged; e3, e4, e5, e8 and unallocated $0. Caps sum to $9.015359, under the soft cap.
   Committed spend at the time: $2.015336, held $0.000022.
+
+## Amendment 23 (2026-12-07, owner; written by the orchestrator): frontier-model subset sized from measured cost
+
+- **What.** Plan v14's model-capability step: the number of instances N is the largest for which 1.5 times the
+  actual $ per instance measured on the representative tariffs fits the sub-budget, aiming at about 20 instances
+  with both frontier models in both conditions, in place of sizing from every call's reserved worst case. The guard
+  still reserves each call's worst case, so a run that reaches the sub-budget stops as a fair prefix, reported as
+  partial. A model whose representative-tariff call stops at `max_tokens` runs the subset at 8192. The roster
+  amendment is renumbered 24. `prereg/hashes.json` `untracked[".agent/project/plan.md"]` `a351353e…487871f2` ->
+  `9d7a3266…710d91ba`. No other entry changed.
+- **Why.** Reserved worst cases (both attempts at the full output cap) run about five times the expected spend
+  (about $0.33 against $0.06 per instance for both models), which held the subset to about 8 instances.
+- **When.** Before any frontier-model call.
+- **Admitted counts: unchanged** (no code, pinned source, parameter or benchmark definition changed).
