@@ -512,3 +512,68 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
   (about $0.33 against $0.06 per instance for both models), which held the subset to about 8 instances.
 - **When.** Before any frontier-model call.
 - **Admitted counts: unchanged** (no code, pinned source, parameter or benchmark definition changed).
+
+## Amendment 24 (2026-12-08, owner's choice of models 2026-12-07; written by the implementer): GPT 6.2 Sol and Gemini 4 Neon on the roster, with their `:batch` ids
+
+- **What (code and pinned values).** `llm/models.py`: four ids join `ROSTER` (role `frontier`), each pinned to the
+  endpoint the endpoint rule below picks, with `reasoning_mandatory` as listed (true for all four):
+
+  | Id | Pinned endpoint | Reported provider | $/M in | $/M out |
+  | --- | --- | --- | --- | --- |
+  | `openai/gpt-6.2-sol` | `azure` | Azure | 2.0 | 10.0 |
+  | `openai/gpt-6.2-sol:batch` | `openai` | OpenAI | 1.0 | 5.0 |
+  | `google/gemini-4-neon` | `google-ai-studio/flex` | Google AI Studio | 1.5 | 7.5 |
+  | `google/gemini-4-neon:batch` | `google-vertex/global` | Google | 1.5 | 7.5 |
+
+  The guard refuses every other id. `PRICES_READ_AT` 2026-12-02T23:09Z -> 2026-12-08T10:13Z (the four new ids'
+  listing, read from the public `/api/v1/models` and `/api/v1/models/<id>/endpoints` without a key; GLM, DeepSeek
+  and Qwen are unchanged). `prereg/openrouter_prices.json` gains the four ids (model level: every price field,
+  `context_length`, `reasoning`, `supported_parameters`; every listed endpoint with its price fields,
+  `max_completion_tokens`, `context_length`, `tools` and `structured_outputs`) and their `read_at_by_model`; the
+  existing entries are unchanged. `prereg/hashes.json`: `artifacts["prereg/openrouter_prices.json"]`
+  `2b16df75…68692836` -> `9e10fd32…656d3bd9`; `versions.paid_run.models` gains the four ids; `prices_read_at` as
+  above. `prereg/frontier-probe-plan.json` (sha256 `81fab01f…96c4bbb8`) is written from the roster and re-derived by
+  the replay check.
+- **Code already committed that this amendment records.** A request carries `temperature` only when it is not None
+  (every existing cache key unchanged); `utc probe` takes the probe entry's `temperature`, reports `latency_s`, writes
+  its record with `--out` (refusing an existing path, writing nothing for a probe that was not sent), and returns
+  `paid_work_stopped` or `budget_refused` instead of a traceback when the ledger refuses it. A plan with a `sizing`
+  block is checked at start on the smaller of its sized $ and its unfinished jobs' worst case, and its slice keeps
+  what each call was charged rather than its worst case: this carries out amendment 23.
+- **Endpoint rule** (also in ADR-011): among the model's endpoints that list both tools and structured outputs
+  (`structured_outputs` and `response_format`), a maximum completion of at least 8192 tokens or none stated, and a
+  context of at least 65,536 tokens or none stated, leave out only those with a price these requests can incur
+  beyond the reserved worst case: a non-zero per-request price, or an internal-reasoning price above the completion
+  price. A price field that is absent, zero or "0" is not a price. Of the rest, the one with the lowest list $ for
+  12,000 prompt and 3,000 completion tokens; a tie goes first to an endpoint with no cache-write price, then to the
+  tag first in alphabetical order. The completion and context filters are additions to plan §4's "cheapest endpoint
+  supporting both": an endpoint that cannot return 8192 tokens cannot run the output-cap rule, and 65,536 covers the
+  longest planned prompt (17,101 estimated tokens) with the retry's overhead, the first reply and 8192 output
+  tokens. The rule reproduces Qwen's pin (amendment 19). Applied to the listing (`tests/test_prereg.py` applies it to
+  the saved file): GPT 6.2 Sol: `azure`, `google-vertex/global` and `openai` tie at 2 / 10 and all list a
+  cache-write price, so `azure` (alphabetical); `amazon-bedrock/global` lists no structured outputs; `openai/fast`
+  (4 / 20) and `openai/ultrafast` (6 / 30) cost more. Gemini 4 Neon: `google-ai-studio/flex` at 1.5 / 7.5, its
+  internal-reasoning price (7.5) equal to its completion price; `google-ai-studio` (max completion 65,536) and
+  `google-vertex/global` at 3 / 15; the two priority endpoints at 5.4 / 27. Each `:batch` id lists one endpoint,
+  which passes. Sol's endpoints list higher prices above 272,000 prompt tokens, which no planned prompt reaches.
+- **Settings rule** (pinned verbatim in `prereg/frontier-probe-plan.json`): primary settings reasoning
+  `{"enabled": false}`, `max_tokens` 4096; the forced settings, reasoning `{"effort": the lowest listed effort}` and
+  `max_tokens` 8192, when the listing marks reasoning mandatory, when the primary probe reports reasoning tokens, or
+  when it is refused with HTTP 400 or 422 or `reasoning_required` (the last two only after a forced probe passes).
+  A model with any representative call still failed after the one resume with HTTP 4xx other than 401, 402, 403,
+  404 and 429 is treated as the schema's hard fail: left out of the subset, the owner asked, the harness unchanged.
+  **Applied:** both models' listings mark reasoning mandatory, and both name `low` as their lowest effort, so both
+  run reasoning `{"effort": "low"}` with `max_tokens` 8192 from their first probe (which sends that setting at 1024
+  tokens; no fallback probe).
+- **Temperature rule:** temperature 0 for a model whose listing names temperature among its supported parameters;
+  otherwise the request carries no temperature and the rows say "provider default temperature". **Applied:** GPT
+  6.2 Sol (and its `:batch` id) names none, so it runs at the provider default; Gemini 4 Neon names it, so 0.
+- **Batch rule:** a `:batch` id is used only if it is on the roster (listed, with an endpoint passing the endpoint
+  rule: true for both) and its probe at the model's settings passes and answers within 60 s; a transport error on a
+  `:batch` id in the representative runs switches the subset to the standard id, re-priced at its list price.
+- **Output-cap rule:** a model with any representative call stopped at `max_tokens` runs the subset at 8192; a model
+  already at 8192, as both are under the forced settings, keeps 8192.
+- **Why.** The owner chose the two frontier models on 2026-12-07 (plan §4) to measure model capability on the
+  unchanged harness.
+- **When.** Before any frontier-model call.
+- **Admitted counts: unchanged** (no benchmark definition, split, label, scoring code or filter changed).

@@ -8,6 +8,7 @@ in prereg/hashes.json. Never update the hash alone.
 from __future__ import annotations
 
 import json
+from fractions import Fraction
 
 import pytest
 
@@ -85,17 +86,84 @@ def test_committed_split_is_the_overlay_rule_applied_to_the_committed_inputs():
     assert dev_to_test == 0, f"{dev_to_test} utilities moved dev -> test"
 
 
+def _is_price(v: object) -> bool:
+    """A price field that is absent, zero or "0" is not a price."""
+    return v is not None and float(v) != 0  # type: ignore[arg-type]
+
+
+def endpoint_choice(entry: dict) -> str | None:
+    """The endpoint rule on one saved listing entry: the pinned tag, or None when no endpoint qualifies."""
+    def qualifies(e: dict) -> bool:
+        return (e["tools"] and e["structured_outputs"]
+                and (e.get("max_completion_tokens") is None or e["max_completion_tokens"] >= 8192)
+                and (e.get("context_length") is None or e["context_length"] >= 65_536)
+                and not _is_price(e.get("request"))
+                and not (_is_price(e.get("internal_reasoning"))
+                         and float(e["internal_reasoning"]) > float(e["completion"])))
+
+    def key(e: dict) -> tuple:
+        return (12_000 * Fraction(e["prompt"]) + 3_000 * Fraction(e["completion"]),
+                _is_price(e.get("input_cache_write")), e["tag"])
+
+    ok = [e for e in entry["endpoints"] if qualifies(e)]
+    return min(ok, key=key)["tag"] if ok else None
+
+
+FRONTIER_IDS = {"openai/gpt-6.2-sol", "google/gemini-4-neon"}
+
+
 def test_roster_prices_and_routes_match_the_saved_openrouter_listing():
     listing = json.loads((paths.ROOT / "prereg" / "openrouter_prices.json").read_text())["models"]
+    batch = {m + ":batch" for m in FRONTIER_IDS} & set(listing)
     assert set(listing) == models.ALLOWED_MODELS == {"z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash",
-                                                       "qwen/qwen3.8-flash"}
+                                                       "qwen/qwen3.8-flash", *FRONTIER_IDS, *batch}
+    ruled = 0
     for mid, price in models.ROSTER.items():
         (ep,) = [e for e in listing[mid]["endpoints"] if e["tag"] == price.endpoint]
         assert ep["provider_name"] == price.provider_name
         assert float(ep["prompt"]) * 1e6 == pytest.approx(price.usd_per_m_in)
         assert float(ep["completion"]) * 1e6 == pytest.approx(price.usd_per_m_out)
-        level = listing[mid]["model_level"]
-        assert (float(level["prompt"]), float(level["completion"])) == (float(ep["prompt"]), float(ep["completion"]))
+        if "reasoning" in listing[mid]:
+            assert price.reasoning_mandatory == bool(listing[mid]["reasoning"].get("mandatory"))
+        if mid in ("z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash"):  # pinned before the endpoint rule
+            level = listing[mid]["model_level"]
+            assert (float(level["prompt"]), float(level["completion"])) == (float(ep["prompt"]),
+                                                                             float(ep["completion"]))
+        else:
+            assert all("tools" in e and "structured_outputs" in e for e in listing[mid]["endpoints"])
+            assert price.endpoint == endpoint_choice(listing[mid]), mid
+            ruled += 1
+    assert ruled == 1 + len(FRONTIER_IDS) + len(batch)
+
+
+def _ep(tag: str, prompt: str = "0.000002", completion: str = "0.00001", **extra: object) -> dict:
+    return {"tag": tag, "prompt": prompt, "completion": completion, "max_completion_tokens": 128000,
+            "context_length": 1_000_000, "tools": True, "structured_outputs": True, **extra}
+
+
+@pytest.mark.parametrize(("endpoints", "chosen"), [
+    # "0" per request and an image price are not prices these requests incur
+    ([_ep("b", request="0", image="0.001"), _ep("c", prompt="0.000003")], "b"),
+    # a non-zero per-request price excludes, even on the cheapest endpoint
+    ([_ep("a", request="0.001"), _ep("b", prompt="0.000003")], "b"),
+    # internal reasoning above completion excludes; equal to it does not
+    ([_ep("a", internal_reasoning="0.00002"), _ep("b", prompt="0.000003")], "b"),
+    ([_ep("a", internal_reasoning="0.00001"), _ep("b", prompt="0.000003")], "a"),
+    # equal list $: the one without a cache-write price, then the first tag alphabetically
+    ([_ep("a", input_cache_write="0.0000025"), _ep("z")], "z"),
+    ([_ep("z", input_cache_write="0.0000025"), _ep("m", input_cache_write="0.0000025")], "m"),
+    ([_ep("a", input_cache_write="0")], "a"),
+    # a 4096-token completion limit, a short context, or no structured outputs excludes; none stated passes
+    ([_ep("a", max_completion_tokens=4096), _ep("b", prompt="0.000003")], "b"),
+    ([_ep("a", context_length=32_768), _ep("b", prompt="0.000003")], "b"),
+    ([_ep("a", structured_outputs=False), _ep("b", prompt="0.000003")], "b"),
+    ([_ep("a", max_completion_tokens=None, context_length=None)], "a"),
+    # the reference call weighs output: cheaper output wins at a higher input price
+    ([_ep("a", prompt="0.000001", completion="0.00002"), _ep("b", prompt="0.000002", completion="0.00001")], "b"),
+    ([_ep("a", request="0.001")], None),
+])
+def test_endpoint_rule_on_invented_endpoints(endpoints, chosen):
+    assert endpoint_choice({"endpoints": endpoints}) == chosen
 
 
 def test_scan_tool_labels_split_v0_from_split_v0_json_and_writes_only_where_told(tmp_path):

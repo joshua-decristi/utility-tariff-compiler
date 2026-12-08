@@ -41,6 +41,8 @@ def _on_roster(monkeypatch: pytest.MonkeyPatch) -> None:
     """Both frontier models on the roster, standard ids only, reasoning not mandatory."""
     for m in (SOL, GEMINI):
         monkeypatch.setitem(models.ROSTER, m, _price(m))
+        if m + ":batch" in models.ROSTER:
+            monkeypatch.delitem(models.ROSTER, m + ":batch")
 
 
 def _entries(plan: dict, model: str) -> list[tuple]:
@@ -88,6 +90,16 @@ def test_the_probe_plan_is_refused_for_a_model_off_the_roster(monkeypatch: pytes
     assert ex.value.code == 2
     assert json.loads(capsys.readouterr().err)["refused"] == f"model_not_on_roster:{GEMINI}"
     assert not (tmp_path / fp.PROBE_PLAN).exists()
+
+
+def test_temperature_and_forced_effort_follow_the_saved_listing() -> None:
+    """The temperature rule and the settings rule's lowest effort, applied to the saved listing of each model."""
+    listing = json.loads((commands.paths.ROOT / "prereg" / "openrouter_prices.json").read_text())["models"]
+    order = ("minimal", "low", "medium", "high", "xhigh", "max")
+    for m in fp.MODELS:
+        listed = listing[m]["reasoning"].get("supported_efforts") or []
+        assert fp.FORCED_EFFORT[m] == next((e for e in order if e in listed), "low"), m
+        assert fp.TEMPERATURE[m] == (0.0 if "temperature" in listing[m]["supported_parameters"] else None), m
 
 
 def test_batch_latency_limit_is_a_fifth_of_the_runners_deadline() -> None:

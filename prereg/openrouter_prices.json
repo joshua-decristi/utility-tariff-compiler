@@ -669,11 +669,453 @@
      "structured_outputs": false
     }
    ]
+  },
+  "openai/gpt-6.2-sol": {
+   "model_level": {
+    "prompt": "0.000002",
+    "completion": "0.00001",
+    "web_search": "0.01",
+    "input_cache_read": "0.0000001",
+    "input_cache_write": "0.0000025",
+    "overrides": [
+     {
+      "min_prompt_tokens": 272000,
+      "prompt": "0.000004",
+      "completion": "0.000015",
+      "input_cache_read": "0.0000002",
+      "input_cache_write": "0.000005"
+     }
+    ]
+   },
+   "context_length": 1050000,
+   "reasoning": {
+    "mandatory": true,
+    "default_enabled": true,
+    "supported_efforts": [
+     "max",
+     "xhigh",
+     "high",
+     "medium",
+     "low"
+    ],
+    "default_effort": "medium"
+   },
+   "supported_parameters": [
+    "include_reasoning",
+    "max_completion_tokens",
+    "max_tokens",
+    "reasoning",
+    "reasoning_effort",
+    "response_format",
+    "seed",
+    "structured_outputs",
+    "tool_choice",
+    "tools",
+    "verbosity"
+   ],
+   "endpoints": [
+    {
+     "tag": "google-vertex/global",
+     "provider_name": "Google",
+     "quantization": "unknown",
+     "prompt": "0.000002",
+     "completion": "0.00001",
+     "input_cache_read": "0.0000001",
+     "input_cache_write": "0.0000025",
+     "overrides": [
+      {
+       "min_prompt_tokens": 272000,
+       "prompt": "0.000004",
+       "completion": "0.000015",
+       "input_cache_read": "0.0000002",
+       "input_cache_write": "0.000005"
+      }
+     ],
+     "max_completion_tokens": 128000,
+     "context_length": 1050000,
+     "tools": true,
+     "structured_outputs": true
+    },
+    {
+     "tag": "openai",
+     "provider_name": "OpenAI",
+     "quantization": "unknown",
+     "prompt": "0.000002",
+     "completion": "0.00001",
+     "web_search": "0.01",
+     "input_cache_read": "0.0000001",
+     "input_cache_write": "0.0000025",
+     "overrides": [
+      {
+       "min_prompt_tokens": 272000,
+       "prompt": "0.000004",
+       "completion": "0.000015",
+       "input_cache_read": "0.0000002",
+       "input_cache_write": "0.000005"
+      }
+     ],
+     "max_completion_tokens": 128000,
+     "context_length": 1050000,
+     "tools": true,
+     "structured_outputs": true
+    },
+    {
+     "tag": "azure",
+     "provider_name": "Azure",
+     "quantization": "unknown",
+     "prompt": "0.000002",
+     "completion": "0.00001",
+     "web_search": "0.01",
+     "input_cache_read": "0.0000001",
+     "input_cache_write": "0.0000025",
+     "overrides": [
+      {
+       "min_prompt_tokens": 272000,
+       "prompt": "0.000004",
+       "completion": "0.000015",
+       "input_cache_read": "0.0000002",
+       "input_cache_write": "0.000005"
+      }
+     ],
+     "max_completion_tokens": 128000,
+     "context_length": 1050000,
+     "tools": true,
+     "structured_outputs": true
+    },
+    {
+     "tag": "amazon-bedrock/global",
+     "provider_name": "Amazon Bedrock",
+     "quantization": "unknown",
+     "prompt": "0.000002",
+     "completion": "0.00001",
+     "input_cache_read": "0.0000001",
+     "input_cache_write": "0.0000025",
+     "overrides": [
+      {
+       "min_prompt_tokens": 272000,
+       "prompt": "0.000004",
+       "completion": "0.000015",
+       "input_cache_read": "0.0000002",
+       "input_cache_write": "0.000005"
+      }
+     ],
+     "max_completion_tokens": 128000,
+     "context_length": 1050000,
+     "tools": true,
+     "structured_outputs": false
+    },
+    {
+     "tag": "openai/fast",
+     "provider_name": "OpenAI",
+     "quantization": "unknown",
+     "prompt": "0.000004",
+     "completion": "0.00002",
+     "web_search": "0.01",
+     "input_cache_read": "0.0000002",
+     "input_cache_write": "0.000005",
+     "overrides": [
+      {
+       "min_prompt_tokens": 272000,
+       "prompt": "0.000008",
+       "completion": "0.00003",
+       "input_cache_read": "0.0000004",
+       "input_cache_write": "0.00001"
+      }
+     ],
+     "max_completion_tokens": 128000,
+     "context_length": 1050000,
+     "tools": true,
+     "structured_outputs": true
+    },
+    {
+     "tag": "openai/ultrafast",
+     "provider_name": "OpenAI",
+     "quantization": "unknown",
+     "prompt": "0.000006",
+     "completion": "0.00003",
+     "web_search": "0.01",
+     "input_cache_read": "0.0000003",
+     "input_cache_write": "0.0000075",
+     "overrides": [
+      {
+       "min_prompt_tokens": 272000,
+       "prompt": "0.000012",
+       "completion": "0.000045",
+       "input_cache_read": "0.0000006",
+       "input_cache_write": "0.000015"
+      }
+     ],
+     "max_completion_tokens": 128000,
+     "context_length": 1050000,
+     "tools": true,
+     "structured_outputs": true
+    }
+   ]
+  },
+  "google/gemini-4-neon": {
+   "model_level": {
+    "prompt": "0.000003",
+    "completion": "0.000015",
+    "image": "0.000003",
+    "audio": "0.000003",
+    "input_audio_cache": "0.00000015",
+    "web_search": "0.014",
+    "internal_reasoning": "0.000015",
+    "input_cache_read": "0.00000015",
+    "input_cache_write": "0.0000000833333333333333"
+   },
+   "context_length": 1048576,
+   "reasoning": {
+    "mandatory": true,
+    "supported_efforts": [
+     "xhigh",
+     "high",
+     "medium",
+     "low"
+    ],
+    "default_effort": "medium"
+   },
+   "supported_parameters": [
+    "include_reasoning",
+    "max_tokens",
+    "reasoning",
+    "reasoning_effort",
+    "response_format",
+    "seed",
+    "stop",
+    "structured_outputs",
+    "temperature",
+    "tool_choice",
+    "tools",
+    "top_p"
+   ],
+   "endpoints": [
+    {
+     "tag": "google-ai-studio/flex",
+     "provider_name": "Google AI Studio",
+     "quantization": "unknown",
+     "prompt": "0.0000015",
+     "completion": "0.0000075",
+     "image": "0.0000015",
+     "audio": "0.0000015",
+     "input_audio_cache": "0.000000075",
+     "web_search": "0.014",
+     "internal_reasoning": "0.0000075",
+     "input_cache_read": "0.000000075",
+     "input_cache_write": "0.0000000416666666666667",
+     "max_completion_tokens": 943718,
+     "context_length": 1048576,
+     "tools": true,
+     "structured_outputs": true
+    },
+    {
+     "tag": "google-ai-studio",
+     "provider_name": "Google AI Studio",
+     "quantization": "unknown",
+     "prompt": "0.000003",
+     "completion": "0.000015",
+     "image": "0.000003",
+     "audio": "0.000003",
+     "input_audio_cache": "0.00000015",
+     "web_search": "0.014",
+     "internal_reasoning": "0.000015",
+     "input_cache_read": "0.00000015",
+     "input_cache_write": "0.0000000833333333333333",
+     "max_completion_tokens": 65536,
+     "context_length": 1048576,
+     "tools": true,
+     "structured_outputs": true
+    },
+    {
+     "tag": "google-vertex/global",
+     "provider_name": "Google",
+     "quantization": "unknown",
+     "prompt": "0.000003",
+     "completion": "0.000015",
+     "image": "0.000003",
+     "audio": "0.000003",
+     "input_audio_cache": "0.00000015",
+     "web_search": "0.014",
+     "internal_reasoning": "0.000015",
+     "input_cache_read": "0.00000015",
+     "input_cache_write": "0.0000000833333333333333",
+     "max_completion_tokens": 943718,
+     "context_length": 1048576,
+     "tools": true,
+     "structured_outputs": true
+    },
+    {
+     "tag": "google-vertex/global/priority",
+     "provider_name": "Google",
+     "quantization": "unknown",
+     "prompt": "0.0000054",
+     "completion": "0.000027",
+     "image": "0.0000054",
+     "audio": "0.0000054",
+     "input_audio_cache": "0.00000027",
+     "web_search": "0.014",
+     "internal_reasoning": "0.000027",
+     "input_cache_read": "0.00000027",
+     "input_cache_write": "0.00000015",
+     "max_completion_tokens": 943718,
+     "context_length": 1048576,
+     "tools": true,
+     "structured_outputs": true
+    },
+    {
+     "tag": "google-ai-studio/priority",
+     "provider_name": "Google AI Studio",
+     "quantization": "unknown",
+     "prompt": "0.0000054",
+     "completion": "0.000027",
+     "image": "0.0000054",
+     "audio": "0.0000054",
+     "input_audio_cache": "0.00000027",
+     "web_search": "0.014",
+     "internal_reasoning": "0.000027",
+     "input_cache_read": "0.00000027",
+     "input_cache_write": "0.00000015",
+     "max_completion_tokens": 943718,
+     "context_length": 1048576,
+     "tools": true,
+     "structured_outputs": true
+    }
+   ]
+  },
+  "openai/gpt-6.2-sol:batch": {
+   "model_level": {
+    "prompt": "0.000001",
+    "completion": "0.000005",
+    "web_search": "0.01",
+    "input_cache_read": "0.00000005",
+    "input_cache_write": "0.00000125",
+    "overrides": [
+     {
+      "min_prompt_tokens": 272000,
+      "prompt": "0.000002",
+      "completion": "0.0000075",
+      "input_cache_read": "0.0000001",
+      "input_cache_write": "0.0000025"
+     }
+    ]
+   },
+   "context_length": 1050000,
+   "reasoning": {
+    "mandatory": true,
+    "default_enabled": true,
+    "supported_efforts": [
+     "max",
+     "xhigh",
+     "high",
+     "medium",
+     "low"
+    ],
+    "default_effort": "medium"
+   },
+   "supported_parameters": [
+    "include_reasoning",
+    "max_tokens",
+    "reasoning",
+    "reasoning_effort",
+    "response_format",
+    "seed",
+    "structured_outputs",
+    "tool_choice",
+    "tools",
+    "verbosity"
+   ],
+   "endpoints": [
+    {
+     "tag": "openai",
+     "provider_name": "OpenAI",
+     "quantization": "unknown",
+     "prompt": "0.000001",
+     "completion": "0.000005",
+     "web_search": "0.01",
+     "input_cache_read": "0.00000005",
+     "input_cache_write": "0.00000125",
+     "overrides": [
+      {
+       "min_prompt_tokens": 272000,
+       "prompt": "0.000002",
+       "completion": "0.0000075",
+       "input_cache_read": "0.0000001",
+       "input_cache_write": "0.0000025"
+      }
+     ],
+     "max_completion_tokens": 128000,
+     "context_length": 1050000,
+     "tools": true,
+     "structured_outputs": true
+    }
+   ]
+  },
+  "google/gemini-4-neon:batch": {
+   "model_level": {
+    "prompt": "0.0000015",
+    "completion": "0.0000075",
+    "image": "0.0000015",
+    "audio": "0.0000015",
+    "input_audio_cache": "0.000000075",
+    "web_search": "0.014",
+    "internal_reasoning": "0.0000075",
+    "input_cache_read": "0.000000075",
+    "input_cache_write": "0.0000000833333333333333"
+   },
+   "context_length": 1048576,
+   "reasoning": {
+    "mandatory": true,
+    "supported_efforts": [
+     "xhigh",
+     "high",
+     "medium",
+     "low"
+    ],
+    "default_effort": "medium"
+   },
+   "supported_parameters": [
+    "include_reasoning",
+    "max_tokens",
+    "reasoning",
+    "reasoning_effort",
+    "response_format",
+    "seed",
+    "stop",
+    "structured_outputs",
+    "temperature",
+    "tool_choice",
+    "tools",
+    "top_p"
+   ],
+   "endpoints": [
+    {
+     "tag": "google-vertex/global",
+     "provider_name": "Google",
+     "quantization": "unknown",
+     "prompt": "0.0000015",
+     "completion": "0.0000075",
+     "image": "0.0000015",
+     "audio": "0.0000015",
+     "input_audio_cache": "0.000000075",
+     "web_search": "0.014",
+     "internal_reasoning": "0.0000075",
+     "input_cache_read": "0.000000075",
+     "input_cache_write": "0.0000000833333333333333",
+     "max_completion_tokens": 943718,
+     "context_length": 1048576,
+     "tools": true,
+     "structured_outputs": true
+    }
+   ]
   }
  },
  "read_at_by_model": {
   "z-ai/glm-5.3-flash": "2026-12-01T19:35Z",
   "deepseek/deepseek-v4.1-flash": "2026-12-01T19:35Z",
-  "qwen/qwen3.8-flash": "2026-12-02T23:09Z"
+  "qwen/qwen3.8-flash": "2026-12-02T23:09Z",
+  "openai/gpt-6.2-sol": "2026-12-08T10:13Z",
+  "google/gemini-4-neon": "2026-12-08T10:13Z",
+  "openai/gpt-6.2-sol:batch": "2026-12-08T10:13Z",
+  "google/gemini-4-neon:batch": "2026-12-08T10:13Z"
  }
 }

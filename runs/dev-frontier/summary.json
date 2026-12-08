@@ -65,35 +65,57 @@
   }
  ],
  "settings": {
-  "refused": null,
+  "refused": "probe_missing:openai/gpt-6.2-sol",
   "models": {
    "openai/gpt-6.2-sol": {
     "name": "GPT 6.2 Sol",
     "model_run": null,
     "batch": false,
-    "on_roster": false,
-    "endpoint": null,
-    "provider": null,
-    "usd_per_m_in": null,
-    "usd_per_m_out": null,
+    "on_roster": true,
+    "endpoint": "azure",
+    "provider": "Azure",
+    "usd_per_m_in": 2.0,
+    "usd_per_m_out": 10.0,
     "reasoning_label": null,
     "temperature_label": "provider default temperature",
     "excluded": [],
-    "probes": []
+    "probes": [
+     {
+      "model": "openai/gpt-6.2-sol",
+      "variant": "primary",
+      "status": "not run"
+     },
+     {
+      "model": "openai/gpt-6.2-sol:batch",
+      "variant": "primary",
+      "status": "not run"
+     }
+    ]
    },
    "google/gemini-4-neon": {
     "name": "Gemini 4 Neon",
     "model_run": null,
     "batch": false,
-    "on_roster": false,
-    "endpoint": null,
-    "provider": null,
-    "usd_per_m_in": null,
-    "usd_per_m_out": null,
+    "on_roster": true,
+    "endpoint": "google-ai-studio/flex",
+    "provider": "Google AI Studio",
+    "usd_per_m_in": 1.5,
+    "usd_per_m_out": 7.5,
     "reasoning_label": null,
     "temperature_label": "temperature 0",
     "excluded": [],
-    "probes": []
+    "probes": [
+     {
+      "model": "google/gemini-4-neon",
+      "variant": "primary",
+      "status": "not run"
+     },
+     {
+      "model": "google/gemini-4-neon:batch",
+      "variant": "primary",
+      "status": "not run"
+     }
+    ]
    }
   }
  },
