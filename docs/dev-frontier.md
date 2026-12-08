@@ -33,7 +33,25 @@ Probes:
 
 ## Subset sizing
 
-Not run: no subset plan is written.
+- Available: $2.732152 (probes $0.000771, representative $0.267078); margin 1.5.
+- Output-cap rule: {"openai/gpt-6.2-sol": "not_fired", "google/gemini-4-neon": "not_fired"}.
+- Left out after the representative runs: {}; jobs with a call refused by its own cap: 0.
+- Anecdotal: no.
+
+| Model | Condition | Short job $ | Long job $ | Chosen N |
+| --- | --- | --- | --- | --- |
+| GPT 6.2 Sol | bm25_k5 | $0.012103 | $0.024450 | 24 |
+| GPT 6.2 Sol | value_pages | $0.009593 | $0.034963 | 24 |
+| Gemini 4 Neon | bm25_k5 | $0.028713 | $0.056406 | 24 |
+| Gemini 4 Neon | value_pages | $0.024975 | $0.075876 | — |
+
+| Set (cells dropped) | N |
+| --- | --- |
+| every cell | 14 |
+| Gemini 4 Neon value_pages | 24 |
+| Gemini 4 Neon value_pages; GPT 6.2 Sol value_pages | 32 |
+
+Sequence: `frontier-bm25-gpt` ($0.602381), `frontier-bm25-gemini` ($1.407523), `frontier-oracle-gpt` ($0.687825).
 
 ## Existing retrieval (BM25 k = 5)
 
@@ -43,8 +61,8 @@ Shared instances: 0.
 
 | Row | n | First-attempt accuracy | Final accuracy | Error detection | False flags | Correction (right→wrong) | Incorrect accepted (of all) | Runnable | Accepted | $ / compilation | $ / correct | Calls stopped at max_tokens |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| GPT 6.2 Sol, B2 | not run | — | — | — | — | — | — | — | — | — | — | — |
-| Gemini 4 Neon, B2 | not run | — | — | — | — | — | — | — | — | — | — | — |
+| GPT 6.2 Sol, B2 — reasoning effort low, max_tokens 8192, provider default temperature | not run | — | — | — | — | — | — | — | — | — | — | — |
+| Gemini 4 Neon, B2 — reasoning effort low, max_tokens 8192, temperature 0 | not run | — | — | — | — | — | — | — | — | — | — | — |
 | GLM, B2 — reasoning effort low, max_tokens 16384, temperature 0 | no shared instance | — | — | — | — | — | — | — | — | — | — | — |
 | DeepSeek, B2 — reasoning off, max_tokens 4096, temperature 0 | no shared instance | — | — | — | — | — | — | — | — | — | — | — |
 
@@ -52,8 +70,8 @@ Shared instances: 0.
 
 | Row | n | First-attempt accuracy | Final accuracy | Error detection | False flags | Correction (right→wrong) | Incorrect accepted (of all) | Runnable | Accepted | $ / compilation | $ / correct | Calls stopped at max_tokens |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| GPT 6.2 Sol, B2 | not run | — | — | — | — | — | — | — | — | — | — | — |
-| Gemini 4 Neon, B2 | not run | — | — | — | — | — | — | — | — | — | — | — |
+| GPT 6.2 Sol, B2 — reasoning effort low, max_tokens 8192, provider default temperature | not run | — | — | — | — | — | — | — | — | — | — | — |
+| Gemini 4 Neon, B2 — reasoning effort low, max_tokens 8192, temperature 0 | not run | — | — | — | — | — | — | — | — | — | — | — |
 | GLM, B2 — reasoning effort low, max_tokens 16384, temperature 0 | no shared instance | — | — | — | — | — | — | — | — | — | — | — |
 | DeepSeek, B2 — reasoning off, max_tokens 4096, temperature 0 | no shared instance | — | — | — | — | — | — | — | — | — | — | — |
 
@@ -61,8 +79,8 @@ Shared instances: 0.
 
 | Row | n | First-attempt accuracy | Final accuracy | Error detection | False flags | Correction (right→wrong) | Incorrect accepted (of all) | Runnable | Accepted | $ / compilation | $ / correct | Calls stopped at max_tokens |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| GPT 6.2 Sol, B2 | not run | — | — | — | — | — | — | — | — | — | — | — |
-| Gemini 4 Neon, B2 | not run | — | — | — | — | — | — | — | — | — | — | — |
+| GPT 6.2 Sol, B2 — reasoning effort low, max_tokens 8192, provider default temperature | not run | — | — | — | — | — | — | — | — | — | — | — |
+| Gemini 4 Neon, B2 — reasoning effort low, max_tokens 8192, temperature 0 | not run | — | — | — | — | — | — | — | — | — | — | — |
 | GLM, B2 — reasoning effort low, max_tokens 16384, temperature 0 | no shared instance | — | — | — | — | — | — | — | — | — | — | — |
 | DeepSeek, B2 — reasoning off, max_tokens 4096, temperature 0 | no shared instance | — | — | — | — | — | — | — | — | — | — | — |
 
@@ -74,7 +92,7 @@ Shared instances: 0.
 
 | Row | n | First-attempt accuracy | Final accuracy | Error detection | False flags | Correction (right→wrong) | Incorrect accepted (of all) | Runnable | Accepted | $ / compilation | $ / correct | Calls stopped at max_tokens |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| GPT 6.2 Sol, B2 — oracle (uses the answer key; not a system) | not run | — | — | — | — | — | — | — | — | — | — | — |
+| GPT 6.2 Sol, B2 — reasoning effort low, max_tokens 8192, provider default temperature — oracle (uses the answer key; not a system) | not run | — | — | — | — | — | — | — | — | — | — | — |
 | Gemini 4 Neon, B2 — oracle (uses the answer key; not a system) | not run | — | — | — | — | — | — | — | — | — | — | — |
 | GLM, B2 — reasoning effort low, max_tokens 16384, temperature 0 — oracle (uses the answer key; not a system) | — | — | — | — | — | — | — | — | — | — | — | — |
 | DeepSeek, B2 — reasoning off, max_tokens 4096, temperature 0 — oracle (uses the answer key; not a system) | no shared instance | — | — | — | — | — | — | — | — | — | — | — |
@@ -87,7 +105,7 @@ Rows with no number, and instances left out:
 
 | Row | n | First-attempt accuracy | Final accuracy | Error detection | False flags | Correction (right→wrong) | Incorrect accepted (of all) | Runnable | Accepted | $ / compilation | $ / correct | Calls stopped at max_tokens |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| GPT 6.2 Sol, B2 — oracle (uses the answer key; not a system) | not run | — | — | — | — | — | — | — | — | — | — | — |
+| GPT 6.2 Sol, B2 — reasoning effort low, max_tokens 8192, provider default temperature — oracle (uses the answer key; not a system) | not run | — | — | — | — | — | — | — | — | — | — | — |
 | Gemini 4 Neon, B2 — oracle (uses the answer key; not a system) | not run | — | — | — | — | — | — | — | — | — | — | — |
 | GLM, B2 — reasoning effort low, max_tokens 16384, temperature 0 — oracle (uses the answer key; not a system) | no shared instance | — | — | — | — | — | — | — | — | — | — | — |
 | DeepSeek, B2 — reasoning off, max_tokens 4096, temperature 0 — oracle (uses the answer key; not a system) | no shared instance | — | — | — | — | — | — | — | — | — | — | — |
@@ -96,7 +114,7 @@ Rows with no number, and instances left out:
 
 | Row | n | First-attempt accuracy | Final accuracy | Error detection | False flags | Correction (right→wrong) | Incorrect accepted (of all) | Runnable | Accepted | $ / compilation | $ / correct | Calls stopped at max_tokens |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| GPT 6.2 Sol, B2 — oracle (uses the answer key; not a system) | not run | — | — | — | — | — | — | — | — | — | — | — |
+| GPT 6.2 Sol, B2 — reasoning effort low, max_tokens 8192, provider default temperature — oracle (uses the answer key; not a system) | not run | — | — | — | — | — | — | — | — | — | — | — |
 | Gemini 4 Neon, B2 — oracle (uses the answer key; not a system) | not run | — | — | — | — | — | — | — | — | — | — | — |
 | GLM, B2 — reasoning effort low, max_tokens 16384, temperature 0 — oracle (uses the answer key; not a system) | — | — | — | — | — | — | — | — | — | — | — | — |
 | DeepSeek, B2 — reasoning off, max_tokens 4096, temperature 0 — oracle (uses the answer key; not a system) | no shared instance | — | — | — | — | — | — | — | — | — | — | — |
@@ -111,8 +129,8 @@ Rows with no number, and instances left out:
 
 | Row | Final correct | $ / correct |
 | --- | --- | --- |
-| GPT 6.2 Sol, B2 | not run | — |
-| Gemini 4 Neon, B2 | not run | — |
+| GPT 6.2 Sol, B2 — reasoning effort low, max_tokens 8192, provider default temperature | not run | — |
+| Gemini 4 Neon, B2 — reasoning effort low, max_tokens 8192, temperature 0 | not run | — |
 | GLM, B2 — reasoning effort low, max_tokens 16384, temperature 0 | no shared instance | — |
 | DeepSeek, B2 — reasoning off, max_tokens 4096, temperature 0 | no shared instance | — |
 
@@ -120,7 +138,7 @@ Rows with no number, and instances left out:
 
 | Row | Final correct | $ / correct |
 | --- | --- | --- |
-| GPT 6.2 Sol, B2 — oracle (uses the answer key; not a system) | not run | — |
+| GPT 6.2 Sol, B2 — reasoning effort low, max_tokens 8192, provider default temperature — oracle (uses the answer key; not a system) | not run | — |
 | Gemini 4 Neon, B2 — oracle (uses the answer key; not a system) | not run | — |
 | GLM, B2 — reasoning effort low, max_tokens 16384, temperature 0 — oracle (uses the answer key; not a system) | — | — |
 | DeepSeek, B2 — reasoning off, max_tokens 4096, temperature 0 — oracle (uses the answer key; not a system) | no shared instance | — |
@@ -155,7 +173,7 @@ Rows with no number, and instances left out:
 | `prereg/frontier-rep-bm25-gemini-plan.json` | completed | yes | 0 | $0.699576 | — | $0.085119 |
 | `prereg/frontier-rep-oracle-gpt-plan.json` | completed | yes | 0 | $0.482016 | — | $0.039667 |
 | `prereg/frontier-rep-oracle-gemini-plan.json` | completed | yes | 0 | $0.723024 | — | $0.100851 |
-| `prereg/frontier-bm25-gpt-plan.json` | not run (no plan) | — | — | — | — | — |
-| `prereg/frontier-bm25-gemini-plan.json` | not run (no plan) | — | — | — | — | — |
-| `prereg/frontier-oracle-gpt-plan.json` | not run (no plan) | — | — | — | — | — |
+| `prereg/frontier-bm25-gpt-plan.json` | not run | no | — | $5.997050 | $0.602381 | — |
+| `prereg/frontier-bm25-gemini-plan.json` | not run | no | — | $8.376108 | $1.407523 | — |
+| `prereg/frontier-oracle-gpt-plan.json` | not run | no | — | $5.785335 | $0.687825 | — |
 | `prereg/frontier-oracle-gemini-plan.json` | not run (no plan) | — | — | — | — | — |

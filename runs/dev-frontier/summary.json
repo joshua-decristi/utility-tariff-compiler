@@ -219,7 +219,92 @@
    }
   }
  ],
- "sizing": null,
+ "sizing": {
+  "available_usd": 2.732152,
+  "probe_spend_usd": 0.0007705,
+  "representative_spend_usd": 0.2670775,
+  "margin": 1.5,
+  "cells": {
+   "openai/gpt-6.2-sol": {
+    "bm25_k5": {
+     "short_usd": 0.0121025,
+     "long_usd": 0.02445
+    },
+    "value_pages": {
+     "short_usd": 0.0095925,
+     "long_usd": 0.0349625
+    }
+   },
+   "google/gemini-4-neon": {
+    "bm25_k5": {
+     "short_usd": 0.028713,
+     "long_usd": 0.056406
+    },
+    "value_pages": {
+     "short_usd": 0.024975,
+     "long_usd": 0.075876
+    }
+   }
+  },
+  "excluded_after_representative": {},
+  "cap_refused_jobs": 0,
+  "output_cap_rule": {
+   "openai/gpt-6.2-sol": "not_fired",
+   "google/gemini-4-neon": "not_fired"
+  },
+  "sets": [
+   {
+    "drops": [],
+    "n": 14
+   },
+   {
+    "drops": [
+     [
+      "google/gemini-4-neon",
+      "value_pages"
+     ]
+    ],
+    "n": 24
+   },
+   {
+    "drops": [
+     [
+      "google/gemini-4-neon",
+      "value_pages"
+     ],
+     [
+      "openai/gpt-6.2-sol",
+      "value_pages"
+     ]
+    ],
+    "n": 32
+   }
+  ],
+  "chosen": {
+   "openai/gpt-6.2-sol": {
+    "bm25_k5": 24,
+    "value_pages": 24
+   },
+   "google/gemini-4-neon": {
+    "bm25_k5": 24
+   }
+  },
+  "anecdotal": false,
+  "sequence": [
+   {
+    "name": "frontier-bm25-gpt",
+    "sized_usd": 0.602381
+   },
+   {
+    "name": "frontier-bm25-gemini",
+    "sized_usd": 1.407523
+   },
+   {
+    "name": "frontier-oracle-gpt",
+    "sized_usd": 0.687825
+   }
+  ]
+ },
  "conditions": {
   "bm25_k5": {
    "title": "Existing retrieval (BM25 k = 5)",
@@ -230,14 +315,14 @@
    "groups": {
     "short": [
      {
-      "name": "GPT 6.2 Sol, B2",
+      "name": "GPT 6.2 Sol, B2 \u2014 reasoning effort low, max_tokens 8192, provider default temperature",
       "model": "openai/gpt-6.2-sol",
       "group": "short",
       "oracle": false,
       "status": "not run"
      },
      {
-      "name": "Gemini 4 Neon, B2",
+      "name": "Gemini 4 Neon, B2 \u2014 reasoning effort low, max_tokens 8192, temperature 0",
       "model": "google/gemini-4-neon",
       "group": "short",
       "oracle": false,
@@ -260,14 +345,14 @@
     ],
     "long": [
      {
-      "name": "GPT 6.2 Sol, B2",
+      "name": "GPT 6.2 Sol, B2 \u2014 reasoning effort low, max_tokens 8192, provider default temperature",
       "model": "openai/gpt-6.2-sol",
       "group": "long",
       "oracle": false,
       "status": "not run"
      },
      {
-      "name": "Gemini 4 Neon, B2",
+      "name": "Gemini 4 Neon, B2 \u2014 reasoning effort low, max_tokens 8192, temperature 0",
       "model": "google/gemini-4-neon",
       "group": "long",
       "oracle": false,
@@ -290,14 +375,14 @@
     ],
     "all": [
      {
-      "name": "GPT 6.2 Sol, B2",
+      "name": "GPT 6.2 Sol, B2 \u2014 reasoning effort low, max_tokens 8192, provider default temperature",
       "model": "openai/gpt-6.2-sol",
       "group": "all",
       "oracle": false,
       "status": "not run"
      },
      {
-      "name": "Gemini 4 Neon, B2",
+      "name": "Gemini 4 Neon, B2 \u2014 reasoning effort low, max_tokens 8192, temperature 0",
       "model": "google/gemini-4-neon",
       "group": "all",
       "oracle": false,
@@ -357,10 +442,10 @@
    "groups": {
     "short": [
      {
-      "name": "GPT 6.2 Sol, B2 \u2014 oracle (uses the answer key; not a system)",
+      "name": "GPT 6.2 Sol, B2 \u2014 reasoning effort low, max_tokens 8192, provider default temperature \u2014 oracle (uses the answer key; not a system)",
       "model": "openai/gpt-6.2-sol",
       "group": "short",
-      "oracle": false,
+      "oracle": true,
       "status": "not run"
      },
      {
@@ -390,10 +475,10 @@
     ],
     "long": [
      {
-      "name": "GPT 6.2 Sol, B2 \u2014 oracle (uses the answer key; not a system)",
+      "name": "GPT 6.2 Sol, B2 \u2014 reasoning effort low, max_tokens 8192, provider default temperature \u2014 oracle (uses the answer key; not a system)",
       "model": "openai/gpt-6.2-sol",
       "group": "long",
-      "oracle": false,
+      "oracle": true,
       "status": "not run"
      },
      {
@@ -422,10 +507,10 @@
     ],
     "all": [
      {
-      "name": "GPT 6.2 Sol, B2 \u2014 oracle (uses the answer key; not a system)",
+      "name": "GPT 6.2 Sol, B2 \u2014 reasoning effort low, max_tokens 8192, provider default temperature \u2014 oracle (uses the answer key; not a system)",
       "model": "openai/gpt-6.2-sol",
       "group": "all",
-      "oracle": false,
+      "oracle": true,
       "status": "not run"
      },
      {
@@ -533,20 +618,35 @@
   {
    "name": "frontier-bm25-gpt",
    "plan": "prereg/frontier-bm25-gpt-plan.json",
-   "written": false,
-   "status": "not run"
+   "written": true,
+   "status": "not run",
+   "scored": false,
+   "cached_jobs": null,
+   "worst_case_usd": 5.99705,
+   "sized_usd": 0.602381,
+   "charged_usd": null
   },
   {
    "name": "frontier-bm25-gemini",
    "plan": "prereg/frontier-bm25-gemini-plan.json",
-   "written": false,
-   "status": "not run"
+   "written": true,
+   "status": "not run",
+   "scored": false,
+   "cached_jobs": null,
+   "worst_case_usd": 8.376108,
+   "sized_usd": 1.407523,
+   "charged_usd": null
   },
   {
    "name": "frontier-oracle-gpt",
    "plan": "prereg/frontier-oracle-gpt-plan.json",
-   "written": false,
-   "status": "not run"
+   "written": true,
+   "status": "not run",
+   "scored": false,
+   "cached_jobs": null,
+   "worst_case_usd": 5.785335,
+   "sized_usd": 0.687825,
+   "charged_usd": null
   },
   {
    "name": "frontier-oracle-gemini",

@@ -1,0 +1,418 @@
+{
+  "plan": "GPT 6.2 Sol: the retry baseline (B1 and B2) with the answer key's value pages; oracle (uses the answer key; not a system)",
+  "name": "frontier-oracle-gpt",
+  "run_dir": "runs/frontier-oracle-gpt",
+  "experiment": "frontier_models",
+  "split_sha256": "f255263759c0d4c3007684e85d558d89c12c223ae7f5972b51755fcd2e85a35c",
+  "baselines": [
+    "B1",
+    "B2"
+  ],
+  "max_schema_retries": 1,
+  "samples": 1,
+  "order": "sha256(label)",
+  "prompt": {
+    "path": "prereg/m3-ir-prompt.md",
+    "sha256": "eb69d5dd03b8b0c5a941df9703130bc74885c39759a50212b878cff19ce36655",
+    "retry_overhead_tokens_est": 1101
+  },
+  "versions": {
+    "ir_version": "0.1",
+    "importer_version": "urdb-ir-0.1",
+    "scoring_version": "urdbjson-contract-1",
+    "engine_version": "pysam-7.1.1/rates-1/timed"
+  },
+  "v5_source": {
+    "eia861_zip_sha256": "f59f6c732bf685fe0a1591b32227f5ce572dc0dfd26bb5caaeed128ac4e3a396"
+  },
+  "sub_budget_usd": 3.0,
+  "settings_rule": "Each frontier model runs the retry baseline (B1 and B2, one V0/V1 schema retry) with the unchanged prompt and schema. Primary settings: reasoning {\"enabled\": false}, max_tokens 4096. A model runs its forced settings, reasoning {\"effort\": the lowest effort its listing names}, max_tokens 8192, when its listing marks reasoning mandatory, or when its primary probe passes but reports reasoning tokens, or when its primary probe is refused with HTTP 400 or 422 or the client's reasoning_required; in the last two cases only after a probe with the forced settings passes. The lowest effort is the first of minimal, low, medium, high, xhigh, max that the listing's supported efforts name (never none), and low when it names none. A probe passes when it reports ok, or when its only problem is prompt_tokens_over_estimate by at most 32 tokens (chat-template tokens on a 29-byte prompt). A model with no passing probe is not run, and its rows say why. The probe sends no prompt schema, so it cannot show whether an endpoint rejects the unchanged schema: a model with any representative call that is still failed after the failure rule's one resume with HTTP 4xx other than 401, 402, 403, 404 and 429 is treated as that hard fail. HTTP 404 is OpenRouter's no-endpoint error (no endpoint or allowed provider can serve the pinned route): it is the failure rule's outage, resumed once, never a rejection. A rejected model is not run in the subset, its rows say why, the owner is asked, and the harness is not changed for it. HTTP 401, 402 or 403 on any representative call stops all paid work. Rows are labelled with their reasoning setting; a conclusion is about that setting, not the model's ceiling.",
+  "temperature_rule": "Temperature 0 for a model whose listing names temperature among its supported parameters; otherwise the request carries no temperature (the provider's default) and the model's rows say 'provider default temperature'.",
+  "batch_rule": "No :batch variant is used (owner, 2026-12-08): each frontier model runs its standard id.",
+  "output_cap_rule": "A model with any representative call stopped at max_tokens (finish reason length), in either condition, runs the subset at max_tokens 8192, and its measured $ counts each such call's output at 8192 tokens. A model already at 8192 keeps 8192 (no higher cap), and the plan says so.",
+  "conditions_rule": "Existing retrieval: BM25 k = 5, the committed retrieval-default plan's pages and prompt (each instance's entry is that plan's). Oracle (uses the answer key; not a system): the instance's value pages from the oracle diagnostic's page lists, in the same page-numbered prompt; an oracle plan carries \"oracle\": true and runs only on the oracle path.",
+  "representative_rule": "In each length group's population (the oracle diagnostic's tune instances with at least one answer page: 59 short, 39 long), the instance whose document token count (approx_tokens) is closest to the population's median (the middle value, or the mean of the two middle values); ties go to the smallest sha256(label). Both run on every frontier model that passed its probe, in both conditions, in one plan per model and condition, before any subset plan is written.",
+  "sizing_rule": "Measured cost. A job is one instance on one model under one condition. Its measured $ is the sum over its ok attempts of the larger of the charge and the list $ of the reported tokens at the model's price, plus, when the output-cap rule moves the model from 4096 to 8192 tokens, (8192 - completion tokens) at the output price for each attempt stopped at max_tokens. A job with a failed attempt is measured at its B2 worst case at the subset's settings. A job with a call refused by its own cap is measured at its ok attempts' $ plus its B2 worst case at the subset's settings, and such jobs are counted. A model with any representative attempt still failed with HTTP 4xx other than 401, 402, 403, 404 and 429 has no cells. A cell (model, condition) is the measured $ of its short and its long representative job. Available $ = $3.00 minus the probes' charges minus the representative spend: every ok attempt, cached ones included, at the larger of its charge and its list $, plus each job with a failed attempt at its B2 worst case at the representative settings. Sizing starts only if every representative attempt is ok, failed (after the failure rule's one resume) or refused by its own cap; no call failed with HTTP 401, 402 or 403; no live attempt has more prompt tokens than its estimate; no ok attempt was served by a provider other than the pinned one; and per model the charges are at most 1.01 times the list $. N is sized from measured cost (amendment 23). For a set of (model, condition) cells and N, \u23080.6N\u2309 short and \u230a0.4N\u230b long instances cost \u03a3 over the cells of 1.5 \u00d7 (\u23080.6N\u2309 \u00d7 short job $ + \u230a0.4N\u230b \u00d7 long job $), rounded to $0.000001; N(set) is the largest N from 1 to 98 whose cost is at most the available $ (0 if none). Sets, in the shrink order: every cell; without value pages on Gemini 4 Neon; without value pages on either model. The subset is the first set whose N is at least 20, at that N; else the last set at its N if at least 10; else N = 10 on GPT 6.2 Sol (BM25) and the largest N from 5 to 98 on Gemini 4 Neon (BM25) that fits what is left, reported as anecdotal (Gemini 4 Neon not run if none fits); if GPT 6.2 Sol at N = 10 does not fit, no subset is run. A model that passed no probe, or that the endpoint-rejection sentence of the settings rule left out, has no cells; if only Gemini 4 Neon has cells, the fallback is its largest N from 5. Instances: the first \u23080.6N\u2309 short and \u230a0.4N\u230b long of the populations, each in sha256(label) order. Each plan's sized $ is its own cell's cost; its slice is the available $. Each call still reserves its worst case against the slice and the sub-budget, and the slice then keeps what the call was charged.",
+  "sequence_rule": "Representative and subset plans each run in this order, those written: BM25 GPT 6.2 Sol, BM25 Gemini 4 Neon, value pages GPT 6.2 Sol, value pages Gemini 4 Neon; every representative plan before any subset plan. Each starts only if its worst case (representative) or the smaller of its sized $ and its unfinished jobs' worst case (subset) fits min(its slice, the frontier_models headroom) when it starts; otherwise it is refused, nothing is sent, and it and every later plan are reported as not run. A run whose marker is not completed is scored with --allow-incomplete. Only a slice or ledger refusal (a call refused by its slice or by the ledger, or a call not sent after one) ends the sequence: that run is a fair prefix in sha256(label) order, reported as partial and not resumed. A run left partial only by calls their own job's cap refused (each refused alone), or by calls still failed after the failure rule's resume, is reported as partial and lets the next plan run. A credit error or the ledger at its soft cap stops all paid work.",
+  "report_rule": "Dev tune counts with Wilson 95% intervals; no test. A sentence that one model is better than another is written only when their paired difference in final accuracy, on the instances both scored and sent, is at least 30 points: '<A> is better than <B> here: <a> against <b> correct of <n> paired dev instances, <d> points (exploratory, no test).' Otherwise: '<A> and <B>: <a> and <b> correct of <n>, <\u00b1d> points; under 30 points, no claim either way.' Sentences only for the all-instances group. Every row of a condition, frontier and small, is on the same instances: those every frontier model that ran in that condition scored and sent (a small model's row only where its committed runs cover them). A small model whose committed runs in a condition leave out a length group reads '\u2014' for that group and for all instances, with the reason: the oracle diagnostic ran short documents with DeepSeek only, so GLM's value-pages rows for short and for all instances are '\u2014'. A shared instance that a small model's run did not send, or that its run does not hold, is left out of that row and counted. A frontier model's other scored instances are counted and shown apart, never in the headline or a paired sentence. Every oracle row is labelled 'oracle (uses the answer key; not a system)'; every row names its reasoning setting and temperature. No holdout run.",
+  "failure_rule": "Never retried shorter. A reply cut off at max_tokens (finish_reason length) is scored as it parses (a hard fail if it does not, after B2's one schema retry). A call that fails for time (the client's deadline) or any error other than a provider outage leaves its output missing: compile_failed, a hard fail. A provider outage (an HTTP 5xx or no-endpoint error) is retried later, as for the existing arms: the run is resumed once with --resume (finished calls replay at $0) only if every failed call in its summary is an outage, since a resume re-sends every failed call. Whatever is still failed is scored with --allow-incomplete and counted in the summary.",
+  "cached_jobs_free": true,
+  "run_once": true,
+  "shrink_order": [],
+  "oracle": true,
+  "oracle_label": "oracle (uses the answer key; not a system)",
+  "condition": "value_pages",
+  "pages_file": "data/work/oracle-pages/frontier-oracle-gpt.json",
+  "pages_sha256": "32b5039a59a60fd8fc9aa1bae37d8788d13bc07adf4f3a01dcd3647032f45323",
+  "pages_sent_total": 49,
+  "instances": [
+    {
+      "label": "67cefc044fc6ec6f680f363e",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "prompt_tokens_est": 17097
+    },
+    {
+      "label": "6877df8065c930276d0ce25e",
+      "eiaid": 6443,
+      "doc_sha256": "e19f777474fed901fe10cd44a797bd6abac277c773b3d99cea5b89331c2e1bf1",
+      "complexity": "demand",
+      "approx_tokens": 6143,
+      "n_pages": 1,
+      "prompt_tokens_est": 15188
+    },
+    {
+      "label": "68c303da071fbce7f505bbd8",
+      "eiaid": 24889,
+      "doc_sha256": "651ca2e8bbdb41eafbe2e63875d0874498a9442b5f23da8850ead0a3babe319d",
+      "complexity": "TOU",
+      "approx_tokens": 23605,
+      "n_pages": 43,
+      "prompt_tokens_est": 4506
+    },
+    {
+      "label": "69392d5e0b0bb3768e0b5588",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "demand",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "prompt_tokens_est": 4094
+    },
+    {
+      "label": "69b321fa821b99a1830c1c3d",
+      "eiaid": 17718,
+      "doc_sha256": "d804c7016be9413e53caab1cecc390468083af553fec3a6d35ffe66b8119fc1c",
+      "complexity": "demand",
+      "approx_tokens": 1054,
+      "n_pages": 3,
+      "prompt_tokens_est": 3694
+    },
+    {
+      "label": "6998d61fc1078d54eb035f8e",
+      "eiaid": 14610,
+      "doc_sha256": "381b40b5748c1231bb4e547d517b7d11304dc3d999675e845efb30d33b687a14",
+      "complexity": "flat",
+      "approx_tokens": 1655,
+      "n_pages": 2,
+      "prompt_tokens_est": 4009
+    },
+    {
+      "label": "69392659e9e91cb48b093acc",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "TOU",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "prompt_tokens_est": 4209
+    },
+    {
+      "label": "69b3270ea9608156eb096f1f",
+      "eiaid": 17718,
+      "doc_sha256": "56d7a29d50d3ddf2fc6a967d1a11a275313e990e3e24f5a38018b7e49a2c0cd6",
+      "complexity": "demand",
+      "approx_tokens": 1384,
+      "n_pages": 3,
+      "prompt_tokens_est": 3666
+    },
+    {
+      "label": "699de4eb0359af59d703a97e",
+      "eiaid": 9094,
+      "doc_sha256": "cf32b53b2eab3de381a496393e47d3bfb1340b8d3272fd4ff4c6d6ca9e39b36d",
+      "complexity": "flat",
+      "approx_tokens": 4240,
+      "n_pages": 1,
+      "prompt_tokens_est": 11395
+    },
+    {
+      "label": "67cf26e7da3a7a657708aa8b",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "prompt_tokens_est": 4598
+    },
+    {
+      "label": "67c20faf2475a8f83b0a8098",
+      "eiaid": 803,
+      "doc_sha256": "1fb836b4a19d987edeba81326ab2cea88450775dda5609e799a47f4bf75eacb0",
+      "complexity": "TOU",
+      "approx_tokens": 1884,
+      "n_pages": 4,
+      "prompt_tokens_est": 3654
+    },
+    {
+      "label": "689b0b3b6646d62458061528",
+      "eiaid": 9726,
+      "doc_sha256": "2ddc5d1144982adfb9390a6d8abd6dae799b8d0e54bd26cb064170e93bea248f",
+      "complexity": "TOU",
+      "approx_tokens": 55490,
+      "n_pages": 73,
+      "prompt_tokens_est": 7159
+    },
+    {
+      "label": "67cf1bc7035ffa4f310631cf",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "prompt_tokens_est": 13077
+    },
+    {
+      "label": "67c60b450b46b4b499044e9d",
+      "eiaid": 803,
+      "doc_sha256": "a15e0ef076bfa4e27c71bf2254cd232ba2a7ea5b277d898f039c39e2a6de6cdc",
+      "complexity": "demand",
+      "approx_tokens": 2415,
+      "n_pages": 6,
+      "prompt_tokens_est": 4472
+    },
+    {
+      "label": "69392d900b0bb3768e0b5589",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "demand",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "prompt_tokens_est": 4093
+    },
+    {
+      "label": "67e188d37211d04415048bb8",
+      "eiaid": 17718,
+      "doc_sha256": "73d94c3093d17d53f13658b743757c68535f406a53137fb8a6baf2d62fb8850e",
+      "complexity": "TOU",
+      "approx_tokens": 1454,
+      "n_pages": 3,
+      "prompt_tokens_est": 3678
+    },
+    {
+      "label": "6618365ca6a5bd92950e595c",
+      "eiaid": 13407,
+      "doc_sha256": "cc81d47d0b256307cbb5a0e44779dca0504f1d811d095310d9ea67360db6acfc",
+      "complexity": "flat",
+      "approx_tokens": 2955,
+      "n_pages": 3,
+      "prompt_tokens_est": 7640
+    },
+    {
+      "label": "67e18a63bdf420032702a938",
+      "eiaid": 17718,
+      "doc_sha256": "73d94c3093d17d53f13658b743757c68535f406a53137fb8a6baf2d62fb8850e",
+      "complexity": "TOU",
+      "approx_tokens": 1454,
+      "n_pages": 3,
+      "prompt_tokens_est": 4745
+    },
+    {
+      "label": "67e38798c69422ff0c0c1438",
+      "eiaid": 13407,
+      "doc_sha256": "cc81d47d0b256307cbb5a0e44779dca0504f1d811d095310d9ea67360db6acfc",
+      "complexity": "flat",
+      "approx_tokens": 2955,
+      "n_pages": 3,
+      "prompt_tokens_est": 7635
+    },
+    {
+      "label": "67cef953035ffa4f310631ce",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "tiered",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "prompt_tokens_est": 17091
+    },
+    {
+      "label": "67c2220544c32f002d0c255e",
+      "eiaid": 803,
+      "doc_sha256": "8e295069e61d5c6a8565f7d2128cba740fad98cfb82b315fe8129091f7d31790",
+      "complexity": "flat",
+      "approx_tokens": 2081,
+      "n_pages": 5,
+      "prompt_tokens_est": 3552
+    },
+    {
+      "label": "67914e9116b87ef0be0f8d80",
+      "eiaid": 14610,
+      "doc_sha256": "e3d856df0be38133faf8c2d468300cedeec7d62b45302522387894c6d08c4cd4",
+      "complexity": "flat",
+      "approx_tokens": 1655,
+      "n_pages": 2,
+      "prompt_tokens_est": 4009
+    },
+    {
+      "label": "66a11f2d912026ab9a045e3c",
+      "eiaid": 14610,
+      "doc_sha256": "8a0dea2d098505f85783981ad9e169cac26ce8149376368e5821d81db1ef65b2",
+      "complexity": "flat",
+      "approx_tokens": 1654,
+      "n_pages": 2,
+      "prompt_tokens_est": 4002
+    },
+    {
+      "label": "67c221fa44c32f002d0c255c",
+      "eiaid": 803,
+      "doc_sha256": "8e295069e61d5c6a8565f7d2128cba740fad98cfb82b315fe8129091f7d31790",
+      "complexity": "flat",
+      "approx_tokens": 2081,
+      "n_pages": 5,
+      "prompt_tokens_est": 3552
+    }
+  ],
+  "calls_per_instance": [
+    {
+      "model": "openai/gpt-6.2-sol",
+      "sample_index": 0,
+      "temperature": null
+    }
+  ],
+  "models": {
+    "openai/gpt-6.2-sol": {
+      "reasoning": {
+        "effort": "low"
+      },
+      "max_tokens": 8192
+    }
+  },
+  "worst_case_usd": {
+    "openai/gpt-6.2-sol": 5.785335,
+    "total": 5.785335
+  },
+  "slice_usd": 2.732152,
+  "frontier": {
+    "step": "subset",
+    "condition": "value_pages",
+    "probe_plan_sha256": "9d2a9eae05fa1fc633e3ab31793703dcb81f250f5feec12761f79c8d4f449e50",
+    "settings": {
+      "openai/gpt-6.2-sol": {
+        "base": "openai/gpt-6.2-sol",
+        "variant": "primary",
+        "reasoning_label": "reasoning effort low, max_tokens 8192",
+        "temperature_label": "provider default temperature"
+      },
+      "google/gemini-4-neon": {
+        "base": "google/gemini-4-neon",
+        "variant": "primary",
+        "reasoning_label": "reasoning effort low, max_tokens 8192",
+        "temperature_label": "temperature 0"
+      }
+    },
+    "excluded": {},
+    "representative_plans": {
+      "frontier-rep-bm25-gpt": "63c26aa737115349111243f5f5410a7252c2a1696f8ef7636788c94865d29bdd",
+      "frontier-rep-bm25-gemini": "d12e6de1b282d482310d7352e1384566e8de965230baade6b48c0c4cf60aa8e8",
+      "frontier-rep-oracle-gpt": "7614178701fd8c167c7acd238dd2f1af80ea2f6cc8358a4dc2ccf83253d2374a",
+      "frontier-rep-oracle-gemini": "4458c1bf3331de7266a46b610dbea0e5733598760a236f3559ba505f19a47c1b"
+    },
+    "representative_runs": {
+      "frontier-rep-bm25-gpt": {
+        "status": "completed",
+        "plan_sha256": "3f0bd0372994f4429d0669933325b0dc42a72bf521899579d0ea06c3693ed29f"
+      },
+      "frontier-rep-bm25-gemini": {
+        "status": "completed",
+        "plan_sha256": "f7e1909876dbffa234f0e30a3f3c41bd518f23c04a79dd7ed78847c8a4bd45f3"
+      },
+      "frontier-rep-oracle-gpt": {
+        "status": "completed",
+        "plan_sha256": "e1424cad1c39382c6226fc28db931e2fa2a3a84596af187f07eebf3d74024c4a"
+      },
+      "frontier-rep-oracle-gemini": {
+        "status": "completed",
+        "plan_sha256": "ddc6bb3fca691660a9ec3b701209e2e85155420e76439c9b2b368e69b767889b"
+      }
+    }
+  },
+  "per_instance_cap_usd": 0.2931,
+  "sizing": {
+    "available_usd": 2.732152,
+    "probe_spend_usd": 0.0007705,
+    "representative_spend_usd": 0.2670775,
+    "margin": 1.5,
+    "cells": {
+      "openai/gpt-6.2-sol": {
+        "bm25_k5": {
+          "short_usd": 0.0121025,
+          "long_usd": 0.02445
+        },
+        "value_pages": {
+          "short_usd": 0.0095925,
+          "long_usd": 0.0349625
+        }
+      },
+      "google/gemini-4-neon": {
+        "bm25_k5": {
+          "short_usd": 0.028713,
+          "long_usd": 0.056406
+        },
+        "value_pages": {
+          "short_usd": 0.024975,
+          "long_usd": 0.075876
+        }
+      }
+    },
+    "excluded_after_representative": {},
+    "cap_refused_jobs": 0,
+    "output_cap_rule": {
+      "openai/gpt-6.2-sol": "not_fired",
+      "google/gemini-4-neon": "not_fired"
+    },
+    "sets": [
+      {
+        "drops": [],
+        "n": 14
+      },
+      {
+        "drops": [
+          [
+            "google/gemini-4-neon",
+            "value_pages"
+          ]
+        ],
+        "n": 24
+      },
+      {
+        "drops": [
+          [
+            "google/gemini-4-neon",
+            "value_pages"
+          ],
+          [
+            "openai/gpt-6.2-sol",
+            "value_pages"
+          ]
+        ],
+        "n": 32
+      }
+    ],
+    "chosen": {
+      "openai/gpt-6.2-sol": {
+        "bm25_k5": 24,
+        "value_pages": 24
+      },
+      "google/gemini-4-neon": {
+        "bm25_k5": 24
+      }
+    },
+    "anecdotal": false,
+    "sequence": [
+      {
+        "name": "frontier-bm25-gpt",
+        "sized_usd": 0.602381
+      },
+      {
+        "name": "frontier-bm25-gemini",
+        "sized_usd": 1.407523
+      },
+      {
+        "name": "frontier-oracle-gpt",
+        "sized_usd": 0.687825
+      }
+    ],
+    "sized_usd": 0.687825
+  }
+}
