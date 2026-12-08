@@ -1,0 +1,6291 @@
+{
+ "population": "dev tune instances (holdout as counts only)",
+ "groups": {
+  "short": "up to 20k tokens",
+  "long": "over 20k tokens",
+  "all": "every dev instance"
+ },
+ "measures": [
+  {
+   "key": "first_accuracy",
+   "name": "First-attempt accuracy",
+   "definition": "correct at full coverage of the arm's first complete output, before any retry or repair"
+  },
+  {
+   "key": "final_accuracy",
+   "name": "Final accuracy",
+   "definition": "correct at full coverage of the final output after the arm's own correction"
+  },
+  {
+   "key": "error_detection",
+   "name": "Error detection",
+   "definition": "of first outputs that are wrong, the share the arm's own checks flagged"
+  },
+  {
+   "key": "false_flag",
+   "name": "False flags",
+   "definition": "of first outputs that are correct, the share flagged"
+  },
+  {
+   "key": "correction",
+   "name": "Correction",
+   "definition": "of first outputs that are wrong, the share whose final output is correct"
+  },
+  {
+   "key": "right_to_wrong",
+   "name": "Right to wrong",
+   "definition": "the count of first outputs that are correct whose final output is wrong"
+  },
+  {
+   "key": "incorrect_accepted",
+   "name": "Incorrect accepted as valid",
+   "definition": "of the outputs the arm accepted (did not abstain on), the share that are wrong"
+  },
+  {
+   "key": "incorrect_accepted_of_all",
+   "name": "Incorrect accepted, of all",
+   "definition": "the count of accepted outputs that are wrong, over every instance"
+  },
+  {
+   "key": "runnable",
+   "name": "Coverage: runnable program",
+   "definition": "the share of instances whose final output is a runnable program"
+  },
+  {
+   "key": "accepted",
+   "name": "Coverage: accepted",
+   "definition": "the share of instances the arm accepted (1 - abstention)"
+  },
+  {
+   "key": "usd_per_instance",
+   "name": "$ per compilation",
+   "definition": "mean list $ per instance, cached calls counted"
+  },
+  {
+   "key": "usd_per_correct",
+   "name": "$ per correct",
+   "definition": "total list $ over the correct instances"
+  }
+ ],
+ "arms": {
+  "b1-glm-short": {
+   "name": "B1 GLM",
+   "architecture": "single call, whole document",
+   "model": "z-ai/glm-5.3-flash",
+   "population": "short",
+   "source": "runs/m4-dev",
+   "kind": "B1",
+   "definitions": {
+    "first_output": "the one call's reply",
+    "final_output": "the same reply",
+    "flagged": null,
+    "accepted": null,
+    "no_check": "B1 runs no check on its output",
+    "no_correction": "B1 has no correction step",
+    "no_abstain": "B1 does not abstain: every output is returned",
+    "left_out": {}
+   },
+   "tune": {
+    "short": {
+     "n": 59,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 26,
+      "n": 59,
+      "rate": 0.4407,
+      "wilson95": [
+       0.3215,
+       0.5671
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 26,
+      "n": 59,
+      "rate": 0.4407,
+      "wilson95": [
+       0.3215,
+       0.5671
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "absent": "B1 runs no check on its output"
+     },
+     "false_flag": {
+      "absent": "B1 runs no check on its output"
+     },
+     "correction": {
+      "absent": "B1 has no correction step"
+     },
+     "right_to_wrong": {
+      "absent": "B1 has no correction step"
+     },
+     "incorrect_accepted": {
+      "absent": "B1 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B1 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 44,
+      "n": 59,
+      "rate": 0.7458,
+      "wilson95": [
+       0.622,
+       0.8394
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B1 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.000187,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0004242,
+      "left_out": 0
+     }
+    },
+    "long": {
+     "n": 0,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "final_accuracy": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "error_detection": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "false_flag": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "correction": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "right_to_wrong": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "incorrect_accepted": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "runnable": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "accepted": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "usd_per_instance": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "usd_per_correct": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     }
+    },
+    "all": {
+     "n": 59,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 26,
+      "n": 59,
+      "rate": 0.4407,
+      "wilson95": [
+       0.3215,
+       0.5671
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 26,
+      "n": 59,
+      "rate": 0.4407,
+      "wilson95": [
+       0.3215,
+       0.5671
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "absent": "B1 runs no check on its output"
+     },
+     "false_flag": {
+      "absent": "B1 runs no check on its output"
+     },
+     "correction": {
+      "absent": "B1 has no correction step"
+     },
+     "right_to_wrong": {
+      "absent": "B1 has no correction step"
+     },
+     "incorrect_accepted": {
+      "absent": "B1 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B1 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 44,
+      "n": 59,
+      "rate": 0.7458,
+      "wilson95": [
+       0.622,
+       0.8394
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B1 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.000187,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0004242,
+      "left_out": 0
+     }
+    }
+   },
+   "holdout": {
+    "n": 15,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "k": 1,
+     "n": 15,
+     "left_out": 0
+    },
+    "final_accuracy": {
+     "k": 1,
+     "n": 15,
+     "left_out": 0
+    },
+    "error_detection": {
+     "absent": "B1 runs no check on its output"
+    },
+    "false_flag": {
+     "absent": "B1 runs no check on its output"
+    },
+    "correction": {
+     "absent": "B1 has no correction step"
+    },
+    "right_to_wrong": {
+     "absent": "B1 has no correction step"
+    },
+    "incorrect_accepted": {
+     "absent": "B1 does not abstain: every output is returned"
+    },
+    "incorrect_accepted_of_all": {
+     "absent": "B1 does not abstain: every output is returned"
+    },
+    "runnable": {
+     "k": 7,
+     "n": 15,
+     "left_out": 0
+    },
+    "accepted": {
+     "absent": "B1 does not abstain: every output is returned"
+    }
+   }
+  },
+  "b1-deepseek-short": {
+   "name": "B1 DeepSeek",
+   "architecture": "single call, whole document",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "population": "short",
+   "source": "runs/m4-dev",
+   "kind": "B1",
+   "definitions": {
+    "first_output": "the one call's reply",
+    "final_output": "the same reply",
+    "flagged": null,
+    "accepted": null,
+    "no_check": "B1 runs no check on its output",
+    "no_correction": "B1 has no correction step",
+    "no_abstain": "B1 does not abstain: every output is returned",
+    "left_out": {}
+   },
+   "tune": {
+    "short": {
+     "n": 59,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 33,
+      "n": 59,
+      "rate": 0.5593,
+      "wilson95": [
+       0.4329,
+       0.6785
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 33,
+      "n": 59,
+      "rate": 0.5593,
+      "wilson95": [
+       0.4329,
+       0.6785
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "absent": "B1 runs no check on its output"
+     },
+     "false_flag": {
+      "absent": "B1 runs no check on its output"
+     },
+     "correction": {
+      "absent": "B1 has no correction step"
+     },
+     "right_to_wrong": {
+      "absent": "B1 has no correction step"
+     },
+     "incorrect_accepted": {
+      "absent": "B1 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B1 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 45,
+      "n": 59,
+      "rate": 0.7627,
+      "wilson95": [
+       0.6403,
+       0.8531
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B1 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0005496,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0009826,
+      "left_out": 0
+     }
+    },
+    "long": {
+     "n": 0,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "final_accuracy": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "error_detection": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "false_flag": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "correction": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "right_to_wrong": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "incorrect_accepted": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "runnable": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "accepted": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "usd_per_instance": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "usd_per_correct": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     }
+    },
+    "all": {
+     "n": 59,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 33,
+      "n": 59,
+      "rate": 0.5593,
+      "wilson95": [
+       0.4329,
+       0.6785
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 33,
+      "n": 59,
+      "rate": 0.5593,
+      "wilson95": [
+       0.4329,
+       0.6785
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "absent": "B1 runs no check on its output"
+     },
+     "false_flag": {
+      "absent": "B1 runs no check on its output"
+     },
+     "correction": {
+      "absent": "B1 has no correction step"
+     },
+     "right_to_wrong": {
+      "absent": "B1 has no correction step"
+     },
+     "incorrect_accepted": {
+      "absent": "B1 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B1 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 45,
+      "n": 59,
+      "rate": 0.7627,
+      "wilson95": [
+       0.6403,
+       0.8531
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B1 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0005496,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0009826,
+      "left_out": 0
+     }
+    }
+   },
+   "holdout": {
+    "n": 15,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "k": 1,
+     "n": 15,
+     "left_out": 0
+    },
+    "final_accuracy": {
+     "k": 1,
+     "n": 15,
+     "left_out": 0
+    },
+    "error_detection": {
+     "absent": "B1 runs no check on its output"
+    },
+    "false_flag": {
+     "absent": "B1 runs no check on its output"
+    },
+    "correction": {
+     "absent": "B1 has no correction step"
+    },
+    "right_to_wrong": {
+     "absent": "B1 has no correction step"
+    },
+    "incorrect_accepted": {
+     "absent": "B1 does not abstain: every output is returned"
+    },
+    "incorrect_accepted_of_all": {
+     "absent": "B1 does not abstain: every output is returned"
+    },
+    "runnable": {
+     "k": 7,
+     "n": 15,
+     "left_out": 0
+    },
+    "accepted": {
+     "absent": "B1 does not abstain: every output is returned"
+    }
+   }
+  },
+  "b1-qwen-short": {
+   "name": "B1 Qwen",
+   "architecture": "single call, whole document",
+   "model": "qwen/qwen3.8-flash",
+   "population": "short",
+   "source": "runs/qwen-dev",
+   "kind": "B1",
+   "definitions": {
+    "first_output": "the one call's reply",
+    "final_output": "the same reply",
+    "flagged": null,
+    "accepted": null,
+    "no_check": "B1 runs no check on its output",
+    "no_correction": "B1 has no correction step",
+    "no_abstain": "B1 does not abstain: every output is returned",
+    "left_out": {}
+   },
+   "tune": {
+    "short": {
+     "n": 59,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 22,
+      "n": 59,
+      "rate": 0.3729,
+      "wilson95": [
+       0.2608,
+       0.5005
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 22,
+      "n": 59,
+      "rate": 0.3729,
+      "wilson95": [
+       0.2608,
+       0.5005
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "absent": "B1 runs no check on its output"
+     },
+     "false_flag": {
+      "absent": "B1 runs no check on its output"
+     },
+     "correction": {
+      "absent": "B1 has no correction step"
+     },
+     "right_to_wrong": {
+      "absent": "B1 has no correction step"
+     },
+     "incorrect_accepted": {
+      "absent": "B1 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B1 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 41,
+      "n": 59,
+      "rate": 0.6949,
+      "wilson95": [
+       0.5685,
+       0.7975
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B1 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0009608,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0025768,
+      "left_out": 0
+     }
+    },
+    "long": {
+     "n": 0,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "final_accuracy": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "error_detection": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "false_flag": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "correction": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "right_to_wrong": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "incorrect_accepted": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "runnable": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "accepted": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "usd_per_instance": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "usd_per_correct": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     }
+    },
+    "all": {
+     "n": 59,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 22,
+      "n": 59,
+      "rate": 0.3729,
+      "wilson95": [
+       0.2608,
+       0.5005
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 22,
+      "n": 59,
+      "rate": 0.3729,
+      "wilson95": [
+       0.2608,
+       0.5005
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "absent": "B1 runs no check on its output"
+     },
+     "false_flag": {
+      "absent": "B1 runs no check on its output"
+     },
+     "correction": {
+      "absent": "B1 has no correction step"
+     },
+     "right_to_wrong": {
+      "absent": "B1 has no correction step"
+     },
+     "incorrect_accepted": {
+      "absent": "B1 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B1 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 41,
+      "n": 59,
+      "rate": 0.6949,
+      "wilson95": [
+       0.5685,
+       0.7975
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B1 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0009608,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0025768,
+      "left_out": 0
+     }
+    }
+   },
+   "holdout": {
+    "n": 15,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "k": 0,
+     "n": 15,
+     "left_out": 0
+    },
+    "final_accuracy": {
+     "k": 0,
+     "n": 15,
+     "left_out": 0
+    },
+    "error_detection": {
+     "absent": "B1 runs no check on its output"
+    },
+    "false_flag": {
+     "absent": "B1 runs no check on its output"
+    },
+    "correction": {
+     "absent": "B1 has no correction step"
+    },
+    "right_to_wrong": {
+     "absent": "B1 has no correction step"
+    },
+    "incorrect_accepted": {
+     "absent": "B1 does not abstain: every output is returned"
+    },
+    "incorrect_accepted_of_all": {
+     "absent": "B1 does not abstain: every output is returned"
+    },
+    "runnable": {
+     "k": 6,
+     "n": 15,
+     "left_out": 0
+    },
+    "accepted": {
+     "absent": "B1 does not abstain: every output is returned"
+    }
+   }
+  },
+  "b2-glm-short": {
+   "name": "B2 GLM",
+   "architecture": "single call, whole document",
+   "model": "z-ai/glm-5.3-flash",
+   "population": "short",
+   "source": "runs/m4-dev",
+   "kind": "B2",
+   "definitions": {
+    "first_output": "attempt 0: the same run's B1 reply for this instance and model",
+    "final_output": "the latest attempt with a reply",
+    "flagged": "attempt 0 returned no reply, or its reply failed the parse, V0 or V1 (the condition that starts B2's one retry)",
+    "accepted": null,
+    "no_check": "",
+    "no_correction": "",
+    "no_abstain": "B2 does not abstain: every output is returned",
+    "left_out": {
+     "first_output": "no stored B1 row for this instance and model, so attempt 0 was not scored",
+     "flagged": "no stored B2 row for this instance and model"
+    }
+   },
+   "tune": {
+    "short": {
+     "n": 59,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 26,
+      "n": 59,
+      "rate": 0.4407,
+      "wilson95": [
+       0.3215,
+       0.5671
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 40,
+      "n": 59,
+      "rate": 0.678,
+      "wilson95": [
+       0.5511,
+       0.7831
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 26,
+      "n": 33,
+      "rate": 0.7879,
+      "wilson95": [
+       0.6225,
+       0.8932
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 26,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1287
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 14,
+      "n": 33,
+      "rate": 0.4242,
+      "wilson95": [
+       0.2724,
+       0.5919
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 56,
+      "n": 59,
+      "rate": 0.9492,
+      "wilson95": [
+       0.8608,
+       0.9826
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0002806,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0004138,
+      "left_out": 0
+     }
+    },
+    "long": {
+     "n": 0,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "final_accuracy": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "error_detection": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "false_flag": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "correction": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "right_to_wrong": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "incorrect_accepted": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "runnable": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "accepted": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "usd_per_instance": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "usd_per_correct": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     }
+    },
+    "all": {
+     "n": 59,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 26,
+      "n": 59,
+      "rate": 0.4407,
+      "wilson95": [
+       0.3215,
+       0.5671
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 40,
+      "n": 59,
+      "rate": 0.678,
+      "wilson95": [
+       0.5511,
+       0.7831
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 26,
+      "n": 33,
+      "rate": 0.7879,
+      "wilson95": [
+       0.6225,
+       0.8932
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 26,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1287
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 14,
+      "n": 33,
+      "rate": 0.4242,
+      "wilson95": [
+       0.2724,
+       0.5919
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 56,
+      "n": 59,
+      "rate": 0.9492,
+      "wilson95": [
+       0.8608,
+       0.9826
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0002806,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0004138,
+      "left_out": 0
+     }
+    }
+   },
+   "holdout": {
+    "n": 15,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "k": 1,
+     "n": 15,
+     "left_out": 0
+    },
+    "final_accuracy": {
+     "k": 7,
+     "n": 15,
+     "left_out": 0
+    },
+    "error_detection": {
+     "k": 13,
+     "n": 14,
+     "left_out": 0
+    },
+    "false_flag": {
+     "k": 0,
+     "n": 1,
+     "left_out": 0
+    },
+    "correction": {
+     "k": 6,
+     "n": 14,
+     "left_out": 0
+    },
+    "right_to_wrong": 0,
+    "incorrect_accepted": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "incorrect_accepted_of_all": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "runnable": {
+     "k": 13,
+     "n": 15,
+     "left_out": 0
+    },
+    "accepted": {
+     "absent": "B2 does not abstain: every output is returned"
+    }
+   }
+  },
+  "b2-deepseek-short": {
+   "name": "B2 DeepSeek",
+   "architecture": "single call, whole document",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "population": "short",
+   "source": "runs/m4-dev",
+   "kind": "B2",
+   "definitions": {
+    "first_output": "attempt 0: the same run's B1 reply for this instance and model",
+    "final_output": "the latest attempt with a reply",
+    "flagged": "attempt 0 returned no reply, or its reply failed the parse, V0 or V1 (the condition that starts B2's one retry)",
+    "accepted": null,
+    "no_check": "",
+    "no_correction": "",
+    "no_abstain": "B2 does not abstain: every output is returned",
+    "left_out": {
+     "first_output": "no stored B1 row for this instance and model, so attempt 0 was not scored",
+     "flagged": "no stored B2 row for this instance and model"
+    }
+   },
+   "tune": {
+    "short": {
+     "n": 59,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 33,
+      "n": 59,
+      "rate": 0.5593,
+      "wilson95": [
+       0.4329,
+       0.6785
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 41,
+      "n": 59,
+      "rate": 0.6949,
+      "wilson95": [
+       0.5685,
+       0.7975
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 16,
+      "n": 26,
+      "rate": 0.6154,
+      "wilson95": [
+       0.4253,
+       0.7757
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 33,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1043
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 8,
+      "n": 26,
+      "rate": 0.3077,
+      "wilson95": [
+       0.165,
+       0.4999
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 59,
+      "n": 59,
+      "rate": 1.0,
+      "wilson95": [
+       0.9389,
+       1.0
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0007251,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0010434,
+      "left_out": 0
+     }
+    },
+    "long": {
+     "n": 0,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "final_accuracy": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "error_detection": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "false_flag": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "correction": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "right_to_wrong": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "incorrect_accepted": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "runnable": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "accepted": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "usd_per_instance": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "usd_per_correct": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     }
+    },
+    "all": {
+     "n": 59,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 33,
+      "n": 59,
+      "rate": 0.5593,
+      "wilson95": [
+       0.4329,
+       0.6785
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 41,
+      "n": 59,
+      "rate": 0.6949,
+      "wilson95": [
+       0.5685,
+       0.7975
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 16,
+      "n": 26,
+      "rate": 0.6154,
+      "wilson95": [
+       0.4253,
+       0.7757
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 33,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1043
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 8,
+      "n": 26,
+      "rate": 0.3077,
+      "wilson95": [
+       0.165,
+       0.4999
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 59,
+      "n": 59,
+      "rate": 1.0,
+      "wilson95": [
+       0.9389,
+       1.0
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0007251,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0010434,
+      "left_out": 0
+     }
+    }
+   },
+   "holdout": {
+    "n": 15,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "k": 1,
+     "n": 15,
+     "left_out": 0
+    },
+    "final_accuracy": {
+     "k": 5,
+     "n": 15,
+     "left_out": 0
+    },
+    "error_detection": {
+     "k": 9,
+     "n": 14,
+     "left_out": 0
+    },
+    "false_flag": {
+     "k": 0,
+     "n": 1,
+     "left_out": 0
+    },
+    "correction": {
+     "k": 4,
+     "n": 14,
+     "left_out": 0
+    },
+    "right_to_wrong": 0,
+    "incorrect_accepted": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "incorrect_accepted_of_all": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "runnable": {
+     "k": 15,
+     "n": 15,
+     "left_out": 0
+    },
+    "accepted": {
+     "absent": "B2 does not abstain: every output is returned"
+    }
+   }
+  },
+  "b2-qwen-short": {
+   "name": "B2 Qwen",
+   "architecture": "single call, whole document",
+   "model": "qwen/qwen3.8-flash",
+   "population": "short",
+   "source": "runs/qwen-dev",
+   "kind": "B2",
+   "definitions": {
+    "first_output": "attempt 0: the same run's B1 reply for this instance and model",
+    "final_output": "the latest attempt with a reply",
+    "flagged": "attempt 0 returned no reply, or its reply failed the parse, V0 or V1 (the condition that starts B2's one retry)",
+    "accepted": null,
+    "no_check": "",
+    "no_correction": "",
+    "no_abstain": "B2 does not abstain: every output is returned",
+    "left_out": {
+     "first_output": "no stored B1 row for this instance and model, so attempt 0 was not scored",
+     "flagged": "no stored B2 row for this instance and model"
+    }
+   },
+   "tune": {
+    "short": {
+     "n": 59,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 22,
+      "n": 59,
+      "rate": 0.3729,
+      "wilson95": [
+       0.2608,
+       0.5005
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 34,
+      "n": 59,
+      "rate": 0.5763,
+      "wilson95": [
+       0.4493,
+       0.6939
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 32,
+      "n": 37,
+      "rate": 0.8649,
+      "wilson95": [
+       0.7202,
+       0.9409
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1487
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 12,
+      "n": 37,
+      "rate": 0.3243,
+      "wilson95": [
+       0.1963,
+       0.4854
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 50,
+      "n": 59,
+      "rate": 0.8475,
+      "wilson95": [
+       0.7348,
+       0.9176
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0015889,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0027573,
+      "left_out": 0
+     }
+    },
+    "long": {
+     "n": 0,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "final_accuracy": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "error_detection": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "false_flag": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "correction": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "right_to_wrong": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "incorrect_accepted": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "runnable": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "accepted": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "usd_per_instance": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "usd_per_correct": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     }
+    },
+    "all": {
+     "n": 59,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 22,
+      "n": 59,
+      "rate": 0.3729,
+      "wilson95": [
+       0.2608,
+       0.5005
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 34,
+      "n": 59,
+      "rate": 0.5763,
+      "wilson95": [
+       0.4493,
+       0.6939
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 32,
+      "n": 37,
+      "rate": 0.8649,
+      "wilson95": [
+       0.7202,
+       0.9409
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1487
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 12,
+      "n": 37,
+      "rate": 0.3243,
+      "wilson95": [
+       0.1963,
+       0.4854
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 50,
+      "n": 59,
+      "rate": 0.8475,
+      "wilson95": [
+       0.7348,
+       0.9176
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0015889,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0027573,
+      "left_out": 0
+     }
+    }
+   },
+   "holdout": {
+    "n": 15,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "k": 0,
+     "n": 15,
+     "left_out": 0
+    },
+    "final_accuracy": {
+     "k": 3,
+     "n": 15,
+     "left_out": 0
+    },
+    "error_detection": {
+     "k": 11,
+     "n": 15,
+     "left_out": 0
+    },
+    "false_flag": {
+     "absent": "no correct first output"
+    },
+    "correction": {
+     "k": 3,
+     "n": 15,
+     "left_out": 0
+    },
+    "right_to_wrong": 0,
+    "incorrect_accepted": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "incorrect_accepted_of_all": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "runnable": {
+     "k": 12,
+     "n": 15,
+     "left_out": 0
+    },
+    "accepted": {
+     "absent": "B2 does not abstain: every output is returned"
+    }
+   }
+  },
+  "loop-glm-short": {
+   "name": "Repair loop GLM",
+   "architecture": "loop and selection",
+   "model": "z-ai/glm-5.3-flash",
+   "population": "short",
+   "source": "runs/m4-dev",
+   "kind": "Repair loop",
+   "definitions": {
+    "first_output": "the first compile's reply, scored as the baselines run's GLM attempt 0 when it is the same call",
+    "final_output": "the best guess at the chosen R_max, accepted or abstained on",
+    "flagged": "the first compile returned no reply or did not pass its checks, or the run abstained without a repair",
+    "accepted": "the run accepted its output",
+    "no_check": "",
+    "no_correction": "",
+    "no_abstain": "",
+    "left_out": {
+     "first_output": "the first compile is not the baselines run's GLM attempt 0 (cache keys differ), so it was not scored, or no stored row",
+     "flagged": "the first compile passed its checks and the replay then needed a call the run never made, so the later check is unknown, or no stored row",
+     "accepted": "the replay needed a call the run never made, or no stored row"
+    }
+   },
+   "tune": {
+    "short": {
+     "n": 59,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 26,
+      "n": 59,
+      "rate": 0.4407,
+      "wilson95": [
+       0.3215,
+       0.5671
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 41,
+      "n": 59,
+      "rate": 0.6949,
+      "wilson95": [
+       0.5685,
+       0.7975
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 28,
+      "n": 33,
+      "rate": 0.8485,
+      "wilson95": [
+       0.6908,
+       0.9335
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 14,
+      "n": 26,
+      "rate": 0.5385,
+      "wilson95": [
+       0.3546,
+       0.7124
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 15,
+      "n": 33,
+      "rate": 0.4545,
+      "wilson95": [
+       0.2984,
+       0.6201
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "k": 13,
+      "n": 42,
+      "rate": 0.3095,
+      "wilson95": [
+       0.1907,
+       0.4603
+      ],
+      "left_out": 0
+     },
+     "incorrect_accepted_of_all": {
+      "k": 13,
+      "n": 59,
+      "left_out": 0
+     },
+     "runnable": {
+      "k": 58,
+      "n": 59,
+      "rate": 0.9831,
+      "wilson95": [
+       0.91,
+       0.997
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "k": 42,
+      "n": 59,
+      "rate": 0.7119,
+      "wilson95": [
+       0.5862,
+       0.8116
+      ],
+      "left_out": 0
+     },
+     "usd_per_instance": {
+      "usd": 0.0004156,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.000598,
+      "left_out": 0
+     }
+    },
+    "long": {
+     "n": 0,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "final_accuracy": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "error_detection": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "false_flag": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "correction": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "right_to_wrong": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "incorrect_accepted": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "runnable": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "accepted": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "usd_per_instance": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "usd_per_correct": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     }
+    },
+    "all": {
+     "n": 59,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 26,
+      "n": 59,
+      "rate": 0.4407,
+      "wilson95": [
+       0.3215,
+       0.5671
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 41,
+      "n": 59,
+      "rate": 0.6949,
+      "wilson95": [
+       0.5685,
+       0.7975
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 28,
+      "n": 33,
+      "rate": 0.8485,
+      "wilson95": [
+       0.6908,
+       0.9335
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 14,
+      "n": 26,
+      "rate": 0.5385,
+      "wilson95": [
+       0.3546,
+       0.7124
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 15,
+      "n": 33,
+      "rate": 0.4545,
+      "wilson95": [
+       0.2984,
+       0.6201
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "k": 13,
+      "n": 42,
+      "rate": 0.3095,
+      "wilson95": [
+       0.1907,
+       0.4603
+      ],
+      "left_out": 0
+     },
+     "incorrect_accepted_of_all": {
+      "k": 13,
+      "n": 59,
+      "left_out": 0
+     },
+     "runnable": {
+      "k": 58,
+      "n": 59,
+      "rate": 0.9831,
+      "wilson95": [
+       0.91,
+       0.997
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "k": 42,
+      "n": 59,
+      "rate": 0.7119,
+      "wilson95": [
+       0.5862,
+       0.8116
+      ],
+      "left_out": 0
+     },
+     "usd_per_instance": {
+      "usd": 0.0004156,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.000598,
+      "left_out": 0
+     }
+    }
+   },
+   "holdout": {
+    "n": 15,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "k": 1,
+     "n": 15,
+     "left_out": 0
+    },
+    "final_accuracy": {
+     "k": 9,
+     "n": 15,
+     "left_out": 0
+    },
+    "error_detection": {
+     "k": 13,
+     "n": 14,
+     "left_out": 0
+    },
+    "false_flag": {
+     "k": 0,
+     "n": 1,
+     "left_out": 0
+    },
+    "correction": {
+     "k": 8,
+     "n": 14,
+     "left_out": 0
+    },
+    "right_to_wrong": 0,
+    "incorrect_accepted": {
+     "k": 2,
+     "n": 7,
+     "left_out": 0
+    },
+    "incorrect_accepted_of_all": {
+     "k": 2,
+     "n": 15,
+     "left_out": 0
+    },
+    "runnable": {
+     "k": 15,
+     "n": 15,
+     "left_out": 0
+    },
+    "accepted": {
+     "k": 7,
+     "n": 15,
+     "left_out": 0
+    }
+   }
+  },
+  "b2n-glm-short": {
+   "name": "B2-n GLM (3 samples)",
+   "architecture": "loop and selection",
+   "model": "z-ai/glm-5.3-flash",
+   "population": "short",
+   "source": "runs/m4-dev",
+   "kind": "Self-consistency",
+   "definitions": {
+    "first_output": "sample 0's attempt 0: the baselines run's GLM B1 reply",
+    "final_output": "the sample chosen by behavioural-majority selection among 3",
+    "flagged": "sample 0's attempt 0 failed B2's retry check, or sample 0 is not in the winning behavioural cluster",
+    "accepted": null,
+    "no_check": "",
+    "no_correction": "",
+    "no_abstain": "self-consistency does not abstain: the selected output is always returned",
+    "left_out": {
+     "first_output": "no stored B1 GLM row for this instance, so sample 0's attempt 0 was not scored",
+     "flagged": "no stored baselines-run B2 GLM row for this instance"
+    }
+   },
+   "tune": {
+    "short": {
+     "n": 59,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 26,
+      "n": 59,
+      "rate": 0.4407,
+      "wilson95": [
+       0.3215,
+       0.5671
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 45,
+      "n": 59,
+      "rate": 0.7627,
+      "wilson95": [
+       0.6403,
+       0.8531
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 30,
+      "n": 33,
+      "rate": 0.9091,
+      "wilson95": [
+       0.7643,
+       0.9686
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 1,
+      "n": 26,
+      "rate": 0.0385,
+      "wilson95": [
+       0.0068,
+       0.1889
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 20,
+      "n": 33,
+      "rate": 0.6061,
+      "wilson95": [
+       0.4368,
+       0.7532
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 1,
+     "incorrect_accepted": {
+      "absent": "self-consistency does not abstain: the selected output is always returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "self-consistency does not abstain: the selected output is always returned"
+     },
+     "runnable": {
+      "k": 59,
+      "n": 59,
+      "rate": 1.0,
+      "wilson95": [
+       0.9389,
+       1.0
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "self-consistency does not abstain: the selected output is always returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0008312,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0010899,
+      "left_out": 0
+     }
+    },
+    "long": {
+     "n": 0,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "final_accuracy": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "error_detection": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "false_flag": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "correction": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "right_to_wrong": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "incorrect_accepted": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "runnable": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "accepted": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "usd_per_instance": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "usd_per_correct": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     }
+    },
+    "all": {
+     "n": 59,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 26,
+      "n": 59,
+      "rate": 0.4407,
+      "wilson95": [
+       0.3215,
+       0.5671
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 45,
+      "n": 59,
+      "rate": 0.7627,
+      "wilson95": [
+       0.6403,
+       0.8531
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 30,
+      "n": 33,
+      "rate": 0.9091,
+      "wilson95": [
+       0.7643,
+       0.9686
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 1,
+      "n": 26,
+      "rate": 0.0385,
+      "wilson95": [
+       0.0068,
+       0.1889
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 20,
+      "n": 33,
+      "rate": 0.6061,
+      "wilson95": [
+       0.4368,
+       0.7532
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 1,
+     "incorrect_accepted": {
+      "absent": "self-consistency does not abstain: the selected output is always returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "self-consistency does not abstain: the selected output is always returned"
+     },
+     "runnable": {
+      "k": 59,
+      "n": 59,
+      "rate": 1.0,
+      "wilson95": [
+       0.9389,
+       1.0
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "self-consistency does not abstain: the selected output is always returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0008312,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0010899,
+      "left_out": 0
+     }
+    }
+   },
+   "holdout": {
+    "n": 15,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "k": 1,
+     "n": 15,
+     "left_out": 0
+    },
+    "final_accuracy": {
+     "k": 8,
+     "n": 15,
+     "left_out": 0
+    },
+    "error_detection": {
+     "k": 14,
+     "n": 14,
+     "left_out": 0
+    },
+    "false_flag": {
+     "k": 0,
+     "n": 1,
+     "left_out": 0
+    },
+    "correction": {
+     "k": 7,
+     "n": 14,
+     "left_out": 0
+    },
+    "right_to_wrong": 0,
+    "incorrect_accepted": {
+     "absent": "self-consistency does not abstain: the selected output is always returned"
+    },
+    "incorrect_accepted_of_all": {
+     "absent": "self-consistency does not abstain: the selected output is always returned"
+    },
+    "runnable": {
+     "k": 15,
+     "n": 15,
+     "left_out": 0
+    },
+    "accepted": {
+     "absent": "self-consistency does not abstain: the selected output is always returned"
+    }
+   }
+  },
+  "full-system-short": {
+   "name": "Full system, dev proxy",
+   "architecture": "loop and selection",
+   "model": "z-ai/glm-5.3-flash",
+   "population": "short",
+   "source": "runs/m4-dev",
+   "kind": "Full system (dev proxy)",
+   "definitions": {
+    "first_output": "the first compile's reply, scored as the baselines run's GLM attempt 0 when it is the same call",
+    "final_output": "the best guess of the proxy replay",
+    "flagged": "the first compile returned no reply or did not pass its checks, or the run abstained without a repair (the checks include V5, whose load is scaled from the answer key: not a label-free check; this arm is a dev proxy; the abstain clause covers V4 over tau)",
+    "accepted": "the run accepted its output",
+    "no_check": "",
+    "no_correction": "",
+    "no_abstain": "",
+    "left_out": {
+     "first_output": "the first compile is not the baselines run's GLM attempt 0 (cache keys differ), so it was not scored, or no stored row",
+     "flagged": "the first compile passed its checks and the replay then needed a call the run never made, so the later check is unknown, or no stored row",
+     "accepted": "the replay needed a call the run never made, or no stored row"
+    }
+   },
+   "tune": {
+    "short": {
+     "n": 59,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 26,
+      "n": 59,
+      "rate": 0.4407,
+      "wilson95": [
+       0.3215,
+       0.5671
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 41,
+      "n": 59,
+      "rate": 0.6949,
+      "wilson95": [
+       0.5685,
+       0.7975
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 28,
+      "n": 33,
+      "rate": 0.8485,
+      "wilson95": [
+       0.6908,
+       0.9335
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 14,
+      "n": 26,
+      "rate": 0.5385,
+      "wilson95": [
+       0.3546,
+       0.7124
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 15,
+      "n": 33,
+      "rate": 0.4545,
+      "wilson95": [
+       0.2984,
+       0.6201
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "k": 13,
+      "n": 42,
+      "rate": 0.3095,
+      "wilson95": [
+       0.1907,
+       0.4603
+      ],
+      "left_out": 0
+     },
+     "incorrect_accepted_of_all": {
+      "k": 13,
+      "n": 59,
+      "left_out": 0
+     },
+     "runnable": {
+      "k": 58,
+      "n": 59,
+      "rate": 0.9831,
+      "wilson95": [
+       0.91,
+       0.997
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "k": 42,
+      "n": 59,
+      "rate": 0.7119,
+      "wilson95": [
+       0.5862,
+       0.8116
+      ],
+      "left_out": 0
+     },
+     "usd_per_instance": {
+      "usd": 0.0009332,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0013429,
+      "left_out": 0
+     }
+    },
+    "long": {
+     "n": 0,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "final_accuracy": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "error_detection": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "false_flag": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "correction": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "right_to_wrong": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "incorrect_accepted": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "runnable": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "accepted": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "usd_per_instance": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     },
+     "usd_per_correct": {
+      "absent": "the arm ran on documents up to 20k tokens only"
+     }
+    },
+    "all": {
+     "n": 59,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 26,
+      "n": 59,
+      "rate": 0.4407,
+      "wilson95": [
+       0.3215,
+       0.5671
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 41,
+      "n": 59,
+      "rate": 0.6949,
+      "wilson95": [
+       0.5685,
+       0.7975
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 28,
+      "n": 33,
+      "rate": 0.8485,
+      "wilson95": [
+       0.6908,
+       0.9335
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 14,
+      "n": 26,
+      "rate": 0.5385,
+      "wilson95": [
+       0.3546,
+       0.7124
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 15,
+      "n": 33,
+      "rate": 0.4545,
+      "wilson95": [
+       0.2984,
+       0.6201
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "k": 13,
+      "n": 42,
+      "rate": 0.3095,
+      "wilson95": [
+       0.1907,
+       0.4603
+      ],
+      "left_out": 0
+     },
+     "incorrect_accepted_of_all": {
+      "k": 13,
+      "n": 59,
+      "left_out": 0
+     },
+     "runnable": {
+      "k": 58,
+      "n": 59,
+      "rate": 0.9831,
+      "wilson95": [
+       0.91,
+       0.997
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "k": 42,
+      "n": 59,
+      "rate": 0.7119,
+      "wilson95": [
+       0.5862,
+       0.8116
+      ],
+      "left_out": 0
+     },
+     "usd_per_instance": {
+      "usd": 0.0009332,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0013429,
+      "left_out": 0
+     }
+    }
+   },
+   "holdout": {
+    "n": 15,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "k": 1,
+     "n": 15,
+     "left_out": 0
+    },
+    "final_accuracy": {
+     "k": 9,
+     "n": 15,
+     "left_out": 0
+    },
+    "error_detection": {
+     "k": 13,
+     "n": 14,
+     "left_out": 0
+    },
+    "false_flag": {
+     "k": 0,
+     "n": 1,
+     "left_out": 0
+    },
+    "correction": {
+     "k": 8,
+     "n": 14,
+     "left_out": 0
+    },
+    "right_to_wrong": 0,
+    "incorrect_accepted": {
+     "k": 2,
+     "n": 7,
+     "left_out": 0
+    },
+    "incorrect_accepted_of_all": {
+     "k": 2,
+     "n": 15,
+     "left_out": 0
+    },
+    "runnable": {
+     "k": 15,
+     "n": 15,
+     "left_out": 0
+    },
+    "accepted": {
+     "k": 7,
+     "n": 15,
+     "left_out": 0
+    }
+   }
+  },
+  "b1-glm-long": {
+   "name": "B1 GLM",
+   "architecture": "single call, whole document",
+   "model": "z-ai/glm-5.3-flash",
+   "population": "long",
+   "source": "runs/long-dev",
+   "kind": "B1",
+   "definitions": {
+    "first_output": "the one call's reply",
+    "final_output": "the same reply",
+    "flagged": null,
+    "accepted": null,
+    "no_check": "B1 runs no check on its output",
+    "no_correction": "B1 has no correction step",
+    "no_abstain": "B1 does not abstain: every output is returned",
+    "left_out": {}
+   },
+   "tune": {
+    "short": {
+     "n": 0,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "final_accuracy": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "error_detection": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "false_flag": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "correction": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "right_to_wrong": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "incorrect_accepted": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "runnable": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "accepted": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "usd_per_instance": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "usd_per_correct": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     }
+    },
+    "long": {
+     "n": 39,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 17,
+      "n": 39,
+      "rate": 0.4359,
+      "wilson95": [
+       0.293,
+       0.5902
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 17,
+      "n": 39,
+      "rate": 0.4359,
+      "wilson95": [
+       0.293,
+       0.5902
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "absent": "B1 runs no check on its output"
+     },
+     "false_flag": {
+      "absent": "B1 runs no check on its output"
+     },
+     "correction": {
+      "absent": "B1 has no correction step"
+     },
+     "right_to_wrong": {
+      "absent": "B1 has no correction step"
+     },
+     "incorrect_accepted": {
+      "absent": "B1 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B1 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 37,
+      "n": 39,
+      "rate": 0.9487,
+      "wilson95": [
+       0.8311,
+       0.9858
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B1 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0017265,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0039609,
+      "left_out": 0
+     }
+    },
+    "all": {
+     "n": 39,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 17,
+      "n": 39,
+      "rate": 0.4359,
+      "wilson95": [
+       0.293,
+       0.5902
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 17,
+      "n": 39,
+      "rate": 0.4359,
+      "wilson95": [
+       0.293,
+       0.5902
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "absent": "B1 runs no check on its output"
+     },
+     "false_flag": {
+      "absent": "B1 runs no check on its output"
+     },
+     "correction": {
+      "absent": "B1 has no correction step"
+     },
+     "right_to_wrong": {
+      "absent": "B1 has no correction step"
+     },
+     "incorrect_accepted": {
+      "absent": "B1 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B1 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 37,
+      "n": 39,
+      "rate": 0.9487,
+      "wilson95": [
+       0.8311,
+       0.9858
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B1 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0017265,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0039609,
+      "left_out": 0
+     }
+    }
+   },
+   "holdout": {
+    "n": 0,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "absent": "no instance in this group"
+    },
+    "final_accuracy": {
+     "absent": "no instance in this group"
+    },
+    "error_detection": {
+     "absent": "no instance in this group"
+    },
+    "false_flag": {
+     "absent": "no instance in this group"
+    },
+    "correction": {
+     "absent": "no instance in this group"
+    },
+    "right_to_wrong": {
+     "absent": "no instance in this group"
+    },
+    "incorrect_accepted": {
+     "absent": "no instance in this group"
+    },
+    "incorrect_accepted_of_all": {
+     "absent": "no instance in this group"
+    },
+    "runnable": {
+     "absent": "no instance in this group"
+    },
+    "accepted": {
+     "absent": "no instance in this group"
+    }
+   }
+  },
+  "b2-glm-long": {
+   "name": "B2 GLM",
+   "architecture": "single call, whole document",
+   "model": "z-ai/glm-5.3-flash",
+   "population": "long",
+   "source": "runs/long-dev",
+   "kind": "B2",
+   "definitions": {
+    "first_output": "attempt 0: the same run's B1 reply for this instance and model",
+    "final_output": "the latest attempt with a reply",
+    "flagged": "attempt 0 returned no reply, or its reply failed the parse, V0 or V1 (the condition that starts B2's one retry)",
+    "accepted": null,
+    "no_check": "",
+    "no_correction": "",
+    "no_abstain": "B2 does not abstain: every output is returned",
+    "left_out": {
+     "first_output": "no stored B1 row for this instance and model, so attempt 0 was not scored",
+     "flagged": "no stored B2 row for this instance and model"
+    }
+   },
+   "tune": {
+    "short": {
+     "n": 0,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "final_accuracy": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "error_detection": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "false_flag": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "correction": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "right_to_wrong": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "incorrect_accepted": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "runnable": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "accepted": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "usd_per_instance": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "usd_per_correct": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     }
+    },
+    "long": {
+     "n": 39,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 17,
+      "n": 39,
+      "rate": 0.4359,
+      "wilson95": [
+       0.293,
+       0.5902
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 17,
+      "n": 39,
+      "rate": 0.4359,
+      "wilson95": [
+       0.293,
+       0.5902
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 5,
+      "n": 22,
+      "rate": 0.2273,
+      "wilson95": [
+       0.1012,
+       0.4344
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 17,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1843
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1487
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 39,
+      "n": 39,
+      "rate": 1.0,
+      "wilson95": [
+       0.9103,
+       1.0
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0019687,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0045164,
+      "left_out": 0
+     }
+    },
+    "all": {
+     "n": 39,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 17,
+      "n": 39,
+      "rate": 0.4359,
+      "wilson95": [
+       0.293,
+       0.5902
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 17,
+      "n": 39,
+      "rate": 0.4359,
+      "wilson95": [
+       0.293,
+       0.5902
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 5,
+      "n": 22,
+      "rate": 0.2273,
+      "wilson95": [
+       0.1012,
+       0.4344
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 17,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1843
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1487
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 39,
+      "n": 39,
+      "rate": 1.0,
+      "wilson95": [
+       0.9103,
+       1.0
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0019687,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0045164,
+      "left_out": 0
+     }
+    }
+   },
+   "holdout": {
+    "n": 0,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "absent": "no instance in this group"
+    },
+    "final_accuracy": {
+     "absent": "no instance in this group"
+    },
+    "error_detection": {
+     "absent": "no instance in this group"
+    },
+    "false_flag": {
+     "absent": "no instance in this group"
+    },
+    "correction": {
+     "absent": "no instance in this group"
+    },
+    "right_to_wrong": {
+     "absent": "no instance in this group"
+    },
+    "incorrect_accepted": {
+     "absent": "no instance in this group"
+    },
+    "incorrect_accepted_of_all": {
+     "absent": "no instance in this group"
+    },
+    "runnable": {
+     "absent": "no instance in this group"
+    },
+    "accepted": {
+     "absent": "no instance in this group"
+    }
+   }
+  },
+  "retrieval-k3-glm-long": {
+   "name": "Retrieval k=3, B2 GLM",
+   "architecture": "single call, retrieved pages",
+   "model": "z-ai/glm-5.3-flash",
+   "population": "long",
+   "source": "runs/retrieval-k3",
+   "kind": "B2",
+   "definitions": {
+    "first_output": "attempt 0: the same run's B1 reply for this instance and model",
+    "final_output": "the latest attempt with a reply",
+    "flagged": "attempt 0 returned no reply, or its reply failed the parse, V0 or V1 (the condition that starts B2's one retry)",
+    "accepted": null,
+    "no_check": "",
+    "no_correction": "",
+    "no_abstain": "B2 does not abstain: every output is returned",
+    "left_out": {
+     "first_output": "no stored B1 row for this instance and model, so attempt 0 was not scored",
+     "flagged": "no stored B2 row for this instance and model"
+    }
+   },
+   "tune": {
+    "short": {
+     "n": 0,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "final_accuracy": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "error_detection": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "false_flag": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "correction": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "right_to_wrong": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "incorrect_accepted": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "runnable": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "accepted": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "usd_per_instance": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "usd_per_correct": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     }
+    },
+    "long": {
+     "n": 39,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 12,
+      "n": 39,
+      "rate": 0.3077,
+      "wilson95": [
+       0.1857,
+       0.4642
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 13,
+      "n": 39,
+      "rate": 0.3333,
+      "wilson95": [
+       0.2063,
+       0.4902
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 17,
+      "n": 27,
+      "rate": 0.6296,
+      "wilson95": [
+       0.4423,
+       0.7847
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 12,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.2425
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 1,
+      "n": 27,
+      "rate": 0.037,
+      "wilson95": [
+       0.0066,
+       0.1828
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 36,
+      "n": 39,
+      "rate": 0.9231,
+      "wilson95": [
+       0.7968,
+       0.9735
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.000273,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0008189,
+      "left_out": 0
+     }
+    },
+    "all": {
+     "n": 39,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 12,
+      "n": 39,
+      "rate": 0.3077,
+      "wilson95": [
+       0.1857,
+       0.4642
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 13,
+      "n": 39,
+      "rate": 0.3333,
+      "wilson95": [
+       0.2063,
+       0.4902
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 17,
+      "n": 27,
+      "rate": 0.6296,
+      "wilson95": [
+       0.4423,
+       0.7847
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 12,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.2425
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 1,
+      "n": 27,
+      "rate": 0.037,
+      "wilson95": [
+       0.0066,
+       0.1828
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 36,
+      "n": 39,
+      "rate": 0.9231,
+      "wilson95": [
+       0.7968,
+       0.9735
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.000273,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0008189,
+      "left_out": 0
+     }
+    }
+   },
+   "holdout": {
+    "n": 0,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "absent": "no instance in this group"
+    },
+    "final_accuracy": {
+     "absent": "no instance in this group"
+    },
+    "error_detection": {
+     "absent": "no instance in this group"
+    },
+    "false_flag": {
+     "absent": "no instance in this group"
+    },
+    "correction": {
+     "absent": "no instance in this group"
+    },
+    "right_to_wrong": {
+     "absent": "no instance in this group"
+    },
+    "incorrect_accepted": {
+     "absent": "no instance in this group"
+    },
+    "incorrect_accepted_of_all": {
+     "absent": "no instance in this group"
+    },
+    "runnable": {
+     "absent": "no instance in this group"
+    },
+    "accepted": {
+     "absent": "no instance in this group"
+    }
+   }
+  },
+  "retrieval-k5-glm-long": {
+   "name": "Retrieval k=5, B2 GLM",
+   "architecture": "single call, retrieved pages",
+   "model": "z-ai/glm-5.3-flash",
+   "population": "long",
+   "source": "runs/retrieval-k5",
+   "kind": "B2",
+   "definitions": {
+    "first_output": "attempt 0: the same run's B1 reply for this instance and model",
+    "final_output": "the latest attempt with a reply",
+    "flagged": "attempt 0 returned no reply, or its reply failed the parse, V0 or V1 (the condition that starts B2's one retry)",
+    "accepted": null,
+    "no_check": "",
+    "no_correction": "",
+    "no_abstain": "B2 does not abstain: every output is returned",
+    "left_out": {
+     "first_output": "no stored B1 row for this instance and model, so attempt 0 was not scored",
+     "flagged": "no stored B2 row for this instance and model"
+    }
+   },
+   "tune": {
+    "short": {
+     "n": 0,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "final_accuracy": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "error_detection": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "false_flag": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "correction": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "right_to_wrong": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "incorrect_accepted": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "runnable": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "accepted": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "usd_per_instance": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "usd_per_correct": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     }
+    },
+    "long": {
+     "n": 39,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 14,
+      "n": 39,
+      "rate": 0.359,
+      "wilson95": [
+       0.2274,
+       0.5158
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 14,
+      "n": 39,
+      "rate": 0.359,
+      "wilson95": [
+       0.2274,
+       0.5158
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 11,
+      "n": 25,
+      "rate": 0.44,
+      "wilson95": [
+       0.2667,
+       0.6293
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 14,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.2153
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1332
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 35,
+      "n": 39,
+      "rate": 0.8974,
+      "wilson95": [
+       0.7642,
+       0.9594
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0003116,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0008681,
+      "left_out": 0
+     }
+    },
+    "all": {
+     "n": 39,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 14,
+      "n": 39,
+      "rate": 0.359,
+      "wilson95": [
+       0.2274,
+       0.5158
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 14,
+      "n": 39,
+      "rate": 0.359,
+      "wilson95": [
+       0.2274,
+       0.5158
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 11,
+      "n": 25,
+      "rate": 0.44,
+      "wilson95": [
+       0.2667,
+       0.6293
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 14,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.2153
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1332
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 35,
+      "n": 39,
+      "rate": 0.8974,
+      "wilson95": [
+       0.7642,
+       0.9594
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0003116,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0008681,
+      "left_out": 0
+     }
+    }
+   },
+   "holdout": {
+    "n": 0,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "absent": "no instance in this group"
+    },
+    "final_accuracy": {
+     "absent": "no instance in this group"
+    },
+    "error_detection": {
+     "absent": "no instance in this group"
+    },
+    "false_flag": {
+     "absent": "no instance in this group"
+    },
+    "correction": {
+     "absent": "no instance in this group"
+    },
+    "right_to_wrong": {
+     "absent": "no instance in this group"
+    },
+    "incorrect_accepted": {
+     "absent": "no instance in this group"
+    },
+    "incorrect_accepted_of_all": {
+     "absent": "no instance in this group"
+    },
+    "runnable": {
+     "absent": "no instance in this group"
+    },
+    "accepted": {
+     "absent": "no instance in this group"
+    }
+   }
+  },
+  "retrieval-k10-glm-long": {
+   "name": "Retrieval k=10, B2 GLM",
+   "architecture": "single call, retrieved pages",
+   "model": "z-ai/glm-5.3-flash",
+   "population": "long",
+   "source": "runs/retrieval-k10",
+   "kind": "B2",
+   "definitions": {
+    "first_output": "attempt 0: the same run's B1 reply for this instance and model",
+    "final_output": "the latest attempt with a reply",
+    "flagged": "attempt 0 returned no reply, or its reply failed the parse, V0 or V1 (the condition that starts B2's one retry)",
+    "accepted": null,
+    "no_check": "",
+    "no_correction": "",
+    "no_abstain": "B2 does not abstain: every output is returned",
+    "left_out": {
+     "first_output": "no stored B1 row for this instance and model, so attempt 0 was not scored",
+     "flagged": "no stored B2 row for this instance and model"
+    }
+   },
+   "tune": {
+    "short": {
+     "n": 0,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "final_accuracy": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "error_detection": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "false_flag": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "correction": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "right_to_wrong": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "incorrect_accepted": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "runnable": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "accepted": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "usd_per_instance": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     },
+     "usd_per_correct": {
+      "absent": "the arm ran on documents over 20k tokens only"
+     }
+    },
+    "long": {
+     "n": 39,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 14,
+      "n": 39,
+      "rate": 0.359,
+      "wilson95": [
+       0.2274,
+       0.5158
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 14,
+      "n": 39,
+      "rate": 0.359,
+      "wilson95": [
+       0.2274,
+       0.5158
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 9,
+      "n": 25,
+      "rate": 0.36,
+      "wilson95": [
+       0.2025,
+       0.5548
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 14,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.2153
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1332
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 39,
+      "n": 39,
+      "rate": 1.0,
+      "wilson95": [
+       0.9103,
+       1.0
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0004915,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0013693,
+      "left_out": 0
+     }
+    },
+    "all": {
+     "n": 39,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 14,
+      "n": 39,
+      "rate": 0.359,
+      "wilson95": [
+       0.2274,
+       0.5158
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 14,
+      "n": 39,
+      "rate": 0.359,
+      "wilson95": [
+       0.2274,
+       0.5158
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 9,
+      "n": 25,
+      "rate": 0.36,
+      "wilson95": [
+       0.2025,
+       0.5548
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 14,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.2153
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1332
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 39,
+      "n": 39,
+      "rate": 1.0,
+      "wilson95": [
+       0.9103,
+       1.0
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0004915,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0013693,
+      "left_out": 0
+     }
+    }
+   },
+   "holdout": {
+    "n": 0,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "absent": "no instance in this group"
+    },
+    "final_accuracy": {
+     "absent": "no instance in this group"
+    },
+    "error_detection": {
+     "absent": "no instance in this group"
+    },
+    "false_flag": {
+     "absent": "no instance in this group"
+    },
+    "correction": {
+     "absent": "no instance in this group"
+    },
+    "right_to_wrong": {
+     "absent": "no instance in this group"
+    },
+    "incorrect_accepted": {
+     "absent": "no instance in this group"
+    },
+    "incorrect_accepted_of_all": {
+     "absent": "no instance in this group"
+    },
+    "runnable": {
+     "absent": "no instance in this group"
+    },
+    "accepted": {
+     "absent": "no instance in this group"
+    }
+   }
+  },
+  "b2-glm-all": {
+   "name": "B2 GLM, whole document",
+   "architecture": "single call, whole document",
+   "model": "z-ai/glm-5.3-flash",
+   "population": "all",
+   "source": "runs/m4-dev + runs/long-dev",
+   "kind": "B2",
+   "definitions": {
+    "first_output": "attempt 0: the same run's B1 reply for this instance and model",
+    "final_output": "the latest attempt with a reply",
+    "flagged": "attempt 0 returned no reply, or its reply failed the parse, V0 or V1 (the condition that starts B2's one retry)",
+    "accepted": null,
+    "no_check": "",
+    "no_correction": "",
+    "no_abstain": "B2 does not abstain: every output is returned",
+    "left_out": {
+     "first_output": "no stored B1 row for this instance and model, so attempt 0 was not scored",
+     "flagged": "no stored B2 row for this instance and model"
+    }
+   },
+   "tune": {
+    "short": {
+     "n": 59,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 26,
+      "n": 59,
+      "rate": 0.4407,
+      "wilson95": [
+       0.3215,
+       0.5671
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 40,
+      "n": 59,
+      "rate": 0.678,
+      "wilson95": [
+       0.5511,
+       0.7831
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 26,
+      "n": 33,
+      "rate": 0.7879,
+      "wilson95": [
+       0.6225,
+       0.8932
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 26,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1287
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 14,
+      "n": 33,
+      "rate": 0.4242,
+      "wilson95": [
+       0.2724,
+       0.5919
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 56,
+      "n": 59,
+      "rate": 0.9492,
+      "wilson95": [
+       0.8608,
+       0.9826
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0002806,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0004138,
+      "left_out": 0
+     }
+    },
+    "long": {
+     "n": 39,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 17,
+      "n": 39,
+      "rate": 0.4359,
+      "wilson95": [
+       0.293,
+       0.5902
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 17,
+      "n": 39,
+      "rate": 0.4359,
+      "wilson95": [
+       0.293,
+       0.5902
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 5,
+      "n": 22,
+      "rate": 0.2273,
+      "wilson95": [
+       0.1012,
+       0.4344
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 17,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1843
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1487
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 39,
+      "n": 39,
+      "rate": 1.0,
+      "wilson95": [
+       0.9103,
+       1.0
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0019687,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0045164,
+      "left_out": 0
+     }
+    },
+    "all": {
+     "n": 98,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 43,
+      "n": 98,
+      "rate": 0.4388,
+      "wilson95": [
+       0.3447,
+       0.5375
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 57,
+      "n": 98,
+      "rate": 0.5816,
+      "wilson95": [
+       0.4827,
+       0.6744
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 31,
+      "n": 55,
+      "rate": 0.5636,
+      "wilson95": [
+       0.4327,
+       0.6863
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 43,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.082
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 14,
+      "n": 55,
+      "rate": 0.2545,
+      "wilson95": [
+       0.1581,
+       0.383
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 95,
+      "n": 98,
+      "rate": 0.9694,
+      "wilson95": [
+       0.9138,
+       0.9895
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0009524,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0016374,
+      "left_out": 0
+     }
+    }
+   },
+   "holdout": {
+    "n": 15,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "k": 1,
+     "n": 15,
+     "left_out": 0
+    },
+    "final_accuracy": {
+     "k": 7,
+     "n": 15,
+     "left_out": 0
+    },
+    "error_detection": {
+     "k": 13,
+     "n": 14,
+     "left_out": 0
+    },
+    "false_flag": {
+     "k": 0,
+     "n": 1,
+     "left_out": 0
+    },
+    "correction": {
+     "k": 6,
+     "n": 14,
+     "left_out": 0
+    },
+    "right_to_wrong": 0,
+    "incorrect_accepted": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "incorrect_accepted_of_all": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "runnable": {
+     "k": 13,
+     "n": 15,
+     "left_out": 0
+    },
+    "accepted": {
+     "absent": "B2 does not abstain: every output is returned"
+    }
+   }
+  },
+  "retrieval-glm-all": {
+   "name": "Retrieval k=5, B2 GLM",
+   "architecture": "single call, retrieved pages",
+   "model": "z-ai/glm-5.3-flash",
+   "population": "all",
+   "source": "runs/retrieval-default",
+   "kind": "B2",
+   "definitions": {
+    "first_output": "attempt 0: the same run's B1 reply for this instance and model",
+    "final_output": "the latest attempt with a reply",
+    "flagged": "attempt 0 returned no reply, or its reply failed the parse, V0 or V1 (the condition that starts B2's one retry)",
+    "accepted": null,
+    "no_check": "",
+    "no_correction": "",
+    "no_abstain": "B2 does not abstain: every output is returned",
+    "left_out": {
+     "first_output": "no stored B1 row for this instance and model, so attempt 0 was not scored",
+     "flagged": "no stored B2 row for this instance and model"
+    }
+   },
+   "tune": {
+    "short": {
+     "n": 59,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 27,
+      "n": 59,
+      "rate": 0.4576,
+      "wilson95": [
+       0.337,
+       0.5834
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 41,
+      "n": 59,
+      "rate": 0.6949,
+      "wilson95": [
+       0.5685,
+       0.7975
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 24,
+      "n": 32,
+      "rate": 0.75,
+      "wilson95": [
+       0.5789,
+       0.8675
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 27,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1246
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 14,
+      "n": 32,
+      "rate": 0.4375,
+      "wilson95": [
+       0.2817,
+       0.6067
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 56,
+      "n": 59,
+      "rate": 0.9492,
+      "wilson95": [
+       0.8608,
+       0.9826
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0002676,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.000385,
+      "left_out": 0
+     }
+    },
+    "long": {
+     "n": 39,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 14,
+      "n": 39,
+      "rate": 0.359,
+      "wilson95": [
+       0.2274,
+       0.5158
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 14,
+      "n": 39,
+      "rate": 0.359,
+      "wilson95": [
+       0.2274,
+       0.5158
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 11,
+      "n": 25,
+      "rate": 0.44,
+      "wilson95": [
+       0.2667,
+       0.6293
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 14,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.2153
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1332
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 35,
+      "n": 39,
+      "rate": 0.8974,
+      "wilson95": [
+       0.7642,
+       0.9594
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0003116,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0008681,
+      "left_out": 0
+     }
+    },
+    "all": {
+     "n": 98,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 41,
+      "n": 98,
+      "rate": 0.4184,
+      "wilson95": [
+       0.3256,
+       0.5173
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 55,
+      "n": 98,
+      "rate": 0.5612,
+      "wilson95": [
+       0.4625,
+       0.6553
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 35,
+      "n": 57,
+      "rate": 0.614,
+      "wilson95": [
+       0.4843,
+       0.7294
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 41,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.0857
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 14,
+      "n": 57,
+      "rate": 0.2456,
+      "wilson95": [
+       0.1523,
+       0.371
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 91,
+      "n": 98,
+      "rate": 0.9286,
+      "wilson95": [
+       0.8598,
+       0.965
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0002851,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.000508,
+      "left_out": 0
+     }
+    }
+   },
+   "holdout": {
+    "n": 15,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "k": 1,
+     "n": 15,
+     "left_out": 0
+    },
+    "final_accuracy": {
+     "k": 6,
+     "n": 15,
+     "left_out": 0
+    },
+    "error_detection": {
+     "k": 13,
+     "n": 14,
+     "left_out": 0
+    },
+    "false_flag": {
+     "k": 0,
+     "n": 1,
+     "left_out": 0
+    },
+    "correction": {
+     "k": 5,
+     "n": 14,
+     "left_out": 0
+    },
+    "right_to_wrong": 0,
+    "incorrect_accepted": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "incorrect_accepted_of_all": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "runnable": {
+     "k": 13,
+     "n": 15,
+     "left_out": 0
+    },
+    "accepted": {
+     "absent": "B2 does not abstain: every output is returned"
+    }
+   }
+  },
+  "retrieval-deepseek-all": {
+   "name": "Retrieval k=5, B2 DeepSeek",
+   "architecture": "single call, retrieved pages",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "population": "all",
+   "source": "runs/retrieval-default",
+   "kind": "B2",
+   "definitions": {
+    "first_output": "attempt 0: the same run's B1 reply for this instance and model",
+    "final_output": "the latest attempt with a reply",
+    "flagged": "attempt 0 returned no reply, or its reply failed the parse, V0 or V1 (the condition that starts B2's one retry)",
+    "accepted": null,
+    "no_check": "",
+    "no_correction": "",
+    "no_abstain": "B2 does not abstain: every output is returned",
+    "left_out": {
+     "first_output": "no stored B1 row for this instance and model, so attempt 0 was not scored",
+     "flagged": "no stored B2 row for this instance and model"
+    }
+   },
+   "tune": {
+    "short": {
+     "n": 59,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 33,
+      "n": 59,
+      "rate": 0.5593,
+      "wilson95": [
+       0.4329,
+       0.6785
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 41,
+      "n": 59,
+      "rate": 0.6949,
+      "wilson95": [
+       0.5685,
+       0.7975
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 16,
+      "n": 26,
+      "rate": 0.6154,
+      "wilson95": [
+       0.4253,
+       0.7757
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 33,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1043
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 8,
+      "n": 26,
+      "rate": 0.3077,
+      "wilson95": [
+       0.165,
+       0.4999
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 59,
+      "n": 59,
+      "rate": 1.0,
+      "wilson95": [
+       0.9389,
+       1.0
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0007231,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0010405,
+      "left_out": 0
+     }
+    },
+    "long": {
+     "n": 39,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 14,
+      "n": 39,
+      "rate": 0.359,
+      "wilson95": [
+       0.2274,
+       0.5158
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 14,
+      "n": 39,
+      "rate": 0.359,
+      "wilson95": [
+       0.2274,
+       0.5158
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 10,
+      "n": 25,
+      "rate": 0.4,
+      "wilson95": [
+       0.234,
+       0.5926
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 14,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.2153
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1332
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 36,
+      "n": 39,
+      "rate": 0.9231,
+      "wilson95": [
+       0.7968,
+       0.9735
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0007818,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0021778,
+      "left_out": 0
+     }
+    },
+    "all": {
+     "n": 98,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 47,
+      "n": 98,
+      "rate": 0.4796,
+      "wilson95": [
+       0.3833,
+       0.5774
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 55,
+      "n": 98,
+      "rate": 0.5612,
+      "wilson95": [
+       0.4625,
+       0.6553
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 26,
+      "n": 51,
+      "rate": 0.5098,
+      "wilson95": [
+       0.3768,
+       0.6414
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 47,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.0756
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 8,
+      "n": 51,
+      "rate": 0.1569,
+      "wilson95": [
+       0.0817,
+       0.2801
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 95,
+      "n": 98,
+      "rate": 0.9694,
+      "wilson95": [
+       0.9138,
+       0.9895
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0007464,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.00133,
+      "left_out": 0
+     }
+    }
+   },
+   "holdout": {
+    "n": 15,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "k": 1,
+     "n": 15,
+     "left_out": 0
+    },
+    "final_accuracy": {
+     "k": 5,
+     "n": 15,
+     "left_out": 0
+    },
+    "error_detection": {
+     "k": 10,
+     "n": 14,
+     "left_out": 0
+    },
+    "false_flag": {
+     "k": 0,
+     "n": 1,
+     "left_out": 0
+    },
+    "correction": {
+     "k": 4,
+     "n": 14,
+     "left_out": 0
+    },
+    "right_to_wrong": 0,
+    "incorrect_accepted": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "incorrect_accepted_of_all": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "runnable": {
+     "k": 15,
+     "n": 15,
+     "left_out": 0
+    },
+    "accepted": {
+     "absent": "B2 does not abstain: every output is returned"
+    }
+   }
+  },
+  "agent-v0-all": {
+   "name": "Agent DeepSeek, prompt v0",
+   "architecture": "tool-calling agent",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "population": "all",
+   "source": "runs/agent-tune-v0",
+   "kind": "Agent",
+   "definitions": {
+    "first_output": "the submitted program",
+    "final_output": "the same submission",
+    "flagged": "the run ended without a submission, or the submitted program failed the run's own V0 and V1 check",
+    "accepted": null,
+    "no_check": "",
+    "no_correction": "the run ends at its first submission: nothing after it corrects it",
+    "no_abstain": "the agent does not abstain: every submission is scored",
+    "left_out": {
+     "flagged": "no stored row with the run's end and check"
+    }
+   },
+   "tune": {
+    "short": {
+     "n": 59,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 37,
+      "n": 59,
+      "rate": 0.6271,
+      "wilson95": [
+       0.4995,
+       0.7392
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 37,
+      "n": 59,
+      "rate": 0.6271,
+      "wilson95": [
+       0.4995,
+       0.7392
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 9,
+      "n": 22,
+      "rate": 0.4091,
+      "wilson95": [
+       0.2326,
+       0.6127
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 37,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.0941
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "absent": "the run ends at its first submission: nothing after it corrects it"
+     },
+     "right_to_wrong": {
+      "absent": "the run ends at its first submission: nothing after it corrects it"
+     },
+     "incorrect_accepted": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "runnable": {
+      "k": 50,
+      "n": 59,
+      "rate": 0.8475,
+      "wilson95": [
+       0.7348,
+       0.9176
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "usd_per_instance": {
+      "usd": 0.0035918,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0057274,
+      "left_out": 0
+     }
+    },
+    "long": {
+     "n": 39,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 10,
+      "n": 39,
+      "rate": 0.2564,
+      "wilson95": [
+       0.1457,
+       0.4108
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 10,
+      "n": 39,
+      "rate": 0.2564,
+      "wilson95": [
+       0.1457,
+       0.4108
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 22,
+      "n": 29,
+      "rate": 0.7586,
+      "wilson95": [
+       0.5789,
+       0.8778
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 10,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.2775
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "absent": "the run ends at its first submission: nothing after it corrects it"
+     },
+     "right_to_wrong": {
+      "absent": "the run ends at its first submission: nothing after it corrects it"
+     },
+     "incorrect_accepted": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "runnable": {
+      "k": 17,
+      "n": 39,
+      "rate": 0.4359,
+      "wilson95": [
+       0.293,
+       0.5902
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "usd_per_instance": {
+      "usd": 0.0053152,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0207294,
+      "left_out": 0
+     }
+    },
+    "all": {
+     "n": 98,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 47,
+      "n": 98,
+      "rate": 0.4796,
+      "wilson95": [
+       0.3833,
+       0.5774
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 47,
+      "n": 98,
+      "rate": 0.4796,
+      "wilson95": [
+       0.3833,
+       0.5774
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 31,
+      "n": 51,
+      "rate": 0.6078,
+      "wilson95": [
+       0.4709,
+       0.7297
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 47,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.0756
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "absent": "the run ends at its first submission: nothing after it corrects it"
+     },
+     "right_to_wrong": {
+      "absent": "the run ends at its first submission: nothing after it corrects it"
+     },
+     "incorrect_accepted": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "runnable": {
+      "k": 67,
+      "n": 98,
+      "rate": 0.6837,
+      "wilson95": [
+       0.5862,
+       0.7673
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "usd_per_instance": {
+      "usd": 0.0042776,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0089193,
+      "left_out": 0
+     }
+    }
+   },
+   "holdout": {
+    "n": 0,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "absent": "no instance in this group"
+    },
+    "final_accuracy": {
+     "absent": "no instance in this group"
+    },
+    "error_detection": {
+     "absent": "no instance in this group"
+    },
+    "false_flag": {
+     "absent": "no instance in this group"
+    },
+    "correction": {
+     "absent": "no instance in this group"
+    },
+    "right_to_wrong": {
+     "absent": "no instance in this group"
+    },
+    "incorrect_accepted": {
+     "absent": "no instance in this group"
+    },
+    "incorrect_accepted_of_all": {
+     "absent": "no instance in this group"
+    },
+    "runnable": {
+     "absent": "no instance in this group"
+    },
+    "accepted": {
+     "absent": "no instance in this group"
+    }
+   }
+  },
+  "agent-v1-all": {
+   "name": "Agent DeepSeek, prompt v1",
+   "architecture": "tool-calling agent",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "population": "all",
+   "source": "runs/agent-tune-v1",
+   "kind": "Agent",
+   "definitions": {
+    "first_output": "the submitted program",
+    "final_output": "the same submission",
+    "flagged": "the run ended without a submission, or the submitted program failed the run's own V0 and V1 check",
+    "accepted": null,
+    "no_check": "",
+    "no_correction": "the run ends at its first submission: nothing after it corrects it",
+    "no_abstain": "the agent does not abstain: every submission is scored",
+    "left_out": {
+     "flagged": "no stored row with the run's end and check"
+    }
+   },
+   "tune": {
+    "short": {
+     "n": 59,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 41,
+      "n": 59,
+      "rate": 0.6949,
+      "wilson95": [
+       0.5685,
+       0.7975
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 41,
+      "n": 59,
+      "rate": 0.6949,
+      "wilson95": [
+       0.5685,
+       0.7975
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 7,
+      "n": 18,
+      "rate": 0.3889,
+      "wilson95": [
+       0.2031,
+       0.6138
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 41,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.0857
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "absent": "the run ends at its first submission: nothing after it corrects it"
+     },
+     "right_to_wrong": {
+      "absent": "the run ends at its first submission: nothing after it corrects it"
+     },
+     "incorrect_accepted": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "runnable": {
+      "k": 52,
+      "n": 59,
+      "rate": 0.8814,
+      "wilson95": [
+       0.7748,
+       0.9413
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "usd_per_instance": {
+      "usd": 0.0036427,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0052419,
+      "left_out": 0
+     }
+    },
+    "long": {
+     "n": 24,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 10,
+      "n": 24,
+      "rate": 0.4167,
+      "wilson95": [
+       0.2447,
+       0.6117
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 10,
+      "n": 24,
+      "rate": 0.4167,
+      "wilson95": [
+       0.2447,
+       0.6117
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 10,
+      "n": 14,
+      "rate": 0.7143,
+      "wilson95": [
+       0.4535,
+       0.8828
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 10,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.2775
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "absent": "the run ends at its first submission: nothing after it corrects it"
+     },
+     "right_to_wrong": {
+      "absent": "the run ends at its first submission: nothing after it corrects it"
+     },
+     "incorrect_accepted": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "runnable": {
+      "k": 14,
+      "n": 24,
+      "rate": 0.5833,
+      "wilson95": [
+       0.3883,
+       0.7553
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "usd_per_instance": {
+      "usd": 0.0046073,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0110575,
+      "left_out": 0
+     }
+    },
+    "all": {
+     "n": 83,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 51,
+      "n": 83,
+      "rate": 0.6145,
+      "wilson95": [
+       0.5069,
+       0.7119
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 51,
+      "n": 83,
+      "rate": 0.6145,
+      "wilson95": [
+       0.5069,
+       0.7119
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 17,
+      "n": 32,
+      "rate": 0.5312,
+      "wilson95": [
+       0.3645,
+       0.6913
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 51,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.07
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "absent": "the run ends at its first submission: nothing after it corrects it"
+     },
+     "right_to_wrong": {
+      "absent": "the run ends at its first submission: nothing after it corrects it"
+     },
+     "incorrect_accepted": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "runnable": {
+      "k": 66,
+      "n": 83,
+      "rate": 0.7952,
+      "wilson95": [
+       0.6962,
+       0.868
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "usd_per_instance": {
+      "usd": 0.0039216,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0063822,
+      "left_out": 0
+     }
+    }
+   },
+   "holdout": {
+    "n": 15,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "k": 5,
+     "n": 15,
+     "left_out": 0
+    },
+    "final_accuracy": {
+     "k": 5,
+     "n": 15,
+     "left_out": 0
+    },
+    "error_detection": {
+     "k": 3,
+     "n": 10,
+     "left_out": 0
+    },
+    "false_flag": {
+     "k": 0,
+     "n": 5,
+     "left_out": 0
+    },
+    "correction": {
+     "absent": "the run ends at its first submission: nothing after it corrects it"
+    },
+    "right_to_wrong": {
+     "absent": "the run ends at its first submission: nothing after it corrects it"
+    },
+    "incorrect_accepted": {
+     "absent": "the agent does not abstain: every submission is scored"
+    },
+    "incorrect_accepted_of_all": {
+     "absent": "the agent does not abstain: every submission is scored"
+    },
+    "runnable": {
+     "k": 12,
+     "n": 15,
+     "left_out": 0
+    },
+    "accepted": {
+     "absent": "the agent does not abstain: every submission is scored"
+    }
+   },
+   "holdout_run": "runs/agent-holdout"
+  },
+  "workers-all": {
+   "name": "Workers DeepSeek",
+   "architecture": "workers",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "population": "all",
+   "source": "runs/workers-tune",
+   "kind": "Workers",
+   "definitions": {
+    "first_output": "attempt 0 of the compile worker's first compile",
+    "final_output": "the best guess after at most one critic repair, accepted or abstained on",
+    "flagged": "the critic's repair was made, the critic kept a finding on the first compile, the run abstained (a first compile that fails V0, V1, runnable or V2 abstains), or the compile worker retried attempt 0 (it failed V0 or V1)",
+    "accepted": "the run accepted its output",
+    "no_check": "",
+    "no_correction": "",
+    "no_abstain": "",
+    "left_out": {
+     "first_output": "the compile worker retried attempt 0 after a V1 finding; only the retried output was scored, or no stored record",
+     "flagged": "no stored record of the compile worker's calls",
+     "accepted": "no stored row"
+    }
+   },
+   "tune": {
+    "short": {
+     "n": 59,
+     "left_out": {
+      "first_output": 1,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 33,
+      "n": 58,
+      "rate": 0.569,
+      "wilson95": [
+       0.4412,
+       0.6882
+      ],
+      "left_out": 1,
+      "left_out_because": [
+       "the compile worker retried attempt 0 after a V1 finding; only the retried output was scored, or no stored record"
+      ]
+     },
+     "final_accuracy": {
+      "k": 42,
+      "n": 59,
+      "rate": 0.7119,
+      "wilson95": [
+       0.5862,
+       0.8116
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 19,
+      "n": 25,
+      "rate": 0.76,
+      "wilson95": [
+       0.5657,
+       0.885
+      ],
+      "left_out": 1,
+      "left_out_because": [
+       "the compile worker retried attempt 0 after a V1 finding; only the retried output was scored, or no stored record"
+      ]
+     },
+     "false_flag": {
+      "k": 9,
+      "n": 33,
+      "rate": 0.2727,
+      "wilson95": [
+       0.1507,
+       0.4422
+      ],
+      "left_out": 1,
+      "left_out_because": [
+       "the compile worker retried attempt 0 after a V1 finding; only the retried output was scored, or no stored record"
+      ]
+     },
+     "correction": {
+      "k": 9,
+      "n": 25,
+      "rate": 0.36,
+      "wilson95": [
+       0.2025,
+       0.5548
+      ],
+      "left_out": 1,
+      "left_out_because": [
+       "the compile worker retried attempt 0 after a V1 finding; only the retried output was scored, or no stored record"
+      ]
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "k": 13,
+      "n": 42,
+      "rate": 0.3095,
+      "wilson95": [
+       0.1907,
+       0.4603
+      ],
+      "left_out": 0
+     },
+     "incorrect_accepted_of_all": {
+      "k": 13,
+      "n": 59,
+      "left_out": 0
+     },
+     "runnable": {
+      "k": 59,
+      "n": 59,
+      "rate": 1.0,
+      "wilson95": [
+       0.9389,
+       1.0
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "k": 42,
+      "n": 59,
+      "rate": 0.7119,
+      "wilson95": [
+       0.5862,
+       0.8116
+      ],
+      "left_out": 0
+     },
+     "usd_per_instance": {
+      "usd": 0.0022433,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0031514,
+      "left_out": 0
+     }
+    },
+    "long": {
+     "n": 39,
+     "left_out": {
+      "first_output": 6,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 14,
+      "n": 33,
+      "rate": 0.4242,
+      "wilson95": [
+       0.2724,
+       0.5919
+      ],
+      "left_out": 6,
+      "left_out_because": [
+       "the compile worker retried attempt 0 after a V1 finding; only the retried output was scored, or no stored record"
+      ]
+     },
+     "final_accuracy": {
+      "k": 14,
+      "n": 39,
+      "rate": 0.359,
+      "wilson95": [
+       0.2274,
+       0.5158
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 12,
+      "n": 19,
+      "rate": 0.6316,
+      "wilson95": [
+       0.4104,
+       0.8085
+      ],
+      "left_out": 6,
+      "left_out_because": [
+       "the compile worker retried attempt 0 after a V1 finding; only the retried output was scored, or no stored record"
+      ]
+     },
+     "false_flag": {
+      "k": 4,
+      "n": 14,
+      "rate": 0.2857,
+      "wilson95": [
+       0.1172,
+       0.5465
+      ],
+      "left_out": 6,
+      "left_out_because": [
+       "the compile worker retried attempt 0 after a V1 finding; only the retried output was scored, or no stored record"
+      ]
+     },
+     "correction": {
+      "k": 0,
+      "n": 19,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1682
+      ],
+      "left_out": 6,
+      "left_out_because": [
+       "the compile worker retried attempt 0 after a V1 finding; only the retried output was scored, or no stored record"
+      ]
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "k": 13,
+      "n": 23,
+      "rate": 0.5652,
+      "wilson95": [
+       0.3681,
+       0.7437
+      ],
+      "left_out": 0
+     },
+     "incorrect_accepted_of_all": {
+      "k": 13,
+      "n": 39,
+      "left_out": 0
+     },
+     "runnable": {
+      "k": 36,
+      "n": 39,
+      "rate": 0.9231,
+      "wilson95": [
+       0.7968,
+       0.9735
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "k": 23,
+      "n": 39,
+      "rate": 0.5897,
+      "wilson95": [
+       0.4342,
+       0.7292
+      ],
+      "left_out": 0
+     },
+     "usd_per_instance": {
+      "usd": 0.0027483,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0076559,
+      "left_out": 0
+     }
+    },
+    "all": {
+     "n": 98,
+     "left_out": {
+      "first_output": 7,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 47,
+      "n": 91,
+      "rate": 0.5165,
+      "wilson95": [
+       0.4152,
+       0.6164
+      ],
+      "left_out": 7,
+      "left_out_because": [
+       "the compile worker retried attempt 0 after a V1 finding; only the retried output was scored, or no stored record"
+      ]
+     },
+     "final_accuracy": {
+      "k": 56,
+      "n": 98,
+      "rate": 0.5714,
+      "wilson95": [
+       0.4726,
+       0.6649
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 31,
+      "n": 44,
+      "rate": 0.7045,
+      "wilson95": [
+       0.5578,
+       0.8184
+      ],
+      "left_out": 7,
+      "left_out_because": [
+       "the compile worker retried attempt 0 after a V1 finding; only the retried output was scored, or no stored record"
+      ]
+     },
+     "false_flag": {
+      "k": 13,
+      "n": 47,
+      "rate": 0.2766,
+      "wilson95": [
+       0.1694,
+       0.4176
+      ],
+      "left_out": 7,
+      "left_out_because": [
+       "the compile worker retried attempt 0 after a V1 finding; only the retried output was scored, or no stored record"
+      ]
+     },
+     "correction": {
+      "k": 9,
+      "n": 44,
+      "rate": 0.2045,
+      "wilson95": [
+       0.1115,
+       0.345
+      ],
+      "left_out": 7,
+      "left_out_because": [
+       "the compile worker retried attempt 0 after a V1 finding; only the retried output was scored, or no stored record"
+      ]
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "k": 26,
+      "n": 65,
+      "rate": 0.4,
+      "wilson95": [
+       0.2897,
+       0.5214
+      ],
+      "left_out": 0
+     },
+     "incorrect_accepted_of_all": {
+      "k": 26,
+      "n": 98,
+      "left_out": 0
+     },
+     "runnable": {
+      "k": 95,
+      "n": 98,
+      "rate": 0.9694,
+      "wilson95": [
+       0.9138,
+       0.9895
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "k": 65,
+      "n": 98,
+      "rate": 0.6633,
+      "wilson95": [
+       0.5651,
+       0.7491
+      ],
+      "left_out": 0
+     },
+     "usd_per_instance": {
+      "usd": 0.0024443,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0042775,
+      "left_out": 0
+     }
+    }
+   },
+   "holdout": {
+    "n": 15,
+    "left_out": {
+     "first_output": 4,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "k": 1,
+     "n": 11,
+     "left_out": 4,
+     "left_out_because": [
+      "the compile worker retried attempt 0 after a V1 finding; only the retried output was scored, or no stored record"
+     ]
+    },
+    "final_accuracy": {
+     "k": 5,
+     "n": 15,
+     "left_out": 0
+    },
+    "error_detection": {
+     "k": 9,
+     "n": 10,
+     "left_out": 4,
+     "left_out_because": [
+      "the compile worker retried attempt 0 after a V1 finding; only the retried output was scored, or no stored record"
+     ]
+    },
+    "false_flag": {
+     "k": 0,
+     "n": 1,
+     "left_out": 4,
+     "left_out_because": [
+      "the compile worker retried attempt 0 after a V1 finding; only the retried output was scored, or no stored record"
+     ]
+    },
+    "correction": {
+     "k": 4,
+     "n": 10,
+     "left_out": 4,
+     "left_out_because": [
+      "the compile worker retried attempt 0 after a V1 finding; only the retried output was scored, or no stored record"
+     ]
+    },
+    "right_to_wrong": 0,
+    "incorrect_accepted": {
+     "k": 3,
+     "n": 5,
+     "left_out": 0
+    },
+    "incorrect_accepted_of_all": {
+     "k": 3,
+     "n": 15,
+     "left_out": 0
+    },
+    "runnable": {
+     "k": 15,
+     "n": 15,
+     "left_out": 0
+    },
+    "accepted": {
+     "k": 5,
+     "n": 15,
+     "left_out": 0
+    }
+   },
+   "holdout_run": "runs/workers-holdout"
+  },
+  "code-mode-all": {
+   "name": "Code Mode DeepSeek",
+   "architecture": "Code Mode",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "population": "all",
+   "source": "runs/code-mode-tune",
+   "kind": "Code Mode",
+   "definitions": {
+    "first_output": "the program submitted from the sandbox",
+    "final_output": "the same submission",
+    "flagged": "the run ended without a submission, or the submitted program failed the run's own V0 and V1 check",
+    "accepted": null,
+    "no_check": "",
+    "no_correction": "the run ends at its first submission: nothing after it corrects it",
+    "no_abstain": "the agent does not abstain: every submission is scored",
+    "left_out": {
+     "flagged": "no stored row with the run's end and check"
+    }
+   },
+   "tune": {
+    "short": {
+     "n": 59,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 37,
+      "n": 59,
+      "rate": 0.6271,
+      "wilson95": [
+       0.4995,
+       0.7392
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 37,
+      "n": 59,
+      "rate": 0.6271,
+      "wilson95": [
+       0.4995,
+       0.7392
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 10,
+      "n": 22,
+      "rate": 0.4545,
+      "wilson95": [
+       0.2692,
+       0.6534
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 37,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.0941
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "absent": "the run ends at its first submission: nothing after it corrects it"
+     },
+     "right_to_wrong": {
+      "absent": "the run ends at its first submission: nothing after it corrects it"
+     },
+     "incorrect_accepted": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "runnable": {
+      "k": 49,
+      "n": 59,
+      "rate": 0.8305,
+      "wilson95": [
+       0.7154,
+       0.9052
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "usd_per_instance": {
+      "usd": 0.0031355,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0049998,
+      "left_out": 0
+     }
+    },
+    "long": {
+     "n": 39,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 9,
+      "n": 39,
+      "rate": 0.2308,
+      "wilson95": [
+       0.1265,
+       0.3834
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 9,
+      "n": 39,
+      "rate": 0.2308,
+      "wilson95": [
+       0.1265,
+       0.3834
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 28,
+      "n": 30,
+      "rate": 0.9333,
+      "wilson95": [
+       0.7868,
+       0.9815
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 9,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.2991
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "absent": "the run ends at its first submission: nothing after it corrects it"
+     },
+     "right_to_wrong": {
+      "absent": "the run ends at its first submission: nothing after it corrects it"
+     },
+     "incorrect_accepted": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "runnable": {
+      "k": 11,
+      "n": 39,
+      "rate": 0.2821,
+      "wilson95": [
+       0.1654,
+       0.4378
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "usd_per_instance": {
+      "usd": 0.0041407,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0179432,
+      "left_out": 0
+     }
+    },
+    "all": {
+     "n": 98,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 46,
+      "n": 98,
+      "rate": 0.4694,
+      "wilson95": [
+       0.3736,
+       0.5675
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 46,
+      "n": 98,
+      "rate": 0.4694,
+      "wilson95": [
+       0.3736,
+       0.5675
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 38,
+      "n": 52,
+      "rate": 0.7308,
+      "wilson95": [
+       0.5975,
+       0.8323
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 46,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.0771
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "absent": "the run ends at its first submission: nothing after it corrects it"
+     },
+     "right_to_wrong": {
+      "absent": "the run ends at its first submission: nothing after it corrects it"
+     },
+     "incorrect_accepted": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "runnable": {
+      "k": 60,
+      "n": 98,
+      "rate": 0.6122,
+      "wilson95": [
+       0.5133,
+       0.7027
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "the agent does not abstain: every submission is scored"
+     },
+     "usd_per_instance": {
+      "usd": 0.0035355,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0075322,
+      "left_out": 0
+     }
+    }
+   },
+   "holdout": {
+    "n": 15,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "k": 3,
+     "n": 15,
+     "left_out": 0
+    },
+    "final_accuracy": {
+     "k": 3,
+     "n": 15,
+     "left_out": 0
+    },
+    "error_detection": {
+     "k": 5,
+     "n": 12,
+     "left_out": 0
+    },
+    "false_flag": {
+     "k": 0,
+     "n": 3,
+     "left_out": 0
+    },
+    "correction": {
+     "absent": "the run ends at its first submission: nothing after it corrects it"
+    },
+    "right_to_wrong": {
+     "absent": "the run ends at its first submission: nothing after it corrects it"
+    },
+    "incorrect_accepted": {
+     "absent": "the agent does not abstain: every submission is scored"
+    },
+    "incorrect_accepted_of_all": {
+     "absent": "the agent does not abstain: every submission is scored"
+    },
+    "runnable": {
+     "k": 10,
+     "n": 15,
+     "left_out": 0
+    },
+    "accepted": {
+     "absent": "the agent does not abstain: every submission is scored"
+    }
+   },
+   "holdout_run": "runs/code-mode-holdout"
+  }
+ }
+}

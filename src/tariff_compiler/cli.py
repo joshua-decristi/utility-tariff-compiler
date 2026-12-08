@@ -427,6 +427,12 @@ def cmd_dev_rehearsal(args: argparse.Namespace) -> None:
     print(json.dumps(dev_rehearsal(out=args.out), indent=2))
 
 
+def cmd_dev_scorecard(args: argparse.Namespace) -> None:
+    from tariff_compiler.analysis.commands import dev_scorecard
+
+    print(json.dumps(dev_scorecard(out=args.out), indent=2))
+
+
 @_refusable
 def cmd_target_run(args: argparse.Namespace) -> None:
     from tariff_compiler.devrun.commands import target_run
@@ -659,6 +665,12 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--out", type=Path, default=None, help="write the three files under this directory instead of the "
                    "project root (same relative paths); the committed copies are left as they are")
     s.set_defaults(fn=cmd_dev_rehearsal)
+    s = sub.add_parser("dev-scorecard", help="($0) every arm's first-attempt and final accuracy, error detection, "
+                       "false flags, correction, incorrect accepted, coverage and cost by length group, from the "
+                       "committed runs; writes runs/dev-scorecard/summary.json and docs/dev-scorecard.md")
+    s.add_argument("--out", type=Path, default=None, help="write the two files under this directory instead of the "
+                   "project root (same relative paths); the committed copies are left as they are")
+    s.set_defaults(fn=cmd_dev_scorecard)
     s = sub.add_parser("target-run", help="run a test-split plan once through its runner; refuses (exit 2) unless "
                        "UTC_ALLOW_TEST=1 and prereg/analysis-plan.md is committed, then refuses any plan or instance "
                        "not on the test split and every check a dev run has (needs UTC_ALLOW_PAID=1 to send)")

@@ -16,11 +16,16 @@ every page and chart it writes says "DEV REHEARSAL, not a result".
   the verifier score's AUROC against the 0.65 floor, Holm across the two confirmatory p-values; holdout as counts.
 - `chart.py`, `report.py`, `commands.py`: `docs/dev-rehearsal-cost-quality.svg`, `docs/dev-rehearsal.md` and
   `runs/dev-rehearsal/summary.json`, written by `utc dev-rehearsal` (`--out DIR` writes them under DIR instead).
+- `scorecard.py`, `scorecard_page.py`: per arm and length group, first-attempt and final accuracy, error detection,
+  false flags, correction, incorrect outputs accepted, coverage and $, from fields the scorers already stored; a
+  measure an arm has no notion of is a dash with its reason, an unknown fact is left out and counted. Written by
+  `utc dev-scorecard` to `runs/dev-scorecard/summary.json` and `docs/dev-scorecard.md` (`--out DIR` as above).
 
 ## Public interface
 
 `stats.*`; `arms.ARMS`, `arms.Outcome`; `rehearsal.summarize`, `rehearsal.load_all`, `rehearsal.PAIRS`,
-`rehearsal.MARK`; `chart.render`; `report.render`; `commands.dev_rehearsal`.
+`rehearsal.MARK`; `chart.render`; `report.render`; `scorecard.load`, `scorecard.summarize`, `scorecard.cell`, `scorecard.card`;
+`scorecard_page.render`; `commands.dev_rehearsal`, `commands.dev_scorecard`.
 
 ## What it does not do
 

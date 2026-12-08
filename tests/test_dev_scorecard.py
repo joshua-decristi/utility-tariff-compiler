@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 
 from tariff_compiler import holdout
-from tariff_compiler.analysis import arms, scorecard
+from tariff_compiler.analysis import arms, scorecard, scorecard_page
 from tariff_compiler.analysis.arms import Outcome
 from tariff_compiler.analysis.scorecard import AGENT, B1, LOOP, Card, Extra, card, cell
 from tariff_compiler.bench.plan import DEEPSEEK, GLM
@@ -142,7 +142,9 @@ def _population_group(population: str) -> str:
     return "long" if population == "long" else "short"
 
 
-def test_holdout_is_counts_only_and_never_enters_a_tune_cell() -> None:
+def _every_arm() -> tuple[dict[str, list[Card]], dict[str, list[Card]]]:
+    """Per arm: 4 wrong tune cards, 2 right held-out ones and 1 right of an unknown utility; per holdout run: 2 right
+    and 1 wrong held-out cards and 1 wrong tune card."""
     cards: dict[str, list[Card]] = {}
     for a in arms.ARMS:
         g = _population_group(a.population)
@@ -150,7 +152,11 @@ def test_holdout_is_counts_only_and_never_enters_a_tune_cell() -> None:
                        [_card(6, RIGHT, None, g)]
     held = {run: [_card(10, RIGHT, 99), _card(11, RIGHT, 99), _card(12, WRONG, 99), _card(13, WRONG, 1)]
             for _, run, _ in arms.HOLDOUT_RUNS}
-    s = scorecard.summarize(cards, held, LOCK)
+    return cards, held
+
+
+def test_holdout_is_counts_only_and_never_enters_a_tune_cell() -> None:
+    s = scorecard.summarize(*_every_arm(), LOCK)
     assert list(s["arms"]) == [a.key for a in arms.ARMS]
     runs = {key: run for key, run, _ in arms.HOLDOUT_RUNS}
     for key, a in s["arms"].items():
@@ -327,3 +333,74 @@ def test_every_arm_and_holdout_run_has_a_definition() -> None:
                                               ("accepted", kind.accepted is not None)) if can_be_unknown}
         assert set(kind.left_out) == facts, kind.name
         assert all(isinstance(r, str) and r for r in kind.left_out.values()), kind.name
+
+
+def _arm_json(path: str) -> dict[str, Any]:
+    arms_: dict[str, Any] = json.loads((Path(__file__).parents[1] / path).read_text())["arms"]
+    return arms_
+
+
+def test_the_committed_scorecard_agrees_with_the_committed_rehearsal() -> None:
+    sc, rh = _arm_json("runs/dev-scorecard/summary.json"), _arm_json("runs/dev-rehearsal/summary.json")
+    assert list(sc) == list(rh) == [a.key for a in arms.ARMS]
+    for key, r in rh.items():
+        tune, held = sc[key]["tune"]["all"], sc[key]["holdout"]
+        assert _kn(tune["final_accuracy"]) == _kn(r["correct_at_full_coverage"]), key
+        assert tune["usd_per_instance"]["usd"] == r["usd_per_instance"], key
+        assert held["n"] == r["holdout"]["n"], key
+        if held["n"]:
+            assert held["final_accuracy"]["k"] == r["holdout"]["correct"], key
+    for b2, b1 in (("b2-glm-short", "b1-glm-short"), ("b2-deepseek-short", "b1-deepseek-short"),
+                   ("b2-qwen-short", "b1-qwen-short"), ("b2-glm-long", "b1-glm-long")):
+        assert _kn(sc[b2]["tune"]["all"]["first_accuracy"]) == _kn(sc[b1]["tune"]["all"]["final_accuracy"]), b2
+
+
+def _section(page: str, title: str) -> list[str]:
+    lines = page.split("\n")
+    start = lines.index(title)
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+    return lines[start:end]
+
+
+def test_page_lists_definitions_and_out_writes_under_the_given_directory(monkeypatch: pytest.MonkeyPatch,
+                                                                         tmp_path: Path) -> None:
+    from tariff_compiler import cli, paths
+    from tariff_compiler.analysis import commands
+
+    s = scorecard.summarize(*_every_arm(), LOCK)
+    loop = s["arms"]["loop-glm-short"]
+    # the cell of the left-out test, with per-fact counts that disagree with its measures: the page must read each
+    # measure's own count
+    loop["tune"]["all"] = cell(_cards(first=6, flagged=2, accepted=5), LOOP, False) | \
+        {"left_out": {"first_output": 0, "flagged": 0, "accepted": 0}}
+    page = scorecard_page.render(s)
+    assert "Every number here is dev" in page
+    assert "H0" not in page and "plan.md" not in page
+    definitions = "\n".join(_section(page, "## Definitions"))
+    assert all(a.name in definitions for a in arms.ARMS)
+    full = next(r for r in _section(page, "## Definitions") if r.startswith("| Full system, dev proxy"))
+    assert "answer key" in full
+    assert f"- {B1.no_check}: " in page
+
+    every = _section(page, "## All (dev, tune)")
+    cols = [c.strip() for c in every[2].strip("|").split(" | ")]
+    row = next(r for r in every if r.startswith("| Repair loop GLM"))
+    cells = dict(zip(cols, (c.strip() for c in row.strip("|").split(" | ")), strict=True))
+    assert cells["First-attempt accuracy"].endswith("· 1 left out")
+    assert cells["Error detection"].endswith("· 2 left out")
+    flag_line = next(r for r in every if r.startswith(f"- {LOOP.left_out['flagged']}: "))
+    assert "Repair loop GLM" in flag_line and "Error detection" in flag_line
+
+    repo, out = tmp_path / "repo", tmp_path / "out"
+    files = (commands.SCORECARD_SUMMARY, commands.SCORECARD_PAGE)
+    for p in files:
+        (repo / p).parent.mkdir(parents=True, exist_ok=True)
+        (repo / p).write_text("committed copy")
+    monkeypatch.setattr(paths, "ROOT", repo)
+    monkeypatch.setattr(scorecard, "load", lambda root: _every_arm())
+    monkeypatch.setattr(commands.holdout, "load", lambda root: LOCK)
+    cli.main(["dev-scorecard", "--out", str(out)])
+    for p in files:
+        assert (repo / p).read_text() == "committed copy"
+    assert json.loads((out / commands.SCORECARD_SUMMARY).read_text()) == scorecard.summarize(*_every_arm(), LOCK)
+    assert (out / commands.SCORECARD_PAGE).read_text().startswith("# Dev scorecard")
