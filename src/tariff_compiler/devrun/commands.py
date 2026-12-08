@@ -140,6 +140,26 @@ def plan_reasoning_representative(src: reasoning_plans.ReasoningSources | None =
     return out
 
 
+def plan_reasoning_subset(src: reasoning_plans.ReasoningSources | None = None) -> dict[str, Any]:
+    """$0: the reasoning-effort comparison's subset plans (``reasoning_plans.build_subset_plans``) sized from the
+    representative runs' measured cost, each written once to ``prereg/`` under ``src.root``. Default ``src``: the
+    committed files under the project root, on the pinned bench (no document is loaded). Totals only: the sizing
+    block, and per plan its model, settings, instance count and money."""
+    if src is None:
+        src = reasoning_plans.load_sources(paths.ROOT, wiring.pinned_bench().split["sha256"])
+    plans = reasoning_plans.build_subset_plans(src, reasoning_plans.measure(src))
+    out: dict[str, Any] = {"plans": {}}
+    for name, plan in plans.items():
+        pipeline.write_plan_once(src.root / reasoning_plans.plan_file(name), plan)
+        model = plan["calls_per_instance"][0]["model"]
+        out["plans"][name] = {"path": reasoning_plans.plan_file(name), "model": model,
+                              "settings": plan["models"][model], "instances": len(plan["instances"]),
+                              "worst_case_usd": plan["worst_case_usd"], "sized_usd": plan["sizing"]["sized_usd"],
+                              "slice_usd": plan["slice_usd"], "per_instance_cap_usd": plan["per_instance_cap_usd"]}
+        out["sizing"] = {k: v for k, v in plan["sizing"].items() if k != "sized_usd"}
+    return out
+
+
 def plan_frontier_representative(src: frontier_plans.FrontierSources | None = None) -> dict[str, Any]:
     """$0: the representative-tariff plans (``frontier_plans.build_representative_plans``), each written once to
     ``prereg/`` under ``src.root``, then (value pages) its page lists to the git-ignored file it pins. Default

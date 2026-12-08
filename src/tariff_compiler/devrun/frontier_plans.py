@@ -23,7 +23,7 @@ import hashlib
 import json
 import re
 import statistics
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
@@ -713,8 +713,10 @@ def _jobs(src: FrontierSources, choices: Mapping[str, Choice]) -> tuple[list[Job
     return load_jobs(src.root, names)
 
 
-def check_representative_jobs(jobs: Sequence[Job]) -> None:
-    """The checks before sizing other than the charge check, in the sizing rule's order."""
+def check_representative_jobs(jobs: Sequence[Job],
+                              price_of: Callable[[str], models.ModelPrice] = models.price_for) -> None:
+    """The checks before sizing other than the charge check, in the sizing rule's order; a reply is on its route
+    when served by ``price_of``'s provider for its model."""
     attempts = [(j, a) for j in jobs for a in j.record["attempts"]]
     for j, a in attempts:
         if a.get("status") == "not_sent" or (a.get("status") == "refused"
@@ -728,13 +730,15 @@ def check_representative_jobs(jobs: Sequence[Job]) -> None:
         raise RunRefused("prompt_tokens_over_estimate")
     for j, a in attempts:
         served = a.get("served_by")
-        pinned = models.price_for(j.record["model"]).provider_name
+        pinned = price_of(j.record["model"]).provider_name
         if a.get("status") == "ok" and served is not None and served.strip().lower() != pinned.lower():
             raise RunRefused("route_changed", {"plan": j.name, "served_by": served})
 
 
-def charged_over_list(jobs: Sequence[Job]) -> list[str]:
-    """The sorted models whose live ok attempts were charged more than 1.01 times their list $ in total."""
+def charged_over_list(jobs: Sequence[Job],
+                      price_of: Callable[[str], models.ModelPrice] = models.price_for) -> list[str]:
+    """The sorted models whose live ok attempts were charged more than 1.01 times their list $ (at ``price_of``) in
+    total."""
     by_model: dict[str, list[float]] = {}
     for j in jobs:
         for a in attempts_with(j.record, "ok"):
@@ -742,7 +746,7 @@ def charged_over_list(jobs: Sequence[Job]) -> list[str]:
                 continue
             t = by_model.setdefault(j.record["model"], [0.0, 0.0])
             t[0] += float(a.get("charged_usd") or 0.0)
-            t[1] += _list_usd(a, models.price_for(j.record["model"]))
+            t[1] += _list_usd(a, price_of(j.record["model"]))
     return sorted(m for m, (charged, listed) in by_model.items() if charged > 1.01 * listed)
 
 

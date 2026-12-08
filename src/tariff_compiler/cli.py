@@ -391,6 +391,13 @@ def cmd_plan_reasoning_representative(args: argparse.Namespace) -> None:
 
 
 @_refusable
+def cmd_plan_reasoning_subset(args: argparse.Namespace) -> None:
+    from tariff_compiler.devrun.commands import plan_reasoning_subset
+
+    print(json.dumps(plan_reasoning_subset(), indent=2))
+
+
+@_refusable
 def cmd_plan_frontier_representative(args: argparse.Namespace) -> None:
     from tariff_compiler.devrun.commands import plan_frontier_representative
 
@@ -656,6 +663,10 @@ def main(argv: list[str] | None = None) -> None:
                    "passed its probe, at the effort its probe records give, max_tokens 32768, on its length group's "
                    "instance closest to the median size, in its committed condition"
                    ).set_defaults(fn=cmd_plan_reasoning_representative)
+    sub.add_parser("plan-reasoning-subset", help="($0) write the reasoning-effort subset plans "
+                   "prereg/reasoning-high-<glm|deepseek|qwen>-<short|long>-plan.json: the representative runs' "
+                   "measured cost sizes N, long documents first, each plan holds the first N instances of its length "
+                   "group's population and its sized $; totals only").set_defaults(fn=cmd_plan_reasoning_subset)
     sub.add_parser("plan-frontier-representative", help="($0) write the representative-tariff plans "
                    "prereg/frontier-rep-<bm25|oracle>-<gpt|gemini>-plan.json: each frontier model that passed its "
                    "probe, at the settings its probe records give, on the short and the long instance closest to "

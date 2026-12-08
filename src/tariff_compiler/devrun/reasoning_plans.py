@@ -559,6 +559,175 @@ def build_representative_plans(src: ReasoningSources) -> dict[str, dict[str, Any
     return out
 
 
+# --- measured cost, sizing and the subset -----------------------------------------------------------------------------
+
+Cells = Mapping[tuple[str, str], float]  # (model, length group) -> its representative job's measured $
+_TRANSPORT = "transport:"
+
+
+@dataclass(frozen=True)
+class ReasoningMeasured:
+    """What the representative runs give the sizing rule: the cells of the models still in (``cells``), the spend,
+    the available $, the models left out after the representative runs with their codes, the jobs a call of which
+    its own cap refused, the probe records' choices, and the representative plans' sha256 and run states."""
+
+    cells: dict[tuple[str, str], float]
+    probe_spend_usd: float
+    representative_spend_usd: float
+    available_usd: float
+    excluded_after_representative: dict[str, list[str]]
+    cap_refused_jobs: int
+    choices: dict[str, fp.Choice]
+    representative_plans: dict[str, str]
+    representative_runs: dict[str, dict[str, Any]]
+
+
+def _b2_worst(job: fp.Job) -> float:
+    """The job's B2 worst case at its plan's settings and these plans' prices."""
+    m = job.record["model"]
+    return price_of(m).compile_worst_usd(job.inst["prompt_tokens_est"], job.plan["models"][m]["max_tokens"],
+                                         job.plan["prompt"]["retry_overhead_tokens_est"], plan_mod.MAX_SCHEMA_RETRIES)
+
+
+def _after_representative(jobs: Sequence[fp.Job], over_list: Sequence[str]) -> list[str]:
+    """One model's codes after its representative runs, in the sizing rule's order: an endpoint rejection, a call
+    ended by a transport error, effort high reporting no reasoning, charged over its list $."""
+    codes = fp.rejection_codes(jobs)
+    if any(str(a.get("error", "")).startswith(_TRANSPORT) for j in jobs for a in fp.attempts_with(j.record, "failed")):
+        codes.append("transport_failed_at_high")
+    oks = [a for j in jobs for a in fp.attempts_with(j.record, "ok")]
+    if oks and all(a.get("reasoning_tokens") == 0 for a in oks):
+        codes.append("no_reasoning_at_high")
+    if jobs and jobs[0].record["model"] in over_list:
+        codes.append("charged_over_list_price")
+    return codes
+
+
+def measure(src: ReasoningSources) -> ReasoningMeasured:
+    """The representative runs measured for the sizing rule (call records read in batch; nothing per item is
+    returned). Refuses ``representative_plans_missing`` first when no representative plan is written, then as
+    ``choose`` does, then with the codes of ``fp.load_jobs`` and ``fp.check_representative_jobs``. A model charged over
+    its list $ is left out, not refused."""
+    if not any((src.root / plan_file(rep_name(*cell))).is_file() for cell in CELLS):
+        raise RunRefused("representative_plans_missing")
+    choices = choose(src.probe_plan, src.probes)
+    names = [rep_name(*cell) for cell in CELLS
+             if choices[cell[0]].variant is not None and not _cell_excluded(src.probe_plan, cell)]
+    jobs, shas, runs = fp.load_jobs(src.root, names)
+    fp.check_representative_jobs(jobs, price_of)
+    over_list = fp.charged_over_list(jobs, price_of)
+    spend = 0.0
+    for j in jobs:
+        spend += sum(fp.attempt_usd(a, price_of(j.record["model"])) for a in fp.attempts_with(j.record, "ok"))
+        if fp.attempts_with(j.record, "failed"):
+            spend += _b2_worst(j)
+    excluded: dict[str, list[str]] = {}
+    cells: dict[tuple[str, str], float] = {}
+    for m in MODELS:
+        mine = [j for j in jobs if j.record["model"] == m]
+        if not mine:
+            continue
+        if codes := _after_representative(mine, over_list):
+            excluded[m] = codes
+            continue
+        for j in mine:
+            cells[(m, j.plan["reasoning_effort"]["group"])] = fp.job_usd(
+                j.record, j.plan, price_of(m), cap_rule=False, failed_worst=_b2_worst(j))
+    probes = round(fp.probe_spend(src.root, PROBE_DIR), 9)
+    rep = round(spend, 9)
+    return ReasoningMeasured({c: cells[c] for c in CELLS if c in cells}, probes, rep,
+                             round(SUB_BUDGET_USD - probes - rep, 6), excluded,
+                             sum(fp.cap_refused(j.record) for j in jobs), choices, shas, runs)
+
+
+def _cost(cells: Cells, keys: Sequence[tuple[str, str]], n: int) -> float:
+    return round(sum(MARGIN * n * cells[k] for k in keys), 6)
+
+
+def _largest_n(cells: Cells, keys: Sequence[tuple[str, str]], available: float, start: int = 1) -> int:
+    return max((n for n in range(start, N_CAP + 1) if _cost(cells, keys, n) <= available), default=0)
+
+
+def size(cells: Cells, available_usd: float) -> dict[str, Any]:
+    """The sizing rule on the cells: every set evaluated with its N (set 2 left out when it holds set 1's cells), the
+    chosen cells with their N (``chosen``: model -> group -> N), whether the subset is anecdotal (N below 10), each
+    chosen cell's sized $ and the plans in sequence order with their sized $. Refuses ``no_model_has_cells`` when no
+    cell of set 1 exists and ``subset_unaffordable`` when no set reaches N = 5 (or set 1 none, set 2 holding no
+    cell)."""
+    first = [c for c in CORE if c in cells]
+    if not first:
+        raise RunRefused("no_model_has_cells", {"cells": [list(c) for c in cells]})
+    n1 = _largest_n(cells, first, available_usd)
+    sets = [{"cells": [list(c) for c in first], "n": n1}]
+    pick: tuple[list[tuple[str, str]], int] | None = (first, n1) if n1 >= N_FLOOR else None
+    if pick is None:
+        second = [c for c in LONG_FIRST if c in cells]
+        if second == first:
+            pick = (first, n1) if n1 >= N_MIN else None
+        elif second:
+            n2 = _largest_n(cells, second, available_usd)
+            sets.append({"cells": [list(c) for c in second], "n": n2})
+            pick = (second, n2) if n2 >= N_MIN else None
+    if pick is None:
+        raise RunRefused("subset_unaffordable", {"available_usd": available_usd, "sets": sets})
+    keys, n = pick
+    chosen = dict.fromkeys(keys, n)
+    left = round(available_usd - _cost(cells, keys, n), 6)
+    if EXTRA in cells and (extra_n := _largest_n(cells, [EXTRA], left, N_MIN)):
+        chosen[EXTRA] = extra_n
+    sized = {c: _cost(cells, [c], k) for c, k in chosen.items()}
+    order = [c for c in CELLS if c in chosen]
+    nested: dict[str, dict[str, int]] = {}
+    sized_nested: dict[str, dict[str, float]] = {}
+    for m, g in order:
+        nested.setdefault(m, {})[g] = chosen[m, g]
+        sized_nested.setdefault(m, {})[g] = sized[m, g]
+    return {"sets": sets, "chosen": nested, "anecdotal": n < N_FLOOR, "sized_usd": sized_nested,
+            "sequence": [{"name": subset_name(*c), "sized_usd": sized[c]} for c in order]}
+
+
+def cells_of_json(cells: Mapping[str, Mapping[str, float]]) -> dict[tuple[str, str], float]:
+    """A plan's ``sizing.cells`` (model -> group -> $) as ``size`` takes them."""
+    return {(m, g): usd for m, by in cells.items() for g, usd in by.items()}
+
+
+def subset_labels(src: ReasoningSources, group: str, n: int) -> list[str]:
+    """The first N labels of the group's population in sha256(label) order."""
+    return sorted(src.labels(group), key=plan_mod.sha_order)[:n]
+
+
+def _sizing_block(measured: ReasoningMeasured, sized: Mapping[str, Any]) -> dict[str, Any]:
+    cells: dict[str, dict[str, float]] = {}
+    for (m, g), usd in measured.cells.items():
+        cells.setdefault(m, {})[g] = usd
+    return {"available_usd": measured.available_usd, "probe_spend_usd": measured.probe_spend_usd,
+            "representative_spend_usd": measured.representative_spend_usd, "margin": MARGIN, "cells": cells,
+            "excluded_after_representative": measured.excluded_after_representative,
+            "cap_refused_jobs": measured.cap_refused_jobs, "sets": sized["sets"], "chosen": sized["chosen"],
+            "anecdotal": sized["anecdotal"], "sequence": sized["sequence"]}
+
+
+def build_subset_plans(src: ReasoningSources, measured: ReasoningMeasured) -> dict[str, dict[str, Any]]:
+    """One plan per chosen cell, in sequence order, by name: the first N of its group's population at the model's
+    effort-rule settings, its sized $ and, as its slice, the available $. Refuses as ``size`` does."""
+    sized = size(measured.cells, measured.available_usd)
+    sizing = _sizing_block(measured, sized)
+    out = {}
+    for cell in CELLS:
+        model, group = cell
+        n = sized["chosen"].get(model, {}).get(group)
+        if not n:
+            continue
+        block = _block(src, "subset", cell, measured.choices) | {
+            "representative_plans": dict(measured.representative_plans),
+            "representative_runs": copy.deepcopy(measured.representative_runs)}
+        plan = _plan(src, cell, measured.choices[model], subset_labels(src, group, n), block)
+        plan["slice_usd"] = measured.available_usd
+        plan["sizing"] = copy.deepcopy(sizing) | {"sized_usd": sized["sized_usd"][model][group]}
+        out[subset_name(model, group)] = plan
+    return out
+
+
 # --- the validator ----------------------------------------------------------------------------------------------------
 
 RUN_DIRS = frozenset(run_dir(f(m, g)) for f in (rep_name, subset_name) for m, g in CELLS)
@@ -582,11 +751,10 @@ def _name_parts(name: str) -> tuple[str, tuple[str, str]] | None:
 
 def _step_problem(plan: Mapping[str, Any], parts: tuple[str, tuple[str, str]] | None) -> bool:
     """The block does not match the plan's name (step, model, group, condition, entry plan, committed run), the run
-    directory is not the name's, or the plan is not one call to the block's model. A subset plan is not yet
-    accepted."""
+    directory is not the name's, or the plan is not one call to the block's model."""
     b = plan.get("reasoning_effort")
     calls = plan.get("calls_per_instance") or []
-    if parts is None or parts[0] != "representative" or not isinstance(b, Mapping) or len(calls) != 1:
+    if parts is None or not isinstance(b, Mapping) or len(calls) != 1:
         return True
     step, cell = parts
     model = calls[0].get("model")
@@ -645,6 +813,28 @@ def _representative_problems(plan: Mapping[str, Any], src: ReasoningSources, gro
     return []
 
 
+def _subset_problems(plan: Mapping[str, Any], src: ReasoningSources, cell: tuple[str, str]) -> list[str]:
+    """The sizing rule re-run on the plan's own cells and available $, and the instances it gives this cell."""
+    sizing = plan.get("sizing") if isinstance(plan.get("sizing"), Mapping) else {}
+    try:
+        sized = size(cells_of_json(sizing.get("cells") or {}), sizing["available_usd"])
+    except (RunRefused, KeyError, TypeError, AttributeError):
+        return ["sizing_mismatch"]
+    model, group = cell
+    n = sized["chosen"].get(model, {}).get(group)
+    problems = []
+    if n is None or any(sizing.get(k) != sized[k] for k in ("sets", "chosen", "anecdotal", "sequence")) \
+            or sizing.get("sized_usd") != sized["sized_usd"][model][group]:
+        problems.append("sizing_mismatch")
+    if n is not None and [i.get("label") for i in plan.get("instances") or []] != subset_labels(src, group, n):
+        problems.append("instances_not_the_rule's")
+    sized_usd, slice_usd = sizing.get("sized_usd"), plan.get("slice_usd")
+    if not all(isinstance(v, int | float) for v in (sized_usd, slice_usd)) \
+            or not sized_usd <= slice_usd <= sizing["available_usd"]:
+        problems.append("sized_over_slice")
+    return problems
+
+
 def _probe_problems(plan: Mapping[str, Any], src: ReasoningSources,
                     parts: tuple[str, tuple[str, str]] | None) -> list[str]:
     """The probe plan the block names, the settings its probe records give, and its cell exclusions."""
@@ -667,7 +857,8 @@ def validate_reasoning_plan(plan: dict[str, Any], root: Path, split_sha256: str)
     condition and single call; the probe plan it was written from and the settings the probe records give; the
     probe plan's cell exclusions; the pre-stated rules and the per-instance cap; the condition's own entries and
     retrieval settings; every instance in its length group's population; for a representative plan, the
-    representative instance."""
+    representative instance; for a subset plan, the sizing rule on its own cells and available $, the instances its N
+    gives and its sized $ within its slice within the available $."""
     parts = _name_parts(str(plan.get("name")))
     problems = plan_mod.single_call_problems(
         plan, root, split_sha256, experiment=EXPERIMENT, settings_ok=_settings_ok, limit_usd=SUB_BUDGET_USD,
@@ -689,6 +880,6 @@ def validate_reasoning_plan(plan: dict[str, Any], root: Path, split_sha256: str)
         problems.append("per_instance_cap_mismatch")
     if parts is not None:
         problems += _instance_problems(plan, src, parts[1])
-        if parts[0] == "representative":
-            problems += _representative_problems(plan, src, parts[1][1])
+        problems += (_representative_problems(plan, src, parts[1][1]) if parts[0] == "representative"
+                     else _subset_problems(plan, src, parts[1]))
     return problems

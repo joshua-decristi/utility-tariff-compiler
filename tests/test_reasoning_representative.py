@@ -441,16 +441,6 @@ def test_the_validator_refuses_a_setting_the_probe_records_do_not_give(tmp_path)
     assert rp.validate_reasoning_plan(p, src.root, src.split_sha256) == ["cell_excluded"]
 
 
-def test_a_subset_plan_is_not_accepted_yet(tmp_path) -> None:
-    _, src = _world(tmp_path)
-    commands.plan_reasoning_representative(src)
-    p = copy.deepcopy(_written(src)[rp.rep_name(GLM, "short")])
-    name = rp.subset_name(GLM, "short")
-    p |= {"name": name, "run_dir": rp.run_dir(name)}
-    p["reasoning_effort"]["step"] = "subset"
-    assert "step_changed" in rp.validate_reasoning_plan(p, src.root, src.split_sha256)
-
-
 def test_each_plan_runs_only_under_its_own_comparisons_validator(tmp_path) -> None:
     osrc, src = _world(tmp_path)
     plan_oracle(osrc, Spy(RECORDS.__getitem__))  # the frontier validator's populations
