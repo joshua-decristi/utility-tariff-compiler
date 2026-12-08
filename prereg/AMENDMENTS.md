@@ -465,3 +465,31 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
 - **Money.** The owner raised the total to $10.00. The cap change itself (code constants, stored soft cap,
   sub-budgets, and analysis-plan choice 11) is a separate amendment, made before any paid call.
 - **Admitted counts: unchanged** (no code, pinned source, parameter or benchmark definition changed).
+
+## Amendment 22 (2026-12-07, owner; written by the implementer; live values appended by the orchestrator): run ceiling $10.00, soft cap $9.75, sub-budgets for the remaining dev work, analysis-plan choice 11 rewritten
+
+- **What (code and pinned values).** `llm/ledger.py`: `RUN_CEILING_USD` 7.00 -> 10.00, `DEFAULT_SOFT_CAP_USD`
+  6.75 -> 9.75. `prereg/hashes.json` `versions.paid_run`: soft cap 6.75 -> 9.75, ceiling 7.0 -> 10.0; no other entry.
+  The seeded sub-budgets of a new ledger file are unchanged. The refusal tests move with the constants.
+- **Sub-budgets (the orchestrator sets them on the live ledger after raising its stored cap).** New: `oracle_retrieval`
+  $0.40, `frontier_models` $3.00, `scoped_workers` $1.50, `routing` $1.50. Kept: `rerun_reserve` $0.60. Finished
+  work lowered to what it spent (committed plus held, rounded up to the micro-dollar): `diagnosis`, `retrieval`,
+  `agent`, `workers`, `code_mode`. `spike`, `dev_runs` stay at their spend; `e3`, `e4`, `e5`, `e8`, `unallocated` stay
+  $0. With spend so far that is about $9.02, under the $9.75 cap; the rest stays unallocated. Order: raise the stored
+  cap, lower the five finished sub-budgets, then set the four new ones; each `set-budget` is checked against the sum
+  at that moment, so setting the new ones before lowering is refused (about $6.69 + $6.40 > $9.75).
+- **Analysis plan, choice 11 (before any test call).** Old choice cell: "**Test budget.** The owner holds the $13.00
+  not spendable in the dev run ($20.00 total). Set the test sub-budget." Old resolved cell: "Not set here. The ledger
+  ceiling ($7.00) stays until the owner raises it by an amendment, which states the test sub-budget, before any test
+  call; arms that do not fit drop in the order of section 5." New choice cell: "**Test budget.** Set the test
+  sub-budget. (When this plan was committed the dev ledger ceiling was $7.00; amendment 22 raised it to $10.00.)" New
+  resolved cell: "Not set here. The dev ledger ceiling is $10.00 (soft cap $9.75, amendment 22). The test sub-budget
+  is set by a later amendment, before any test call; whether the $10.00 must also cover the test run is an open owner
+  question. Arms that do not fit drop in the order of section 5." Section 0 gains: "Choice 11 was rewritten by
+  amendment 22 (2026-12-07), before any test call." Why: the old resolved text says the $7.00 ceiling stays until the
+  owner raises it by the amendment that states the test sub-budget; the ceiling is now raised without one.
+- **Why.** The owner raised the dev ceiling to $10.00 (2026-12-07; "subject to change"), counting the $2.015 already
+  spent, and the OpenRouter key's credit limit to $10.00. The test run's money is set by a later amendment; whether
+  the $10.00 must also cover it is an open owner question.
+- **Admitted counts: unchanged** (no benchmark definition, split, label, scoring code or filter changed).
+- **Live values** (appended by the orchestrator after running the `utc ledger` commands):

@@ -128,8 +128,8 @@
       "sensitivity_mutant_threshold": 0.95
     },
     "paid_run": {
-      "soft_cap_usd": 6.75,
-      "run_ceiling_usd": 7.0,
+      "soft_cap_usd": 9.75,
+      "run_ceiling_usd": 10.0,
       "sub_budgets_usd": {
         "spike": 1.0,
         "dev_runs": 3.25,

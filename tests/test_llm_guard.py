@@ -1,7 +1,7 @@
 """Budget guard, ledger, cache, pinned routes, probe and secret hygiene through the public client.
 
-All calls use a fake transport: no network, no key, no spend. Expected limits are the owner's, raised 2026-12-02:
-ceiling $7.00, soft cap $6.75, sub-budgets seeded in a new ledger spike $1.00 / dev_runs $3.25 / unallocated $0.50,
+All calls use a fake transport: no network, no key, no spend. Expected limits are the owner's, raised 2026-12-07:
+ceiling $10.00, soft cap $9.75, sub-budgets seeded in a new ledger spike $1.00 / dev_runs $3.25 / unallocated $0.50,
 three models only (GLM, DeepSeek, Qwen). Prices are the OpenRouter listing read 2026-12-01: GLM 0.0356 / 0.0815,
 DeepSeek 0.051 / 0.567 per 1M; Qwen 0.15 / 0.47, read 2026-12-02.
 """
@@ -81,12 +81,12 @@ def make_client(tmp_path, ledger, transport) -> OpenRouterClient:
 
 
 def test_run_limits_are_the_owners_and_cannot_be_raised(tmp_path, ledger):
-    assert ledger.soft_cap() == 6.75
+    assert ledger.soft_cap() == 9.75
     assert ledger.budgets() == {"dev_runs": 3.25, "spike": 1.00, "unallocated": 0.50}
     with pytest.raises(ValueError):
-        Ledger(tmp_path / "other.sqlite", soft_cap_usd=6.76)
-    with pytest.raises(BudgetRefused, match="sum to 6.85"):
-        ledger.set_budget("spike", 3.10)  # 3.10 + 3.25 + 0.50 > 6.75
+        Ledger(tmp_path / "other.sqlite", soft_cap_usd=9.76)
+    with pytest.raises(BudgetRefused, match="sum to 9.85"):
+        ledger.set_budget("spike", 6.10)  # 6.10 + 3.25 + 0.50 > 9.75
     ledger.set_budget("spike", 0.90)  # moving money down is allowed
     ledger.set_budget("unallocated", 0.60)
     assert ledger.budgets()["unallocated"] == 0.60
@@ -95,28 +95,28 @@ def test_run_limits_are_the_owners_and_cannot_be_raised(tmp_path, ledger):
     con.execute("UPDATE meta SET value='9.99' WHERE key='soft_cap_usd'")
     con.commit()
     con.close()
-    assert (ledger.soft_cap(), Ledger(ledger.path).totals().soft_cap_usd) == (6.75, 6.75)
+    assert (ledger.soft_cap(), Ledger(ledger.path).totals().soft_cap_usd) == (9.75, 9.75)
 
 
 def test_owner_raises_a_stored_soft_cap_up_to_the_constant_and_never_past_it(tmp_path):
     """A ledger file made under the old limits keeps its stored $4.75 until the owner raises it; the raise is refused
-    above the in-code $6.75 and below what the sub-budgets already hold."""
+    above the in-code $9.75 and below what the sub-budgets already hold."""
     old = Ledger(tmp_path / "old.sqlite", soft_cap_usd=4.75)
     assert old.soft_cap() == 4.75
     with pytest.raises(BudgetRefused, match="sum to 4.85"):
         old.set_budget("spike", 1.10)  # the stored cap still binds
     with pytest.raises(BudgetRefused, match="outside"):
-        old.set_soft_cap(6.76)
+        old.set_soft_cap(9.76)
     with pytest.raises(BudgetRefused, match="outside"):
         old.set_soft_cap(-0.01)
     with pytest.raises(BudgetRefused, match="sub-budgets sum to 4.75"):
         old.set_soft_cap(4.74)  # the seeded sub-budgets sum to 4.75
     assert old.soft_cap() == 4.75  # every refusal left the file as it was
-    assert old.set_soft_cap(6.75) == 6.75
-    assert (old.soft_cap(), Ledger(old.path).totals().soft_cap_usd) == (6.75, 6.75)
+    assert old.set_soft_cap(9.75) == 9.75
+    assert (old.soft_cap(), Ledger(old.path).totals().soft_cap_usd) == (9.75, 9.75)
     old.set_budget("diagnosis", 0.80)
-    old.set_budget("rerun_reserve", 1.20)  # 4.75 + 0.80 + 1.20 = 6.75: allowed
-    with pytest.raises(BudgetRefused, match="sum to 6.76"):
+    old.set_budget("rerun_reserve", 4.20)  # 4.75 + 0.80 + 4.20 = 9.75: allowed
+    with pytest.raises(BudgetRefused, match="sum to 9.76"):
         old.set_budget("agent", 0.01)
 
 
@@ -134,8 +134,8 @@ def test_global_soft_cap_refuses_when_overcharges_eat_the_headroom(ledger):
     """A provider charge above the reservation can push committed spend past a sub-budget; the global
     soft cap must still refuse a reservation that fits its own sub-budget."""
     rid = ledger.reserve("spike", DS, 1, 1, 0.5)
-    ledger.commit(rid, prompt_tokens=1, completion_tokens=1, computed_cost_usd=0.5, provider_cost_usd=4.0)
-    ledger.reserve("dev_runs", DS, 1, 1, 2.75)  # 4.0 + 2.75 == 6.75: allowed
+    ledger.commit(rid, prompt_tokens=1, completion_tokens=1, computed_cost_usd=0.5, provider_cost_usd=7.0)
+    ledger.reserve("dev_runs", DS, 1, 1, 2.75)  # 7.0 + 2.75 == 9.75: allowed
     with pytest.raises(BudgetRefused, match="global soft cap"):
         ledger.reserve("unallocated", DS, 1, 1, 0.01)
 

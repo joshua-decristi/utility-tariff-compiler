@@ -40,7 +40,7 @@ def test_a_new_ledger_creates_its_directories_and_accepts_a_zero_soft_cap(tmp_pa
     path = tmp_path / "data" / "ledger" / "spend.sqlite"
     Ledger(path)
     assert path.is_file()
-    zero = Ledger(tmp_path / "zero.sqlite", soft_cap_usd=0.0)  # [0, 6.75] is closed at 0
+    zero = Ledger(tmp_path / "zero.sqlite", soft_cap_usd=0.0)  # [0, 9.75] is closed at 0
     assert zero.budgets() == {"dev_runs": 0.0, "spike": 0.0, "unallocated": 0.0}
     with pytest.raises(BudgetRefused):
         zero.reserve("spike", GLM, 10, 10, 0.000001)
@@ -63,7 +63,7 @@ def test_totals_of_an_experiment_use_its_sub_budget_and_an_unknown_one_has_none(
     led.reserve("spike", GLM, 100, 100, 0.0625)
     assert led.totals("spike") == Totals(0.125, 0.0625, 1.0)
     assert led.totals("no_such_experiment") == Totals(0.0, 0.0, 0.0)
-    assert led.totals() == Totals(0.125, 0.0625, 6.75)
+    assert led.totals() == Totals(0.125, 0.0625, 9.75)
 
 
 def test_by_model_counts_every_call_and_sums_only_committed_charges_rounded_to_six_places(tmp_path):
@@ -106,7 +106,7 @@ def test_an_errored_calls_error_and_reconcile_note_are_kept_to_200_characters(tm
         con.close()
     assert error == "e" * 200 + " | reconciled: " + "n" * 200
     assert re.fullmatch(STAMP, created)
-    assert led.totals() == Totals(0.005, 0.0, 6.75)
+    assert led.totals() == Totals(0.005, 0.0, 9.75)
 
 
 # --- response cache ---------------------------------------------------------------------------------------------------

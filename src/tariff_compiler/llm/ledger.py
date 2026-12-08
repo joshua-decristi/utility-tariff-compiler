@@ -11,8 +11,8 @@ One SQLite file is the global source of truth across processes and agents. Every
 3. ``mark_errored``: the call failed after it may have reached the provider. The reservation
    stays held (counts against the cap) until ``reconcile_errored`` records the real charge.
 
-Run limits (the owner's; raised 2026-12-02 from $5.00 / $4.75): a $7.00 ceiling for the whole run, an in-code
-soft cap of $6.75, and three sub-budgets (spike $1.00, dev_runs $3.25, unallocated $0.50) seeded into every
+Run limits (the owner's; raised 2026-12-07 from $7.00 / $6.75): a $10.00 ceiling for the whole run, an in-code
+soft cap of $9.75, and three sub-budgets (spike $1.00, dev_runs $3.25, unallocated $0.50) seeded into every
 new ledger file; further sub-budgets are added by the owner with ``set_budget``. Only the models in
 ``models.ALLOWED_MODELS`` can be reserved. A ledger may be built with a *lower* soft cap (tests), never a higher one,
 and the sub-budgets can never sum above the soft cap. The soft cap stored in a ledger file is raised only by
@@ -33,8 +33,8 @@ from pathlib import Path
 
 from tariff_compiler.llm.models import ALLOWED_MODELS
 
-RUN_CEILING_USD = 7.00
-DEFAULT_SOFT_CAP_USD = 6.75
+RUN_CEILING_USD = 10.00
+DEFAULT_SOFT_CAP_USD = 9.75
 RUN_BUDGETS: dict[str, float] = {"spike": 1.00, "dev_runs": 3.25, "unallocated": 0.50}
 
 _SCHEMA = """
