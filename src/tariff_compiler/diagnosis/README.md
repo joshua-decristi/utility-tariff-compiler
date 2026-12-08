@@ -8,6 +8,8 @@ from runs that already exist ($0, no model call).
 - `reasons.py`: the scoring contract's reason codes for one wrong output. `failing_families` re-runs the
   contract's panel bills and probes and names each check that fails; `program_codes` compares the two canonical
   programs; `assign` keeps a program code only when a failing check can see it, else maps the families to codes.
+  `differing_components` names the program components that differ; `sibling_match` says whether a wrong output
+  equals another instance's program from the same document.
 - `breakdown.py`: every wrong final output of the existing dev runs with its codes, the verifier layers that
   fired, model and config (`utc error-breakdown` -> `runs/dev-diagnosis/error-breakdown.json`), and the queue of
   tune outputs awaiting a one-line, model-read cause.
@@ -23,7 +25,8 @@ from runs that already exist ($0, no model call).
 
 ## Public interface
 
-`reasons.assign`, `reasons.for_unrunnable`, `reasons.failing_families`; `breakdown.diagnose`,
+`reasons.assign`, `reasons.for_unrunnable`, `reasons.failing_families`, `reasons.differing_components`,
+`reasons.sibling_match`; `breakdown.assignment`, `breakdown.diagnose`,
 `breakdown.summarize`; `misses.v2_miss`, `misses.v4_miss`, `misses.summarize`; `outputs.write`, `outputs.load`;
 `baselines.agreement`, `baselines.collect`, `baselines.rows`, `baselines.summarize`,
 `baselines.differs_from_committed`; `report.merge_causes`, `report.render_*`.

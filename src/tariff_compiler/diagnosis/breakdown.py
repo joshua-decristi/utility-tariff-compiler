@@ -26,6 +26,7 @@ from tariff_compiler import holdout
 from tariff_compiler.bench.plan import DEEPSEEK, GLM
 from tariff_compiler.devrun import m4score
 from tariff_compiler.diagnosis import misses, reasons
+from tariff_compiler.engine.contract import ProbeContext
 from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.runs import stats
 from tariff_compiler.spike.score import convention_mismatch
@@ -46,6 +47,19 @@ def layers(row: Mapping[str, Any]) -> list[str]:
     return [x for x in LAYERS if fired[x]]
 
 
+def assignment(status: str, reason: str, gt: dict[str, Any] | None, canon: dict[str, Any] | None, ctx: ProbeContext,
+               pages: list[str], engine: BillEngine) -> reasons.Assignment:
+    """The reason codes of one wrong output: a reply with no runnable program by its refusal reason; an incorrect
+    one by the contract checks that fail and how its program differs from GT."""
+    if status == "compile_failed":
+        return reasons.for_unrunnable(reason)
+    if status != "incorrect":
+        raise ValueError(f"not a wrong status: {status}")
+    assert gt is not None and canon is not None  # an incorrect verdict needs both programs
+    fams = reasons.failing_families(engine, gt, canon, ctx)
+    return reasons.assign(gt, canon, fams, convention_explained=convention_mismatch(gt, canon, pages))
+
+
 def diagnose(inst: m4score.Inst, io: m4score.InstanceOutputs, engine: BillEngine) -> list[Row]:
     """One row per scored configuration of the instance: its IDs, verifier findings and layers, the reply's cache
     key, (when wrong) its reason codes, and (when a V2 or V4 miss) its class (``misses.py``)."""
@@ -60,14 +74,9 @@ def diagnose(inst: m4score.Inst, io: m4score.InstanceOutputs, engine: BillEngine
                     "cache_key": None if attempt is None else attempt.cache_key or None,
                     **{k: r[k] for k in ("v0_ok", "hard_fail", "v1", "v2", "v4", "v5", "S", "S_prime") if k in r},
                     "layers": layers(r), "codes": [], "primary": None, "families": [], "basis": None}
-        if r["status"] == "compile_failed":
-            row |= reasons.for_unrunnable(r["reason"]).to_json()
-        elif r["status"] == "incorrect":
-            canon = io.scores[config].canon
-            assert inst.gt is not None and canon is not None  # an incorrect verdict needs both programs
-            fams = reasons.failing_families(engine, inst.gt, canon, inst.ctx)
-            row |= reasons.assign(inst.gt, canon, fams,
-                                  convention_explained=convention_mismatch(inst.gt, canon, inst.pages)).to_json()
+        if r["status"] in WRONG:
+            row |= assignment(r["status"], r["reason"], inst.gt, io.scores[config].canon, inst.ctx, inst.pages,
+                              engine).to_json()
         out.append(row)
     b2 = {m: (io.scores[f"B2|{m}"].canon, st) for m in (GLM, DEEPSEEK)
           if (st := next((x["status"] for x in out if x["config"] == f"B2|{m}"), None)) is not None}

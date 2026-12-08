@@ -9,7 +9,14 @@ import numpy as np
 import pytest
 
 from tariff_compiler.diagnosis import reasons
-from tariff_compiler.diagnosis.reasons import assign, failing_families, for_unrunnable, program_codes
+from tariff_compiler.diagnosis.reasons import (
+    assign,
+    differing_components,
+    failing_families,
+    for_unrunnable,
+    program_codes,
+    sibling_match,
+)
 from tariff_compiler.engine.canon import INF
 from tariff_compiler.engine.contract import ProbeContext, Profile, compare
 from tariff_compiler.engine.engine import BillEngine
@@ -37,33 +44,49 @@ SEASON_GT = prog(energy([[(INF, 0.10)], [(INF, 0.15)]], tou(range(24), range(5, 
 TIER_GT = prog(energy([[(500.0, 0.10), (INF, 0.12)]]))
 
 
-@pytest.mark.parametrize(("gt", "cand", "codes"), [
+@pytest.mark.parametrize(("gt", "cand", "codes", "components"), [
     # 0.10 -> 0.12: the only period keeps its grouping, price 20% off, not a unit factor
-    (FLAT_10, prog(energy([[(INF, 0.12)]]), fixed=10.0), {"wrong_value"}),
+    (FLAT_10, prog(energy([[(INF, 0.12)]]), fixed=10.0), {"wrong_value"}, ("energy",)),
     # 0.10 -> 10.0: x100, cents written as dollars
-    (FLAT_10, prog(energy([[(INF, 10.0)]]), fixed=10.0), {"wrong_unit"}),
+    (FLAT_10, prog(energy([[(INF, 10.0)]]), fixed=10.0), {"wrong_unit"}, ("energy",)),
     # $10/month read as $10/day: x365/12 on the fixed charge
-    (FLAT_10, prog(energy([[(INF, 0.10)]]), fixed=10.0 * 365 / 12), {"wrong_unit"}),
+    (FLAT_10, prog(energy([[(INF, 0.10)]]), fixed=10.0 * 365 / 12), {"wrong_unit"}, ("fixed_monthly",)),
     # 0.1 -> 0.103: inside the 4% materiality, so no price differs; the fixed charge is dropped
-    (FLAT_10, prog(energy([[(INF, 0.103)]])), {"missing_component"}),
+    (FLAT_10, prog(energy([[(INF, 0.103)]])), {"missing_component"}, ("fixed_monthly",)),
     # peak moved one hour later: same two prices, cells grouped differently in every month
-    (TOU_GT, prog(energy([[(INF, 0.10)], [(INF, 0.20)]], tou(range(15, 21)), FLAT)), {"wrong_period"}),
+    (TOU_GT, prog(energy([[(INF, 0.10)], [(INF, 0.20)]], tou(range(15, 21)), FLAT)), {"wrong_period"}, ("energy",)),
     # peak moved and repriced: grouping and prices both differ
-    (TOU_GT, prog(energy([[(INF, 0.10)], [(INF, 0.25)]], tou(range(15, 21)), FLAT)), {"wrong_period", "wrong_value"}),
+    (TOU_GT, prog(energy([[(INF, 0.10)], [(INF, 0.25)]], tou(range(15, 21)), FLAT)), {"wrong_period", "wrong_value"},
+     ("energy",)),
     # summer Jul-Oct instead of Jun-Sep: June gets a winter month's prices, October a summer month's
-    (SEASON_GT, prog(energy([[(INF, 0.10)], [(INF, 0.15)]], tou(range(24), range(6, 10)))), {"wrong_season"}),
+    (SEASON_GT, prog(energy([[(INF, 0.10)], [(INF, 0.15)]], tou(range(24), range(6, 10)))), {"wrong_season"},
+     ("energy",)),
     # first block ends at 600 kWh instead of 500
-    (TIER_GT, prog(energy([[(600.0, 0.10), (INF, 0.12)]])), {"wrong_tier"}),
+    (TIER_GT, prog(energy([[(600.0, 0.10), (INF, 0.12)]])), {"wrong_tier"}, ("energy",)),
     # breakpoint and the first block's price both wrong
-    (TIER_GT, prog(energy([[(600.0, 0.13), (INF, 0.12)]])), {"wrong_tier", "wrong_value"}),
+    (TIER_GT, prog(energy([[(600.0, 0.13), (INF, 0.12)]])), {"wrong_tier", "wrong_value"}, ("energy",)),
     # a demand charge GT has and the candidate leaves out
     (prog(energy([[(INF, 0.1)]]), demand_flat={"tiers": [[(INF, 8.0)]], "months": [0] * 12}),
-     prog(energy([[(INF, 0.1)]])), {"missing_component"}),
+     prog(energy([[(INF, 0.1)]])), {"missing_component"}, ("demand_flat",)),
     # a minimum charge the candidate adds
-    (FLAT_10, prog(energy([[(INF, 0.10)]]), fixed=10.0, minimum=25.0), {"wrong_value"}),
+    (FLAT_10, prog(energy([[(INF, 0.10)]]), fixed=10.0, minimum=25.0), {"wrong_value"}, ("min_monthly",)),
+    # energy repriced and the fixed charge doubled: two components, their price pairs pooled (neither a unit factor)
+    (FLAT_10, prog(energy([[(INF, 0.12)]]), fixed=20.0), {"wrong_value"}, ("energy", "fixed_monthly")),
+    # fixed charges $0.30 apart, under the $0.50 materiality: only energy differs
+    (FLAT_10, prog(energy([[(INF, 0.12)]]), fixed=10.3), {"wrong_value"}, ("energy",)),
 ])
-def test_program_codes_from_hand_derived_differences(gt, cand, codes):
+def test_program_codes_and_components_from_hand_derived_differences(gt, cand, codes, components):
     assert program_codes(gt, cand) == codes
+    assert differing_components(gt, cand) == components
+
+
+def test_sibling_match_needs_a_wrong_output_equal_to_another_instances_program():
+    sib = prog(energy([[(INF, 0.12)]]), fixed=10.0)
+    assert sibling_match(FLAT_10, [sib], sib) is True
+    assert sibling_match(FLAT_10, [sib], prog(energy([[(INF, 0.20)]]), fixed=10.0)) is False
+    assert sibling_match(FLAT_10, [], sib) is None
+    # an output equal to its own GT is not wrong, so it matches no sibling even when GT is among them
+    assert sibling_match(FLAT_10, [FLAT_10], FLAT_10) is False
 
 
 def test_a_code_needs_a_failing_contract_check_that_can_see_it_else_the_family_decides():

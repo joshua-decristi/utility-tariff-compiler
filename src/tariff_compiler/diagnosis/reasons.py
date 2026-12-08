@@ -68,6 +68,7 @@ _BASE_UNIT_FACTORS = (100.0, 365 / 12, 12.0, 100 * 365 / 12, 1200.0)
 UNIT_FACTORS = tuple(sorted({f for b in _BASE_UNIT_FACTORS for f in (b, 1 / b)}))
 UNIT_TOL = 0.01  # a ratio within 1% of a unit factor
 SCHEDULES = ("energy", "demand_tou")
+COMPONENTS = ("energy", "demand_tou", "demand_flat", "fixed_monthly", "min_monthly")
 DAYTYPES = ("weekday", "weekend")
 
 Basis = Literal["refusal", "program", "probe_family"]
@@ -164,7 +165,8 @@ def _schedule_codes(g: dict[str, Any], c: dict[str, Any], comp: str) -> tuple[se
             codes.add("wrong_season")
             continue
         if _grouping(C[m]) == _grouping(G[m]):
-            pairs += [(u, v) for x, y in zip(G[m], C[m], strict=True) for u, v in zip(x, y, strict=False) if not _same(u, v)]
+            pairs += [(u, v) for x, y in zip(G[m], C[m], strict=True) for u, v in zip(x, y, strict=False)
+                      if not _same(u, v)]
             continue
         codes.add("wrong_period")
         g_prices = {p for cell in G[m] for p in cell}
@@ -175,31 +177,55 @@ def _schedule_codes(g: dict[str, Any], c: dict[str, Any], comp: str) -> tuple[se
     return codes, pairs
 
 
-def program_codes(gt: dict[str, Any], cand: dict[str, Any]) -> set[str]:
-    """Codes from the difference between two canonical programs (no bills; see the module docstring)."""
-    codes: set[str] = set()
-    pairs: list[tuple[float, float]] = []
+def _component_diffs(gt: dict[str, Any], cand: dict[str, Any]) -> dict[str, tuple[set[str], list[tuple[float, float]]]]:
+    """Each component that differs, in ``COMPONENTS`` order: its own codes and its differing (GT, candidate) price
+    pairs (pooled over components, the pairs decide ``wrong_value`` or ``wrong_unit``)."""
+    out: dict[str, tuple[set[str], list[tuple[float, float]]]] = {}
     for comp in (*SCHEDULES, "demand_flat"):
         g, c = gt.get(comp), cand.get(comp)
         if _present(g) and not _present(c):
-            codes.add("missing_component")
+            out[comp] = ({"missing_component"}, [])
         elif _present(c) and not _present(g):
-            codes.add("wrong_value")
+            out[comp] = ({"wrong_value"}, [])
         elif _present(g) and _present(c):
-            more, p = _schedule_codes(g, c, comp)
-            codes |= more
-            pairs += p
+            codes, pairs = _schedule_codes(g, c, comp)
+            if codes or pairs:
+                out[comp] = (codes, pairs)
     for comp in ("fixed_monthly", "min_monthly"):
         a, b = float(gt.get(comp) or 0.0), float(cand.get(comp) or 0.0)
         if abs(a - b) < MATERIAL_FIXED_USD:
             continue
         if a >= MATERIAL_FIXED_USD and b == 0.0:
-            codes.add("missing_component")
+            out[comp] = ({"missing_component"}, [])
         else:
-            pairs.append((a, b))
+            out[comp] = (set(), [(a, b)])
+    return out
+
+
+def program_codes(gt: dict[str, Any], cand: dict[str, Any]) -> set[str]:
+    """Codes from the difference between two canonical programs (no bills; see the module docstring)."""
+    diffs = _component_diffs(gt, cand)
+    codes: set[str] = set().union(*(c for c, _ in diffs.values()))
+    pairs = [p for _, ps in diffs.values() for p in ps]
     if pairs:
         codes.add("wrong_unit" if all(_unit_apart(a, b) for a, b in pairs) else "wrong_value")
     return codes
+
+
+def differing_components(gt: dict[str, Any], cand: dict[str, Any]) -> tuple[str, ...]:
+    """The program components (``COMPONENTS``) that differ between two canonical programs, by the same rules and
+    materiality as ``program_codes``: empty exactly when ``program_codes`` is."""
+    return tuple(_component_diffs(gt, cand))
+
+
+def sibling_match(gt: dict[str, Any], siblings: Sequence[dict[str, Any]], cand: dict[str, Any]) -> bool | None:
+    """Whether a wrong output matches another instance's program from the same document (``siblings``: their GT
+    programs) within the diff's materiality (4% on prices, $0.50 on fixed and minimum charges); no bill is run.
+    A lower bound: only bench instances are siblings. None when there is no sibling; False when the output does not
+    differ from its own GT."""
+    if not siblings:
+        return None
+    return bool(program_codes(gt, cand)) and any(not program_codes(s, cand) for s in siblings)
 
 
 # --- the assignment -------------------------------------------------------------------------------------------------------
