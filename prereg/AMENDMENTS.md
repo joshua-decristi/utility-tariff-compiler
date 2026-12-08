@@ -608,3 +608,16 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
 - **When.** Before any frontier compile call: no representative or subset run has been made; the only frontier calls
   so far are the four probes.
 - **Admitted counts: unchanged** (no benchmark definition, split, label, scoring code or filter changed).
+
+## Amendment 26 (2026-12-08, owner; written by the orchestrator): reasoning effort high on the cheap models
+
+- **What.** Plan v14 gains a step beside the frontier comparison: GLM, DeepSeek and Qwen run the retry baseline with
+  reasoning effort high, everything else unchanged, on the same dev tune instances and pages as their committed rows,
+  sized from the measured cost of one short and one long representative tariff per model, long documents first. A new
+  sub-budget `reasoning_high` of $0.70 comes from the unallocated room under the soft cap. Reports also give the
+  provider-billed spend beside the ledger's list-price spend. `prereg/hashes.json`
+  `untracked[".agent/project/plan.md"]` `9d7a3266…710d91ba` -> `07910f31…86c3a1e4`.
+- **Why.** Every DeepSeek and Qwen arm ran with reasoning off and GLM at effort low, while both frontier models
+  reason by requirement; this separates the effect of reasoning from the effect of the model.
+- **When.** Before any call at effort high.
+- **Admitted counts: unchanged** (no code, pinned source, parameter or benchmark definition changed).
