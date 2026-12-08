@@ -123,6 +123,23 @@ def plan_reasoning_probes(root: Path | None = None) -> dict[str, Any]:
             "probes": [{k: e[k] for k in ("model", "variant", "reasoning", "out")} for e in p["probes"]]}
 
 
+def plan_reasoning_representative(src: reasoning_plans.ReasoningSources | None = None) -> dict[str, Any]:
+    """$0: the reasoning-effort comparison's representative-tariff plans (``reasoning_plans.
+    build_representative_plans``), each written once to ``prereg/`` under ``src.root``. Default ``src``: the committed
+    files under the project root, on the pinned bench (no document is loaded). Totals only."""
+    if src is None:
+        src = reasoning_plans.load_sources(paths.ROOT, wiring.pinned_bench().split["sha256"])
+    out: dict[str, Any] = {"plans": {}, "excluded": {}}
+    for name, plan in reasoning_plans.build_representative_plans(src).items():
+        pipeline.write_plan_once(src.root / reasoning_plans.plan_file(name), plan)
+        model = plan["calls_per_instance"][0]["model"]
+        out["plans"][name] = {"path": reasoning_plans.plan_file(name), "model": model,
+                              "settings": plan["models"][model], "worst_case_usd": plan["worst_case_usd"],
+                              "per_instance_cap_usd": plan["per_instance_cap_usd"], "slice_usd": plan["slice_usd"]}
+        out["excluded"] = plan["reasoning_effort"]["excluded"]
+    return out
+
+
 def plan_frontier_representative(src: frontier_plans.FrontierSources | None = None) -> dict[str, Any]:
     """$0: the representative-tariff plans (``frontier_plans.build_representative_plans``), each written once to
     ``prereg/`` under ``src.root``, then (value pages) its page lists to the git-ignored file it pins. Default
@@ -198,7 +215,8 @@ def _run_deps(plan_path: Path, out_dir: Path, client: OpenRouterClient | None, s
     rows = wiring.InstanceRows.of(bench, plan)
     return run_mod.RunDeps(plan=plan, split=bench.split, index=bench.index, descriptor_of=rows.descriptor,
                            meta_of=rows.meta, load_pages=spike_wiring.pages_loader(),
-                           client=client or default_client(spans), bench_sha256=bench.sha256, out_dir=out_dir,
+                           client=client or default_client(spans, prices=reasoning_plans.plan_prices(plan)),
+                           bench_sha256=bench.sha256, out_dir=out_dir,
                            root=paths.ROOT)
 
 
@@ -215,15 +233,17 @@ def plan_validator(plan: Mapping[str, Any]) -> lifecycle.Validator:
     sandbox, and its agent), an agent plan's (it names its agent), the agent's equal-spend baseline's, a retrieval
     plan's (it names its retrieval) or a further baseline plan's. An agent or code-mode run validates its plan itself
     (``agent.run.run_agent_plan``); this serves the scorer. An oracle plan's is the oracle validator, before any
-    other, except a frontier plan's (value pages or BM25), which is the frontier validator."""
+    other, except a frontier plan's (value pages or BM25), which is the frontier validator. A reasoning-effort plan's
+    is its own, before any other."""
     from tariff_compiler.agent.code_plans import validate_code_plan
     from tariff_compiler.agent.plans import EQUAL_SPEND_PLAN, validate_agent_plan, validate_equal_spend_plan
     from tariff_compiler.retrieval.oracle import validate_oracle_plan
     from tariff_compiler.retrieval.plans import validate_retrieval_plan
     from tariff_compiler.workers.plans import validate_workers_plan
 
-    if "frontier" in plan or preflight.is_oracle(plan):
-        return frontier_plans.validate_frontier_plan if "frontier" in plan else validate_oracle_plan
+    if "reasoning_effort" in plan or "frontier" in plan or preflight.is_oracle(plan):
+        return (reasoning_plans.validate_reasoning_plan if "reasoning_effort" in plan
+                else frontier_plans.validate_frontier_plan if "frontier" in plan else validate_oracle_plan)
     if "workers" in plan:
         return validate_workers_plan
     if "sandbox" in plan:

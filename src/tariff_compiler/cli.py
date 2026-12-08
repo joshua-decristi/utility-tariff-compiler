@@ -384,6 +384,13 @@ def cmd_plan_reasoning_probes(args: argparse.Namespace) -> None:
 
 
 @_refusable
+def cmd_plan_reasoning_representative(args: argparse.Namespace) -> None:
+    from tariff_compiler.devrun.commands import plan_reasoning_representative
+
+    print(json.dumps(plan_reasoning_representative(), indent=2))
+
+
+@_refusable
 def cmd_plan_frontier_representative(args: argparse.Namespace) -> None:
     from tariff_compiler.devrun.commands import plan_frontier_representative
 
@@ -644,6 +651,11 @@ def main(argv: list[str] | None = None) -> None:
                    "reasoning-effort comparison's pre-stated rules, listing, route and price table and settings, and "
                    "one probe entry per eligible cheap model and effort variant with the record path for "
                    "`utc probe --out`").set_defaults(fn=cmd_plan_reasoning_probes)
+    sub.add_parser("plan-reasoning-representative", help="($0) write the reasoning-effort representative-tariff "
+                   "plans prereg/reasoning-high-rep-<glm|deepseek|qwen>-<short|long>-plan.json: each cheap model that "
+                   "passed its probe, at the effort its probe records give, max_tokens 32768, on its length group's "
+                   "instance closest to the median size, in its committed condition"
+                   ).set_defaults(fn=cmd_plan_reasoning_representative)
     sub.add_parser("plan-frontier-representative", help="($0) write the representative-tariff plans "
                    "prereg/frontier-rep-<bm25|oracle>-<gpt|gemini>-plan.json: each frontier model that passed its "
                    "probe, at the settings its probe records give, on the short and the long instance closest to "

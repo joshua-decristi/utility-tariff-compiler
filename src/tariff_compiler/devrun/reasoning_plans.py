@@ -10,17 +10,24 @@ This module reads no answer key, page list or document.
 
 from __future__ import annotations
 
+import copy
+import hashlib
 import json
 import math
+import statistics
 from collections.abc import Mapping, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 from tariff_compiler import holdout, paths
 from tariff_compiler.bench.plan import DEEPSEEK, GLM, MODEL_SETTINGS
+from tariff_compiler.compiler.baselines import BASELINES
+from tariff_compiler.devrun import frontier_plans as fp
+from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.devrun.plan import FAILURE_RULE, QWEN, QWEN_SETTINGS
-from tariff_compiler.llm.models import ROSTER, ModelPrice, price_for
+from tariff_compiler.llm.models import ROSTER, ModelNotAllowed, ModelPrice, price_for
+from tariff_compiler.retrieval import oracle
 from tariff_compiler.runs.preflight import RunRefused
 
 EXPERIMENT = "reasoning_high"
@@ -38,6 +45,7 @@ N_FLOOR = 10
 N_MIN = 5
 # (model, length group), in the sequence order: set 2's cells first
 CELLS = ((GLM, "long"), (DEEPSEEK, "long"), (QWEN, "short"), (GLM, "short"), (DEEPSEEK, "short"), (QWEN, "long"))
+GROUPS = ("short", "long")
 CORE = CELLS[:5]
 LONG_FIRST = CELLS[:3]
 EXTRA = (QWEN, "long")
@@ -370,3 +378,317 @@ def build_probe_plan(split_sha256: str, root: Path | None = None) -> dict[str, A
             "sub_budget_usd": SUB_BUDGET_USD, **RULES, "listing": LISTING, "price_overrides": override_block(),
             "settings": settings, "not_run": {m: c for m in MODELS if (c := listing_exclusion(m))},
             "cell_exclusions": {m: c for m, c in cells.items() if c}, "context_need": need, "probes": probes}
+
+
+# --- the probe records and the representative plans -------------------------------------------------------------------
+
+def _pin(record: Mapping[str, Any]) -> tuple[Any, ...]:
+    return record.get("pinned_endpoint"), record.get("price_in_per_m"), record.get("price_out_per_m")
+
+
+def _record(probes: Mapping[str, Mapping[str, Any]], model: str, variant: str) -> Mapping[str, Any]:
+    """The model's probe record for ``variant``. Refuses ``probe_missing:<model>`` when there is none, and
+    ``probe_stale:<model>`` when it was made on another endpoint or listed price than the ones these plans send at
+    (``price_of``): a probe speaks only for the route it was sent on."""
+    rec = probes.get(probe_file(model, variant))
+    if rec is None:
+        raise RunRefused(f"probe_missing:{model}")
+    p = price_of(model)
+    if _pin(rec) != (p.endpoint, p.listed_prompt_per_m, p.usd_per_m_out):
+        raise RunRefused(f"probe_stale:{model}", {"variant": variant, "probed": list(_pin(rec))})
+    return rec
+
+
+def _labels(settings: Mapping[str, Any]) -> dict[str, str]:
+    return {"reasoning_label": fp.reasoning_label(settings), "temperature_label": fp.temperature_label(TEMPERATURE)}
+
+
+def choose(probe_plan: Mapping[str, Any], probes: Mapping[str, Mapping[str, Any]]) -> dict[str, fp.Choice]:
+    """The effort rule per model (in ``MODELS`` order) on the probe records: a model the listing left out keeps its
+    codes; a passing primary probe runs effort ``EFFORT``; a primary refused with HTTP 400 or 422 or as reasoning
+    required runs the fallback effort when its fallback probe passes; any other model is excluded with its probes'
+    problems. Refuses ``probe_missing:<model>`` (a primary record, or a fallback record the rule calls for, not made),
+    ``probe_stale:<model>`` and ``no_model_passed``."""
+    out: dict[str, fp.Choice] = {}
+    for m in MODELS:
+        if m not in probe_plan["settings"]:
+            codes = tuple(probe_plan["not_run"].get(m) or ("not_in_probe_plan",))
+            out[m] = fp.Choice(m, m, None, None, TEMPERATURE, {"temperature_label": "temperature 0"}, codes)
+            continue
+        primary = _record(probes, m, "primary")
+        variant: str | None = None
+        excluded = list(primary.get("problems") or [])
+        if fp.probe_passes(primary):
+            variant = "primary"
+        elif excluded and all(p.startswith(fp.FALLBACK_REFUSALS) for p in excluded) and FALLBACK_EFFORT[m]:
+            fallback = _record(probes, m, "fallback")
+            if fp.probe_passes(fallback):
+                variant = "fallback"
+            else:
+                excluded += list(fallback.get("problems") or [])
+        if variant is None:
+            out[m] = fp.Choice(m, m, None, None, TEMPERATURE, {"temperature_label": "temperature 0"},
+                               tuple(excluded) or ("no_passing_probe",))
+        else:
+            settings = high(m, variant)
+            out[m] = fp.Choice(m, m, variant, settings, TEMPERATURE, _labels(settings))
+    if all(c.variant is None for c in out.values()):
+        raise RunRefused("no_model_passed", {m: list(c.excluded) for m, c in out.items()})
+    return out
+
+
+@dataclass(frozen=True)
+class ReasoningSources:
+    """What the plans are built from, all committed files under ``root``: the three entry plans (by path), each length
+    group's tune population (the whole-document entry plan's entries, dev-holdout utilities left out), the probe plan
+    and the probe records."""
+
+    root: Path
+    split_sha256: str
+    entry_plans: Mapping[str, Mapping[str, Any]]
+    populations: Mapping[str, list[dict[str, Any]]]
+    probe_plan: Mapping[str, Any]
+    probes: Mapping[str, Mapping[str, Any]]
+
+    def entries(self, model: str, group: str) -> dict[str, dict[str, Any]]:
+        """The cell's entry plan's entries by label (whole document or BM25 k = 5)."""
+        return {i["label"]: i for i in self.entry_plans[ENTRY_PLAN[CONDITION[model, group], group]]["instances"]}
+
+    def labels(self, group: str) -> set[str]:
+        return {i["label"] for i in self.populations[group]}
+
+
+def load_sources(root: Path, split_sha256: str) -> ReasoningSources:
+    entry_plans = {p: _json(root / p) for p in ENTRY_PLAN.values()}
+    held = holdout.holdout_utilities(root)
+    populations = {g: [i for i in entry_plans[ENTRY_PLAN["whole_document", g]]["instances"]
+                       if str(i.get("eiaid")) not in held] for g in GROUPS}
+    probe_plan = _json(root / PROBE_PLAN)
+    return ReasoningSources(root, split_sha256, entry_plans, populations, probe_plan,
+                            fp.read_probes(root, probe_plan))
+
+
+def representatives(src: ReasoningSources) -> dict[str, Mapping[str, Any]]:
+    """Per length group (short, then long), its representative instance's population entry."""
+    return {g: fp.representative(src.populations[g]) for g in GROUPS}
+
+
+def _representative_block(src: ReasoningSources) -> dict[str, Any]:
+    return {g: {"label": r["label"], "approx_tokens": r["approx_tokens"],
+                "median_approx_tokens": float(statistics.median(int(i["approx_tokens"]) for i in src.populations[g])),
+                "population_n": len(src.populations[g])} for g, r in representatives(src).items()}
+
+
+def _settings_block(choices: Mapping[str, fp.Choice]) -> dict[str, Any]:
+    """The included models' settings entries and the models the listing or the probes excluded, as a plan's
+    ``reasoning_effort`` block holds them."""
+    return {"settings": {m: c.entry() | {"effort": c.settings["reasoning"]["effort"],
+                                         "max_tokens": c.settings["max_tokens"]}
+                         for m, c in choices.items() if c.settings is not None},
+            "excluded": {m: list(c.excluded) for m, c in choices.items() if c.variant is None}}
+
+
+def _sha256_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _common(src: ReasoningSources) -> dict[str, Any]:
+    base = src.entry_plans[ENTRY_PLAN["bm25_k5", "long"]]
+    return {"experiment": EXPERIMENT, "split_sha256": src.split_sha256, "baselines": list(BASELINES),
+            "max_schema_retries": plan_mod.MAX_SCHEMA_RETRIES, "samples": 1, "order": "sha256(label)",
+            "prompt": dict(base["prompt"]), "versions": dict(base["versions"]), "v5_source": dict(base["v5_source"]),
+            "sub_budget_usd": SUB_BUDGET_USD, **RULES, "cached_jobs_free": True, "run_once": True,
+            "shrink_order": [], "price_overrides": override_block()}
+
+
+def _plan(src: ReasoningSources, cell: tuple[str, str], choice: fp.Choice, labels: Sequence[str],
+          block: dict[str, Any]) -> dict[str, Any]:
+    """One plan of the block's step: one model, one length group, in that cell's condition, each entry copied whole
+    from its entry plan (a BM25 plan also copies the retrieval settings, so the runner re-derives the pages it
+    sends)."""
+    assert choice.settings is not None, "an excluded model gets no plan"
+    model, group = cell
+    name = (rep_name if block["step"] == "representative" else subset_name)(model, group)
+    condition = CONDITION[cell]
+    by = src.entries(model, group)
+    instances = [copy.deepcopy(by[lab]) for lab in sorted(labels, key=plan_mod.sha_order)]
+    models_ = {model: dict(choice.settings)}
+    given = "the whole document" if condition == "whole_document" else "BM25 k = 5 pages"
+    plan: dict[str, Any] = {"plan": f"{NAMES[model]}: the retry baseline (B1 and B2) at "
+                                    f"{choice.labels['reasoning_label']}, {group} documents, with {given}",
+                            "name": name, "run_dir": run_dir(name), **_common(src)}
+    if condition == "bm25_k5":
+        plan["retrieval"] = copy.deepcopy(src.entry_plans[ENTRY_PLAN[condition, group]]["retrieval"])
+    worst = plan_mod.worst_by_model(instances, [model], models_, plan["prompt"]["retry_overhead_tokens_est"],
+                                    price_of)
+    plan |= {"instances": instances,
+             "calls_per_instance": [{"model": model, "sample_index": 0, "temperature": TEMPERATURE}],
+             "models": models_, "worst_case_usd": worst, "slice_usd": plan_mod.ceil_cents(worst["total"]),
+             "reasoning_effort": block}
+    plan["per_instance_cap_usd"] = oracle.cap_of(oracle.job_worsts(plan, price_of))
+    return plan
+
+
+def _block(src: ReasoningSources, step: str, cell: tuple[str, str], choices: Mapping[str, fp.Choice]
+           ) -> dict[str, Any]:
+    model, group = cell
+    return {"step": step, "model": model, "group": group, "condition": CONDITION[cell],
+            "entries_from": ENTRY_PLAN[CONDITION[cell], group], "committed_run": COMMITTED_RUN.get(cell),
+            "probe_plan_sha256": _sha256_file(src.root / PROBE_PLAN), **_settings_block(choices),
+            "cell_exclusions": copy.deepcopy(src.probe_plan.get("cell_exclusions", {})),
+            "representative": _representative_block(src)}
+
+
+def _cell_excluded(probe_plan: Mapping[str, Any], cell: tuple[str, str]) -> bool:
+    model, group = cell
+    return group in (probe_plan.get("cell_exclusions") or {}).get(model, {})
+
+
+def build_representative_plans(src: ReasoningSources) -> dict[str, dict[str, Any]]:
+    """One plan per included model's cell, except the cells the probe plan's context need leaves out, in ``CELLS``
+    order, by name: one instance, the group's representative. Refuses as ``choose`` does."""
+    choices = choose(src.probe_plan, src.probes)
+    reps = representatives(src)
+    out = {}
+    for cell in CELLS:
+        model, group = cell
+        if choices[model].variant is None or _cell_excluded(src.probe_plan, cell):
+            continue
+        out[rep_name(model, group)] = _plan(src, cell, choices[model], [reps[group]["label"]],
+                                            _block(src, "representative", cell, choices))
+    return out
+
+
+# --- the validator ----------------------------------------------------------------------------------------------------
+
+RUN_DIRS = frozenset(run_dir(f(m, g)) for f in (rep_name, subset_name) for m, g in CELLS)
+
+
+def _settings_ok(model: str, settings: dict[str, Any]) -> list[str]:
+    if model not in MODELS:
+        return [f"model_not_in_this_comparison:{model}"]
+    allowed = [high(model)] + ([high(model, "fallback")] if FALLBACK_EFFORT[model] else [])
+    return [] if settings in allowed else [f"model_settings_not_the_rule's:{model}"]
+
+
+def _name_parts(name: str) -> tuple[str, tuple[str, str]] | None:
+    """(step, cell) of a plan name of this comparison, None for any other name."""
+    for step, named in (("representative", rep_name), ("subset", subset_name)):
+        for cell in CELLS:
+            if named(*cell) == name:
+                return step, cell
+    return None
+
+
+def _step_problem(plan: Mapping[str, Any], parts: tuple[str, tuple[str, str]] | None) -> bool:
+    """The block does not match the plan's name (step, model, group, condition, entry plan, committed run), the run
+    directory is not the name's, or the plan is not one call to the block's model. A subset plan is not yet
+    accepted."""
+    b = plan.get("reasoning_effort")
+    calls = plan.get("calls_per_instance") or []
+    if parts is None or parts[0] != "representative" or not isinstance(b, Mapping) or len(calls) != 1:
+        return True
+    step, cell = parts
+    model = calls[0].get("model")
+    return ((b.get("step"), b.get("model"), b.get("group"), b.get("condition"), b.get("entries_from"),
+             b.get("committed_run"), plan.get("run_dir"), model, list(plan.get("models") or []))
+            != (step, *cell, CONDITION[cell], ENTRY_PLAN[CONDITION[cell], cell[1]], COMMITTED_RUN.get(cell),
+                run_dir(str(plan.get("name"))), cell[0], [cell[0]]))
+
+
+def _settings_problem(plan: Mapping[str, Any], src: ReasoningSources) -> bool:
+    """The call's model and settings, or the block's settings and exclusions, are not what ``choose`` gives on the
+    committed probe records (or it gives nothing: a record missing or stale, or no model passed)."""
+    try:
+        choices = choose(src.probe_plan, src.probes)
+    except RunRefused:
+        return True
+    b = plan.get("reasoning_effort") or {}
+    calls = plan.get("calls_per_instance") or []
+    model = calls[0].get("model") if calls else None
+    choice = choices.get(str(model))
+    shared = _settings_block(choices)
+    return (choice is None or choice.settings is None or plan.get("models") != {model: choice.settings}
+            or (b.get("settings"), b.get("excluded")) != (shared["settings"], shared["excluded"]))
+
+
+def _cap_problem(plan: Mapping[str, Any]) -> bool:
+    try:
+        worsts = oracle.job_worsts(plan, price_of)
+    except (KeyError, ValueError, TypeError, ModelNotAllowed):
+        return True
+    return not worsts or plan.get("per_instance_cap_usd") != oracle.cap_of(worsts)
+
+
+def _instance_problems(plan: Mapping[str, Any], src: ReasoningSources, cell: tuple[str, str]) -> list[str]:
+    problems = []
+    condition = CONDITION[cell]
+    if "oracle" in plan:
+        problems.append("oracle_flag_mismatch")
+    bm25 = src.entry_plans[ENTRY_PLAN["bm25_k5", "long"]]
+    if ("retrieval" in plan) if condition == "whole_document" else plan.get("retrieval") != bm25.get("retrieval"):
+        problems.append("retrieval_settings_changed")
+    instances = plan.get("instances") or []
+    expected = src.entries(*cell)
+    if any(expected.get(i.get("label")) != i for i in instances):
+        problems.append("instance_entry_changed")
+    if any(i.get("label") not in src.labels(cell[1]) for i in instances):
+        problems.append("instance_not_in_population")
+    return problems
+
+
+def _representative_problems(plan: Mapping[str, Any], src: ReasoningSources, group: str) -> list[str]:
+    b = plan.get("reasoning_effort") or {}
+    if [i.get("label") for i in plan.get("instances") or []] != [representatives(src)[group]["label"]] \
+            or b.get("representative") != _representative_block(src):
+        return ["not_the_representative_instances"]
+    return []
+
+
+def _probe_problems(plan: Mapping[str, Any], src: ReasoningSources,
+                    parts: tuple[str, tuple[str, str]] | None) -> list[str]:
+    """The probe plan the block names, the settings its probe records give, and its cell exclusions."""
+    problems = []
+    b = plan.get("reasoning_effort") if isinstance(plan.get("reasoning_effort"), Mapping) else {}
+    if b.get("probe_plan_sha256") != _sha256_file(src.root / PROBE_PLAN):
+        problems.append("probe_plan_changed")
+    if _settings_problem(plan, src):
+        problems.append("settings_not_the_rule's")
+    if (parts is not None and _cell_excluded(src.probe_plan, parts[1])) \
+            or b.get("cell_exclusions") != src.probe_plan.get("cell_exclusions", {}):
+        problems.append("cell_excluded")
+    return problems
+
+
+def validate_reasoning_plan(plan: dict[str, Any], root: Path, split_sha256: str) -> list[str]:
+    """Problems that make a reasoning-effort plan unrunnable (codes only): the shared single-call rules on this
+    sub-budget (a model of this comparison at the effort rule's settings, sample 0 at temperature 0, its run
+    directories, worst cases at the plans' own prices); the route and price table; the block's step, model, group,
+    condition and single call; the probe plan it was written from and the settings the probe records give; the
+    probe plan's cell exclusions; the pre-stated rules and the per-instance cap; the condition's own entries and
+    retrieval settings; every instance in its length group's population; for a representative plan, the
+    representative instance."""
+    parts = _name_parts(str(plan.get("name")))
+    problems = plan_mod.single_call_problems(
+        plan, root, split_sha256, experiment=EXPERIMENT, settings_ok=_settings_ok, limit_usd=SUB_BUDGET_USD,
+        run_dir_ok=RUN_DIRS.__contains__, worst_fits_slice=parts is not None and parts[0] == "representative",
+        price_of=price_of)
+    if plan.get("price_overrides") != override_block():
+        problems.append("price_overrides_not_the_rule's")
+    if _step_problem(plan, parts):
+        problems.append("step_changed")
+    try:
+        src = load_sources(root, split_sha256)
+    except (OSError, ValueError, holdout.HoldoutUnavailable):
+        return [*problems, "sources_unreadable"]
+    problems += _probe_problems(plan, src, parts)
+    if any(plan.get(k) != v for k, v in RULES.items()) or plan.get("cached_jobs_free") is not True \
+            or plan.get("shrink_order") != []:
+        problems.append("rules_changed")
+    if _cap_problem(plan):
+        problems.append("per_instance_cap_mismatch")
+    if parts is not None:
+        problems += _instance_problems(plan, src, parts[1])
+        if parts[0] == "representative":
+            problems += _representative_problems(plan, src, parts[1][1])
+    return problems

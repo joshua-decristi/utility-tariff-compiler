@@ -255,14 +255,20 @@ def job_worst(client: OpenRouterClient, meta_of: Callable[[str], Meta], plan: De
               job: Job) -> float:
     """A job's worst case in $: B2 at ``max_tokens`` on every call. A plan that says a cached job costs nothing
     (``cached_jobs_free``) first replays the job from the response cache alone ($0, nothing sent): if every attempt
-    is found there, the run will replay the same requests and the job's worst case is $0."""
+    is found there, the run will replay the same requests and the job's worst case is $0. Both use the client's route
+    and prices for the model (a plan's own, when the client carries them)."""
     inst, call, first, _ = job
     settings = plan.settings[call.model]
+    own = client.prices.get(call.model)
     if plan.cached_jobs_free:
-        replay = CacheSender(client.cache, call.model, settings, call.temperature, call.sample_index, url=client.url)
+        replay = CacheSender(client.cache, call.model, settings, call.temperature, call.sample_index, url=client.url,
+                             route=None if own is None else own.route())
         compile_b2(replay, template, first, meta_of(inst.label), plan.max_schema_retries)
         if replay.misses == 0:
             return 0.0
+    if own is not None:
+        return own.compile_worst_usd(estimate_prompt_tokens(first), settings["max_tokens"], plan.retry_overhead,
+                                     plan.max_schema_retries)
     return plan_mod.call_worst_usd(call.model, estimate_prompt_tokens(first), plan.retry_overhead,
                                    plan.max_schema_retries, settings["max_tokens"])
 

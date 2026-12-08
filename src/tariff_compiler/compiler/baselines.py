@@ -224,12 +224,13 @@ class CacheSender:
     sample_index: int
     url: str = CHAT_URL
     misses: int = 0
+    route: dict[str, object] | None = None  # None: the roster's pinned route
 
     def __call__(self, messages: list[dict[str, str]], k: int) -> Attempt:
         try:
             _, key = request_material(self.url, self.model, messages, max_tokens=self.settings["max_tokens"],
                                       temperature=self.temperature, sample_index=self.sample_index,
-                                      reasoning=self.settings["reasoning"])
+                                      reasoning=self.settings["reasoning"], route=self.route)
         except ModelNotAllowed:
             return Attempt(k, "refused", error="ModelNotAllowed")
         hit = self.cache.get(key)
