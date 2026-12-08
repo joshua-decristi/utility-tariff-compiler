@@ -1,5 +1,5 @@
 {
- "about": "The response cache's key count and the number of saved call keys when the paid replies were last backed up (backup/a5-paid-replies.tar, sha256 d4c847c1a2050a7f2af7df74bc137a815789fcbb6c4e5507efcdc680d6c0b10c, after the Code Mode holdout run added 129 keys to the 4251 of backup/a5-tune-paid-replies.tar). tools/replay_check.py requires both to be equal now.",
- "cache_keys": 4380,
+ "about": "The response cache's key count and the number of saved call keys when the paid replies were last backed up (backup/oracle-paid-replies.tar, sha256 22783dd631b19f29614322ab421a9b22380288a592640de81870b1a84956d395, after the oracle runs added 233 keys to the 4380 of backup/a5-paid-replies.tar). tools/replay_check.py requires both to be equal now.",
+ "cache_keys": 4613,
  "saved_keys": 715
 }
