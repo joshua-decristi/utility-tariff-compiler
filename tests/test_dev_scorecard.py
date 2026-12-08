@@ -244,7 +244,8 @@ def test_the_loop_first_output_is_b1_only_when_the_cache_keys_match(tmp_path: Pa
     for lab, name, model, sample, key in [
             ("L1", "a-ds", DEEPSEEK, 0, "k8"), ("L1", "b-glm-s1", GLM, 1, "k7"), ("L1", "c-glm", GLM, 0, "k1"),
             ("L2", "a-glm", GLM, 0, "k2"), ("L2", "b-glm-s1", GLM, 1, "k9"), ("L2", "c-ds", DEEPSEEK, 0, "k9"),
-            ("L3", "glm", GLM, 0, "k3"), ("L4", "glm", GLM, 0, "k4"), ("L5", "glm", GLM, 0, "k5")]:
+            ("L3", "glm", GLM, 0, "k3"), ("L4", "glm", GLM, 0, "k4"), ("L5", "glm", GLM, 0, "k5"),
+            ("L7", "glm", GLM, 0, "k17"), ("L8", "glm", GLM, 0, "k18")]:
         _record(tmp_path, "runs/m3-dev", lab, name, {"model": model, "sample_index": sample,
                                                        "attempts": [{"index": 0, "cache_key": key}]})
     # label: B1|GLM status, loop outcome, replay cache miss, full-system outcome
@@ -255,6 +256,10 @@ def test_the_loop_first_output_is_b1_only_when_the_cache_keys_match(tmp_path: Pa
         "L3": ("correct", _outcome("k3", True, "abstain", ["Abstain"]), False, None),
         "L4": ("correct", _outcome("k4", False, "abstain", ["Abstain"]), True, None),
         "L5": ("correct", _outcome("k5", True, "abstain", ["Abstain"]), True, None),
+        "L6": ("correct", {"decision": "accept", "transitions": [{"to": "Accept"}],
+                           "attempts": [{"kind": "reference:x", "cache_key": "kr"}]}, False, None),
+        "L7": ("correct", _outcome("k17", None, "accept", ["Accept"]), False, None),
+        "L8": ("correct", _outcome("k18", True, "abstain", ["Repair", "Abstain"]), False, None),
     }
     items = []
     for lab, (b1, loop, miss, full) in cases.items():
@@ -266,7 +271,8 @@ def test_the_loop_first_output_is_b1_only_when_the_cache_keys_match(tmp_path: Pa
     _jsonl(tmp_path / "runs/m4-dev/items.jsonl", items)
     assert scorecard.machine_extra("loop", "loop_outcome")(tmp_path) == {
         "L1": Extra(False, True, True), "L2": Extra(None, False, True), "L3": Extra(True, True, False),
-        "L4": Extra(True, True, None), "L5": Extra(True, None, None)}
+        "L4": Extra(True, True, None), "L5": Extra(True, None, None), "L6": Extra(False, True, True),
+        "L7": Extra(True, True, True), "L8": Extra(True, False, False)}
     assert scorecard.machine_extra("full_system", "full_outcome")(tmp_path)["L1"] == Extra(False, False, True)
 
 
@@ -296,17 +302,21 @@ def test_workers_first_output_is_attempt_0_unless_the_compile_worker_retried_it(
         "W4": ([call(0), call(1)], False, None, "correct", 0, "accept"),
         "W5": ([], False, None, "compile_failed", None, "abstain"),
         "W6": ([call(0)], False, None, "correct", 2, "accept"),
+        "W7": (None, True, "incorrect", "correct", None, "accept"),  # no stored record
+        "W8": (None, False, None, "correct", 0, "accept"),
     }
     rows = []
     for lab, (calls, repaired, before, status, kept, decision) in cases.items():
-        _record(tmp_path, "runs/w", lab, "workers", {"compile_calls": calls})
+        if calls is not None:
+            _record(tmp_path, "runs/w", lab, "workers", {"compile_calls": calls})
         rows.append({"label": lab, "status": status, "repaired": repaired, "status_before_repair": before,
                      "decision": decision,
                      "critiques": [] if kept is None else [{"compile": 1, "kept": kept}]})
     _jsonl(tmp_path / "runs/w/items.jsonl", rows)
     assert scorecard.workers_extra("runs/w")(tmp_path) == {
         "W1": Extra(False, True, True), "W2": Extra(True, False, True), "W3": Extra(False, True, True),
-        "W4": Extra(None, True, True), "W5": Extra(False, True, False), "W6": Extra(True, True, True)}
+        "W4": Extra(None, True, True), "W5": Extra(False, True, False), "W6": Extra(True, True, True),
+        "W7": Extra(None, True, True), "W8": Extra(None, None, True)}
 
 
 def test_agent_flag_is_a_failed_submission_and_unscored_rows_are_skipped(tmp_path: Path) -> None:
