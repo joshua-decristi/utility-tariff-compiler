@@ -8,19 +8,17 @@ Dev tune instances only. Exploratory: the same tune instances informed earlier c
 
 | Model | Id run | Endpoint | Provider | $/M in | $/M out | Reasoning | Temperature | Excluded |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| GPT 6.2 Sol | not run | `azure` | Azure | 2 | 10 | — | provider default temperature | — |
-| Gemini 4 Neon | not run | `google-ai-studio/flex` | Google AI Studio | 1.5 | 7.5 | — | temperature 0 | — |
-
-The settings rule is not applied yet: probe_missing:openai/gpt-6.2-sol.
+| GPT 6.2 Sol | `openai/gpt-6.2-sol` (standard) | `azure` | Azure | 2 | 10 | reasoning effort low, max_tokens 8192 | provider default temperature | — |
+| Gemini 4 Neon | `google/gemini-4-neon` (standard) | `google-ai-studio/flex` | Google AI Studio | 1.5 | 7.5 | reasoning effort low, max_tokens 8192 | temperature 0 | — |
 
 Probes:
 
 | Model id | Variant | Status | Ok | Served by | Latency s | Reasoning tokens | Charged $ |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `openai/gpt-6.2-sol` | primary | not run | — | — | — | — | — |
-| `openai/gpt-6.2-sol:batch` | primary | not run | — | — | — | — | — |
-| `google/gemini-4-neon` | primary | not run | — | — | — | — | — |
-| `google/gemini-4-neon:batch` | primary | not run | — | — | — | — | — |
+| `openai/gpt-6.2-sol` | primary | made | yes | Azure | 1.934 | 0 | $0.000076 |
+| `openai/gpt-6.2-sol:batch` | primary | made | no | — | — | — | — |
+| `google/gemini-4-neon` | primary | made | no | Google AI Studio | 1.332 | 22 | $0.000241 |
+| `google/gemini-4-neon:batch` | primary | made | no | — | — | — | — |
 
 ## Representative tariffs
 

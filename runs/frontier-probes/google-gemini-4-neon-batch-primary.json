@@ -1,0 +1,17 @@
+{
+  "model": "google/gemini-4-neon:batch",
+  "pinned_endpoint": "google-vertex/global",
+  "expected_provider": "Google",
+  "price_in_per_m": 1.5,
+  "price_out_per_m": 7.5,
+  "reasoning": {
+    "effort": "low"
+  },
+  "max_tokens": 1024,
+  "temperature": 0.0,
+  "ok": false,
+  "problems": [
+    "call_failed:http_404:no_usage: code=404 message=google/gemini-4-neon:batch cannot be used with the chat/completions endpoint (adapter VertexGeminiBatchAdapter)."
+  ],
+  "stopped": true
+}

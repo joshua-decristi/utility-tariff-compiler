@@ -1,5 +1,5 @@
 {
- "about": "The response cache's key count and the number of saved call keys when the paid replies were last backed up (backup/oracle-paid-replies.tar, sha256 22783dd631b19f29614322ab421a9b22380288a592640de81870b1a84956d395, after the oracle runs added 233 keys to the 4380 of backup/a5-paid-replies.tar). tools/replay_check.py requires both to be equal now.",
- "cache_keys": 4613,
+ "about": "The response cache's key count and the number of saved call keys when the paid replies were last backed up (backup/frontier-probe-replies.tar, sha256 0b2931611fb19091c5dd0869434b0cdc68a74567af1af5c46ee742c495ef8f56, after the frontier-model probes added 2 keys to the 4613 of backup/oracle-paid-replies.tar). tools/replay_check.py requires both to be equal now.",
+ "cache_keys": 4615,
  "saved_keys": 715
 }

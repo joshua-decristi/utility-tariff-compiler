@@ -1,0 +1,33 @@
+{
+  "model": "openai/gpt-6.2-sol",
+  "pinned_endpoint": "azure",
+  "expected_provider": "Azure",
+  "price_in_per_m": 2.0,
+  "price_out_per_m": 10.0,
+  "reasoning": {
+    "effort": "low"
+  },
+  "max_tokens": 1024,
+  "temperature": null,
+  "latency_s": 1.934,
+  "served_by": "Azure",
+  "prompt_tokens": 13,
+  "prompt_tokens_est": 31,
+  "completion_tokens": 5,
+  "provider_cost_usd": 7.6e-05,
+  "list_price_cost_usd": 7.6e-05,
+  "reserved_worst_case_usd": 0.010302,
+  "charged_usd": 7.6e-05,
+  "route": {
+    "order": [
+      "azure"
+    ],
+    "allow_fallbacks": false
+  },
+  "reasoning_tokens": 0,
+  "finish_reason": "stop",
+  "content_empty": false,
+  "ok": true,
+  "problems": [],
+  "stopped": false
+}

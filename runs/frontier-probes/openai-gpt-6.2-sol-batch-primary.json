@@ -1,0 +1,17 @@
+{
+  "model": "openai/gpt-6.2-sol:batch",
+  "pinned_endpoint": "openai",
+  "expected_provider": "OpenAI",
+  "price_in_per_m": 1.0,
+  "price_out_per_m": 5.0,
+  "reasoning": {
+    "effort": "low"
+  },
+  "max_tokens": 1024,
+  "temperature": null,
+  "ok": false,
+  "problems": [
+    "call_failed:http_404:no_usage: code=404 message=openai/gpt-6.2-sol:batch cannot be used with the chat/completions endpoint (adapter OpenAIBatchAdapter)."
+  ],
+  "stopped": true
+}
