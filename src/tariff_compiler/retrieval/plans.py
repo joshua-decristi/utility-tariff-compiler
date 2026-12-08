@@ -31,7 +31,7 @@ from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.llm.client import estimate_prompt_tokens
 from tariff_compiler.llm.template import Descriptor
 from tariff_compiler.retrieval import query
-from tariff_compiler.retrieval.recall import K_GRID
+from tariff_compiler.retrieval.query import K_GRID
 from tariff_compiler.runs import lifecycle, preflight
 
 EXPERIMENT = "retrieval"

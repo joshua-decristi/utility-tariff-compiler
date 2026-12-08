@@ -23,8 +23,8 @@ instead of the whole document.
 ## Public interface
 
 `index.PageIndex(pages)` with `.score`, `.rank`, `.top`; `index.tokens`; `index.VERSION`, `K1`, `B`;
-`query.query_terms`, `query.select_pages`, `query.settings`, `query.GENERIC_TERMS`, `query.DESCRIPTOR_FIELDS`;
-`recall.answer_pages`, `recall.measure`, `recall.summarize`, `recall.K_GRID`; `plans.Sources`,
+`query.query_terms`, `query.select_pages`, `query.settings`, `query.GENERIC_TERMS`, `query.DESCRIPTOR_FIELDS`,
+`query.K_GRID`; `recall.answer_pages`, `recall.measure`, `recall.summarize`; `plans.Sources`,
 `plans.build_k_plans`, `plans.build_default_plans`, `plans.choose_k`, `plans.validate_retrieval_plan`,
 `plans.read_k_scores`; `report.whole_document`, `report.render`; `commands.*`.
 

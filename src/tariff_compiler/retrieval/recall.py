@@ -34,10 +34,10 @@ from tariff_compiler.bench import gtr
 from tariff_compiler.bench import lexicon as lx
 from tariff_compiler.llm.template import Descriptor
 from tariff_compiler.retrieval import query
+from tariff_compiler.retrieval.query import K_GRID
 from tariff_compiler.runs import stats
 from tariff_compiler.runs.preflight import GROUPS, group_of
 
-K_GRID = (3, 5, 10)
 RECALL_FLOOR = 0.90  # page recall at the largest k under this: the report says so and lists embeddings for the owner
 
 

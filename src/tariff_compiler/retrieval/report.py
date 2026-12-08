@@ -20,7 +20,7 @@ from typing import Any
 from tariff_compiler.bench.plan import DEEPSEEK, GLM
 from tariff_compiler.devrun import score as score_mod
 from tariff_compiler.diagnosis.report import DROPPED, absent_reason
-from tariff_compiler.retrieval.recall import K_GRID
+from tariff_compiler.retrieval.query import K_GRID
 from tariff_compiler.runs.preflight import GROUPS
 from tariff_compiler.runs.stats import exact_pct
 

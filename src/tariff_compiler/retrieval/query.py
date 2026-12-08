@@ -5,6 +5,7 @@ months) reaches it, so the answer key can grade retrieval but never steer it.
 * ``DESCRIPTOR_FIELDS``: the descriptor's utility name, sector and schedule name. The EIA id is left out: it is a
   database number, not something a tariff page prints.
 * ``GENERIC_TERMS``: words that mark a page of rates in any tariff, written down before any retrieval run.
+* ``K_GRID``: the numbers of top pages a prompt may send, written down before any retrieval run.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from tariff_compiler.llm.template import Descriptor, descriptor_values
 from tariff_compiler.retrieval import index
 from tariff_compiler.retrieval.index import PageIndex, tokens
 
+K_GRID = (3, 5, 10)
 DESCRIPTOR_FIELDS = ("utility", "sector", "schedule")
 GENERIC_TERMS = ("rate", "schedule", "charge", "charges", "energy", "kwh", "demand", "kw", "customer", "monthly",
                  "minimum", "summer", "winter", "peak")
