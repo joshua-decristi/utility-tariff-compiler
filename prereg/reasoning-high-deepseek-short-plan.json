@@ -1,0 +1,585 @@
+{
+  "plan": "DeepSeek: the retry baseline (B1 and B2) at reasoning effort high, max_tokens 32768, short documents, with the whole document",
+  "name": "reasoning-high-deepseek-short",
+  "run_dir": "runs/reasoning-high-deepseek-short",
+  "experiment": "reasoning_high",
+  "split_sha256": "f255263759c0d4c3007684e85d558d89c12c223ae7f5972b51755fcd2e85a35c",
+  "baselines": [
+    "B1",
+    "B2"
+  ],
+  "max_schema_retries": 1,
+  "samples": 1,
+  "order": "sha256(label)",
+  "prompt": {
+    "path": "prereg/m3-ir-prompt.md",
+    "sha256": "eb69d5dd03b8b0c5a941df9703130bc74885c39759a50212b878cff19ce36655",
+    "retry_overhead_tokens_est": 1101
+  },
+  "versions": {
+    "ir_version": "0.1",
+    "importer_version": "urdb-ir-0.1",
+    "scoring_version": "urdbjson-contract-1",
+    "engine_version": "pysam-7.1.1/rates-1/timed"
+  },
+  "v5_source": {
+    "eia861_zip_sha256": "f59f6c732bf685fe0a1591b32227f5ce572dc0dfd26bb5caaeed128ac4e3a396"
+  },
+  "sub_budget_usd": 0.7,
+  "price_rule": "Amendment 28 (owner default, 2026-12-08), for these plans only; the roster and every committed figure are unchanged. The endpoint and the prices per 1M tokens every reservation, list $ and per-instance cap of these plans use, from the public listing read 2026-12-08T12:14Z: GLM on its pinned relace/fp4 at the higher of the pinned and the listed price per token type, 0.0399 input (listed 0.0399, pinned 0.0356) and 0.0815 output (pinned 0.0815, listed 0.0784); Qwen on alibaba, the only endpoint its listing names (the pinned alibaba/us-east-1 is no longer listed), route order [alibaba] without fallbacks, at 0.177 input (the higher of pinned 0.15, listed prompt 0.113 and listed cache-write 0.177, since a provider may bill prompt tokens at its cache-write price) and 0.47 output (pinned 0.47, listed 0.382); DeepSeek on its pinned wafer/us at its pinned 0.051 / 0.567. Every plan file records this table, and a call is sent at it only when the recorded table is this one.",
+  "effort_rule": "Each model runs the retry baseline (B1 and B2, one V0/V1 schema retry) with the unchanged prompt and schema, at temperature 0, on its endpoint (the price rule's), with reasoning {\"effort\": E} and max_tokens 32768; nothing else changes. Efforts rank: reasoning off < minimal < low < medium < high < xhigh < max. E is high when the model's listing names high among its supported efforts, or names no efforts (OpenRouter then sets the reasoning budget from the effort and max_tokens); otherwise E is the highest effort the listing names above the model's committed setting, and the model's rows say so; with none, the model is not run. The endpoint is never changed beyond the price rule. A model is not run, and the owner is asked, when its endpoint is not listed, or lists a prompt or completion price above the price every reservation and list $ uses (the price rule's), does not list reasoning among its supported parameters, lists a maximum completion below 32768, a per-request price, an internal-reasoning price above its completion price, or a cache-write price above its input price. A length group is not run for a model when the endpoint's listed context is below that group's need: the largest prompt estimate among the group's entries times 0.5605 (real prompt tokens per estimate on the committed GLM long run), plus twice 32768 (a retry's previous reply and its own reply), plus the retry template's estimate. Each model's first call is a probe at exactly these settings; it passes when it reports ok, or when its only problem is prompt_tokens_over_estimate by at most 32 tokens. If that probe is refused with HTTP 400 or 422, or as reasoning required, one more probe is made at the fallback effort: the highest effort below E and above the committed setting that the listing names (medium, else low, when it names none); if it passes, the model runs at the fallback effort and its rows say so. There is no other fallback. A model with no passing probe is not run, and its rows say why. A model with any representative call still failed, after the failure rule's one resume, with HTTP 4xx other than 401, 402, 403, 404 and 429 rejects the request; a model with any representative call still failed with a transport error (the per-call deadline or a silent read) does not finish at this effort within the harness's limits; either runs no subset, its rows say why, and the owner is asked. A model whose every representative reply reports 0 reasoning tokens (none unreported) runs no subset: its effort did not turn reasoning on. A model whose live representative calls were charged more than 1.01 times their list $ in total runs no subset (the guard reserves at list price), its rows say why, and the owner is asked; the other models go on. HTTP 401, 402 or 403 on any call stops all paid work. Rows name their setting; a conclusion is about that setting, not the model's ceiling.",
+  "max_tokens_rule": "max_tokens is 32768 for every model at effort high, in every plan, and is never raised. A reply stopped at max_tokens (finish reason length) is scored as it parses (a hard fail if it does not, after B2's one schema retry) and counted per row. 32768 is under every endpoint's maximum completion (131,072 for GLM's relace/fp4 and Qwen's alibaba; 943,718 for DeepSeek's wafer/us), twice GLM's committed 16,384 and eight times DeepSeek's and Qwen's 4,096. A larger cap is not taken: every call reserves its estimated prompt at the input price plus max_tokens at the output price, and a retry's estimated prompt also carries the previous reply at max_tokens, so a larger cap holds more of the sub-budget while the runner's concurrent calls are open and leaves less of what the 1.5 margin keeps at the end of a sized run; and the runner's unchanged 300 s per-call deadline ends a reply long before 131,072 tokens at these providers' speeds. A call the deadline or a silent read ends is compile_failed (the failure rule) and counted per row.",
+  "population_rule": "Population: the dev tune instances, the dev-holdout utilities left out: 59 up to 20k tokens (the baselines plan's), 39 over (the long-document plan's). Each model runs where its committed retry-baseline rows ran: short documents whole for GLM, DeepSeek and Qwen (the baselines plan's entries); long documents whole for GLM (the long-document plan's entries) and BM25 k = 5 for DeepSeek and Qwen (the retrieval-default plan's entries, pages and retrieval settings). Committed rows: GLM runs/m3-dev and runs/long-dev; DeepSeek runs/m3-dev and runs/retrieval-default; Qwen runs/qwen-dev. Qwen has no committed long-document row: its long rows stand alone, without a paired baseline.",
+  "representative_rule": "In each length group's population, the instance whose document token count (approx_tokens) is closest to the population's median (the middle value, or the mean of the two middle values); ties go to the smallest sha256(label). Each runs on every model that passed its probe, in that model's condition for its group, except a group the effort rule's context need leaves out for that model, one plan per model and group, before any subset plan is written.",
+  "sizing_rule": "Measured cost as the frontier comparison's (amendment 23): a job's measured $ is the sum over its ok attempts of the larger of the charge and the list $ of its reported tokens; a job with a failed attempt is measured at its B2 worst case; a job with a call refused by its own cap at its ok attempts' $ plus its B2 worst case, and such jobs are counted. A cell (model, length group) is its representative job's measured $. Available $ = $0.70 minus the probes' charges minus the representative spend (every ok attempt, cached ones included, at the larger of charge and list $, plus each job with a failed attempt at its B2 worst case). Sizing starts only if the frontier comparison's checks before sizing pass on the representative runs, except the charge check: a model charged above 1.01 times its list $ is left out (the effort rule) and sizing goes on for the others. For a set of cells and N, the cost is the sum over the cells of 1.5 \u00d7 N \u00d7 the cell's $, rounded to $0.000001; N(set) is the largest N from 1 to 39 whose cost is at most the available $ (0 if none). Long documents first. Set 1: GLM long, DeepSeek long, Qwen short, GLM short, DeepSeek short; if N(set 1) is at least 10, it runs at that N. Otherwise set 2: GLM long, DeepSeek long, Qwen short (the short cells of GLM and DeepSeek dropped), at N(set 2) if at least 5, reported as anecdotal below 10; otherwise no subset is run. A model with no passing probe, or left out after its representative runs, has no cells, and a length group the context need leaves out has no cell for that model; a set holds only cells that exist. When set 2 holds the same cells as set 1, it is not evaluated again: the step 'at N if at least 5, reported as anecdotal below 10; otherwise no subset' applies to set 1's N. Qwen long, which has no committed row, runs only if money allows: at the largest N from 5 to 39 whose cost fits what the chosen set leaves (not at all when no set is chosen). Each cell's instances are the first N of its group's population in sha256(label) order. Each plan's sized $ is its own cell's cost; its slice is the available $. Each call still reserves its worst case against the slice and the sub-budget, and the slice then keeps what the call was charged. A call that ends with a transport error or no reported usage keeps its whole reservation held in the ledger until it is reconciled, so the guard can refuse a later call before a plan's sized $ is reached; that run is then a fair prefix under the sequence rule.",
+  "sequence_rule": "Representative and subset plans each run in this order, those written: GLM long, DeepSeek long, Qwen short, GLM short, DeepSeek short, Qwen long (set 2's cells first, so Qwen's only paired comparison runs before the short cells set 2 drops); every representative plan before any subset plan. Each starts only if its worst case (representative) or the smaller of its sized $ and its unfinished jobs' worst case (subset) fits min(its slice, the reasoning_high headroom) when it starts; otherwise it is refused, nothing is sent, and it and every later plan are reported as not run. A run whose marker is not completed is scored with --allow-incomplete. Only a slice or ledger refusal ends the sequence: that run is a fair prefix in sha256(label) order, reported as partial and not resumed. A run left partial only by calls their own job's cap refused, or by calls still failed after the failure rule's resume, is reported as partial and lets the next plan run. A credit error or the ledger at its soft cap stops all paid work.",
+  "report_rule": "Dev tune counts with Wilson 95% intervals. Each model's committed row and its effort-high row are on the same instances: those scored and sent in both, per length group and over both. Paired counts and the one-sided exact McNemar test (effort high better) are reported and decide nothing; no sentence says one setting is better. Each row gives reasoning and completion tokens per instance, calls stopped at max_tokens, calls ended by a transport error (the per-call deadline or a silent read), and $ per correct at list price and at the provider-billed cost (each call's billed cost as its reply recorded it). Qwen's long-document rows stand alone. Every row names its reasoning setting and max_tokens. No holdout run.",
+  "failure_rule": "Never retried shorter. A reply cut off at max_tokens (finish_reason length) is scored as it parses (a hard fail if it does not, after B2's one schema retry). A call that fails for time (the client's deadline) or any error other than a provider outage leaves its output missing: compile_failed, a hard fail. A provider outage (an HTTP 5xx or no-endpoint error) is retried later, as for the existing arms: the run is resumed once with --resume (finished calls replay at $0) only if every failed call in its summary is an outage, since a resume re-sends every failed call. Whatever is still failed is scored with --allow-incomplete and counted in the summary.",
+  "cached_jobs_free": true,
+  "run_once": true,
+  "shrink_order": [],
+  "price_overrides": {
+    "z-ai/glm-5.3-flash": {
+      "endpoint": "relace/fp4",
+      "provider_name": "Relace",
+      "route": {
+        "order": [
+          "relace/fp4"
+        ],
+        "allow_fallbacks": false
+      },
+      "usd_per_m_in": 0.0399,
+      "usd_per_m_prompt": 0.0399,
+      "usd_per_m_out": 0.0815
+    },
+    "qwen/qwen3.8-flash": {
+      "endpoint": "alibaba",
+      "provider_name": "Alibaba",
+      "route": {
+        "order": [
+          "alibaba"
+        ],
+        "allow_fallbacks": false
+      },
+      "usd_per_m_in": 0.177,
+      "usd_per_m_prompt": 0.113,
+      "usd_per_m_out": 0.47
+    }
+  },
+  "instances": [
+    {
+      "label": "6877df8065c930276d0ce25e",
+      "eiaid": 6443,
+      "doc_sha256": "e19f777474fed901fe10cd44a797bd6abac277c773b3d99cea5b89331c2e1bf1",
+      "complexity": "demand",
+      "approx_tokens": 6143,
+      "n_pages": 1,
+      "prompt_tokens_est": 15188
+    },
+    {
+      "label": "69b321fa821b99a1830c1c3d",
+      "eiaid": 17718,
+      "doc_sha256": "d804c7016be9413e53caab1cecc390468083af553fec3a6d35ffe66b8119fc1c",
+      "complexity": "demand",
+      "approx_tokens": 1054,
+      "n_pages": 3,
+      "prompt_tokens_est": 5010
+    },
+    {
+      "label": "6998d61fc1078d54eb035f8e",
+      "eiaid": 14610,
+      "doc_sha256": "381b40b5748c1231bb4e547d517b7d11304dc3d999675e845efb30d33b687a14",
+      "complexity": "flat",
+      "approx_tokens": 1655,
+      "n_pages": 2,
+      "prompt_tokens_est": 6202
+    },
+    {
+      "label": "69b3270ea9608156eb096f1f",
+      "eiaid": 17718,
+      "doc_sha256": "56d7a29d50d3ddf2fc6a967d1a11a275313e990e3e24f5a38018b7e49a2c0cd6",
+      "complexity": "demand",
+      "approx_tokens": 1384,
+      "n_pages": 3,
+      "prompt_tokens_est": 5675
+    },
+    {
+      "label": "699de4eb0359af59d703a97e",
+      "eiaid": 9094,
+      "doc_sha256": "cf32b53b2eab3de381a496393e47d3bfb1340b8d3272fd4ff4c6d6ca9e39b36d",
+      "complexity": "flat",
+      "approx_tokens": 4240,
+      "n_pages": 1,
+      "prompt_tokens_est": 11395
+    },
+    {
+      "label": "67c20faf2475a8f83b0a8098",
+      "eiaid": 803,
+      "doc_sha256": "1fb836b4a19d987edeba81326ab2cea88450775dda5609e799a47f4bf75eacb0",
+      "complexity": "TOU",
+      "approx_tokens": 1884,
+      "n_pages": 4,
+      "prompt_tokens_est": 6675
+    },
+    {
+      "label": "67c60b450b46b4b499044e9d",
+      "eiaid": 803,
+      "doc_sha256": "a15e0ef076bfa4e27c71bf2254cd232ba2a7ea5b277d898f039c39e2a6de6cdc",
+      "complexity": "demand",
+      "approx_tokens": 2415,
+      "n_pages": 6,
+      "prompt_tokens_est": 7750
+    },
+    {
+      "label": "67e188d37211d04415048bb8",
+      "eiaid": 17718,
+      "doc_sha256": "73d94c3093d17d53f13658b743757c68535f406a53137fb8a6baf2d62fb8850e",
+      "complexity": "TOU",
+      "approx_tokens": 1454,
+      "n_pages": 3,
+      "prompt_tokens_est": 5807
+    },
+    {
+      "label": "6618365ca6a5bd92950e595c",
+      "eiaid": 13407,
+      "doc_sha256": "cc81d47d0b256307cbb5a0e44779dca0504f1d811d095310d9ea67360db6acfc",
+      "complexity": "flat",
+      "approx_tokens": 2955,
+      "n_pages": 3,
+      "prompt_tokens_est": 8806
+    },
+    {
+      "label": "67e18a63bdf420032702a938",
+      "eiaid": 17718,
+      "doc_sha256": "73d94c3093d17d53f13658b743757c68535f406a53137fb8a6baf2d62fb8850e",
+      "complexity": "TOU",
+      "approx_tokens": 1454,
+      "n_pages": 3,
+      "prompt_tokens_est": 5819
+    },
+    {
+      "label": "67e38798c69422ff0c0c1438",
+      "eiaid": 13407,
+      "doc_sha256": "cc81d47d0b256307cbb5a0e44779dca0504f1d811d095310d9ea67360db6acfc",
+      "complexity": "flat",
+      "approx_tokens": 2955,
+      "n_pages": 3,
+      "prompt_tokens_est": 8800
+    },
+    {
+      "label": "67c2220544c32f002d0c255e",
+      "eiaid": 803,
+      "doc_sha256": "8e295069e61d5c6a8565f7d2128cba740fad98cfb82b315fe8129091f7d31790",
+      "complexity": "flat",
+      "approx_tokens": 2081,
+      "n_pages": 5,
+      "prompt_tokens_est": 7077
+    },
+    {
+      "label": "67914e9116b87ef0be0f8d80",
+      "eiaid": 14610,
+      "doc_sha256": "e3d856df0be38133faf8c2d468300cedeec7d62b45302522387894c6d08c4cd4",
+      "complexity": "flat",
+      "approx_tokens": 1655,
+      "n_pages": 2,
+      "prompt_tokens_est": 6202
+    },
+    {
+      "label": "66a11f2d912026ab9a045e3c",
+      "eiaid": 14610,
+      "doc_sha256": "8a0dea2d098505f85783981ad9e169cac26ce8149376368e5821d81db1ef65b2",
+      "complexity": "flat",
+      "approx_tokens": 1654,
+      "n_pages": 2,
+      "prompt_tokens_est": 6197
+    },
+    {
+      "label": "67c221fa44c32f002d0c255c",
+      "eiaid": 803,
+      "doc_sha256": "8e295069e61d5c6a8565f7d2128cba740fad98cfb82b315fe8129091f7d31790",
+      "complexity": "flat",
+      "approx_tokens": 2081,
+      "n_pages": 5,
+      "prompt_tokens_est": 7077
+    },
+    {
+      "label": "67c60b4930c04a9a2d01262e",
+      "eiaid": 803,
+      "doc_sha256": "a15e0ef076bfa4e27c71bf2254cd232ba2a7ea5b277d898f039c39e2a6de6cdc",
+      "complexity": "demand",
+      "approx_tokens": 2415,
+      "n_pages": 6,
+      "prompt_tokens_est": 7752
+    },
+    {
+      "label": "6998d5946f6b18aad80b450f",
+      "eiaid": 14610,
+      "doc_sha256": "381b40b5748c1231bb4e547d517b7d11304dc3d999675e845efb30d33b687a14",
+      "complexity": "tiered",
+      "approx_tokens": 1655,
+      "n_pages": 2,
+      "prompt_tokens_est": 6200
+    },
+    {
+      "label": "69b31d6ca9608156eb096f1e",
+      "eiaid": 17718,
+      "doc_sha256": "adb0892f4364284077de602f46bdc1a14bc19c00872f36c01fe27f942194ffc3",
+      "complexity": "TOU",
+      "approx_tokens": 1447,
+      "n_pages": 3,
+      "prompt_tokens_est": 5796
+    },
+    {
+      "label": "67c2402029f0ccbe890b842b",
+      "eiaid": 803,
+      "doc_sha256": "c4371865a6f67a6491341114d7c2c28d7d4c7166f41d14a832da22328497f072",
+      "complexity": "TOU",
+      "approx_tokens": 2073,
+      "n_pages": 4,
+      "prompt_tokens_est": 7057
+    },
+    {
+      "label": "67e18d5d5d9a5780fa0ec091",
+      "eiaid": 17718,
+      "doc_sha256": "44767cef3aa00325cc5648db9c1dadd4e4faf7857b24fa14c9b48372181f211b",
+      "complexity": "demand",
+      "approx_tokens": 1940,
+      "n_pages": 4,
+      "prompt_tokens_est": 6792
+    },
+    {
+      "label": "66a11ed879e8d0b0250e905d",
+      "eiaid": 14610,
+      "doc_sha256": "8a0dea2d098505f85783981ad9e169cac26ce8149376368e5821d81db1ef65b2",
+      "complexity": "tiered",
+      "approx_tokens": 1654,
+      "n_pages": 2,
+      "prompt_tokens_est": 6198
+    },
+    {
+      "label": "69b32769652dc57b320c71cd",
+      "eiaid": 17718,
+      "doc_sha256": "56d7a29d50d3ddf2fc6a967d1a11a275313e990e3e24f5a38018b7e49a2c0cd6",
+      "complexity": "demand",
+      "approx_tokens": 1384,
+      "n_pages": 3,
+      "prompt_tokens_est": 5684
+    },
+    {
+      "label": "67c229523a832dfd74041ea8",
+      "eiaid": 803,
+      "doc_sha256": "67f021d21772f07b72c8fff47a84587eefac0a15d0a1d67881087b8fc62eb60c",
+      "complexity": "demand",
+      "approx_tokens": 2310,
+      "n_pages": 5,
+      "prompt_tokens_est": 7540
+    },
+    {
+      "label": "67c240bdd4cc66e93e045d3b",
+      "eiaid": 803,
+      "doc_sha256": "8d723bc8a7e88be9663b47901f3fb9e3bb321456821e4ac360afe4801f6868cf",
+      "complexity": "TOU",
+      "approx_tokens": 1452,
+      "n_pages": 3,
+      "prompt_tokens_est": 5808
+    },
+    {
+      "label": "6618477b1fedd8fda3076d0c",
+      "eiaid": 13407,
+      "doc_sha256": "92dff8aa98bc865cf9082b4451ae3c9d3b5d53e4164e967968ca4170d280c5c2",
+      "complexity": "flat",
+      "approx_tokens": 5075,
+      "n_pages": 4,
+      "prompt_tokens_est": 13042
+    },
+    {
+      "label": "69b320fb87487464bd09786d",
+      "eiaid": 17718,
+      "doc_sha256": "bdb9cf4bb32b0eb9f54e4dfef645757028c249761cff2a0c0f82e889a726bfbc",
+      "complexity": "TOU",
+      "approx_tokens": 1525,
+      "n_pages": 3,
+      "prompt_tokens_est": 5954
+    },
+    {
+      "label": "67e18d2c5d9a5780fa0ec08f",
+      "eiaid": 17718,
+      "doc_sha256": "15ec4e7201cf6cec54be0c3a440dca52a59a15ede5bb7d8c7068f9620533a90a",
+      "complexity": "demand",
+      "approx_tokens": 1357,
+      "n_pages": 3,
+      "prompt_tokens_est": 5612
+    },
+    {
+      "label": "69b421adb1d9b6a59b04abbf",
+      "eiaid": 17718,
+      "doc_sha256": "44767cef3aa00325cc5648db9c1dadd4e4faf7857b24fa14c9b48372181f211b",
+      "complexity": "demand",
+      "approx_tokens": 1940,
+      "n_pages": 4,
+      "prompt_tokens_est": 6790
+    },
+    {
+      "label": "67c5fcc4a5cda132c60f91ec",
+      "eiaid": 803,
+      "doc_sha256": "d791d206b5f95ffa869d183964b368a975f4544f31bb6521398bd2a01c113250",
+      "complexity": "demand",
+      "approx_tokens": 2040,
+      "n_pages": 5,
+      "prompt_tokens_est": 7002
+    },
+    {
+      "label": "67c23cf53a832dfd74041ea9",
+      "eiaid": 803,
+      "doc_sha256": "e7d57febfbffcb46f6a77816542a90b5e5a0a1cd4337bd36c654333c926235f6",
+      "complexity": "TOU",
+      "approx_tokens": 2337,
+      "n_pages": 5,
+      "prompt_tokens_est": 7599
+    },
+    {
+      "label": "689e5e975dae61518305426e",
+      "eiaid": 18956,
+      "doc_sha256": "9f01e1078c0a6eb6eca96494067ade9c062a8cd3ae68362e2a835e7bd58e1aa5",
+      "complexity": "tiered",
+      "approx_tokens": 489,
+      "n_pages": 1,
+      "prompt_tokens_est": 3868
+    },
+    {
+      "label": "67e18718ba6ade890a066aae",
+      "eiaid": 17718,
+      "doc_sha256": "adb0892f4364284077de602f46bdc1a14bc19c00872f36c01fe27f942194ffc3",
+      "complexity": "TOU",
+      "approx_tokens": 1447,
+      "n_pages": 3,
+      "prompt_tokens_est": 5792
+    },
+    {
+      "label": "67c221ff44c32f002d0c255d",
+      "eiaid": 803,
+      "doc_sha256": "8e295069e61d5c6a8565f7d2128cba740fad98cfb82b315fe8129091f7d31790",
+      "complexity": "flat",
+      "approx_tokens": 2081,
+      "n_pages": 5,
+      "prompt_tokens_est": 7077
+    },
+    {
+      "label": "69b4204f821b99a1830c1c3e",
+      "eiaid": 17718,
+      "doc_sha256": "44767cef3aa00325cc5648db9c1dadd4e4faf7857b24fa14c9b48372181f211b",
+      "complexity": "demand",
+      "approx_tokens": 1940,
+      "n_pages": 4,
+      "prompt_tokens_est": 6791
+    },
+    {
+      "label": "69efdbe69c8c5a071f0e879d",
+      "eiaid": 13478,
+      "doc_sha256": "85637bfc7f9221c01aac75d71092722a6cc01d26b36fce507cc3cb6bfdbc796b",
+      "complexity": "TOU+tiers",
+      "approx_tokens": 935,
+      "n_pages": 2,
+      "prompt_tokens_est": 4765
+    },
+    {
+      "label": "689e60081ed75c3ad203a250",
+      "eiaid": 18956,
+      "doc_sha256": "7ed7e2eb1db189b1e28db716612d52d96f638e5c4955b31bdc42039215d94b19",
+      "complexity": "flat",
+      "approx_tokens": 396,
+      "n_pages": 1,
+      "prompt_tokens_est": 3682
+    },
+    {
+      "label": "67e18e06194063432d0c09b8",
+      "eiaid": 17718,
+      "doc_sha256": "bcf8dd9bdc531fc554f68340b131e879aa123e5dc45b387cb68bb762f8bba7a8",
+      "complexity": "TOU",
+      "approx_tokens": 1363,
+      "n_pages": 3,
+      "prompt_tokens_est": 5628
+    },
+    {
+      "label": "69b42424b45c10dd1006e43d",
+      "eiaid": 17718,
+      "doc_sha256": "15ec4e7201cf6cec54be0c3a440dca52a59a15ede5bb7d8c7068f9620533a90a",
+      "complexity": "demand",
+      "approx_tokens": 1357,
+      "n_pages": 3,
+      "prompt_tokens_est": 5617
+    },
+    {
+      "label": "69b325792cfb6f57f801a86e",
+      "eiaid": 17718,
+      "doc_sha256": "73d94c3093d17d53f13658b743757c68535f406a53137fb8a6baf2d62fb8850e",
+      "complexity": "TOU",
+      "approx_tokens": 1454,
+      "n_pages": 3,
+      "prompt_tokens_est": 5811
+    }
+  ],
+  "calls_per_instance": [
+    {
+      "model": "deepseek/deepseek-v4.1-flash",
+      "sample_index": 0,
+      "temperature": 0.0
+    }
+  ],
+  "models": {
+    "deepseek/deepseek-v4.1-flash": {
+      "reasoning": {
+        "effort": "high"
+      },
+      "max_tokens": 32768
+    }
+  },
+  "worst_case_usd": {
+    "deepseek/deepseek-v4.1-flash": 1.609027,
+    "total": 1.609027
+  },
+  "slice_usd": 0.689275,
+  "reasoning_effort": {
+    "step": "subset",
+    "model": "deepseek/deepseek-v4.1-flash",
+    "group": "short",
+    "condition": "whole_document",
+    "entries_from": "prereg/m3-dev-plan.json",
+    "committed_run": "runs/m3-dev",
+    "probe_plan_sha256": "1f70db0f3062ef2b5c61fdaeee1033e69d2f114c77a8785053a2b18a720064ae",
+    "settings": {
+      "z-ai/glm-5.3-flash": {
+        "base": "z-ai/glm-5.3-flash",
+        "variant": "primary",
+        "reasoning_label": "reasoning effort high, max_tokens 32768",
+        "temperature_label": "temperature 0",
+        "effort": "high",
+        "max_tokens": 32768
+      },
+      "deepseek/deepseek-v4.1-flash": {
+        "base": "deepseek/deepseek-v4.1-flash",
+        "variant": "primary",
+        "reasoning_label": "reasoning effort high, max_tokens 32768",
+        "temperature_label": "temperature 0",
+        "effort": "high",
+        "max_tokens": 32768
+      }
+    },
+    "excluded": {
+      "qwen/qwen3.8-flash": [
+        "prompt_tokens_over_estimate:68>31"
+      ]
+    },
+    "cell_exclusions": {},
+    "representative": {
+      "short": {
+        "label": "66a11f2d912026ab9a045e3c",
+        "approx_tokens": 1654,
+        "median_approx_tokens": 1654.0,
+        "population_n": 59
+      },
+      "long": {
+        "label": "67cefc044fc6ec6f680f363e",
+        "approx_tokens": 26092,
+        "median_approx_tokens": 26092.0,
+        "population_n": 39
+      }
+    },
+    "representative_plans": {
+      "reasoning-high-rep-glm-long": "0c2859bd2c4387e2376070d32a162e325fbccad2cbc800776179ae7398b503fc",
+      "reasoning-high-rep-deepseek-long": "ab4586c2dab20814f43b502d3f4fab80d5b1298d1cb5143cffccc6296f810a35",
+      "reasoning-high-rep-glm-short": "ca847c929b5a541497e30fba86429af4f38e7edeb58ebf98008b56a2190e8a47",
+      "reasoning-high-rep-deepseek-short": "82d8565d0288148d394a5c9203e64b706f7627b9568070c9f7f697c82152579f"
+    },
+    "representative_runs": {
+      "reasoning-high-rep-glm-long": {
+        "status": "completed",
+        "plan_sha256": "afd8950ebd220c3f20463ccf8b0c09c5a04e544d822f1a0cfb675e22b7aead1c"
+      },
+      "reasoning-high-rep-deepseek-long": {
+        "status": "completed",
+        "plan_sha256": "353f09223ac1c3a514c35734e953f57c0b359bed3d4a6eebf6f91c8a2ea734bd"
+      },
+      "reasoning-high-rep-glm-short": {
+        "status": "completed",
+        "plan_sha256": "20dcd5047bd7ac2aa2183a38c9dfafcfa1fae04bac47b5ab14f0e471dd31fa36"
+      },
+      "reasoning-high-rep-deepseek-short": {
+        "status": "completed",
+        "plan_sha256": "2a399c71ada316490fcefd79e65dd60b5778789e1390e56ad41197a988edf139"
+      }
+    }
+  },
+  "per_instance_cap_usd": 0.0422,
+  "sizing": {
+    "available_usd": 0.689275,
+    "probe_spend_usd": 5.3103e-05,
+    "representative_spend_usd": 0.010672204,
+    "margin": 1.5,
+    "cells": {
+      "z-ai/glm-5.3-flash": {
+        "long": 0.001489545,
+        "short": 0.000213002
+      },
+      "deepseek/deepseek-v4.1-flash": {
+        "long": 0.00713493,
+        "short": 0.001834728
+      }
+    },
+    "excluded_after_representative": {},
+    "cap_refused_jobs": 0,
+    "sets": [
+      {
+        "cells": [
+          [
+            "z-ai/glm-5.3-flash",
+            "long"
+          ],
+          [
+            "deepseek/deepseek-v4.1-flash",
+            "long"
+          ],
+          [
+            "z-ai/glm-5.3-flash",
+            "short"
+          ],
+          [
+            "deepseek/deepseek-v4.1-flash",
+            "short"
+          ]
+        ],
+        "n": 39
+      }
+    ],
+    "chosen": {
+      "z-ai/glm-5.3-flash": {
+        "long": 39,
+        "short": 39
+      },
+      "deepseek/deepseek-v4.1-flash": {
+        "long": 39,
+        "short": 39
+      }
+    },
+    "anecdotal": false,
+    "sequence": [
+      {
+        "name": "reasoning-high-glm-long",
+        "sized_usd": 0.087138
+      },
+      {
+        "name": "reasoning-high-deepseek-long",
+        "sized_usd": 0.417393
+      },
+      {
+        "name": "reasoning-high-glm-short",
+        "sized_usd": 0.012461
+      },
+      {
+        "name": "reasoning-high-deepseek-short",
+        "sized_usd": 0.107332
+      }
+    ],
+    "sized_usd": 0.107332
+  }
+}

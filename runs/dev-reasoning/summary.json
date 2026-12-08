@@ -286,8 +286,77 @@
    "status": "not run"
   }
  ],
- "excluded_after_representative": null,
- "sizing": null,
+ "excluded_after_representative": {},
+ "sizing": {
+  "available_usd": 0.689275,
+  "probe_spend_usd": 5.3103e-05,
+  "representative_spend_usd": 0.010672204,
+  "margin": 1.5,
+  "cells": {
+   "z-ai/glm-5.3-flash": {
+    "long": 0.001489545,
+    "short": 0.000213002
+   },
+   "deepseek/deepseek-v4.1-flash": {
+    "long": 0.00713493,
+    "short": 0.001834728
+   }
+  },
+  "excluded_after_representative": {},
+  "cap_refused_jobs": 0,
+  "sets": [
+   {
+    "cells": [
+     [
+      "z-ai/glm-5.3-flash",
+      "long"
+     ],
+     [
+      "deepseek/deepseek-v4.1-flash",
+      "long"
+     ],
+     [
+      "z-ai/glm-5.3-flash",
+      "short"
+     ],
+     [
+      "deepseek/deepseek-v4.1-flash",
+      "short"
+     ]
+    ],
+    "n": 39
+   }
+  ],
+  "chosen": {
+   "z-ai/glm-5.3-flash": {
+    "long": 39,
+    "short": 39
+   },
+   "deepseek/deepseek-v4.1-flash": {
+    "long": 39,
+    "short": 39
+   }
+  },
+  "anecdotal": false,
+  "sequence": [
+   {
+    "name": "reasoning-high-glm-long",
+    "sized_usd": 0.087138
+   },
+   {
+    "name": "reasoning-high-deepseek-long",
+    "sized_usd": 0.417393
+   },
+   {
+    "name": "reasoning-high-glm-short",
+    "sized_usd": 0.012461
+   },
+   {
+    "name": "reasoning-high-deepseek-short",
+    "sized_usd": 0.107332
+   }
+  ]
+ },
  "committed": [
   {
    "model": "GLM",
@@ -560,14 +629,26 @@
   {
    "name": "reasoning-high-glm-long",
    "plan": "prereg/reasoning-high-glm-long-plan.json",
-   "written": false,
-   "status": "not run"
+   "written": true,
+   "status": "not run",
+   "scored": false,
+   "cached_jobs": null,
+   "worst_case_usd": 0.607794,
+   "sized_usd": 0.087138,
+   "charged_usd": null,
+   "billed_usd": null
   },
   {
    "name": "reasoning-high-deepseek-long",
    "plan": "prereg/reasoning-high-deepseek-long-plan.json",
-   "written": false,
-   "status": "not run"
+   "written": true,
+   "status": "not run",
+   "scored": false,
+   "cached_jobs": null,
+   "worst_case_usd": 1.618136,
+   "sized_usd": 0.417393,
+   "charged_usd": null,
+   "billed_usd": null
   },
   {
    "name": "reasoning-high-qwen-short",
@@ -578,14 +659,26 @@
   {
    "name": "reasoning-high-glm-short",
    "plan": "prereg/reasoning-high-glm-short-plan.json",
-   "written": false,
-   "status": "not run"
+   "written": true,
+   "status": "not run",
+   "scored": false,
+   "cached_jobs": null,
+   "worst_case_usd": 0.333349,
+   "sized_usd": 0.012461,
+   "charged_usd": null,
+   "billed_usd": null
   },
   {
    "name": "reasoning-high-deepseek-short",
    "plan": "prereg/reasoning-high-deepseek-short-plan.json",
-   "written": false,
-   "status": "not run"
+   "written": true,
+   "status": "not run",
+   "scored": false,
+   "cached_jobs": null,
+   "worst_case_usd": 1.609027,
+   "sized_usd": 0.107332,
+   "charged_usd": null,
+   "billed_usd": null
   },
   {
    "name": "reasoning-high-qwen-long",

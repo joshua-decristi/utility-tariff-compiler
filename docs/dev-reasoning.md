@@ -33,11 +33,26 @@ Probes:
 | `reasoning-high-rep-deepseek-short` | DeepSeek | short | whole_document | completed | 1 | 1 | 0 | 2688 | 2933 | 0 | $0.001835 | $0.001835 | $0.001525 | 1/1 |
 | `reasoning-high-rep-qwen-long` | Qwen | long | bm25_k5 | not run | — | — | — | — | — | — | — | — | — | — |
 
-Left out after the representative runs: not measured yet (no subset plan written).
+Left out after the representative runs: none.
 
 ## Subset sizing
 
-Not run: no subset plan is written.
+- Available: $0.689275 (probes $0.000053, representative $0.010672); margin 1.5.
+- Jobs with a call refused by its own cap: 0.
+- Anecdotal: no.
+
+| Model | Group | Job $ | Chosen N |
+| --- | --- | --- | --- |
+| GLM | long | $0.001490 | 39 |
+| GLM | short | $0.000213 | 39 |
+| DeepSeek | long | $0.007135 | 39 |
+| DeepSeek | short | $0.001835 | 39 |
+
+| Set (cells) | N |
+| --- | --- |
+| GLM long; DeepSeek long; GLM short; DeepSeek short | 39 |
+
+Sequence: `reasoning-high-glm-long` ($0.087138), `reasoning-high-deepseek-long` ($0.417393), `reasoning-high-glm-short` ($0.012461), `reasoning-high-deepseek-short` ($0.107332).
 
 ## Committed rows on the whole population
 
@@ -156,9 +171,9 @@ Live calls only (cached replays cost nothing). A failed call the provider billed
 | `prereg/reasoning-high-rep-glm-short-plan.json` | completed | yes | 0 | $0.008495 | — | $0.000213 | $0.000210 |
 | `prereg/reasoning-high-rep-deepseek-short-plan.json` | completed | yes | 0 | $0.041189 | — | $0.001835 | $0.001525 |
 | `prereg/reasoning-high-rep-qwen-long-plan.json` | not run (no plan) | — | — | — | — | — | — |
-| `prereg/reasoning-high-glm-long-plan.json` | not run (no plan) | — | — | — | — | — | — |
-| `prereg/reasoning-high-deepseek-long-plan.json` | not run (no plan) | — | — | — | — | — | — |
+| `prereg/reasoning-high-glm-long-plan.json` | not run | no | — | $0.607794 | $0.087138 | — | — |
+| `prereg/reasoning-high-deepseek-long-plan.json` | not run | no | — | $1.618136 | $0.417393 | — | — |
 | `prereg/reasoning-high-qwen-short-plan.json` | not run (no plan) | — | — | — | — | — | — |
-| `prereg/reasoning-high-glm-short-plan.json` | not run (no plan) | — | — | — | — | — | — |
-| `prereg/reasoning-high-deepseek-short-plan.json` | not run (no plan) | — | — | — | — | — | — |
+| `prereg/reasoning-high-glm-short-plan.json` | not run | no | — | $0.333349 | $0.012461 | — | — |
+| `prereg/reasoning-high-deepseek-short-plan.json` | not run | no | — | $1.609027 | $0.107332 | — | — |
 | `prereg/reasoning-high-qwen-long-plan.json` | not run (no plan) | — | — | — | — | — | — |
