@@ -154,25 +154,97 @@
    "name": "frontier-rep-bm25-gpt",
    "model": "GPT 6.2 Sol",
    "condition": "bm25_k5",
-   "status": "not run"
+   "status": "not run",
+   "groups": {
+    "short": {
+     "calls": 0,
+     "stop": 0,
+     "length": 0,
+     "charged_usd": 0,
+     "list_usd": 0,
+     "final_correct": null
+    },
+    "long": {
+     "calls": 0,
+     "stop": 0,
+     "length": 0,
+     "charged_usd": 0,
+     "list_usd": 0,
+     "final_correct": null
+    }
+   }
   },
   {
    "name": "frontier-rep-bm25-gemini",
    "model": "Gemini 4 Neon",
    "condition": "bm25_k5",
-   "status": "not run"
+   "status": "not run",
+   "groups": {
+    "short": {
+     "calls": 0,
+     "stop": 0,
+     "length": 0,
+     "charged_usd": 0,
+     "list_usd": 0,
+     "final_correct": null
+    },
+    "long": {
+     "calls": 0,
+     "stop": 0,
+     "length": 0,
+     "charged_usd": 0,
+     "list_usd": 0,
+     "final_correct": null
+    }
+   }
   },
   {
    "name": "frontier-rep-oracle-gpt",
    "model": "GPT 6.2 Sol",
    "condition": "value_pages",
-   "status": "not run"
+   "status": "not run",
+   "groups": {
+    "short": {
+     "calls": 0,
+     "stop": 0,
+     "length": 0,
+     "charged_usd": 0,
+     "list_usd": 0,
+     "final_correct": null
+    },
+    "long": {
+     "calls": 0,
+     "stop": 0,
+     "length": 0,
+     "charged_usd": 0,
+     "list_usd": 0,
+     "final_correct": null
+    }
+   }
   },
   {
    "name": "frontier-rep-oracle-gemini",
    "model": "Gemini 4 Neon",
    "condition": "value_pages",
-   "status": "not run"
+   "status": "not run",
+   "groups": {
+    "short": {
+     "calls": 0,
+     "stop": 0,
+     "length": 0,
+     "charged_usd": 0,
+     "list_usd": 0,
+     "final_correct": null
+    },
+    "long": {
+     "calls": 0,
+     "stop": 0,
+     "length": 0,
+     "charged_usd": 0,
+     "list_usd": 0,
+     "final_correct": null
+    }
+   }
   }
  ],
  "sizing": null,
@@ -445,26 +517,46 @@
   {
    "name": "frontier-rep-bm25-gpt",
    "plan": "prereg/frontier-rep-bm25-gpt-plan.json",
-   "written": false,
-   "status": "not run"
+   "written": true,
+   "status": "not run",
+   "scored": false,
+   "cached_jobs": null,
+   "worst_case_usd": 0.466384,
+   "sized_usd": null,
+   "charged_usd": null
   },
   {
    "name": "frontier-rep-bm25-gemini",
    "plan": "prereg/frontier-rep-bm25-gemini-plan.json",
-   "written": false,
-   "status": "not run"
+   "written": true,
+   "status": "not run",
+   "scored": false,
+   "cached_jobs": null,
+   "worst_case_usd": 0.349788,
+   "sized_usd": null,
+   "charged_usd": null
   },
   {
    "name": "frontier-rep-oracle-gpt",
    "plan": "prereg/frontier-rep-oracle-gpt-plan.json",
-   "written": false,
-   "status": "not run"
+   "written": true,
+   "status": "not run",
+   "scored": false,
+   "cached_jobs": null,
+   "worst_case_usd": 0.482016,
+   "sized_usd": null,
+   "charged_usd": null
   },
   {
    "name": "frontier-rep-oracle-gemini",
    "plan": "prereg/frontier-rep-oracle-gemini-plan.json",
-   "written": false,
-   "status": "not run"
+   "written": true,
+   "status": "not run",
+   "scored": false,
+   "cached_jobs": null,
+   "worst_case_usd": 0.361512,
+   "sized_usd": null,
+   "charged_usd": null
   },
   {
    "name": "frontier-bm25-gpt",
