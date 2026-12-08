@@ -1,0 +1,1878 @@
+{
+ "label": "dev",
+ "oracle_label": "oracle (uses the answer key; not a system)",
+ "population": {
+  "source": "prereg/oracle-value-pages-long-glm-plan.json",
+  "n": 39,
+  "ambiguous": 22,
+  "clear": 17,
+  "docs": 7,
+  "utilities": 5,
+  "holdout_withheld": 0
+ },
+ "arms": [
+  {
+   "key": "glm-whole-low",
+   "name": "GLM, whole document, B2 \u2014 reasoning effort low, max_tokens 16384, temperature 0",
+   "model": "z-ai/glm-5.3-flash",
+   "condition": "whole_document",
+   "setting": "reasoning effort low, max_tokens 16384, temperature 0",
+   "oracle": false,
+   "rescored": true,
+   "sources": [
+    "runs/long-dev"
+   ],
+   "n": 39,
+   "correct": {
+    "k": 17,
+    "n": 39,
+    "rate": 0.4359,
+    "wilson95": [
+     0.293,
+     0.5902
+    ]
+   },
+   "by_region": {
+    "ambiguous": {
+     "k": 10,
+     "n": 22,
+     "rate": 0.4545,
+     "wilson95": [
+      0.2692,
+      0.6534
+     ]
+    },
+    "clear": {
+     "k": 7,
+     "n": 17,
+     "rate": 0.4118,
+     "wilson95": [
+      0.2161,
+      0.6399
+     ]
+    }
+   },
+   "not_sent": 0,
+   "disagreements": 0,
+   "wrong": 22,
+   "primary": {
+    "convention_mismatch": 1,
+    "wrong_season": 4,
+    "wrong_period": 5,
+    "wrong_value": 12
+   },
+   "components": {
+    "energy": 17,
+    "fixed_monthly": 1,
+    "several": 4
+   },
+   "sibling_match": {
+    "k": 0,
+    "n": 22
+   },
+   "compile_failed_reasons": {}
+  },
+  {
+   "key": "glm-whole-high",
+   "name": "GLM, whole document, B2 \u2014 reasoning effort high, max_tokens 32768, temperature 0",
+   "model": "z-ai/glm-5.3-flash",
+   "condition": "whole_document",
+   "setting": "reasoning effort high, max_tokens 32768, temperature 0",
+   "oracle": false,
+   "rescored": true,
+   "sources": [
+    "runs/reasoning-high-glm-long",
+    "runs/reasoning-high-rep-glm-long"
+   ],
+   "n": 39,
+   "correct": {
+    "k": 17,
+    "n": 39,
+    "rate": 0.4359,
+    "wilson95": [
+     0.293,
+     0.5902
+    ]
+   },
+   "by_region": {
+    "ambiguous": {
+     "k": 10,
+     "n": 22,
+     "rate": 0.4545,
+     "wilson95": [
+      0.2692,
+      0.6534
+     ]
+    },
+    "clear": {
+     "k": 7,
+     "n": 17,
+     "rate": 0.4118,
+     "wilson95": [
+      0.2161,
+      0.6399
+     ]
+    }
+   },
+   "not_sent": 0,
+   "disagreements": 0,
+   "wrong": 22,
+   "primary": {
+    "convention_mismatch": 1,
+    "wrong_season": 3,
+    "wrong_period": 5,
+    "wrong_value": 13
+   },
+   "components": {
+    "energy": 19,
+    "several": 3
+   },
+   "sibling_match": {
+    "k": 0,
+    "n": 22
+   },
+   "compile_failed_reasons": {}
+  },
+  {
+   "key": "glm-bm25-k3-low",
+   "name": "GLM, BM25 k = 3, B2 \u2014 reasoning effort low, max_tokens 16384, temperature 0",
+   "model": "z-ai/glm-5.3-flash",
+   "condition": "bm25_k3",
+   "setting": "reasoning effort low, max_tokens 16384, temperature 0",
+   "oracle": false,
+   "rescored": true,
+   "sources": [
+    "runs/retrieval-k3"
+   ],
+   "n": 39,
+   "correct": {
+    "k": 13,
+    "n": 39,
+    "rate": 0.3333,
+    "wilson95": [
+     0.2063,
+     0.4902
+    ]
+   },
+   "by_region": {
+    "ambiguous": {
+     "k": 9,
+     "n": 22,
+     "rate": 0.4091,
+     "wilson95": [
+      0.2326,
+      0.6127
+     ]
+    },
+    "clear": {
+     "k": 4,
+     "n": 17,
+     "rate": 0.2353,
+     "wilson95": [
+      0.0956,
+      0.4726
+     ]
+    }
+   },
+   "not_sent": 0,
+   "disagreements": 0,
+   "wrong": 26,
+   "primary": {
+    "compile_failed": 3,
+    "missing_component": 8,
+    "wrong_season": 1,
+    "wrong_period": 10,
+    "wrong_value": 4
+   },
+   "components": {
+    "energy": 10,
+    "several": 13,
+    "no_program": 3
+   },
+   "sibling_match": {
+    "k": 0,
+    "n": 23
+   },
+   "compile_failed_reasons": {
+    "parse:v0_invalid": 3
+   }
+  },
+  {
+   "key": "glm-bm25-k5-low",
+   "name": "GLM, BM25 k = 5, B2 \u2014 reasoning effort low, max_tokens 16384, temperature 0",
+   "model": "z-ai/glm-5.3-flash",
+   "condition": "bm25_k5",
+   "setting": "reasoning effort low, max_tokens 16384, temperature 0",
+   "oracle": false,
+   "rescored": true,
+   "sources": [
+    "runs/retrieval-default",
+    "runs/retrieval-k5"
+   ],
+   "n": 39,
+   "correct": {
+    "k": 14,
+    "n": 39,
+    "rate": 0.359,
+    "wilson95": [
+     0.2274,
+     0.5158
+    ]
+   },
+   "by_region": {
+    "ambiguous": {
+     "k": 9,
+     "n": 22,
+     "rate": 0.4091,
+     "wilson95": [
+      0.2326,
+      0.6127
+     ]
+    },
+    "clear": {
+     "k": 5,
+     "n": 17,
+     "rate": 0.2941,
+     "wilson95": [
+      0.1328,
+      0.5313
+     ]
+    }
+   },
+   "not_sent": 0,
+   "disagreements": 0,
+   "wrong": 25,
+   "primary": {
+    "compile_failed": 4,
+    "missing_component": 3,
+    "wrong_season": 4,
+    "wrong_period": 7,
+    "wrong_value": 7
+   },
+   "components": {
+    "energy": 16,
+    "several": 5,
+    "no_program": 4
+   },
+   "sibling_match": {
+    "k": 0,
+    "n": 21
+   },
+   "compile_failed_reasons": {
+    "parse:v0_invalid": 3,
+    "unscorable:projection": 1
+   }
+  },
+  {
+   "key": "glm-bm25-k10-low",
+   "name": "GLM, BM25 k = 10, B2 \u2014 reasoning effort low, max_tokens 16384, temperature 0",
+   "model": "z-ai/glm-5.3-flash",
+   "condition": "bm25_k10",
+   "setting": "reasoning effort low, max_tokens 16384, temperature 0",
+   "oracle": false,
+   "rescored": true,
+   "sources": [
+    "runs/retrieval-k10"
+   ],
+   "n": 39,
+   "correct": {
+    "k": 14,
+    "n": 39,
+    "rate": 0.359,
+    "wilson95": [
+     0.2274,
+     0.5158
+    ]
+   },
+   "by_region": {
+    "ambiguous": {
+     "k": 9,
+     "n": 22,
+     "rate": 0.4091,
+     "wilson95": [
+      0.2326,
+      0.6127
+     ]
+    },
+    "clear": {
+     "k": 5,
+     "n": 17,
+     "rate": 0.2941,
+     "wilson95": [
+      0.1328,
+      0.5313
+     ]
+    }
+   },
+   "not_sent": 0,
+   "disagreements": 0,
+   "wrong": 25,
+   "primary": {
+    "missing_component": 3,
+    "wrong_season": 5,
+    "wrong_period": 5,
+    "wrong_value": 12
+   },
+   "components": {
+    "energy": 19,
+    "fixed_monthly": 3,
+    "several": 3
+   },
+   "sibling_match": {
+    "k": 2,
+    "n": 25
+   },
+   "compile_failed_reasons": {}
+  },
+  {
+   "key": "deepseek-bm25-k5-off",
+   "name": "DeepSeek, BM25 k = 5, B2 \u2014 reasoning off, max_tokens 4096, temperature 0",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "condition": "bm25_k5",
+   "setting": "reasoning off, max_tokens 4096, temperature 0",
+   "oracle": false,
+   "rescored": true,
+   "sources": [
+    "runs/retrieval-default"
+   ],
+   "n": 39,
+   "correct": {
+    "k": 14,
+    "n": 39,
+    "rate": 0.359,
+    "wilson95": [
+     0.2274,
+     0.5158
+    ]
+   },
+   "by_region": {
+    "ambiguous": {
+     "k": 8,
+     "n": 22,
+     "rate": 0.3636,
+     "wilson95": [
+      0.1973,
+      0.5705
+     ]
+    },
+    "clear": {
+     "k": 6,
+     "n": 17,
+     "rate": 0.3529,
+     "wilson95": [
+      0.1731,
+      0.587
+     ]
+    }
+   },
+   "not_sent": 0,
+   "disagreements": 0,
+   "wrong": 25,
+   "primary": {
+    "compile_failed": 3,
+    "wrong_season": 4,
+    "wrong_period": 8,
+    "wrong_tier": 4,
+    "wrong_value": 6
+   },
+   "components": {
+    "energy": 17,
+    "several": 5,
+    "no_program": 3
+   },
+   "sibling_match": {
+    "k": 0,
+    "n": 22
+   },
+   "compile_failed_reasons": {
+    "parse:v0_invalid": 2,
+    "unscorable:projection": 1
+   }
+  },
+  {
+   "key": "deepseek-bm25-k5-high",
+   "name": "DeepSeek, BM25 k = 5, B2 \u2014 reasoning effort high, max_tokens 32768, temperature 0",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "condition": "bm25_k5",
+   "setting": "reasoning effort high, max_tokens 32768, temperature 0",
+   "oracle": false,
+   "rescored": true,
+   "sources": [
+    "runs/reasoning-high-deepseek-long",
+    "runs/reasoning-high-rep-deepseek-long"
+   ],
+   "n": 39,
+   "correct": {
+    "k": 14,
+    "n": 39,
+    "rate": 0.359,
+    "wilson95": [
+     0.2274,
+     0.5158
+    ]
+   },
+   "by_region": {
+    "ambiguous": {
+     "k": 8,
+     "n": 22,
+     "rate": 0.3636,
+     "wilson95": [
+      0.1973,
+      0.5705
+     ]
+    },
+    "clear": {
+     "k": 6,
+     "n": 17,
+     "rate": 0.3529,
+     "wilson95": [
+      0.1731,
+      0.587
+     ]
+    }
+   },
+   "not_sent": 0,
+   "disagreements": 0,
+   "wrong": 25,
+   "primary": {
+    "compile_failed": 7,
+    "missing_component": 1,
+    "convention_mismatch": 1,
+    "wrong_season": 3,
+    "wrong_period": 9,
+    "wrong_value": 4
+   },
+   "components": {
+    "energy": 16,
+    "several": 2,
+    "no_program": 7
+   },
+   "sibling_match": {
+    "k": 0,
+    "n": 18
+   },
+   "compile_failed_reasons": {
+    "parse:truncated": 7
+   }
+  },
+  {
+   "key": "sol-bm25-k5-low",
+   "name": "GPT 6.2 Sol, BM25 k = 5, B2 \u2014 reasoning effort low, max_tokens 8192, provider default temperature",
+   "model": "openai/gpt-6.2-sol",
+   "condition": "bm25_k5",
+   "setting": "reasoning effort low, max_tokens 8192, provider default temperature",
+   "oracle": false,
+   "rescored": true,
+   "sources": [
+    "runs/frontier-bm25-gpt",
+    "runs/frontier-rep-bm25-gpt"
+   ],
+   "n": 9,
+   "correct": {
+    "k": 2,
+    "n": 9,
+    "rate": 0.2222,
+    "wilson95": [
+     0.0632,
+     0.5474
+    ]
+   },
+   "by_region": {
+    "ambiguous": {
+     "k": 0,
+     "n": 4,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.4899
+     ]
+    },
+    "clear": {
+     "k": 2,
+     "n": 5,
+     "rate": 0.4,
+     "wilson95": [
+      0.1176,
+      0.7693
+     ]
+    }
+   },
+   "not_sent": 0,
+   "disagreements": 0,
+   "wrong": 7,
+   "primary": {
+    "compile_failed": 4,
+    "convention_mismatch": 1,
+    "wrong_value": 2
+   },
+   "components": {
+    "energy": 3,
+    "no_program": 4
+   },
+   "sibling_match": {
+    "k": 0,
+    "n": 3
+   },
+   "compile_failed_reasons": {
+    "parse:v0_invalid": 4
+   }
+  },
+  {
+   "key": "gemini-bm25-k5-low",
+   "name": "Gemini 4 Neon, BM25 k = 5, B2 \u2014 reasoning effort low, max_tokens 8192, temperature 0",
+   "model": "google/gemini-4-neon",
+   "condition": "bm25_k5",
+   "setting": "reasoning effort low, max_tokens 8192, temperature 0",
+   "oracle": false,
+   "rescored": true,
+   "sources": [
+    "runs/frontier-bm25-gemini",
+    "runs/frontier-rep-bm25-gemini"
+   ],
+   "n": 9,
+   "correct": {
+    "k": 2,
+    "n": 9,
+    "rate": 0.2222,
+    "wilson95": [
+     0.0632,
+     0.5474
+    ]
+   },
+   "by_region": {
+    "ambiguous": {
+     "k": 0,
+     "n": 4,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.4899
+     ]
+    },
+    "clear": {
+     "k": 2,
+     "n": 5,
+     "rate": 0.4,
+     "wilson95": [
+      0.1176,
+      0.7693
+     ]
+    }
+   },
+   "not_sent": 0,
+   "disagreements": 0,
+   "wrong": 7,
+   "primary": {
+    "compile_failed": 4,
+    "convention_mismatch": 1,
+    "wrong_value": 2
+   },
+   "components": {
+    "energy": 3,
+    "no_program": 4
+   },
+   "sibling_match": {
+    "k": 0,
+    "n": 3
+   },
+   "compile_failed_reasons": {
+    "parse:v0_invalid": 4
+   }
+  },
+  {
+   "key": "glm-value-pages-low",
+   "name": "GLM, value pages, B2 \u2014 reasoning effort low, max_tokens 16384, temperature 0 \u2014 oracle (uses the answer key; not a system)",
+   "model": "z-ai/glm-5.3-flash",
+   "condition": "value_pages",
+   "setting": "reasoning effort low, max_tokens 16384, temperature 0",
+   "oracle": true,
+   "rescored": true,
+   "sources": [
+    "runs/oracle-value-pages-long-glm"
+   ],
+   "n": 39,
+   "correct": {
+    "k": 16,
+    "n": 39,
+    "rate": 0.4103,
+    "wilson95": [
+     0.2708,
+     0.5658
+    ]
+   },
+   "by_region": {
+    "ambiguous": {
+     "k": 10,
+     "n": 22,
+     "rate": 0.4545,
+     "wilson95": [
+      0.2692,
+      0.6534
+     ]
+    },
+    "clear": {
+     "k": 6,
+     "n": 17,
+     "rate": 0.3529,
+     "wilson95": [
+      0.1731,
+      0.587
+     ]
+    }
+   },
+   "not_sent": 0,
+   "disagreements": 0,
+   "wrong": 23,
+   "primary": {
+    "wrong_season": 4,
+    "wrong_period": 7,
+    "wrong_value": 12
+   },
+   "components": {
+    "energy": 19,
+    "several": 4
+   },
+   "sibling_match": {
+    "k": 0,
+    "n": 23
+   },
+   "compile_failed_reasons": {}
+  },
+  {
+   "key": "deepseek-value-pages-off",
+   "name": "DeepSeek, value pages, B2 \u2014 reasoning off, max_tokens 4096, temperature 0 \u2014 oracle (uses the answer key; not a system)",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "condition": "value_pages",
+   "setting": "reasoning off, max_tokens 4096, temperature 0",
+   "oracle": true,
+   "rescored": true,
+   "sources": [
+    "runs/oracle-value-pages-long-deepseek"
+   ],
+   "n": 39,
+   "correct": {
+    "k": 16,
+    "n": 39,
+    "rate": 0.4103,
+    "wilson95": [
+     0.2708,
+     0.5658
+    ]
+   },
+   "by_region": {
+    "ambiguous": {
+     "k": 10,
+     "n": 22,
+     "rate": 0.4545,
+     "wilson95": [
+      0.2692,
+      0.6534
+     ]
+    },
+    "clear": {
+     "k": 6,
+     "n": 17,
+     "rate": 0.3529,
+     "wilson95": [
+      0.1731,
+      0.587
+     ]
+    }
+   },
+   "not_sent": 0,
+   "disagreements": 0,
+   "wrong": 23,
+   "primary": {
+    "compile_failed": 1,
+    "wrong_season": 5,
+    "wrong_period": 7,
+    "wrong_value": 10
+   },
+   "components": {
+    "energy": 19,
+    "several": 3,
+    "no_program": 1
+   },
+   "sibling_match": {
+    "k": 0,
+    "n": 22
+   },
+   "compile_failed_reasons": {
+    "unscorable:projection": 1
+   }
+  },
+  {
+   "key": "glm-region-low",
+   "name": "GLM, region, B2 \u2014 reasoning effort low, max_tokens 16384, temperature 0 \u2014 oracle (uses the answer key; not a system)",
+   "model": "z-ai/glm-5.3-flash",
+   "condition": "region",
+   "setting": "reasoning effort low, max_tokens 16384, temperature 0",
+   "oracle": true,
+   "rescored": true,
+   "sources": [
+    "runs/oracle-region-long-glm"
+   ],
+   "n": 39,
+   "correct": {
+    "k": 15,
+    "n": 39,
+    "rate": 0.3846,
+    "wilson95": [
+     0.2489,
+     0.541
+    ]
+   },
+   "by_region": {
+    "ambiguous": {
+     "k": 9,
+     "n": 22,
+     "rate": 0.4091,
+     "wilson95": [
+      0.2326,
+      0.6127
+     ]
+    },
+    "clear": {
+     "k": 6,
+     "n": 17,
+     "rate": 0.3529,
+     "wilson95": [
+      0.1731,
+      0.587
+     ]
+    }
+   },
+   "not_sent": 0,
+   "disagreements": 0,
+   "wrong": 24,
+   "primary": {
+    "wrong_season": 4,
+    "wrong_period": 4,
+    "wrong_value": 16
+   },
+   "components": {
+    "energy": 20,
+    "several": 4
+   },
+   "sibling_match": {
+    "k": 0,
+    "n": 24
+   },
+   "compile_failed_reasons": {}
+  },
+  {
+   "key": "deepseek-region-off",
+   "name": "DeepSeek, region, B2 \u2014 reasoning off, max_tokens 4096, temperature 0 \u2014 oracle (uses the answer key; not a system)",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "condition": "region",
+   "setting": "reasoning off, max_tokens 4096, temperature 0",
+   "oracle": true,
+   "rescored": true,
+   "sources": [
+    "runs/oracle-region-long-deepseek"
+   ],
+   "n": 39,
+   "correct": {
+    "k": 16,
+    "n": 39,
+    "rate": 0.4103,
+    "wilson95": [
+     0.2708,
+     0.5658
+    ]
+   },
+   "by_region": {
+    "ambiguous": {
+     "k": 10,
+     "n": 22,
+     "rate": 0.4545,
+     "wilson95": [
+      0.2692,
+      0.6534
+     ]
+    },
+    "clear": {
+     "k": 6,
+     "n": 17,
+     "rate": 0.3529,
+     "wilson95": [
+      0.1731,
+      0.587
+     ]
+    }
+   },
+   "not_sent": 0,
+   "disagreements": 0,
+   "wrong": 23,
+   "primary": {
+    "compile_failed": 1,
+    "wrong_season": 6,
+    "wrong_period": 3,
+    "wrong_value": 13
+   },
+   "components": {
+    "energy": 18,
+    "several": 4,
+    "no_program": 1
+   },
+   "sibling_match": {
+    "k": 0,
+    "n": 22
+   },
+   "compile_failed_reasons": {
+    "unscorable:projection": 1
+   }
+  },
+  {
+   "key": "sol-value-pages-low",
+   "name": "GPT 6.2 Sol, value pages, B2 \u2014 reasoning effort low, max_tokens 8192, provider default temperature \u2014 oracle (uses the answer key; not a system)",
+   "model": "openai/gpt-6.2-sol",
+   "condition": "value_pages",
+   "setting": "reasoning effort low, max_tokens 8192, provider default temperature",
+   "oracle": true,
+   "rescored": true,
+   "sources": [
+    "runs/frontier-oracle-gpt",
+    "runs/frontier-rep-oracle-gpt"
+   ],
+   "n": 9,
+   "correct": {
+    "k": 2,
+    "n": 9,
+    "rate": 0.2222,
+    "wilson95": [
+     0.0632,
+     0.5474
+    ]
+   },
+   "by_region": {
+    "ambiguous": {
+     "k": 0,
+     "n": 4,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.4899
+     ]
+    },
+    "clear": {
+     "k": 2,
+     "n": 5,
+     "rate": 0.4,
+     "wilson95": [
+      0.1176,
+      0.7693
+     ]
+    }
+   },
+   "not_sent": 0,
+   "disagreements": 0,
+   "wrong": 7,
+   "primary": {
+    "missing_component": 1,
+    "wrong_season": 1,
+    "wrong_period": 1,
+    "wrong_value": 4
+   },
+   "components": {
+    "energy": 5,
+    "several": 2
+   },
+   "sibling_match": {
+    "k": 0,
+    "n": 7
+   },
+   "compile_failed_reasons": {}
+  },
+  {
+   "key": "gemini-value-pages-low",
+   "name": "Gemini 4 Neon, value pages, B2 \u2014 reasoning effort low, max_tokens 8192, temperature 0 \u2014 oracle (uses the answer key; not a system)",
+   "model": "google/gemini-4-neon",
+   "condition": "value_pages",
+   "setting": "reasoning effort low, max_tokens 8192, temperature 0",
+   "oracle": true,
+   "rescored": true,
+   "sources": [
+    "runs/frontier-rep-oracle-gemini"
+   ],
+   "n": 1,
+   "correct": {
+    "k": 0,
+    "n": 1,
+    "rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.7935
+    ]
+   },
+   "by_region": {
+    "ambiguous": {
+     "k": 0,
+     "n": 1,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.7935
+     ]
+    },
+    "clear": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "wilson95": null
+    }
+   },
+   "not_sent": 0,
+   "disagreements": 0,
+   "wrong": 1,
+   "primary": {
+    "wrong_value": 1
+   },
+   "components": {
+    "energy": 1
+   },
+   "sibling_match": {
+    "k": 0,
+    "n": 1
+   },
+   "compile_failed_reasons": {}
+  },
+  {
+   "key": "agent-v0-all",
+   "name": "Agent DeepSeek, prompt v0 \u2014 reasoning off, max_tokens 4096, temperature 0",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "condition": "tool-calling agent",
+   "setting": "reasoning off, max_tokens 4096, temperature 0",
+   "oracle": false,
+   "rescored": false,
+   "sources": [
+    "runs/agent-tune-v0"
+   ],
+   "n": 39,
+   "correct": {
+    "k": 10,
+    "n": 39,
+    "rate": 0.2564,
+    "wilson95": [
+     0.1457,
+     0.4108
+    ]
+   },
+   "by_region": {
+    "ambiguous": {
+     "k": 8,
+     "n": 22,
+     "rate": 0.3636,
+     "wilson95": [
+      0.1973,
+      0.5705
+     ]
+    },
+    "clear": {
+     "k": 2,
+     "n": 17,
+     "rate": 0.1176,
+     "wilson95": [
+      0.0329,
+      0.3434
+     ]
+    }
+   },
+   "not_sent": 0,
+   "disagreements": 0,
+   "codes_absent": "its outputs come from the agent, workers or Code Mode scorers and are not re-scored here; it counts in the solve matrix only"
+  },
+  {
+   "key": "agent-v1-all",
+   "name": "Agent DeepSeek, prompt v1 \u2014 reasoning off, max_tokens 4096, temperature 0",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "condition": "tool-calling agent",
+   "setting": "reasoning off, max_tokens 4096, temperature 0",
+   "oracle": false,
+   "rescored": false,
+   "sources": [
+    "runs/agent-tune-v1"
+   ],
+   "n": 24,
+   "correct": {
+    "k": 10,
+    "n": 24,
+    "rate": 0.4167,
+    "wilson95": [
+     0.2447,
+     0.6117
+    ]
+   },
+   "by_region": {
+    "ambiguous": {
+     "k": 8,
+     "n": 17,
+     "rate": 0.4706,
+     "wilson95": [
+      0.2617,
+      0.6904
+     ]
+    },
+    "clear": {
+     "k": 2,
+     "n": 7,
+     "rate": 0.2857,
+     "wilson95": [
+      0.0822,
+      0.6411
+     ]
+    }
+   },
+   "not_sent": 0,
+   "disagreements": 0,
+   "codes_absent": "its outputs come from the agent, workers or Code Mode scorers and are not re-scored here; it counts in the solve matrix only"
+  },
+  {
+   "key": "workers-all",
+   "name": "Workers DeepSeek \u2014 reasoning off, max_tokens 4096, temperature 0",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "condition": "workers",
+   "setting": "reasoning off, max_tokens 4096, temperature 0",
+   "oracle": false,
+   "rescored": false,
+   "sources": [
+    "runs/workers-tune"
+   ],
+   "n": 39,
+   "correct": {
+    "k": 14,
+    "n": 39,
+    "rate": 0.359,
+    "wilson95": [
+     0.2274,
+     0.5158
+    ]
+   },
+   "by_region": {
+    "ambiguous": {
+     "k": 8,
+     "n": 22,
+     "rate": 0.3636,
+     "wilson95": [
+      0.1973,
+      0.5705
+     ]
+    },
+    "clear": {
+     "k": 6,
+     "n": 17,
+     "rate": 0.3529,
+     "wilson95": [
+      0.1731,
+      0.587
+     ]
+    }
+   },
+   "not_sent": 0,
+   "disagreements": 0,
+   "codes_absent": "its outputs come from the agent, workers or Code Mode scorers and are not re-scored here; it counts in the solve matrix only"
+  },
+  {
+   "key": "code-mode-all",
+   "name": "Code Mode DeepSeek \u2014 reasoning off, max_tokens 4096, temperature 0",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "condition": "Code Mode",
+   "setting": "reasoning off, max_tokens 4096, temperature 0",
+   "oracle": false,
+   "rescored": false,
+   "sources": [
+    "runs/code-mode-tune"
+   ],
+   "n": 39,
+   "correct": {
+    "k": 9,
+    "n": 39,
+    "rate": 0.2308,
+    "wilson95": [
+     0.1265,
+     0.3834
+    ]
+   },
+   "by_region": {
+    "ambiguous": {
+     "k": 8,
+     "n": 22,
+     "rate": 0.3636,
+     "wilson95": [
+      0.1973,
+      0.5705
+     ]
+    },
+    "clear": {
+     "k": 1,
+     "n": 17,
+     "rate": 0.0588,
+     "wilson95": [
+      0.0105,
+      0.2698
+     ]
+    }
+   },
+   "not_sent": 0,
+   "disagreements": 0,
+   "codes_absent": "its outputs come from the agent, workers or Code Mode scorers and are not re-scored here; it counts in the solve matrix only"
+  }
+ ],
+ "matrix": {
+  "histogram": {
+   "0": 19,
+   "1": 3,
+   "2": 1,
+   "4": 1,
+   "7": 1,
+   "9": 1,
+   "11": 1,
+   "14": 1,
+   "15": 11
+  },
+  "categories": {
+   "none": {
+    "all": {
+     "k": 19,
+     "n": 39,
+     "rate": 0.4872,
+     "wilson95": [
+      0.3387,
+      0.638
+     ]
+    },
+    "ambiguous": {
+     "k": 10,
+     "n": 22,
+     "rate": 0.4545,
+     "wilson95": [
+      0.2692,
+      0.6534
+     ]
+    },
+    "clear": {
+     "k": 9,
+     "n": 17,
+     "rate": 0.5294,
+     "wilson95": [
+      0.3096,
+      0.7383
+     ]
+    }
+   },
+   "one": {
+    "all": {
+     "k": 3,
+     "n": 39,
+     "rate": 0.0769,
+     "wilson95": [
+      0.0265,
+      0.2032
+     ]
+    },
+    "ambiguous": {
+     "k": 1,
+     "n": 22,
+     "rate": 0.0455,
+     "wilson95": [
+      0.0081,
+      0.218
+     ]
+    },
+    "clear": {
+     "k": 2,
+     "n": 17,
+     "rate": 0.1176,
+     "wilson95": [
+      0.0329,
+      0.3434
+     ]
+    }
+   },
+   "several": {
+    "all": {
+     "k": 8,
+     "n": 39,
+     "rate": 0.2051,
+     "wilson95": [
+      0.1078,
+      0.3553
+     ]
+    },
+    "ambiguous": {
+     "k": 3,
+     "n": 22,
+     "rate": 0.1364,
+     "wilson95": [
+      0.0475,
+      0.3333
+     ]
+    },
+    "clear": {
+     "k": 5,
+     "n": 17,
+     "rate": 0.2941,
+     "wilson95": [
+      0.1328,
+      0.5313
+     ]
+    }
+   },
+   "all": {
+    "all": {
+     "k": 9,
+     "n": 39,
+     "rate": 0.2308,
+     "wilson95": [
+      0.1265,
+      0.3834
+     ]
+    },
+    "ambiguous": {
+     "k": 8,
+     "n": 22,
+     "rate": 0.3636,
+     "wilson95": [
+      0.1973,
+      0.5705
+     ]
+    },
+    "clear": {
+     "k": 1,
+     "n": 17,
+     "rate": 0.0588,
+     "wilson95": [
+      0.0105,
+      0.2698
+     ]
+    }
+   }
+  },
+  "arms_per_instance": {
+   "min": 14,
+   "max": 19
+  },
+  "not_scored": 0
+ },
+ "errors_by_region": {
+  "ambiguous": {
+   "outputs": 153,
+   "primary": {
+    "compile_failed": {
+     "k": 9,
+     "n": 153,
+     "rate": 0.0588,
+     "wilson95": [
+      0.0313,
+      0.108
+     ]
+    },
+    "missing_component": {
+     "k": 7,
+     "n": 153,
+     "rate": 0.0458,
+     "wilson95": [
+      0.0223,
+      0.0914
+     ]
+    },
+    "convention_mismatch": {
+     "k": 5,
+     "n": 153,
+     "rate": 0.0327,
+     "wilson95": [
+      0.014,
+      0.0742
+     ]
+    },
+    "wrong_season": {
+     "k": 4,
+     "n": 153,
+     "rate": 0.0261,
+     "wilson95": [
+      0.0102,
+      0.0653
+     ]
+    },
+    "wrong_period": {
+     "k": 64,
+     "n": 153,
+     "rate": 0.4183,
+     "wilson95": [
+      0.3431,
+      0.4975
+     ]
+    },
+    "wrong_tier": {
+     "k": 4,
+     "n": 153,
+     "rate": 0.0261,
+     "wilson95": [
+      0.0102,
+      0.0653
+     ]
+    },
+    "wrong_value": {
+     "k": 60,
+     "n": 153,
+     "rate": 0.3922,
+     "wilson95": [
+      0.3183,
+      0.4713
+     ]
+    }
+   },
+   "codes_any": {
+    "wrong_period": 64,
+    "wrong_season": 4,
+    "wrong_tier": 9,
+    "wrong_value": 122,
+    "convention_mismatch": 5,
+    "missing_component": 7,
+    "compile_failed": 9
+   },
+   "components": {
+    "energy": {
+     "k": 120,
+     "n": 153,
+     "rate": 0.7843,
+     "wilson95": [
+      0.7126,
+      0.8421
+     ]
+    },
+    "fixed_monthly": {
+     "k": 2,
+     "n": 153,
+     "rate": 0.0131,
+     "wilson95": [
+      0.0036,
+      0.0464
+     ]
+    },
+    "several": {
+     "k": 22,
+     "n": 153,
+     "rate": 0.1438,
+     "wilson95": [
+      0.0969,
+      0.2081
+     ]
+    },
+    "no_program": {
+     "k": 9,
+     "n": 153,
+     "rate": 0.0588,
+     "wilson95": [
+      0.0313,
+      0.108
+     ]
+    }
+   },
+   "sibling_match": {
+    "k": 2,
+    "n": 153,
+    "rate": 0.0131,
+    "wilson95": [
+     0.0036,
+     0.0464
+    ]
+   }
+  },
+  "clear": {
+   "outputs": 132,
+   "primary": {
+    "compile_failed": {
+     "k": 18,
+     "n": 132,
+     "rate": 0.1364,
+     "wilson95": [
+      0.088,
+      0.2053
+     ]
+    },
+    "missing_component": {
+     "k": 9,
+     "n": 132,
+     "rate": 0.0682,
+     "wilson95": [
+      0.0363,
+      0.1245
+     ]
+    },
+    "wrong_season": {
+     "k": 40,
+     "n": 132,
+     "rate": 0.303,
+     "wilson95": [
+      0.2311,
+      0.3861
+     ]
+    },
+    "wrong_period": {
+     "k": 7,
+     "n": 132,
+     "rate": 0.053,
+     "wilson95": [
+      0.0259,
+      0.1054
+     ]
+    },
+    "wrong_value": {
+     "k": 58,
+     "n": 132,
+     "rate": 0.4394,
+     "wilson95": [
+      0.3576,
+      0.5246
+     ]
+    }
+   },
+   "codes_any": {
+    "wrong_period": 9,
+    "wrong_season": 40,
+    "wrong_value": 88,
+    "missing_component": 9,
+    "compile_failed": 18
+   },
+   "components": {
+    "energy": {
+     "k": 82,
+     "n": 132,
+     "rate": 0.6212,
+     "wilson95": [
+      0.5361,
+      0.6994
+     ]
+    },
+    "fixed_monthly": {
+     "k": 2,
+     "n": 132,
+     "rate": 0.0152,
+     "wilson95": [
+      0.0042,
+      0.0536
+     ]
+    },
+    "several": {
+     "k": 30,
+     "n": 132,
+     "rate": 0.2273,
+     "wilson95": [
+      0.1641,
+      0.3059
+     ]
+    },
+    "no_program": {
+     "k": 18,
+     "n": 132,
+     "rate": 0.1364,
+     "wilson95": [
+      0.088,
+      0.2053
+     ]
+    }
+   },
+   "sibling_match": {
+    "k": 0,
+    "n": 132,
+    "rate": 0.0,
+    "wilson95": [
+     0.0,
+     0.0283
+    ]
+   }
+  }
+ },
+ "never_solved": {
+  "n": 19,
+  "ambiguous": {
+   "k": 10,
+   "n": 19,
+   "rate": 0.5263,
+   "wilson95": [
+    0.3171,
+    0.7267
+   ]
+  },
+  "base_rate": {
+   "k": 22,
+   "n": 39,
+   "rate": 0.5641,
+   "wilson95": [
+    0.4098,
+    0.707
+   ]
+  },
+  "outputs": 222,
+  "primary": {
+   "compile_failed": {
+    "k": 19,
+    "n": 222,
+    "rate": 0.0856,
+    "wilson95": [
+     0.0555,
+     0.1298
+    ]
+   },
+   "missing_component": {
+    "k": 11,
+    "n": 222,
+    "rate": 0.0495,
+    "wilson95": [
+     0.0279,
+     0.0865
+    ]
+   },
+   "wrong_season": {
+    "k": 26,
+    "n": 222,
+    "rate": 0.1171,
+    "wilson95": [
+     0.0812,
+     0.1661
+    ]
+   },
+   "wrong_period": {
+    "k": 60,
+    "n": 222,
+    "rate": 0.2703,
+    "wilson95": [
+     0.2161,
+     0.3322
+    ]
+   },
+   "wrong_tier": {
+    "k": 1,
+    "n": 222,
+    "rate": 0.0045,
+    "wilson95": [
+     0.0008,
+     0.0251
+    ]
+   },
+   "wrong_value": {
+    "k": 105,
+    "n": 222,
+    "rate": 0.473,
+    "wilson95": [
+     0.4083,
+     0.5385
+    ]
+   }
+  },
+  "instances_with_code": {
+   "wrong_period": 12,
+   "wrong_season": 5,
+   "wrong_tier": 1,
+   "wrong_value": 19,
+   "missing_component": 5,
+   "compile_failed": 9
+  },
+  "components": {
+   "energy": {
+    "k": 162,
+    "n": 222,
+    "rate": 0.7297,
+    "wilson95": [
+     0.6678,
+     0.7839
+    ]
+   },
+   "fixed_monthly": {
+    "k": 3,
+    "n": 222,
+    "rate": 0.0135,
+    "wilson95": [
+     0.0046,
+     0.039
+    ]
+   },
+   "several": {
+    "k": 38,
+    "n": 222,
+    "rate": 0.1712,
+    "wilson95": [
+     0.1273,
+     0.2262
+    ]
+   },
+   "no_program": {
+    "k": 19,
+    "n": 222,
+    "rate": 0.0856,
+    "wilson95": [
+     0.0555,
+     0.1298
+    ]
+   }
+  },
+  "instances_with_component": {
+   "energy": 16,
+   "fixed_monthly": 2,
+   "several": 10,
+   "no_program": 9
+  },
+  "sibling_match": {
+   "k": 1,
+   "n": 222,
+   "rate": 0.0045,
+   "wilson95": [
+    0.0008,
+    0.0251
+   ]
+  }
+ },
+ "reading": {
+  "rule": "target",
+  "named": [
+   "energy"
+  ],
+  "share": {
+   "k": 162,
+   "n": 222,
+   "rate": 0.7297,
+   "wilson95": [
+    0.6678,
+    0.7839
+   ]
+  },
+  "sentence": "Rule (b): component `energy` accounts for 73.0% (162/222; 66.8\u201378.4%) of the errors on never-solved instances; it is the scoped workers' first target on long documents."
+ },
+ "rules": [
+  "1. Never-solved: a long instance that no arm on this page solved. Errors: the wrong final outputs of the re-scored arms on never-solved instances, pooled, one per arm and instance. A reason code accounts for an error when it is the error's primary code; a component accounts for an error when it is the only component that differs; the sibling schedule accounts for an error when the output matches another instance's program from the same document.",
+  "2. (a) If at least 70% of never-solved instances have an ambiguous answer-key region (the GT-R filter's union fallback), the long answer key should be audited before the scoped workers target long documents.",
+  "3. (b) Otherwise, if one reason code, one component or the sibling schedule accounts for at least 50% of the errors, it is named as the scoped workers' first target on long documents.",
+  "4. (c) Otherwise the failures are spread, and the three that account for the most errors are named.",
+  "5. Ties go to the sibling schedule, then reason codes from most to least specific (the breakdown's primary order), then components in program order (energy, time-of-use demand, flat demand, fixed, minimum). If no instance is never-solved, no rule applies."
+ ],
+ "short_pair": {
+  "n": 29,
+  "a_correct": 27,
+  "b_correct": 25,
+  "a_only": 2,
+  "b_only": 0,
+  "mcnemar_two_sided_p": 0.5,
+  "holdout_withheld": 0,
+  "not_sent": 10,
+  "partial": true
+ },
+ "runs": [
+  {
+   "run": "runs/long-dev",
+   "model": "z-ai/glm-5.3-flash",
+   "status": "completed",
+   "rows_used": 39
+  },
+  {
+   "run": "runs/reasoning-high-glm-long",
+   "model": "z-ai/glm-5.3-flash",
+   "status": "completed",
+   "rows_used": 39
+  },
+  {
+   "run": "runs/reasoning-high-rep-glm-long",
+   "model": "z-ai/glm-5.3-flash",
+   "status": "completed",
+   "rows_used": 0
+  },
+  {
+   "run": "runs/retrieval-k3",
+   "model": "z-ai/glm-5.3-flash",
+   "status": "completed",
+   "rows_used": 39
+  },
+  {
+   "run": "runs/retrieval-default",
+   "model": "z-ai/glm-5.3-flash",
+   "status": "completed",
+   "rows_used": 39
+  },
+  {
+   "run": "runs/retrieval-k5",
+   "model": "z-ai/glm-5.3-flash",
+   "status": "completed",
+   "rows_used": 0
+  },
+  {
+   "run": "runs/retrieval-k10",
+   "model": "z-ai/glm-5.3-flash",
+   "status": "completed",
+   "rows_used": 39
+  },
+  {
+   "run": "runs/retrieval-default",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "status": "completed",
+   "rows_used": 39
+  },
+  {
+   "run": "runs/reasoning-high-deepseek-long",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "status": "completed",
+   "rows_used": 39
+  },
+  {
+   "run": "runs/reasoning-high-rep-deepseek-long",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "status": "completed",
+   "rows_used": 0
+  },
+  {
+   "run": "runs/frontier-bm25-gpt",
+   "model": "openai/gpt-6.2-sol",
+   "status": "completed",
+   "rows_used": 9
+  },
+  {
+   "run": "runs/frontier-rep-bm25-gpt",
+   "model": "openai/gpt-6.2-sol",
+   "status": "completed",
+   "rows_used": 0
+  },
+  {
+   "run": "runs/frontier-bm25-gemini",
+   "model": "google/gemini-4-neon",
+   "status": "completed",
+   "rows_used": 9
+  },
+  {
+   "run": "runs/frontier-rep-bm25-gemini",
+   "model": "google/gemini-4-neon",
+   "status": "completed",
+   "rows_used": 0
+  },
+  {
+   "run": "runs/oracle-value-pages-long-glm",
+   "model": "z-ai/glm-5.3-flash",
+   "status": "completed",
+   "rows_used": 39
+  },
+  {
+   "run": "runs/oracle-value-pages-long-deepseek",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "status": "completed",
+   "rows_used": 39
+  },
+  {
+   "run": "runs/oracle-region-long-glm",
+   "model": "z-ai/glm-5.3-flash",
+   "status": "completed",
+   "rows_used": 39
+  },
+  {
+   "run": "runs/oracle-region-long-deepseek",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "status": "completed",
+   "rows_used": 39
+  },
+  {
+   "run": "runs/frontier-oracle-gpt",
+   "model": "openai/gpt-6.2-sol",
+   "status": "completed",
+   "rows_used": 9
+  },
+  {
+   "run": "runs/frontier-rep-oracle-gpt",
+   "model": "openai/gpt-6.2-sol",
+   "status": "completed",
+   "rows_used": 0
+  },
+  {
+   "run": "runs/frontier-rep-oracle-gemini",
+   "model": "google/gemini-4-neon",
+   "status": "completed",
+   "rows_used": 1
+  },
+  {
+   "run": "runs/agent-tune-v0",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "status": "completed",
+   "rows_used": 39
+  },
+  {
+   "run": "runs/agent-tune-v1",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "status": "completed",
+   "rows_used": 24
+  },
+  {
+   "run": "runs/workers-tune",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "status": "completed",
+   "rows_used": 39
+  },
+  {
+   "run": "runs/code-mode-tune",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "status": "completed",
+   "rows_used": 39
+  },
+  {
+   "run": "runs/reasoning-high-glm-short",
+   "model": "z-ai/glm-5.3-flash",
+   "status": "completed",
+   "rows_used": 39
+  },
+  {
+   "run": "runs/reasoning-high-rep-glm-short",
+   "model": "z-ai/glm-5.3-flash",
+   "status": "completed",
+   "rows_used": 0
+  },
+  {
+   "run": "runs/reasoning-high-deepseek-short",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "status": "started (partial)",
+   "rows_used": 29
+  },
+  {
+   "run": "runs/reasoning-high-rep-deepseek-short",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "status": "completed",
+   "rows_used": 0
+  }
+ ],
+ "excluded": [
+  {
+   "run": "B1 rows of every run",
+   "reason": "B1 is B2's attempt 0"
+  },
+  {
+   "run": "runs/agent-driver",
+   "reason": "a selection run, not an arm"
+  },
+  {
+   "run": "runs/code-mode-smoke",
+   "reason": "a 5-instance smoke run of the Code Mode tune run's setting"
+  },
+  {
+   "run": "runs/agent-holdout, runs/workers-holdout, runs/code-mode-holdout",
+   "reason": "holdout runs: short documents only"
+  },
+  {
+   "run": "runs/m3-dev, runs/m4-dev, runs/qwen-dev, runs/oracle-value-pages-short-deepseek",
+   "reason": "short documents only"
+  },
+  {
+   "run": "runs/reasoning-high-*-short",
+   "reason": "short documents only; they feed the cheap-model pair alone"
+  },
+  {
+   "run": "runs/frontier-probes, runs/reasoning-high-probes",
+   "reason": "probes: no bench instance"
+  },
+  {
+   "run": "Whole document over 20k tokens, DeepSeek and Qwen",
+   "reason": "dropped by the long-document plan's shrink rule; never run"
+  },
+  {
+   "run": "Qwen at reasoning effort high on long documents",
+   "reason": "never run"
+  },
+  {
+   "run": "Gemini 4 Neon value-pages subset",
+   "reason": "dropped by the frontier shrink order; only its representative run exists"
+  }
+ ]
+}
