@@ -178,7 +178,9 @@ def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
     diagnostic's (the answer key's pages), the one path that may run one; every other call refuses such a plan. Its
     prompts send the pages of the plan's page-list file (``_oracle_pages``). A plan with ``per_instance_cap_usd`` is
     refused ``over_per_instance_cap`` (the labels) when a job's worst case passes it, and holds each call against both
-    the run slice and its job's cap (``CappedGuard``): a call over its job's cap is refused alone."""
+    the run slice and its job's cap (``CappedGuard``): a call over its job's cap is refused alone. A plan sized from
+    measured cost (``sizing.sized_usd``) starts when the smaller of its sized $ and its unfinished jobs' worst case
+    fits (``sized_cost_over_headroom`` otherwise), and each live call keeps only its charge held on the run slice."""
     opened = lifecycle.open_run(deps, Path(deps.out_dir), validate, resume=resume, env=deps.env, oracle=oracle)
     plan = DevPlan.from_json(deps.plan)
 
@@ -229,7 +231,7 @@ def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
             inst, call, first, n_hits = job
             held = guard if cap is None else CappedGuard(cap, guard)
             send = ClientSender(deps.client, plan.experiment, call.model, plan.settings[call.model], call.temperature,
-                                call.sample_index, held, stop)
+                                call.sample_index, held, stop, settle_to_charged=plan.sized_usd is not None)
             attempts = compile_b2(send, template, first, deps.meta_of(inst.label), plan.max_schema_retries)
             return B2Record(inst, call, attempts, n_hits).to_json()
 
@@ -238,7 +240,9 @@ def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
                                summarize=lambda recs: lifecycle.Summary.of(
                                    summarize_run(recs, guard.held_usd, lock=deps.holdout_lock())),
                                marker_head=lifecycle.plan_pins(deps.plan),
-                               marker_tail=tail | ({"cached_jobs": cached} if plan.cached_jobs_free else {}))
+                               marker_tail=tail | ({"cached_jobs": cached} if plan.cached_jobs_free else {})
+                               | ({} if plan.sized_usd is None else {"sized_usd": f"{plan.sized_usd:.6f}"}),
+                               preflight_usd=plan.sized_usd)
 
     return lifecycle.execute(deps, opened, calls, workers=workers, now=deps.now)
 

@@ -15,11 +15,14 @@ A run's own refusals (B2-n's derivation) come between ``open_run`` and ``execute
 key, before the marker or any prompt); the run builds its calls from the documents; ``worst_case_over_headroom``:
 their summed worst case with the real prompts against min(run slice, the sub-budget's headroom in the ledger less the
 run's reserve, ``room_usd``); a run without a slice (the spike) is held to the sub-budget's headroom alone and refuses
-``worst_case_over_sub_budget_headroom``. Then the ``started`` marker (commit, plan sha256, preflight worst case; a
-resume keeps ``started_at`` and counts ``resumes``), every call on a worker pool through the guard and the response
-cache, the call records (``records.py``), the marker ``completed`` once every call is, and ``summary.json`` (aggregates
-and identifiers only). A run cut short stays ``started`` and resumes on the same commit, replaying finished calls from
-the cache at $0. The marker's times come from ``execute``'s clock.
+``worst_case_over_sub_budget_headroom``. A run sized from measured cost (``Calls.preflight_usd``) is instead held to
+the smaller of its sized $ and its summed worst case, refusing ``sized_cost_over_headroom``: on a resume the worst case
+counts only the jobs not replayed from the cache, so a resume needs room only for what it re-sends. Then the
+``started`` marker (commit, plan sha256, preflight worst case; a resume keeps ``started_at`` and counts
+``resumes``), every call on a worker pool through the guard and the response cache, the call records
+(``records.py``), the marker ``completed`` once every call is, and ``summary.json`` (aggregates and identifiers only).
+A run cut short stays ``started`` and resumes on the same commit, replaying finished calls from the cache at $0. The
+marker's times come from ``execute``'s clock.
 """
 
 from __future__ import annotations
@@ -118,6 +121,7 @@ class Calls[J]:
     marker_head: Pins = field(default_factory=dict)  # pinned identifiers, after plan_sha256
     marker_tail: Pins = field(default_factory=dict)  # the run's own parameters, after the worst case
     reserve_usd: float = 0.0  # kept out of the sub-budget's headroom for a later run: this run may not spend into it
+    preflight_usd: float | None = None  # the run's sized $: the preflight checks the smaller of it and worst_usd
 
 
 @dataclass(frozen=True)
@@ -246,10 +250,17 @@ def room_usd(client: OpenRouterClient, experiment: str, slice_usd: float | None,
 
 def _headroom[J](client: OpenRouterClient, calls: Calls[J]) -> None:
     room = room_usd(client, calls.experiment, calls.slice_usd, calls.reserve_usd)
+    reserve = {"reserve_usd": calls.reserve_usd} if calls.reserve_usd else {}
+    if calls.preflight_usd is not None:
+        if min(calls.preflight_usd, calls.worst_usd) > room:
+            raise RunRefused("sized_cost_over_headroom", {"sized_usd": round(calls.preflight_usd, 6),
+                                                          "worst_case_usd": round(calls.worst_usd, 6),
+                                                          "headroom_usd": round(room, 6)} | reserve)
+        return
     reason = "worst_case_over_sub_budget_headroom" if calls.slice_usd is None else "worst_case_over_headroom"
     if calls.worst_usd > room:
-        raise RunRefused(reason, {"worst_case_usd": round(calls.worst_usd, 6), "headroom_usd": round(room, 6)}
-                         | ({"reserve_usd": calls.reserve_usd} if calls.reserve_usd else {}))
+        raise RunRefused(reason, {"worst_case_usd": round(calls.worst_usd, 6),
+                                  "headroom_usd": round(room, 6)} | reserve)
 
 
 def _write_marker(out: Path, marker: RunMarker) -> None:

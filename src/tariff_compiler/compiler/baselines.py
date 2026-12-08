@@ -106,7 +106,8 @@ class SliceExhausted(BudgetRefused):
 
 class SliceGuard:
     """The dev run's slice of the ``dev_runs`` sub-budget, enforced on top of the ledger: each call's worst case is
-    held before it is sent and released only if the reply came from the cache ($0). Thread-safe."""
+    held before it is sent and released if the reply came from the cache ($0); a sender that settles to the charge
+    (``ClientSender.settle_to_charged``) also releases a live reply's worst case less its charge. Thread-safe."""
 
     def __init__(self, slice_usd: float) -> None:
         self.slice_usd = slice_usd
@@ -164,6 +165,7 @@ class ClientSender:
     sample_index: int
     guard: SliceGuard
     stop: threading.Event = field(default_factory=threading.Event)
+    settle_to_charged: bool = False  # a live reply keeps only its charge held on the guard, not its worst case
 
     def __call__(self, messages: list[dict[str, str]], k: int) -> Attempt:
         if self.stop.is_set():
@@ -191,6 +193,8 @@ class ClientSender:
             return Attempt(k, "failed", error=str(e)[:300])
         if r.cached:
             self.guard.release(worst)
+        elif self.settle_to_charged:
+            self.guard.release(worst - r.charged_usd)
         return _ok_attempt(k, r.raw, r.content, r.cache_key, r.cached, messages, charged_usd=r.charged_usd,
                            reserved_usd=r.reserved_usd)
 

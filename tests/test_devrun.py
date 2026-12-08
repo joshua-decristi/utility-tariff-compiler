@@ -468,6 +468,106 @@ def test_preflight_worst_case_counts_the_b2_retry_and_refuses_a_headroom_only_fi
     assert t.calls == [] and not (deps.out_dir / "run_marker.json").exists()
 
 
+def _sized(deps, sized_usd):
+    plan = copy.deepcopy(deps.plan) | {"cached_jobs_free": True}
+    if sized_usd is not None:
+        plan["sizing"] = {"sized_usd": sized_usd}
+    deps.plan = plan
+    return deps
+
+
+def _room_to(led, room):
+    """Set the ``dev_runs`` cap so its headroom is ``room``."""
+    t = led.totals("dev_runs")
+    led.set_budget("dev_runs", t.committed_usd + t.held_usd + room)
+
+
+def _full_worst(tmp_path, t):
+    """The summed worst case of the runner's plan with the real prompts, as its refusal states it (setup only)."""
+    led = Ledger(tmp_path / "w-ledger.sqlite")
+    led.set_budget("dev_runs", 1e-9)
+    with pytest.raises(RunRefused) as e:
+        run_dev(_sized(_deps(tmp_path / "w", t, ledger=led), None), workers=1)
+    return e.value.detail["worst_case_usd"]
+
+
+def test_a_sized_plan_is_checked_on_the_smaller_of_its_sized_cost_and_its_unfinished_jobs_worst_case(tmp_path):
+    """Headroom half the summed worst case W: a plan sized at 0.3 W starts; the same plan unsized, or sized at
+    0.6 W, is refused before anything is sent."""
+    t = Fake()
+    w = _full_worst(tmp_path, t)
+    for name, sized, reason in (("a", 0.3 * w, None), ("b", None, "worst_case_over_headroom"),
+                                ("c", 0.6 * w, "sized_cost_over_headroom")):
+        led = Ledger(tmp_path / f"{name}-ledger.sqlite")
+        _room_to(led, 0.5 * w)
+        deps = _sized(_deps(tmp_path / name, t, ledger=led), sized)
+        before = len(t.calls)
+        if reason is None:
+            out = run_dev(deps, workers=1)
+            assert out["complete"] and len(t.calls) - before == 4
+            marker = json.loads((deps.out_dir / "run_marker.json").read_text())
+            assert marker["sized_usd"] == f"{sized:.6f}" and marker["preflight_worst_case_usd"] == pytest.approx(w)
+            continue
+        with pytest.raises(RunRefused) as e:
+            run_dev(deps, workers=1)
+        assert e.value.reason == reason and len(t.calls) == before
+        assert not (deps.out_dir / "run_marker.json").exists()
+        if sized is not None:
+            assert e.value.detail == {"sized_usd": round(sized, 6), "worst_case_usd": round(w, 6),
+                                      "headroom_usd": pytest.approx(0.5 * w, abs=1e-6)}
+
+
+class FailLast(Fake):
+    """HTTP 503 on DeepSeek's L2 job (the plan's last job) while ``failing``."""
+
+    failing = True
+
+    def post_json(self, url, body, timeout):
+        if self.failing and body["model"] == DS and "Schedule G" in body["messages"][-1]["content"]:
+            self.calls.append(body)
+            return 503, {"error": {"code": 503, "message": "upstream unavailable"}}
+        return super().post_json(url, body, timeout)
+
+
+def test_a_sized_run_resumes_after_an_outage_with_room_only_for_the_job_it_re_sends(tmp_path):
+    """Sized just under W; after the outage the headroom is set between the failed job's worst case and the sized
+    cost: the resume starts and sends only the failed job's request."""
+    t = FailLast()
+    w = _full_worst(tmp_path, t)
+    led = Ledger(tmp_path / "ledger.sqlite")
+    _room_to(led, w)
+    deps = _sized(_deps(tmp_path, t, ledger=led), 0.99 * w)
+    out = run_dev(deps, workers=1)
+    assert out["by_status"] == {"failed": 1, "ok": 3}
+    failed_body = t.calls[-1]
+    _room_to(led, 1e-9)
+    with pytest.raises(RunRefused) as e:  # what the resume would re-send, as its refusal states it
+        run_dev(deps, resume=True, workers=1)
+    unfinished = e.value.detail["worst_case_usd"]
+    assert e.value.reason == "sized_cost_over_headroom" and 0 < unfinished < 0.5 * w
+    _room_to(led, (unfinished + 0.99 * w) / 2)
+    t.failing, before = False, len(t.calls)
+    out = run_dev(deps, resume=True, workers=1)
+    assert out["complete"] and t.calls[before:] == [failed_body]
+
+
+def test_a_sized_run_keeps_only_charges_held_on_its_slice(tmp_path):
+    """The real prompts outgrow the plan's estimate, so the summed worst case passes the slice; sized at the slice,
+    every call is sent and the slice ends holding only the charges (listed prices of the fake's usage)."""
+    t = Fake()
+    led = Ledger(tmp_path / "ledger.sqlite")
+    led.set_budget("dev_runs", 5.0)
+    deps = _sized(_deps(tmp_path, t, ledger=led), None)
+    slice_usd = deps.plan["slice_usd"] = deps.plan["worst_case_usd"]["total"]
+    deps.plan["sizing"] = {"sized_usd": slice_usd}
+    deps.load_pages = Spy(lambda sha: [p + " filler" * 20_000 for p in PAGES[sha]])
+    out = run_dev(deps, workers=1)
+    marker = json.loads((deps.out_dir / "run_marker.json").read_text())
+    assert out["complete"] and len(t.calls) == 4 and marker["preflight_worst_case_usd"] > slice_usd
+    charged = 2 * (500 * 0.0356 + 300 * 0.0815) / 1e6 + 2 * (500 * 0.051 + 300 * 0.567) / 1e6
+    assert out["slice_held_usd"] == pytest.approx(charged, abs=1e-6)
+
+
 # --- scorer -----------------------------------------------------------------------------------------------------------
 
 FLAT = [[0] * 24 for _ in range(12)]
