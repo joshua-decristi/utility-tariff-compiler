@@ -111,6 +111,27 @@ def _world(root: Path) -> None:
     _run(root, GLM_LONG, GLM, {x: x == L[0] for x in L})
     _run(root, DS_LONG, DEEPSEEK, {x: x == L[0] for x in L})
     _run(root, DS_SHORT, DEEPSEEK, {x: x in S[:2] for x in S})
+    # Sol's primary probe, and its BM25 representative run started but not completed
+    _write(root, fp.probe_file(SOL, "primary"), {"ok": True, "served_by": "Relace", "latency_s": 2.5,
+                                                  "reasoning_tokens": 0, "charged_usd": 0.001, "problems": []})
+    rep = fp.run_dir("frontier-rep-bm25-gpt")
+    _write(root, fp.plan_file("frontier-rep-bm25-gpt"), {
+        "name": "frontier-rep-bm25-gpt", "run_dir": rep, "worst_case_usd": {SOL: 0.3, "total": 0.3},
+        "calls_per_instance": [{"model": SOL, "sample_index": 0, "temperature": None}],
+        "frontier": {"step": "representative", "condition": "bm25_k5",
+                     "representative": {"short": {"label": S[0]}, "long": {"label": L[0]}}}})
+    _single_call_run(root, rep, SOL, {S[0]: True, L[0]: False})
+    _write(root, f"{rep}/score.json", {})
+    _write(root, f"{rep}/run_marker.json", {"status": "started", "commit": "c0ffee", "cached_jobs": 0})
+    for lab, atts in ((S[0], [{"status": "ok", "finish_reason": "length", "prompt_tokens": 8000,
+                               "completion_tokens": 4096, "charged_usd": 0.057},
+                              {"status": "ok", "finish_reason": "stop", "prompt_tokens": 12000,
+                               "completion_tokens": 2000, "charged_usd": 0.044}]),
+                      (L[0], [{"status": "ok", "finish_reason": "stop", "prompt_tokens": 20000,
+                               "completion_tokens": 1000, "charged_usd": 0.05},
+                              {"status": "refused", "error": "InstanceCapExceeded: over"}])):
+        _write(root, f"{rep}/calls/{lab}/{SOL.replace('/', '_')}.json",
+               {"label": lab, "model": SOL, "sample_index": 0, "attempts": atts})
 
 
 def _rows(cond: dict[str, Any], group: str) -> dict[str, dict[str, Any]]:
@@ -196,9 +217,38 @@ def test_the_value_pages_rows_and_the_small_models_left_out(world: Path) -> None
     s = frontier_report.summarize(world)
     ds = _rows(s["conditions"]["value_pages"], "all")[DEEPSEEK]
     assert (ds["cell"]["n"], ds["not_sent"], ds["not_held"]) == (1, 1, 1)
+    # pairs are on the shared instances both scored and sent: of S[0], S[1], L[0] only S[0] is left
+    pairs = {(p["a"], p["b"]): p for p in s["conditions"]["value_pages"]["pairs"]}
+    assert pairs["GPT 6.2 Sol", "DeepSeek"]["n"] == 1
     page = frontier_report.render(s)
     assert f"{ds['name']}: 1 {frontier_report.NOT_SENT_NOTE}" in page
     assert f"{ds['name']}: 1 {frontier_report.NOT_HELD_NOTE}" in page
+
+
+def test_the_settings_representative_sizing_and_runs_sections(world: Path) -> None:
+    s = frontier_report.summarize(world)
+    probe = s["settings"]["models"][SOL]["probes"][0]
+    assert (probe["variant"], probe["ok"], probe["latency_s"], probe["charged_usd"]) == ("primary", True, 2.5, 0.001)
+
+    rep = {r["name"]: r for r in s["representative"]}["frontier-rep-bm25-gpt"]
+    assert rep["status"] == "started (partial)"
+    # $2 / $10 per M: short 8000/4096 -> 0.05696 and 12000/2000 -> 0.044; long 20000/1000 -> 0.05, its refused
+    # attempt neither a call nor a charge
+    assert rep["groups"]["short"] == {"calls": 2, "stop": 1, "length": 1, "charged_usd": 0.101, "list_usd": 0.10096,
+                                      "final_correct": 1}
+    assert rep["groups"]["long"] == {"calls": 1, "stop": 1, "length": 0, "charged_usd": 0.05, "list_usd": 0.05,
+                                     "final_correct": 0}
+
+    # cells (0.010, 0.020) and (0.015, 0.030) at $2.70: N = 52 costs exactly 2.70, N = 53 costs 2.775
+    assert s["sizing"]["chosen"] == {SOL: {"bm25_k5": 52}, GEMINI: {"bm25_k5": 52}}
+
+    runs = {r["name"]: r for r in s["runs"]}
+    assert runs["frontier-rep-bm25-gpt"]["status"] == "started (partial)"
+    assert (runs["frontier-bm25-gpt"]["status"], runs["frontier-bm25-gpt"]["charged_usd"],
+            runs["frontier-bm25-gpt"]["sized_usd"]) == ("completed", 0.25, 0.5)
+    assert runs["frontier-rep-oracle-gpt"] == {"name": "frontier-rep-oracle-gpt",
+                                               "plan": "prereg/frontier-rep-oracle-gpt-plan.json", "written": False,
+                                               "status": frontier_report.NOT_RUN}
 
 
 def test_the_report_before_any_frontier_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
