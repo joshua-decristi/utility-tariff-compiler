@@ -1,0 +1,464 @@
+{
+ "label": "dev",
+ "oracle_label": "oracle (uses the answer key; not a system)",
+ "report_rule": "Dev tune counts with Wilson 95% intervals; no test. A sentence that one model is better than another is written only when their paired difference in final accuracy, on the instances both scored and sent, is at least 30 points: '<A> is better than <B> here: <a> against <b> correct of <n> paired dev instances, <d> points (exploratory, no test).' Otherwise: '<A> and <B>: <a> and <b> correct of <n>, <\u00b1d> points; under 30 points, no claim either way.' Sentences only for the all-instances group. Every row of a condition, frontier and small, is on the same instances: those every frontier model that ran in that condition scored and sent (a small model's row only where its committed runs cover them). A small model whose committed runs in a condition leave out a length group reads '\u2014' for that group and for all instances, with the reason: the oracle diagnostic ran short documents with DeepSeek only, so GLM's value-pages rows for short and for all instances are '\u2014'. A shared instance that a small model's run did not send, or that its run does not hold, is left out of that row and counted. A frontier model's other scored instances are counted and shown apart, never in the headline or a paired sentence. Every oracle row is labelled 'oracle (uses the answer key; not a system)'; every row names its reasoning setting and temperature. No holdout run.",
+ "measures": [
+  {
+   "key": "first_accuracy",
+   "name": "First-attempt accuracy",
+   "definition": "correct at full coverage of the arm's first complete output, before any retry or repair"
+  },
+  {
+   "key": "final_accuracy",
+   "name": "Final accuracy",
+   "definition": "correct at full coverage of the final output after the arm's own correction"
+  },
+  {
+   "key": "error_detection",
+   "name": "Error detection",
+   "definition": "of first outputs that are wrong, the share the arm's own checks flagged"
+  },
+  {
+   "key": "false_flag",
+   "name": "False flags",
+   "definition": "of first outputs that are correct, the share flagged"
+  },
+  {
+   "key": "correction",
+   "name": "Correction",
+   "definition": "of first outputs that are wrong, the share whose final output is correct"
+  },
+  {
+   "key": "right_to_wrong",
+   "name": "Right to wrong",
+   "definition": "the count of first outputs that are correct whose final output is wrong"
+  },
+  {
+   "key": "incorrect_accepted",
+   "name": "Incorrect accepted as valid",
+   "definition": "of the outputs the arm accepted (did not abstain on), the share that are wrong"
+  },
+  {
+   "key": "incorrect_accepted_of_all",
+   "name": "Incorrect accepted, of all",
+   "definition": "the count of accepted outputs that are wrong, over every instance"
+  },
+  {
+   "key": "runnable",
+   "name": "Coverage: runnable program",
+   "definition": "the share of instances whose final output is a runnable program"
+  },
+  {
+   "key": "accepted",
+   "name": "Coverage: accepted",
+   "definition": "the share of instances the arm accepted (1 - abstention)"
+  },
+  {
+   "key": "usd_per_instance",
+   "name": "$ per compilation",
+   "definition": "mean list $ per instance, cached calls counted"
+  },
+  {
+   "key": "usd_per_correct",
+   "name": "$ per correct",
+   "definition": "total list $ over the correct instances"
+  }
+ ],
+ "settings": {
+  "refused": "probe_missing:openai/gpt-6.2-sol",
+  "models": {
+   "openai/gpt-6.2-sol": {
+    "name": "GPT 6.2 Sol",
+    "model_run": null,
+    "batch": false,
+    "on_roster": false,
+    "endpoint": null,
+    "provider": null,
+    "usd_per_m_in": null,
+    "usd_per_m_out": null,
+    "reasoning_label": null,
+    "temperature_label": "provider default temperature",
+    "excluded": [],
+    "probes": [
+     {
+      "model": "openai/gpt-6.2-sol",
+      "variant": "primary",
+      "status": "not run"
+     },
+     {
+      "model": "openai/gpt-6.2-sol",
+      "variant": "fallback",
+      "status": "not run"
+     }
+    ]
+   },
+   "google/gemini-4-neon": {
+    "name": "Gemini 4 Neon",
+    "model_run": null,
+    "batch": false,
+    "on_roster": false,
+    "endpoint": null,
+    "provider": null,
+    "usd_per_m_in": null,
+    "usd_per_m_out": null,
+    "reasoning_label": null,
+    "temperature_label": "temperature 0",
+    "excluded": [],
+    "probes": [
+     {
+      "model": "google/gemini-4-neon",
+      "variant": "primary",
+      "status": "not run"
+     },
+     {
+      "model": "google/gemini-4-neon",
+      "variant": "fallback",
+      "status": "not run"
+     }
+    ]
+   }
+  }
+ },
+ "representative": [
+  {
+   "name": "frontier-rep-bm25-gpt",
+   "model": "GPT 6.2 Sol",
+   "condition": "bm25_k5",
+   "status": "not run"
+  },
+  {
+   "name": "frontier-rep-bm25-gemini",
+   "model": "Gemini 4 Neon",
+   "condition": "bm25_k5",
+   "status": "not run"
+  },
+  {
+   "name": "frontier-rep-oracle-gpt",
+   "model": "GPT 6.2 Sol",
+   "condition": "value_pages",
+   "status": "not run"
+  },
+  {
+   "name": "frontier-rep-oracle-gemini",
+   "model": "Gemini 4 Neon",
+   "condition": "value_pages",
+   "status": "not run"
+  }
+ ],
+ "sizing": null,
+ "conditions": {
+  "bm25_k5": {
+   "title": "Existing retrieval (BM25 k = 5)",
+   "shared_n": 0,
+   "ran": [],
+   "outside": {},
+   "outside_correct": {},
+   "groups": {
+    "short": [
+     {
+      "name": "GPT 6.2 Sol, B2",
+      "model": "openai/gpt-6.2-sol",
+      "group": "short",
+      "oracle": false,
+      "status": "not run"
+     },
+     {
+      "name": "Gemini 4 Neon, B2",
+      "model": "google/gemini-4-neon",
+      "group": "short",
+      "oracle": false,
+      "status": "not run"
+     },
+     {
+      "name": "GLM, B2 \u2014 reasoning effort low, max_tokens 16384, temperature 0",
+      "model": "z-ai/glm-5.3-flash",
+      "group": "short",
+      "oracle": false,
+      "status": "no shared instance"
+     },
+     {
+      "name": "DeepSeek, B2 \u2014 reasoning off, max_tokens 4096, temperature 0",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "group": "short",
+      "oracle": false,
+      "status": "no shared instance"
+     }
+    ],
+    "long": [
+     {
+      "name": "GPT 6.2 Sol, B2",
+      "model": "openai/gpt-6.2-sol",
+      "group": "long",
+      "oracle": false,
+      "status": "not run"
+     },
+     {
+      "name": "Gemini 4 Neon, B2",
+      "model": "google/gemini-4-neon",
+      "group": "long",
+      "oracle": false,
+      "status": "not run"
+     },
+     {
+      "name": "GLM, B2 \u2014 reasoning effort low, max_tokens 16384, temperature 0",
+      "model": "z-ai/glm-5.3-flash",
+      "group": "long",
+      "oracle": false,
+      "status": "no shared instance"
+     },
+     {
+      "name": "DeepSeek, B2 \u2014 reasoning off, max_tokens 4096, temperature 0",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "group": "long",
+      "oracle": false,
+      "status": "no shared instance"
+     }
+    ],
+    "all": [
+     {
+      "name": "GPT 6.2 Sol, B2",
+      "model": "openai/gpt-6.2-sol",
+      "group": "all",
+      "oracle": false,
+      "status": "not run"
+     },
+     {
+      "name": "Gemini 4 Neon, B2",
+      "model": "google/gemini-4-neon",
+      "group": "all",
+      "oracle": false,
+      "status": "not run"
+     },
+     {
+      "name": "GLM, B2 \u2014 reasoning effort low, max_tokens 16384, temperature 0",
+      "model": "z-ai/glm-5.3-flash",
+      "group": "all",
+      "oracle": false,
+      "status": "no shared instance"
+     },
+     {
+      "name": "DeepSeek, B2 \u2014 reasoning off, max_tokens 4096, temperature 0",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "group": "all",
+      "oracle": false,
+      "status": "no shared instance"
+     }
+    ]
+   },
+   "own_instances": {},
+   "pairs": [
+    {
+     "a": "GPT 6.2 Sol",
+     "b": "GLM",
+     "absent": "not run"
+    },
+    {
+     "a": "GPT 6.2 Sol",
+     "b": "DeepSeek",
+     "absent": "not run"
+    },
+    {
+     "a": "Gemini 4 Neon",
+     "b": "GLM",
+     "absent": "not run"
+    },
+    {
+     "a": "Gemini 4 Neon",
+     "b": "DeepSeek",
+     "absent": "not run"
+    },
+    {
+     "a": "GPT 6.2 Sol",
+     "b": "Gemini 4 Neon",
+     "absent": "not run"
+    }
+   ]
+  },
+  "value_pages": {
+   "title": "Oracle (value pages) \u2014 oracle (uses the answer key; not a system)",
+   "shared_n": 0,
+   "ran": [],
+   "outside": {},
+   "outside_correct": {},
+   "groups": {
+    "short": [
+     {
+      "name": "GPT 6.2 Sol, B2 \u2014 oracle (uses the answer key; not a system)",
+      "model": "openai/gpt-6.2-sol",
+      "group": "short",
+      "oracle": false,
+      "status": "not run"
+     },
+     {
+      "name": "Gemini 4 Neon, B2 \u2014 oracle (uses the answer key; not a system)",
+      "model": "google/gemini-4-neon",
+      "group": "short",
+      "oracle": false,
+      "status": "not run"
+     },
+     {
+      "name": "GLM, B2 \u2014 reasoning effort low, max_tokens 16384, temperature 0 \u2014 oracle (uses the answer key; not a system)",
+      "model": "z-ai/glm-5.3-flash",
+      "group": "short",
+      "oracle": true,
+      "label": "oracle (uses the answer key; not a system)",
+      "status": "\u2014",
+      "absent": "the oracle diagnostic ran short documents with DeepSeek only"
+     },
+     {
+      "name": "DeepSeek, B2 \u2014 reasoning off, max_tokens 4096, temperature 0 \u2014 oracle (uses the answer key; not a system)",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "group": "short",
+      "oracle": true,
+      "label": "oracle (uses the answer key; not a system)",
+      "status": "no shared instance"
+     }
+    ],
+    "long": [
+     {
+      "name": "GPT 6.2 Sol, B2 \u2014 oracle (uses the answer key; not a system)",
+      "model": "openai/gpt-6.2-sol",
+      "group": "long",
+      "oracle": false,
+      "status": "not run"
+     },
+     {
+      "name": "Gemini 4 Neon, B2 \u2014 oracle (uses the answer key; not a system)",
+      "model": "google/gemini-4-neon",
+      "group": "long",
+      "oracle": false,
+      "status": "not run"
+     },
+     {
+      "name": "GLM, B2 \u2014 reasoning effort low, max_tokens 16384, temperature 0 \u2014 oracle (uses the answer key; not a system)",
+      "model": "z-ai/glm-5.3-flash",
+      "group": "long",
+      "oracle": true,
+      "label": "oracle (uses the answer key; not a system)",
+      "status": "no shared instance"
+     },
+     {
+      "name": "DeepSeek, B2 \u2014 reasoning off, max_tokens 4096, temperature 0 \u2014 oracle (uses the answer key; not a system)",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "group": "long",
+      "oracle": true,
+      "label": "oracle (uses the answer key; not a system)",
+      "status": "no shared instance"
+     }
+    ],
+    "all": [
+     {
+      "name": "GPT 6.2 Sol, B2 \u2014 oracle (uses the answer key; not a system)",
+      "model": "openai/gpt-6.2-sol",
+      "group": "all",
+      "oracle": false,
+      "status": "not run"
+     },
+     {
+      "name": "Gemini 4 Neon, B2 \u2014 oracle (uses the answer key; not a system)",
+      "model": "google/gemini-4-neon",
+      "group": "all",
+      "oracle": false,
+      "status": "not run"
+     },
+     {
+      "name": "GLM, B2 \u2014 reasoning effort low, max_tokens 16384, temperature 0 \u2014 oracle (uses the answer key; not a system)",
+      "model": "z-ai/glm-5.3-flash",
+      "group": "all",
+      "oracle": true,
+      "label": "oracle (uses the answer key; not a system)",
+      "status": "\u2014",
+      "absent": "the oracle diagnostic ran short documents with DeepSeek only"
+     },
+     {
+      "name": "DeepSeek, B2 \u2014 reasoning off, max_tokens 4096, temperature 0 \u2014 oracle (uses the answer key; not a system)",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "group": "all",
+      "oracle": true,
+      "label": "oracle (uses the answer key; not a system)",
+      "status": "no shared instance"
+     }
+    ]
+   },
+   "own_instances": {},
+   "pairs": [
+    {
+     "a": "GPT 6.2 Sol",
+     "b": "GLM",
+     "absent": "the oracle diagnostic ran short documents with DeepSeek only"
+    },
+    {
+     "a": "GPT 6.2 Sol",
+     "b": "DeepSeek",
+     "absent": "not run"
+    },
+    {
+     "a": "Gemini 4 Neon",
+     "b": "GLM",
+     "absent": "the oracle diagnostic ran short documents with DeepSeek only"
+    },
+    {
+     "a": "Gemini 4 Neon",
+     "b": "DeepSeek",
+     "absent": "not run"
+    },
+    {
+     "a": "GPT 6.2 Sol",
+     "b": "Gemini 4 Neon",
+     "absent": "not run"
+    }
+   ]
+  }
+ },
+ "existing_retrieval_ran": [],
+ "runs": [
+  {
+   "name": "frontier-rep-bm25-gpt",
+   "plan": "prereg/frontier-rep-bm25-gpt-plan.json",
+   "written": false,
+   "status": "not run"
+  },
+  {
+   "name": "frontier-rep-bm25-gemini",
+   "plan": "prereg/frontier-rep-bm25-gemini-plan.json",
+   "written": false,
+   "status": "not run"
+  },
+  {
+   "name": "frontier-rep-oracle-gpt",
+   "plan": "prereg/frontier-rep-oracle-gpt-plan.json",
+   "written": false,
+   "status": "not run"
+  },
+  {
+   "name": "frontier-rep-oracle-gemini",
+   "plan": "prereg/frontier-rep-oracle-gemini-plan.json",
+   "written": false,
+   "status": "not run"
+  },
+  {
+   "name": "frontier-bm25-gpt",
+   "plan": "prereg/frontier-bm25-gpt-plan.json",
+   "written": false,
+   "status": "not run"
+  },
+  {
+   "name": "frontier-bm25-gemini",
+   "plan": "prereg/frontier-bm25-gemini-plan.json",
+   "written": false,
+   "status": "not run"
+  },
+  {
+   "name": "frontier-oracle-gpt",
+   "plan": "prereg/frontier-oracle-gpt-plan.json",
+   "written": false,
+   "status": "not run"
+  },
+  {
+   "name": "frontier-oracle-gemini",
+   "plan": "prereg/frontier-oracle-gemini-plan.json",
+   "written": false,
+   "status": "not run"
+  }
+ ]
+}

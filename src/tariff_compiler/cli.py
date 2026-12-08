@@ -481,6 +481,12 @@ def cmd_dev_oracle_report(args: argparse.Namespace) -> None:
     print(json.dumps(dev_oracle_report(out=args.out), indent=2))
 
 
+def cmd_dev_frontier_report(args: argparse.Namespace) -> None:
+    from tariff_compiler.analysis.commands import dev_frontier_report
+
+    print(json.dumps(dev_frontier_report(out=args.out), indent=2))
+
+
 @_refusable
 def cmd_target_run(args: argparse.Namespace) -> None:
     from tariff_compiler.devrun.commands import target_run
@@ -743,6 +749,13 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--out", type=Path, default=None, help="write the two files under this directory instead of the "
                    "project root (same relative paths); the committed copies are left as they are")
     s.set_defaults(fn=cmd_dev_oracle_report)
+    s = sub.add_parser("dev-frontier-report", help="($0) the frontier models on the retry baseline under BM25 k = 5 "
+                       "and the oracle's value pages (the answer key's pages; not a system), beside GLM and DeepSeek "
+                       "on the same instances, from the committed plans, probe records and runs; writes "
+                       "runs/dev-frontier/summary.json and docs/dev-frontier.md")
+    s.add_argument("--out", type=Path, default=None, help="write the two files under this directory instead of the "
+                   "project root (same relative paths); the committed copies are left as they are")
+    s.set_defaults(fn=cmd_dev_frontier_report)
     s = sub.add_parser("target-run", help="run a test-split plan once through its runner; refuses (exit 2) unless "
                        "UTC_ALLOW_TEST=1 and prereg/analysis-plan.md is committed, then refuses any plan or instance "
                        "not on the test split and every check a dev run has (needs UTC_ALLOW_PAID=1 to send)")

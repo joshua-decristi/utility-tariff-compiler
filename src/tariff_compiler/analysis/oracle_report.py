@@ -113,7 +113,8 @@ def rows_of(root: Path, run: str, model: str) -> dict[str, Row]:
 
 # --- the decision rule ------------------------------------------------------------------------------------------------
 
-def _pair(a: Mapping[str, Row], b: Mapping[str, Row], labels: list[str]) -> Paired:
+def pair(a: Mapping[str, Row], b: Mapping[str, Row], labels: list[str]) -> Paired:
+    """Row maps ``a`` and ``b`` compared on ``labels`` (each scored in both)."""
     return Paired(len(labels), sum(a[x].correct for x in labels), sum(b[x].correct for x in labels),
                   sum(a[x].correct and not b[x].correct for x in labels),
                   sum(b[x].correct and not a[x].correct for x in labels))
@@ -127,7 +128,7 @@ def condition_pairs(oracle_rows: Mapping[str, Mapping[str, Row]], bm25: Mapping[
     maps = [m for m in (*(oracle_rows.get(x) or {} for x in MODELS), *(bm25.get(x) or {} for x in MODELS)) if m]
     scored = sorted(x for x in population if all(x in m for m in maps))
     paired = [x for x in scored if all(m[x].sent for m in maps)]
-    out = {m: _pair(oracle_rows[m], bm25[m], paired) if oracle_rows.get(m) else None for m in MODELS}
+    out = {m: pair(oracle_rows[m], bm25[m], paired) if oracle_rows.get(m) else None for m in MODELS}
     return out, len(scored) - len(paired)
 
 
@@ -137,7 +138,7 @@ def paired_whole(region_glm: Mapping[str, Row], whole_glm: Mapping[str, Row], po
         return None
     labels = sorted(x for x in population if x in region_glm and x in whole_glm
                     and region_glm[x].sent and whole_glm[x].sent)
-    return _pair(region_glm, whole_glm, labels)
+    return pair(region_glm, whole_glm, labels)
 
 
 def eligible(by_model: Mapping[str, Paired | None]) -> bool:
@@ -460,5 +461,5 @@ def render(s: Mapping[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
-__all__ = ["Paired", "Row", "condition_pairs", "decide", "eligible", "paired_whole", "recall_long", "render",
-           "rows_of", "summarize", "unsent"]
+__all__ = ["Paired", "Row", "condition_pairs", "decide", "eligible", "pair", "paired_whole", "recall_long",
+           "render", "rows_of", "summarize", "unsent"]
