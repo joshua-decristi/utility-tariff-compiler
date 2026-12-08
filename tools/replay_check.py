@@ -75,6 +75,9 @@ COMMANDS: list[tuple[str, list[str], list[str]]] = [
     ("retrieval-recall", [], ["runs/dev-retrieval/recall.json"]),
     ("plan-retrieval", [], ["prereg/retrieval-k3-plan.json", "prereg/retrieval-k5-plan.json",
                             "prereg/retrieval-k10-plan.json"]),
+    ("plan-oracle", [], ["prereg/oracle-value-pages-long-glm-plan.json", "prereg/oracle-value-pages-long-deepseek-plan.json",
+                         "prereg/oracle-region-long-glm-plan.json", "prereg/oracle-region-long-deepseek-plan.json",
+                         "prereg/oracle-value-pages-short-deepseek-plan.json"]),
     ("dev-retrieval-report", [], ["docs/dev-retrieval.md"]),
     ("plan-agent-driver", [], ["prereg/agent-driver-plan.json"]),
     ("dev-agent-report", [], ["docs/dev-agent.md"]),
@@ -93,7 +96,10 @@ COMMANDS: list[tuple[str, list[str], list[str]]] = [
 REWRITE_FRESH = {"prereg/p05-plan.json", "prereg/m3-dev-plan.json", "prereg/m4-dev-plan.json", "bench-v0/books.json",
                  "docs/ir/rate-program-v0.schema.json", "prereg/qwen-dev-plan.json", "prereg/long-dev-plan.json",
                  "prereg/retrieval-k3-plan.json", "prereg/retrieval-k5-plan.json", "prereg/retrieval-k10-plan.json",
-                 "prereg/agent-driver-plan.json", "prereg/code-mode-smoke-plan.json"}
+                 "prereg/agent-driver-plan.json", "prereg/code-mode-smoke-plan.json",
+                 "prereg/oracle-value-pages-long-glm-plan.json", "prereg/oracle-value-pages-long-deepseek-plan.json",
+                 "prereg/oracle-region-long-glm-plan.json", "prereg/oracle-region-long-deepseek-plan.json",
+                 "prereg/oracle-value-pages-short-deepseek-plan.json"}
 
 # git-ignored per-item rows each scoring command rewrites, compared byte for byte with the working tree's copy (counts only)
 ITEM_OUTPUTS = {"spike-score": ["runs/p06/items.jsonl"], "dev-score": ["runs/m3-dev/items.jsonl"],

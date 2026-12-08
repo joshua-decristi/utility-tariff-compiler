@@ -427,3 +427,21 @@ def test_a_job_cap_refuses_that_jobs_call_alone_and_holds_on_both_guards_or_neit
     assert not stop.is_set() and run.held_usd == 0.0 and t.calls == []
     sent = sender(1.0)([msgs[0], {"role": "user", "content": "v" * 1000}], 0)
     assert sent.status == "ok" and len(t.calls) == 1
+
+
+# --- the committed plan files ----------------------------------------------------------------------------------------
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+def test_the_committed_oracle_plans_pass_their_rules_and_hold_the_tune_populations():
+    split = json.loads((REPO / "bench-v0" / "split.json").read_text())["sha256"]
+    plans = {n: json.loads((REPO / oracle.plan_file(n)).read_text()) for n in STEP_NAMES}
+    assert {n: oracle.plan_problems(p, REPO, split) for n, p in plans.items()} == {n: [] for n in STEP_NAMES}
+    long_labels = [[i["label"] for i in plans[n]["instances"]] for n in STEP_NAMES[:4]]
+    assert len(long_labels[0]) == 39 and all(labels == long_labels[0] for labels in long_labels)
+    assert len(plans[STEP_NAMES[4]]["instances"]) == 59  # 74 short dev instances, 15 of them on holdout utilities
+    for p in plans.values():
+        assert p["oracle"] is True
+        assert all("pages_sent" not in i for i in p["instances"])
+        assert p["steps_worst_case_total_usd"] == pytest.approx(sum(s["worst_case_usd"] for s in p["steps"]), abs=1e-6)

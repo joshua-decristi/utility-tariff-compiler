@@ -1,0 +1,508 @@
+{
+  "plan": "Oracle diagnostic, value pages, documents over 20k tokens, GLM: the retry baseline (B1 and B2) given the answer key's pages; oracle (uses the answer key; not a system)",
+  "name": "oracle-value-pages-long-glm",
+  "run_dir": "runs/oracle-value-pages-long-glm",
+  "oracle": true,
+  "oracle_label": "oracle (uses the answer key; not a system)",
+  "condition": "value_pages",
+  "group": "long",
+  "step": 1,
+  "experiment": "oracle_retrieval",
+  "split_sha256": "f255263759c0d4c3007684e85d558d89c12c223ae7f5972b51755fcd2e85a35c",
+  "baselines": [
+    "B1",
+    "B2"
+  ],
+  "max_schema_retries": 1,
+  "samples": 1,
+  "order": "sha256(label)",
+  "prompt": {
+    "path": "prereg/m3-ir-prompt.md",
+    "sha256": "eb69d5dd03b8b0c5a941df9703130bc74885c39759a50212b878cff19ce36655",
+    "retry_overhead_tokens_est": 1101
+  },
+  "versions": {
+    "ir_version": "0.1",
+    "importer_version": "urdb-ir-0.1",
+    "scoring_version": "urdbjson-contract-1",
+    "engine_version": "pysam-7.1.1/rates-1/timed"
+  },
+  "v5_source": {
+    "eia861_zip_sha256": "f59f6c732bf685fe0a1591b32227f5ce572dc0dfd26bb5caaeed128ac4e3a396"
+  },
+  "calls_per_instance": [
+    {
+      "model": "z-ai/glm-5.3-flash",
+      "sample_index": 0,
+      "temperature": 0.0
+    }
+  ],
+  "models": {
+    "z-ai/glm-5.3-flash": {
+      "reasoning": {
+        "effort": "low"
+      },
+      "max_tokens": 16384
+    }
+  },
+  "sub_budget_usd": 0.4,
+  "slice_usd": 0.4,
+  "shrink_order": [],
+  "conditions_rule": "Two oracle conditions, each a list of pages of the instance's document, sent in the baselines prompt in page order, each behind its [page N] marker with its number in the whole document (the retrieval arm's format; only the page list differs). Value pages: the pages of the pinned GT-R filter's region (gtr.match) that print one of the record's distinctive values (retrieval/recall.answer_pages). Region: every page of that region, which also holds season and time-of-use pages that print no price. An instance with no value page is left out of every oracle plan and counted (no_answer_pages). Holdout utilities are left out and counted. The per-instance page lists are kept out of the repository, in a git-ignored file this plan pins by its sha256 (pages_sha256); the plan holds totals only. Oracle (uses the answer key; not a system): never a system arm, never read by a routing or escalation rule, never run on the test split.",
+  "decision_rule": "Population: every long tune instance (document over 20k tokens, holdout utilities left out) with at least one answer page. Context limits accuracy if, on that long population, the better oracle condition beats BM25 k = 5 by at least 10 points averaged over the two models, with both differences positive. One-sided exact McNemar is reported, not gating. A \"no\" is written \"the answer key's pages do not lift accuracy over BM25\", and \"context is not the limit\" only if the region oracle also fails to beat GLM's whole-document row. On \"no\", the oracle study closes with its report.",
+  "decision_definitions": "Accuracy: the retry baseline's final output (B2) correct at full coverage (the scorecard's final accuracy). The two models: GLM and DeepSeek. BM25 k = 5: the committed retrieval-default run (k = 5). Paired instances of a condition: the population's instances scored (correct, incorrect or compile_failed) in all four of its rows (the condition on each model and BM25 k = 5 on each model) whose B2 job had its first attempt sent in all four. A job whose first attempt was not sent or was refused (a stopped run, a budget refusal) is left out of the pairs and counted; a job whose calls failed (an outage) stays in, scored compile_failed (failure_rule). Difference (points) for a model: 100 x (oracle correct - BM25 correct) / paired instances. A condition is eligible only if both of its models' oracle runs were scored; the better condition is the eligible one with the larger mean difference, a tie going to value pages. Yes: the better condition's mean difference is at least 10 points and both of its differences are greater than 0, in exact arithmetic. No eligible condition: the rule is not evaluated. Beat (region against GLM's whole document, on the instances scored and sent in both): strictly more correct; \"fails to beat\": equal or fewer. Partial: an oracle run whose rows enter the rule has a run marker that is not completed; the rule is then evaluated on the paired instances and the verdict says partial.",
+  "sequence_rule": "Five plans, each run once by utc dev-run --plan, in step order: 1 value pages long GLM, 2 value pages long DeepSeek, 3 region long GLM, 4 region long DeepSeek, 5 value pages short DeepSeek. Each starts only if its worst case fits min(its ceiling, the oracle_retrieval sub-budget's headroom) when it starts; the runner refuses otherwise and nothing is sent. Shrink order, applied by that order: DeepSeek's short-document run (step 5) first, then the region condition on DeepSeek (step 4); step 5 runs only if step 4 ran. A step refused at its start ends the sequence: that step and every later one are reported as not run. A step that started is not resumed (a stopped run is a fair prefix), except the failure rule's one resume when every call that is not ok failed in a provider outage and none was refused or not sent; it is scored as it stands, and reported as partial with its refused and not-sent counts when its run marker is not completed. A step left partial only by calls its job's cap refused lets the next step run; a step stopped by the run's slice or the ledger ends the sequence, every later step not run. The ledger at its soft cap or a credit error from the provider stops all paid work. Short-document results are reported, not in the decision rule.",
+  "worst_case_rule": "Each job (an instance on the plan's model) is B2 at max_tokens on both calls, as in the baselines plan, on its real oracle prompt; worst_case_usd counts every job. per_instance_cap_usd is the largest job worst case rounded up to the next $0.0001: the runner refuses a run in which any job's worst case with the real prompt passes it, and holds every call against it and the run's ceiling; a call over its job's cap is refused alone and the run goes on. A job the response cache replays whole ($0, nothing sent: the same prompt was sent before) counts $0 toward the run's worst case (cached_jobs_free); the run marker records how many.",
+  "failure_rule": "Never retried shorter. A reply cut off at max_tokens (finish_reason length) is scored as it parses (a hard fail if it does not, after B2's one schema retry). A call that fails for time (the client's deadline) or any error other than a provider outage leaves its output missing: compile_failed, a hard fail. A provider outage (an HTTP 5xx or no-endpoint error) is retried later, as for the existing arms: the run is resumed once with --resume (finished calls replay at $0) only if every failed call in its summary is an outage, since a resume re-sends every failed call. Whatever is still failed is scored with --allow-incomplete and counted in the summary.",
+  "cached_jobs_free": true,
+  "run_once": true,
+  "population": {
+    "long": {
+      "rule": "dev GT-R (status gtr) passing the dev check whose document is over doc_token_limit tokens, holdout utilities left out, at least one answer page; sha256(label) order",
+      "dev_checked": 113,
+      "refused_by_dev_check": 0,
+      "in_group": 39,
+      "holdout_left_out": 0,
+      "no_answer_pages": 0,
+      "n": 39,
+      "docs": 7,
+      "utilities": 5,
+      "value_pages_total": 118,
+      "region_pages_total": 250,
+      "region_ambiguous": 22
+    },
+    "short": {
+      "rule": "dev GT-R (status gtr) passing the dev check whose document is at most doc_token_limit tokens, holdout utilities left out, at least one answer page; sha256(label) order",
+      "dev_checked": 113,
+      "refused_by_dev_check": 0,
+      "in_group": 74,
+      "holdout_left_out": 15,
+      "no_answer_pages": 0,
+      "n": 59,
+      "docs": 30,
+      "utilities": 9,
+      "value_pages_total": 74,
+      "region_pages_total": 133,
+      "region_ambiguous": 3
+    }
+  },
+  "pages_file": "data/work/oracle-pages/oracle-value-pages-long-glm.json",
+  "pages_sha256": "8d0ac3be3bbc3d96ad8f3f78a22e6d5ccbbea3844f12a8e50dbf73fea190b390",
+  "pages_sent_total": 118,
+  "instances": [
+    {
+      "label": "67cefc044fc6ec6f680f363e",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "prompt_tokens_est": 17097
+    },
+    {
+      "label": "68c303da071fbce7f505bbd8",
+      "eiaid": 24889,
+      "doc_sha256": "651ca2e8bbdb41eafbe2e63875d0874498a9442b5f23da8850ead0a3babe319d",
+      "complexity": "TOU",
+      "approx_tokens": 23605,
+      "n_pages": 43,
+      "prompt_tokens_est": 4506
+    },
+    {
+      "label": "69392d5e0b0bb3768e0b5588",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "demand",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "prompt_tokens_est": 4094
+    },
+    {
+      "label": "69392659e9e91cb48b093acc",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "TOU",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "prompt_tokens_est": 4209
+    },
+    {
+      "label": "67cf26e7da3a7a657708aa8b",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "prompt_tokens_est": 4598
+    },
+    {
+      "label": "689b0b3b6646d62458061528",
+      "eiaid": 9726,
+      "doc_sha256": "2ddc5d1144982adfb9390a6d8abd6dae799b8d0e54bd26cb064170e93bea248f",
+      "complexity": "TOU",
+      "approx_tokens": 55490,
+      "n_pages": 73,
+      "prompt_tokens_est": 7159
+    },
+    {
+      "label": "67cf1bc7035ffa4f310631cf",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "prompt_tokens_est": 13077
+    },
+    {
+      "label": "69392d900b0bb3768e0b5589",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "demand",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "prompt_tokens_est": 4093
+    },
+    {
+      "label": "67cef953035ffa4f310631ce",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "tiered",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "prompt_tokens_est": 17091
+    },
+    {
+      "label": "67cefb4bd924c9ab0001b77d",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "tiered",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "prompt_tokens_est": 12673
+    },
+    {
+      "label": "693922d1934ab414e30871cb",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "flat",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "prompt_tokens_est": 7222
+    },
+    {
+      "label": "69ef9bb3cbf94a26ea0fddfa",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "prompt_tokens_est": 4929
+    },
+    {
+      "label": "69ef9bbdb6ac982d0805bcb9",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "prompt_tokens_est": 4929
+    },
+    {
+      "label": "69af0aa087487464bd09786c",
+      "eiaid": 18429,
+      "doc_sha256": "35adcb56b2e754afd4fa903394a087a7442e500f83123ca118c41849921958d3",
+      "complexity": "demand",
+      "approx_tokens": 21825,
+      "n_pages": 57,
+      "prompt_tokens_est": 5109
+    },
+    {
+      "label": "66a7d0902b9349479d03c238",
+      "eiaid": 18429,
+      "doc_sha256": "103440e415bb13e1865f4236a1c9f30bdb3085d48dff25a0d59a41a27d0f925b",
+      "complexity": "demand",
+      "approx_tokens": 21162,
+      "n_pages": 57,
+      "prompt_tokens_est": 5023
+    },
+    {
+      "label": "69efca55e4a94db8a80bfc3a",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "prompt_tokens_est": 12912
+    },
+    {
+      "label": "66a7d0f5ad5e5f4d84062c73",
+      "eiaid": 18429,
+      "doc_sha256": "103440e415bb13e1865f4236a1c9f30bdb3085d48dff25a0d59a41a27d0f925b",
+      "complexity": "demand",
+      "approx_tokens": 21162,
+      "n_pages": 57,
+      "prompt_tokens_est": 3355
+    },
+    {
+      "label": "69ef9ad6ca9e815b0e0a185a",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "tiered",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "prompt_tokens_est": 15559
+    },
+    {
+      "label": "69af0ab4cdc3e6e8f607286f",
+      "eiaid": 18429,
+      "doc_sha256": "35adcb56b2e754afd4fa903394a087a7442e500f83123ca118c41849921958d3",
+      "complexity": "demand",
+      "approx_tokens": 21825,
+      "n_pages": 57,
+      "prompt_tokens_est": 3355
+    },
+    {
+      "label": "67cf2b674fc6ec6f680f3641",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "prompt_tokens_est": 4589
+    },
+    {
+      "label": "693927c9e9e91cb48b093acd",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "flat",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "prompt_tokens_est": 4278
+    },
+    {
+      "label": "67cf1ff3dcb3eeba2900c08c",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "prompt_tokens_est": 13112
+    },
+    {
+      "label": "69ef9bae99dfb306b503f3a8",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "prompt_tokens_est": 4920
+    },
+    {
+      "label": "69efc9719c8c5a071f0e879c",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "prompt_tokens_est": 12867
+    },
+    {
+      "label": "67cefc0b1bc9ccd1460a70f8",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "prompt_tokens_est": 17101
+    },
+    {
+      "label": "69af0a8db1d9b6a59b04abb8",
+      "eiaid": 18429,
+      "doc_sha256": "35adcb56b2e754afd4fa903394a087a7442e500f83123ca118c41849921958d3",
+      "complexity": "demand",
+      "approx_tokens": 21825,
+      "n_pages": 57,
+      "prompt_tokens_est": 5108
+    },
+    {
+      "label": "69af0a6897631c243109929b",
+      "eiaid": 18429,
+      "doc_sha256": "35adcb56b2e754afd4fa903394a087a7442e500f83123ca118c41849921958d3",
+      "complexity": "demand",
+      "approx_tokens": 21825,
+      "n_pages": 57,
+      "prompt_tokens_est": 5106
+    },
+    {
+      "label": "69efca50cbf94a26ea0fddfb",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "prompt_tokens_est": 15569
+    },
+    {
+      "label": "66a7d083ad5e5f4d84062c72",
+      "eiaid": 18429,
+      "doc_sha256": "103440e415bb13e1865f4236a1c9f30bdb3085d48dff25a0d59a41a27d0f925b",
+      "complexity": "demand",
+      "approx_tokens": 21162,
+      "n_pages": 57,
+      "prompt_tokens_est": 5020
+    },
+    {
+      "label": "693926c9609159984e05d579",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "demand",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "prompt_tokens_est": 4223
+    },
+    {
+      "label": "69ef9adf3d69ffb8fd0df10a",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "tiered",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "prompt_tokens_est": 12572
+    },
+    {
+      "label": "66a7d087b1fd9c6dc702d3e1",
+      "eiaid": 18429,
+      "doc_sha256": "103440e415bb13e1865f4236a1c9f30bdb3085d48dff25a0d59a41a27d0f925b",
+      "complexity": "demand",
+      "approx_tokens": 21162,
+      "n_pages": 57,
+      "prompt_tokens_est": 5022
+    },
+    {
+      "label": "69ef9bb753db1c57090774aa",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "prompt_tokens_est": 4919
+    },
+    {
+      "label": "69af0a7d2c306a42be03652b",
+      "eiaid": 18429,
+      "doc_sha256": "35adcb56b2e754afd4fa903394a087a7442e500f83123ca118c41849921958d3",
+      "complexity": "demand",
+      "approx_tokens": 21825,
+      "n_pages": 57,
+      "prompt_tokens_est": 5108
+    },
+    {
+      "label": "66a7d08cb1fd9c6dc702d3e2",
+      "eiaid": 18429,
+      "doc_sha256": "103440e415bb13e1865f4236a1c9f30bdb3085d48dff25a0d59a41a27d0f925b",
+      "complexity": "demand",
+      "approx_tokens": 21162,
+      "n_pages": 57,
+      "prompt_tokens_est": 5022
+    },
+    {
+      "label": "67cf26e2da3a7a657708aa8a",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "prompt_tokens_est": 4599
+    },
+    {
+      "label": "693927fe76958f400409465b",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "flat",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "prompt_tokens_est": 4278
+    },
+    {
+      "label": "69efc96c99dfb306b503f3aa",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "prompt_tokens_est": 15565
+    },
+    {
+      "label": "67cf2b5f4fc6ec6f680f3640",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "prompt_tokens_est": 4589
+    }
+  ],
+  "worst_case_usd": {
+    "z-ai/glm-5.3-flash": 0.172861,
+    "total": 0.172861
+  },
+  "per_instance_cap_usd": 0.0051,
+  "steps": [
+    {
+      "step": 1,
+      "name": "oracle-value-pages-long-glm",
+      "plan": "prereg/oracle-value-pages-long-glm-plan.json",
+      "run_dir": "runs/oracle-value-pages-long-glm",
+      "condition": "value_pages",
+      "group": "long",
+      "model": "z-ai/glm-5.3-flash",
+      "n": 39,
+      "worst_case_usd": 0.172861
+    },
+    {
+      "step": 2,
+      "name": "oracle-value-pages-long-deepseek",
+      "plan": "prereg/oracle-value-pages-long-deepseek-plan.json",
+      "run_dir": "runs/oracle-value-pages-long-deepseek",
+      "condition": "value_pages",
+      "group": "long",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "n": 39,
+      "worst_case_usd": 0.230698
+    },
+    {
+      "step": 3,
+      "name": "oracle-region-long-glm",
+      "plan": "prereg/oracle-region-long-glm-plan.json",
+      "run_dir": "runs/oracle-region-long-glm",
+      "condition": "region",
+      "group": "long",
+      "model": "z-ai/glm-5.3-flash",
+      "n": 39,
+      "worst_case_usd": 0.188387
+    },
+    {
+      "step": 4,
+      "name": "oracle-region-long-deepseek",
+      "plan": "prereg/oracle-region-long-deepseek-plan.json",
+      "run_dir": "runs/oracle-region-long-deepseek",
+      "condition": "region",
+      "group": "long",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "n": 39,
+      "worst_case_usd": 0.252941
+    },
+    {
+      "step": 5,
+      "name": "oracle-value-pages-short-deepseek",
+      "plan": "prereg/oracle-value-pages-short-deepseek-plan.json",
+      "run_dir": "runs/oracle-value-pages-short-deepseek",
+      "condition": "value_pages",
+      "group": "short",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "n": 59,
+      "worst_case_usd": 0.331944
+    }
+  ],
+  "steps_worst_case_total_usd": 1.176831
+}
