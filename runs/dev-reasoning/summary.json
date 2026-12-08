@@ -68,24 +68,37 @@
   "long": 39
  },
  "settings": {
-  "probe_plan_written": false,
+  "probe_plan_written": true,
   "models": {
    "z-ai/glm-5.3-flash": {
     "name": "GLM",
     "endpoint": "relace/fp4",
     "provider": "Relace",
-    "usd_per_m_in": 0.0356,
+    "usd_per_m_in": 0.0399,
     "usd_per_m_out": 0.0815,
-    "listing_read": false,
-    "listing_efforts": null,
+    "listing_read": true,
+    "listing_efforts": [
+     "max",
+     "high",
+     "low"
+    ],
     "effort_sent": null,
     "variant": null,
     "max_tokens": null,
     "committed": "reasoning effort low, max_tokens 16384, temperature 0",
     "not_run": [],
     "cell_exclusions": {},
-    "context_need": {},
-    "probes": []
+    "context_need": {
+     "long": 216676,
+     "short": 75151
+    },
+    "probes": [
+     {
+      "variant": "primary",
+      "effort": "high",
+      "status": "not run"
+     }
+    ]
    },
    "deepseek/deepseek-v4.1-flash": {
     "name": "DeepSeek",
@@ -93,24 +106,43 @@
     "provider": "Wafer",
     "usd_per_m_in": 0.051,
     "usd_per_m_out": 0.567,
-    "listing_read": false,
-    "listing_efforts": null,
+    "listing_read": true,
+    "listing_efforts": [
+     "max",
+     "high",
+     "low",
+     "none"
+    ],
     "effort_sent": null,
     "variant": null,
     "max_tokens": null,
     "committed": "reasoning off, max_tokens 4096, temperature 0",
     "not_run": [],
     "cell_exclusions": {},
-    "context_need": {},
-    "probes": []
+    "context_need": {
+     "long": 73282,
+     "short": 75151
+    },
+    "probes": [
+     {
+      "variant": "primary",
+      "effort": "high",
+      "status": "not run"
+     },
+     {
+      "variant": "fallback",
+      "effort": "low",
+      "status": "not run"
+     }
+    ]
    },
    "qwen/qwen3.8-flash": {
     "name": "Qwen",
-    "endpoint": "alibaba/us-east-1",
+    "endpoint": "alibaba",
     "provider": "Alibaba",
-    "usd_per_m_in": 0.15,
+    "usd_per_m_in": 0.177,
     "usd_per_m_out": 0.47,
-    "listing_read": false,
+    "listing_read": true,
     "listing_efforts": null,
     "effort_sent": null,
     "variant": null,
@@ -118,8 +150,22 @@
     "committed": "reasoning off, max_tokens 4096, temperature 0",
     "not_run": [],
     "cell_exclusions": {},
-    "context_need": {},
-    "probes": []
+    "context_need": {
+     "long": 73282,
+     "short": 75151
+    },
+    "probes": [
+     {
+      "variant": "primary",
+      "effort": "high",
+      "status": "not run"
+     },
+     {
+      "variant": "fallback",
+      "effort": "medium",
+      "status": "not run"
+     }
+    ]
    }
   }
  },

@@ -10,10 +10,18 @@ This module reads no answer key, page list or document.
 
 from __future__ import annotations
 
+import json
+import math
+from collections.abc import Mapping, Sequence
+from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
+from tariff_compiler import holdout, paths
 from tariff_compiler.bench.plan import DEEPSEEK, GLM, MODEL_SETTINGS
 from tariff_compiler.devrun.plan import FAILURE_RULE, QWEN, QWEN_SETTINGS
+from tariff_compiler.llm.models import ROSTER, ModelPrice, price_for
+from tariff_compiler.runs.preflight import RunRefused
 
 EXPERIMENT = "reasoning_high"
 SUB_BUDGET_USD = 0.70  # the owner's sub-budget for this work
@@ -43,7 +51,64 @@ ENTRY_PLAN = {("whole_document", "short"): "prereg/m3-dev-plan.json",
 COMMITTED_RUN = {(GLM, "short"): "runs/m3-dev", (GLM, "long"): "runs/long-dev", (DEEPSEEK, "short"): "runs/m3-dev",
                  (DEEPSEEK, "long"): "runs/retrieval-default", (QWEN, "short"): "runs/qwen-dev"}
 PROBE_PLAN = "prereg/reasoning-high-probe-plan.json"
+PROBE_PLAN_NAME = "reasoning-high-probes"
 PROBE_DIR = "runs/reasoning-high-probes"
+
+# The public OpenRouter listing read 2026-12-08T12:14Z: per model, the endpoint these plans use (its listed prices per
+# 1M tokens). The model-level supported efforts; Qwen's names none. Qwen's pinned alibaba/us-east-1 is no longer
+# listed; its one listed endpoint, alibaba, is the one here (``OVERRIDES``).
+LISTING_READ_AT = "2026-12-08T12:14Z"
+LISTING: dict[str, dict[str, Any]] = {
+    GLM: {"read_at": LISTING_READ_AT, "supported_efforts": ["max", "high", "low"], "endpoint": "relace/fp4",
+          "provider_name": "Relace", "endpoint_lists_reasoning": True, "max_completion_tokens": 131072,
+          "context_length": 1048576, "usd_per_m_in": 0.0399, "usd_per_m_out": 0.0784, "usd_per_request": 0,
+          "internal_reasoning_per_m": None, "cache_write_per_m": None},
+    DEEPSEEK: {"read_at": LISTING_READ_AT, "supported_efforts": ["max", "high", "low", "none"], "endpoint": "wafer/us",
+               "provider_name": "Wafer", "endpoint_lists_reasoning": True, "max_completion_tokens": 943718,
+               "context_length": 1048576, "usd_per_m_in": 0.0503, "usd_per_m_out": 0.48, "usd_per_request": 0,
+               "internal_reasoning_per_m": None, "cache_write_per_m": None},
+    QWEN: {"read_at": LISTING_READ_AT, "supported_efforts": None, "endpoint": "alibaba", "provider_name": "Alibaba",
+           "endpoint_lists_reasoning": True, "max_completion_tokens": 131072, "context_length": 1000000,
+           "usd_per_m_in": 0.113, "usd_per_m_out": 0.382, "usd_per_request": 0, "internal_reasoning_per_m": None,
+           "cache_write_per_m": 0.177},
+}
+
+
+def _listed_price(model: str) -> ModelPrice:
+    """The roster's entry moved to the listed endpoint and priced at the higher of the pinned and the listed price per
+    token type, input also at least the listed cache-write price (a provider may bill prompt tokens at it)."""
+    pinned, listed = ROSTER[model], LISTING[model]
+    return replace(pinned, endpoint=listed["endpoint"], provider_name=listed["provider_name"],
+                   usd_per_m_in=max(pinned.usd_per_m_in, listed["usd_per_m_in"], listed["cache_write_per_m"] or 0.0),
+                   usd_per_m_out=max(pinned.usd_per_m_out, listed["usd_per_m_out"]),
+                   usd_per_m_prompt=listed["usd_per_m_in"])
+
+
+# The owner's default after the listing (amendment 28), for these plans only: GLM keeps relace/fp4 at its listed prompt
+# price; Qwen runs on alibaba. The roster, and every committed figure priced from it, is unchanged.
+OVERRIDES: dict[str, ModelPrice] = {m: _listed_price(m) for m in (GLM, QWEN)}
+
+
+def price_of(model: str) -> ModelPrice:
+    """The route and prices every reservation, list $ and cap of these plans use."""
+    return OVERRIDES.get(model) or price_for(model)
+
+
+def override_block(overrides: Mapping[str, ModelPrice] = OVERRIDES) -> dict[str, dict[str, Any]]:
+    """The override table as a plan file records it."""
+    return {m: {"endpoint": p.endpoint, "provider_name": p.provider_name, "route": p.route(),
+                "usd_per_m_in": p.usd_per_m_in, "usd_per_m_prompt": p.listed_prompt_per_m,
+                "usd_per_m_out": p.usd_per_m_out} for m, p in overrides.items()}
+
+
+def plan_prices(plan: Mapping[str, Any]) -> dict[str, ModelPrice]:
+    """The prices a plan file's calls are sent at: none for a plan without ``price_overrides``; the override table for
+    a plan of this comparison that records it unchanged; any other refused ``price_overrides_not_the_rule's``."""
+    if "price_overrides" not in plan:
+        return {}
+    if plan.get("experiment") != EXPERIMENT or plan["price_overrides"] != override_block():
+        raise RunRefused("price_overrides_not_the_rule's", plan.get("name"))
+    return dict(OVERRIDES)
 
 
 def rep_name(model: str, group: str) -> str:
@@ -68,13 +133,14 @@ def probe_file(model: str, variant: str) -> str:
 
 EFFORT_RULE = (
     "Each model runs the retry baseline (B1 and B2, one V0/V1 schema retry) with the unchanged prompt and schema, at "
-    "temperature 0, on its pinned endpoint, with reasoning {\"effort\": E} and max_tokens 32768; nothing else changes. "
-    "Efforts rank: reasoning off < minimal < low < medium < high < xhigh < max. E is high when the model's listing "
-    "names high among its supported efforts, or names no efforts (OpenRouter then sets the reasoning budget from the "
-    "effort and max_tokens); otherwise E is the highest effort the listing names above the model's committed setting, "
-    "and the model's rows say so; with none, the model is not run. The endpoint is never changed. A model is not run, "
-    "and the owner is asked, when its pinned endpoint lists a prompt or completion price above the pinned price every "
-    "reservation and list $ uses, does not list reasoning among its supported parameters, lists a maximum completion "
+    "temperature 0, on its endpoint (the price rule's), with reasoning {\"effort\": E} and max_tokens 32768; "
+    "nothing else changes. Efforts rank: reasoning off < minimal < low < medium < high < xhigh < max. E is high when "
+    "the model's listing names high among its supported efforts, or names no efforts (OpenRouter then sets the "
+    "reasoning budget from the effort and max_tokens); otherwise E is the highest effort the listing names above the "
+    "model's committed setting, and the model's rows say so; with none, the model is not run. The endpoint is never "
+    "changed beyond the price rule. A model is not run, and the owner is asked, when its endpoint is not listed, or "
+    "lists a prompt or completion price above the price every reservation and list $ uses (the price rule's), does "
+    "not list reasoning among its supported parameters, lists a maximum completion "
     "below 32768, a per-request price, an internal-reasoning price above its completion price, or a cache-write price "
     "above its input price. A length group is not run for a model when the endpoint's listed context is below that "
     "group's need: the largest prompt estimate among the group's entries times 0.5605 (real prompt tokens per "
@@ -96,8 +162,8 @@ EFFORT_RULE = (
 MAX_TOKENS_RULE = (
     "max_tokens is 32768 for every model at effort high, in every plan, and is never raised. A reply stopped at "
     "max_tokens (finish reason length) is scored as it parses (a hard fail if it does not, after B2's one schema "
-    "retry) and counted per row. 32768 is under every pinned endpoint's maximum completion (131,072 for GLM's "
-    "relace/fp4 and Qwen's alibaba/us-east-1; 943,718 for DeepSeek's wafer/us), twice GLM's committed 16,384 and "
+    "retry) and counted per row. 32768 is under every endpoint's maximum completion (131,072 for GLM's "
+    "relace/fp4 and Qwen's alibaba; 943,718 for DeepSeek's wafer/us), twice GLM's committed 16,384 and "
     "eight times DeepSeek's and Qwen's 4,096. A larger cap is not taken: every call reserves its estimated prompt at "
     "the input price plus max_tokens at the output price, and a retry's estimated prompt also carries the previous "
     "reply at max_tokens, so a larger cap holds more of the sub-budget while the runner's concurrent calls are open "
@@ -162,7 +228,20 @@ REPORT_RULE = (
     "(each call's billed cost as its reply recorded it). Qwen's long-document rows stand alone. Every row names its "
     "reasoning setting and max_tokens. No holdout run.")
 
+PRICE_RULE = (
+    "Amendment 28 (owner default, 2026-12-08), for these plans only; the roster and every committed figure are "
+    "unchanged. The endpoint and the prices per 1M tokens every reservation, list $ and per-instance cap of these "
+    "plans use, from the public listing read 2026-12-08T12:14Z: GLM on its pinned relace/fp4 at the higher of the "
+    "pinned and the listed price per token type, 0.0399 input (listed 0.0399, pinned 0.0356) and 0.0815 output "
+    "(pinned 0.0815, listed 0.0784); Qwen on alibaba, the only endpoint its listing names (the pinned "
+    "alibaba/us-east-1 is no longer listed), route order [alibaba] without fallbacks, at 0.177 input (the higher of "
+    "pinned 0.15, listed prompt 0.113 and listed cache-write 0.177, since a provider may bill prompt tokens at its "
+    "cache-write price) and 0.47 output (pinned 0.47, listed 0.382); DeepSeek on its pinned wafer/us at its pinned "
+    "0.051 / 0.567. Every plan file records this table, and a call is sent at it only when the recorded table is "
+    "this one.")
+
 RULES: dict[str, str] = {
+    "price_rule": PRICE_RULE,
     "effort_rule": EFFORT_RULE,
     "max_tokens_rule": MAX_TOKENS_RULE,
     "population_rule": POPULATION_RULE,
@@ -172,3 +251,122 @@ RULES: dict[str, str] = {
     "report_rule": REPORT_RULE,
     "failure_rule": FAILURE_RULE,
 }
+
+
+# --- the effort rule on the listing -----------------------------------------------------------------------------------
+
+def _rank(committed: Mapping[str, Any]) -> int:
+    r = committed.get("reasoning") or {}
+    return EFFORT_RANK.index("off" if r.get("enabled") is False else r["effort"])
+
+
+def _named(supported: Sequence[str] | None) -> list[str]:
+    return [e for e in supported or () if e in EFFORT_RANK]
+
+
+def effort_for(supported: Sequence[str] | None, committed: Mapping[str, Any]) -> str | None:
+    """High when the listing names high or names no efforts; else the highest named effort above the committed
+    setting; else None (the model is not run)."""
+    if not supported or "high" in supported:
+        return "high"
+    above = [e for e in _named(supported) if EFFORT_RANK.index(e) > _rank(committed)]
+    return max(above, key=EFFORT_RANK.index, default=None)
+
+
+def fallback_effort(supported: Sequence[str] | None, committed: Mapping[str, Any]) -> str | None:
+    """The effort a probe refused at ``effort_for`` falls back to: the highest named effort below it and above the
+    committed setting (medium, else low, when the listing names none); None when there is none."""
+    first = effort_for(supported, committed)
+    if first is None:
+        return None
+    names = _named(supported) if supported else ["medium", "low"]
+    below = [e for e in names if _rank(committed) < EFFORT_RANK.index(e) < EFFORT_RANK.index(first)]
+    return max(below, key=EFFORT_RANK.index, default=None)
+
+
+EFFORT = {m: effort_for(LISTING[m]["supported_efforts"], COMMITTED[m]) for m in MODELS}
+FALLBACK_EFFORT = {m: fallback_effort(LISTING[m]["supported_efforts"], COMMITTED[m]) for m in MODELS}
+
+
+def high(model: str, variant: str = "primary") -> dict[str, Any]:
+    effort = EFFORT[model] if variant == "primary" else FALLBACK_EFFORT[model]
+    return {"reasoning": {"effort": effort}, "max_tokens": MAX_TOKENS}
+
+
+def listing_exclusion(model: str, overrides: Mapping[str, ModelPrice] = OVERRIDES) -> list[str]:
+    """Every listing code that leaves the model out, in a fixed order; empty when it may run. Prices are compared with
+    the ones the plans use (``overrides``, else the roster's), per 1M and rounded to 6 places."""
+    lst = LISTING[model]
+    price = overrides.get(model) or price_for(model)
+    codes = []
+    if lst["endpoint"] != price.endpoint:
+        codes.append("endpoint_not_listed")
+    if round(lst["usd_per_m_in"], 6) > price.usd_per_m_in or round(lst["usd_per_m_out"], 6) > price.usd_per_m_out:
+        codes.append("price_above_roster")
+    if not lst["endpoint_lists_reasoning"]:
+        codes.append("endpoint_lists_no_reasoning")
+    if lst["max_completion_tokens"] < MAX_TOKENS:
+        codes.append("max_completion_below_32768")
+    if lst["usd_per_request"]:
+        codes.append("per_request_price")
+    if (lst["internal_reasoning_per_m"] or 0) > price.usd_per_m_out:
+        codes.append("internal_reasoning_price_above_completion")
+    if round(lst["cache_write_per_m"] or 0, 6) > price.usd_per_m_in:
+        codes.append("cache_write_price_above_input")
+    if effort_for(lst["supported_efforts"], COMMITTED[model]) is None:
+        codes.append("no_effort_above_committed")
+    return codes
+
+
+def _json(path: Path) -> Any:
+    return json.loads(path.read_text())
+
+
+def population_entries(root: Path, model: str, group: str) -> list[dict[str, Any]]:
+    """The cell's entries from its entry plan, restricted to the group's tune population (the whole-document entry
+    plan's labels, dev-holdout utilities left out)."""
+    held = holdout.holdout_utilities(root)
+    labels = {i["label"] for i in _json(root / ENTRY_PLAN["whole_document", group])["instances"]
+              if str(i.get("eiaid")) not in held}
+    entries = _json(root / ENTRY_PLAN[CONDITION[model, group], group])["instances"]
+    return [i for i in entries if i["label"] in labels]
+
+
+def context_need(model: str, group: str, root: Path | None = None) -> int:
+    """Context tokens one job of the cell may need: the largest prompt estimate times real tokens per estimate, plus a
+    retry's previous reply and its own reply, plus the retry template."""
+    root = paths.ROOT if root is None else root
+    plan = _json(root / ENTRY_PLAN[CONDITION[model, group], group])
+    largest = max(i["prompt_tokens_est"] for i in population_entries(root, model, group))
+    return (math.ceil(round(PROMPT_TOKENS_PER_EST * largest, 6)) + 2 * MAX_TOKENS
+            + plan["prompt"]["retry_overhead_tokens_est"])
+
+
+def cell_exclusion(model: str, group: str, root: Path | None = None) -> str | None:
+    context = LISTING[model]["context_length"]
+    return "context_below_need" if context is not None and context < context_need(model, group, root) else None
+
+
+def _probe_entry(model: str, variant: str, effort: str) -> dict[str, Any]:
+    return {"model": model, "variant": variant, "reasoning": {"effort": effort}, "max_tokens": MAX_TOKENS,
+            "temperature": TEMPERATURE, "out": probe_file(model, variant)}
+
+
+def build_probe_plan(split_sha256: str, root: Path | None = None) -> dict[str, Any]:
+    """The probe plan: every rule, the listing, the override table, each eligible model's settings, the listing and
+    context exclusions, and one probe entry per eligible model and variant at exactly the settings a run sends."""
+    eligible = [m for m in MODELS if not listing_exclusion(m)]
+    settings = {m: {"committed": COMMITTED[m], "primary": high(m),
+                    "fallback": high(m, "fallback") if FALLBACK_EFFORT[m] else None,
+                    "effort": EFFORT[m], "fallback_effort": FALLBACK_EFFORT[m]} for m in eligible}
+    groups = sorted({g for _, g in CELLS})
+    need = {m: {g: context_need(m, g, root) for g in groups} for m in eligible}
+    cells = {m: {g: code for g in groups if (code := cell_exclusion(m, g, root))} for m in eligible}
+    probes = [_probe_entry(m, v, e) for m in eligible
+              for v, e in (("primary", EFFORT[m]), ("fallback", FALLBACK_EFFORT[m])) if e is not None]
+    return {"plan": "the reasoning-effort comparison's probes: one small paid call per model at exactly the settings "
+                    "its runs send, and one at the fallback effort only when the effort rule calls for it",
+            "name": PROBE_PLAN_NAME, "experiment": EXPERIMENT, "split_sha256": split_sha256,
+            "sub_budget_usd": SUB_BUDGET_USD, **RULES, "listing": LISTING, "price_overrides": override_block(),
+            "settings": settings, "not_run": {m: c for m in MODELS if (c := listing_exclusion(m))},
+            "cell_exclusions": {m: c for m, c in cells.items() if c}, "context_need": need, "probes": probes}

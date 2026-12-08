@@ -262,7 +262,7 @@ def _settings(root: Path, probe_plan: Mapping[str, Any] | None) -> dict[str, Any
     pp = probe_plan or {}
     out: dict[str, Any] = {"probe_plan_written": probe_plan is not None, "models": {}}
     for m in rp.MODELS:
-        price = models.price_for(m)
+        price = rp.price_of(m)  # the route and prices the effort-high plans are sent and reserved at
         listing = (pp.get("listing") or {}).get(m)
         s = (pp.get("settings") or {}).get(m)
         plans = _plans(root, m)

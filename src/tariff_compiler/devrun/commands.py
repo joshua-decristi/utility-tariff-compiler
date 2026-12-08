@@ -22,7 +22,7 @@ from tariff_compiler.bench.plan import DEEPSEEK, GLM, MODEL_SETTINGS
 from tariff_compiler.compiler import prompt as prompt_mod
 from tariff_compiler.compiler.baselines import Attempt
 from tariff_compiler.data import eia861, urdb
-from tariff_compiler.devrun import frontier_plans, m4score, wiring
+from tariff_compiler.devrun import frontier_plans, m4score, reasoning_plans, wiring
 from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.devrun import run as run_mod
 from tariff_compiler.devrun import score as score_mod
@@ -111,6 +111,16 @@ def plan_frontier_probes(root: Path | None = None) -> dict[str, Any]:
     pipeline.write_plan_once(root / frontier_plans.PROBE_PLAN, p)
     return {"path": frontier_plans.PROBE_PLAN, "probes": [{k: e[k] for k in ("model", "variant", "out")}
                                                           for e in p["probes"]]}
+
+
+def plan_reasoning_probes(root: Path | None = None) -> dict[str, Any]:
+    """The reasoning-effort comparison's probe plan, written once to ``reasoning_plans.PROBE_PLAN`` under ``root``
+    (default the project root). Reads plan files only, no document. Totals only."""
+    root = paths.ROOT if root is None else root
+    p = reasoning_plans.build_probe_plan(wiring.pinned_bench().split["sha256"], root)
+    pipeline.write_plan_once(root / reasoning_plans.PROBE_PLAN, p)
+    return {"path": reasoning_plans.PROBE_PLAN, "not_run": p["not_run"], "cell_exclusions": p["cell_exclusions"],
+            "probes": [{k: e[k] for k in ("model", "variant", "reasoning", "out")} for e in p["probes"]]}
 
 
 def plan_frontier_representative(src: frontier_plans.FrontierSources | None = None) -> dict[str, Any]:

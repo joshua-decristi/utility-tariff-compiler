@@ -83,6 +83,7 @@ COMMANDS: list[tuple[str, list[str], list[str]]] = [
                                        "prereg/frontier-rep-oracle-gpt-plan.json", "prereg/frontier-rep-oracle-gemini-plan.json"]),
     ("plan-frontier-subset", [], ["prereg/frontier-bm25-gpt-plan.json", "prereg/frontier-bm25-gemini-plan.json",
                                  "prereg/frontier-oracle-gpt-plan.json"]),
+    ("plan-reasoning-probes", [], ["prereg/reasoning-high-probe-plan.json"]),
     ("dev-retrieval-report", [], ["docs/dev-retrieval.md"]),
     ("plan-agent-driver", [], ["prereg/agent-driver-plan.json"]),
     ("dev-agent-report", [], ["docs/dev-agent.md"]),
@@ -111,7 +112,8 @@ REWRITE_FRESH = {"prereg/frontier-bm25-gpt-plan.json", "prereg/frontier-bm25-gem
                  "prereg/agent-driver-plan.json", "prereg/code-mode-smoke-plan.json",
                  "prereg/oracle-value-pages-long-glm-plan.json", "prereg/oracle-value-pages-long-deepseek-plan.json",
                  "prereg/oracle-region-long-glm-plan.json", "prereg/oracle-region-long-deepseek-plan.json",
-                 "prereg/oracle-value-pages-short-deepseek-plan.json", "prereg/frontier-probe-plan.json"}
+                 "prereg/oracle-value-pages-short-deepseek-plan.json", "prereg/frontier-probe-plan.json",
+                 "prereg/reasoning-high-probe-plan.json"}
 
 # git-ignored per-item rows each scoring command rewrites, compared byte for byte with the working tree's copy (counts only)
 ITEM_OUTPUTS = {"spike-score": ["runs/p06/items.jsonl"], "dev-score": ["runs/m3-dev/items.jsonl"],

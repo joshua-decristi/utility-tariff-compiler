@@ -8,16 +8,19 @@ Dev tune instances only. Exploratory: the same tune instances informed earlier c
 
 | Model | Endpoint | Provider | $/M in | $/M out | Listing efforts | Effort sent | max_tokens | Committed setting | Not run (listing) | Cells left out (context need) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| GLM | `relace/fp4` | Relace | 0.0356 | 0.0815 | — | not run | — | reasoning effort low, max_tokens 16384, temperature 0 | — | — |
-| DeepSeek | `wafer/us` | Wafer | 0.051 | 0.567 | — | not run | — | reasoning off, max_tokens 4096, temperature 0 | — | — |
-| Qwen | `alibaba/us-east-1` | Alibaba | 0.15 | 0.47 | — | not run | — | reasoning off, max_tokens 4096, temperature 0 | — | — |
-
-Probe plan: not run (not written).
+| GLM | `relace/fp4` | Relace | 0.0399 | 0.0815 | max, high, low | not run | — | reasoning effort low, max_tokens 16384, temperature 0 | — | — |
+| DeepSeek | `wafer/us` | Wafer | 0.051 | 0.567 | max, high, low, none | not run | — | reasoning off, max_tokens 4096, temperature 0 | — | — |
+| Qwen | `alibaba` | Alibaba | 0.177 | 0.47 | none named | not run | — | reasoning off, max_tokens 4096, temperature 0 | — | — |
 
 Probes:
 
 | Model | Variant | Effort | Status | Ok | Served by | Latency s | Reasoning tokens | Charged $ | Billed $ |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| GLM | primary | high | not run | — | — | — | — | — | — |
+| DeepSeek | primary | high | not run | — | — | — | — | — | — |
+| DeepSeek | fallback | low | not run | — | — | — | — | — | — |
+| Qwen | primary | high | not run | — | — | — | — | — | — |
+| Qwen | fallback | medium | not run | — | — | — | — | — | — |
 
 ## Representative tariffs
 

@@ -186,12 +186,20 @@ def _probe_not_sent(problems: list[str]) -> bool:
 
 
 def cmd_probe(args: argparse.Namespace) -> None:
+    from tariff_compiler.devrun.reasoning_plans import plan_prices
     from tariff_compiler.llm import client
     from tariff_compiler.llm.probe import probe
+    from tariff_compiler.runs.preflight import RunRefused
     from tariff_compiler.spike.wiring import SPIKE_PLAN
 
     plan = SPIKE_PLAN if args.plan is None else Path(args.plan)
-    settings = [p for p in json.loads(plan.read_text()).get("probes", [])
+    plan_json = json.loads(plan.read_text())
+    try:
+        prices = plan_prices(plan_json)  # a plan's own route and prices, only when they are its rule's
+    except RunRefused as e:
+        print(json.dumps({"refused": e.reason, "detail": e.detail}), file=sys.stderr)
+        sys.exit(2)
+    settings = [p for p in plan_json.get("probes", [])
                 if p["model"] == args.model and p.get("variant", "primary") == args.variant]
     if not settings:
         print(json.dumps({"model": args.model, "ok": False, "problems": ["not_in_plan_probes"]}))
@@ -200,7 +208,7 @@ def cmd_probe(args: argparse.Namespace) -> None:
     if record is not None and record.exists():  # a probe record is written once
         print(json.dumps({"refused": "out_exists"}), file=sys.stderr)
         sys.exit(2)
-    out = probe(client.default_client(), args.model, reasoning=settings[0]["reasoning"],
+    out = probe(client.default_client(prices=prices), args.model, reasoning=settings[0]["reasoning"],
                 max_tokens=settings[0]["max_tokens"], experiment=args.experiment,
                 temperature=settings[0].get("temperature", 0.0))
     text = json.dumps(out, indent=2)
@@ -366,6 +374,13 @@ def cmd_plan_frontier_probes(args: argparse.Namespace) -> None:
     from tariff_compiler.devrun.commands import plan_frontier_probes
 
     print(json.dumps(plan_frontier_probes(), indent=2))
+
+
+@_refusable
+def cmd_plan_reasoning_probes(args: argparse.Namespace) -> None:
+    from tariff_compiler.devrun.commands import plan_reasoning_probes
+
+    print(json.dumps(plan_reasoning_probes(), indent=2))
 
 
 @_refusable
@@ -625,6 +640,10 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("plan-frontier-probes", help="($0) write prereg/frontier-probe-plan.json: the frontier models' "
                    "pre-stated rules and settings, and one probe entry per model id and settings variant with the "
                    "record path for `utc probe --out`").set_defaults(fn=cmd_plan_frontier_probes)
+    sub.add_parser("plan-reasoning-probes", help="($0) write prereg/reasoning-high-probe-plan.json: the "
+                   "reasoning-effort comparison's pre-stated rules, listing, route and price table and settings, and "
+                   "one probe entry per eligible cheap model and effort variant with the record path for "
+                   "`utc probe --out`").set_defaults(fn=cmd_plan_reasoning_probes)
     sub.add_parser("plan-frontier-representative", help="($0) write the representative-tariff plans "
                    "prereg/frontier-rep-<bm25|oracle>-<gpt|gemini>-plan.json: each frontier model that passed its "
                    "probe, at the settings its probe records give, on the short and the long instance closest to "

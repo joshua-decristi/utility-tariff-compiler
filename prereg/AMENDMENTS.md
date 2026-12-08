@@ -652,3 +652,29 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
 - **Ledger.** Existing ledger rows are not rewritten.
 - **When.** After the representative runs, before any subset call: no subset call has been made.
 - **Admitted counts: unchanged** (no benchmark definition, split, label, scoring code or filter changed).
+
+## Amendment 28 (2026-12-08, owner default; written by the implementer): the reasoning-effort plans' own route and prices
+
+- **Cause.** The public listing read 2026-12-08T12:14Z, before any call at effort high, differs from two cheap pins:
+  GLM's pinned endpoint `relace/fp4` now lists $0.0399 per 1M prompt tokens (pinned 0.0356; completion 0.0784, under
+  the pinned 0.0815); Qwen's pinned `alibaba/us-east-1` is no longer listed, and its only endpoint is `alibaba`
+  (0.113 prompt, 0.382 completion, 0.177 cache write per 1M; maximum completion 131,072; context 1,000,000; lists
+  reasoning, tools, response_format and structured outputs). DeepSeek's `wafer/us` is unchanged (0.0503 and 0.48
+  listed, under the pinned 0.051 and 0.567). The comparison's listing rule would leave GLM out (prompt price above
+  the pin) and has no endpoint for Qwen.
+- **Rule.** For the reasoning-effort plans only (experiment `reasoning_high`), each plan file records a route and
+  price table that every reservation, list $ and per-instance cap of those plans uses: GLM keeps `relace/fp4` at the
+  higher of the pinned and listed price per token type, 0.0399 in and 0.0815 out; Qwen runs on `alibaba` (route order
+  `["alibaba"]`, no fallbacks) at 0.177 in and 0.47 out; DeepSeek keeps its pin. Qwen's input price is the higher of
+  the pinned 0.15, the listed prompt 0.113 and the listed cache-write 0.177 (the rule amendment 27 applies to the
+  frontier pins, since a provider may bill prompt tokens at the cache-write price); the owner's default named 0.15,
+  which the comparison's cache-write check would have refused. A plan file's table is honoured only when it equals
+  the code's (`devrun/reasoning_plans.OVERRIDES`); a plan without it is checked against the roster, so GLM is left
+  out (`price_above_roster`) and Qwen's endpoint is not listed (`endpoint_not_listed`).
+- **What (code).** `llm/client.py`: a client may carry its own prices for roster models (route, reservation, list $
+  and charge); the request's route defaults to the roster's, so every existing request, cache key and committed
+  figure is unchanged. `llm/probe.py` reads the client's price. `utc probe --plan` sends at a plan's table only when
+  it is the rule's, else refuses `price_overrides_not_the_rule's`. The roster (`llm/models.py`) and
+  `prereg/openrouter_prices.json` are unchanged.
+- **When.** Before any call at effort high: no reasoning-effort probe or run has been made.
+- **Admitted counts: unchanged** (no benchmark definition, split, label, scoring code or filter changed).

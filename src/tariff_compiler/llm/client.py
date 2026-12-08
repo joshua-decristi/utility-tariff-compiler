@@ -5,7 +5,8 @@ switch) -> reservation (may refuse) -> send -> commit from provider usage | mark
 stays held). Every outcome is a span.
 
 Routes are pinned: each request carries ``provider = {"order": [<endpoint>], "allow_fallbacks": false}``
-from ``models.ROSTER``; the route goes into the cache key, the ledger row and the span, together with the
+from ``models.ROSTER``, or from a client's own ``prices`` for a model a plan prices and routes itself; the route
+goes into the cache key, the ledger row and the span, together with the
 provider OpenRouter reports as having served the call.
 
 A failed call keeps the provider's error text (``error_detail``: code, message, upstream provider and raw text, or
@@ -24,6 +25,7 @@ import json
 import math
 import os
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Protocol, TypedDict
@@ -216,16 +218,18 @@ def estimate_prompt_tokens(messages: list[dict[str, Any]], tools: list[dict[str,
 def request_material(url: str, model: str, messages: list[dict[str, Any]], *, max_tokens: int,
                      temperature: float | None, sample_index: int, reasoning: Reasoning | None = None,
                      response_format: dict[str, Any] | None = None,
-                     tools: list[dict[str, Any]] | None = None) -> tuple[dict[str, Any], str]:
+                     tools: list[dict[str, Any]] | None = None,
+                     route: dict[str, object] | None = None) -> tuple[dict[str, Any], str]:
     """(cache key material, cache key) of one request: the body as sent (pinned route included) and the sample index.
     ``chat`` and the cache-only replay senders (``compiler.baselines.CacheSender``, the agent's cache chat) share it,
     so a replay finds exactly the calls a run made. ``tools`` (function schemas) goes into the body only when given,
     so a request without tools has the body, and the key, it always had. A ``temperature`` of None leaves the field
-    out (the provider's default), for a model whose listing names no temperature parameter."""
+    out (the provider's default), for a model whose listing names no temperature parameter. ``route`` None is the
+    roster's pinned route."""
     body: dict[str, Any] = {"model": model, "messages": messages, "max_tokens": max_tokens}
     if temperature is not None:
         body["temperature"] = temperature
-    body |= {"provider": price_for(model).route(), "usage": {"include": True}}
+    body |= {"provider": price_for(model).route() if route is None else route, "usage": {"include": True}}
     if reasoning is not None:
         body["reasoning"] = reasoning
     if response_format is not None:
@@ -247,6 +251,7 @@ class OpenRouterClient:
         url: str = CHAT_URL,
         timeout: float = 300.0,  # total wall-clock deadline per call (HttpxTransport)
         clock: Callable[[], float] | None = None,  # measures latency; None: ``time.monotonic``, read at call time
+        prices: Mapping[str, ModelPrice] | None = None,  # a plan's own route and prices for some roster models
     ):
         self.ledger = ledger
         self.cache = cache
@@ -255,6 +260,17 @@ class OpenRouterClient:
         self.url = url
         self.timeout = timeout
         self.clock = clock
+        self.prices = dict(prices or {})
+        for m, p in self.prices.items():
+            if p.model != m:
+                raise ValueError(f"price for {p.model!r} given under {m!r}")
+            price_for(m)  # ModelNotAllowed: only a roster model may be re-priced
+
+    def price_for(self, model: str) -> ModelPrice:
+        """The route and prices this client reserves, sends and charges at: the roster's pin unless ``prices`` names
+        the model."""
+        pinned = price_for(model)  # ModelNotAllowed before anything else happens
+        return self.prices.get(model, pinned)
 
     @property
     def transport(self) -> Transport:
@@ -279,13 +295,13 @@ class OpenRouterClient:
         """One call (or its cached reply). ``tools``: function schemas the model may call; the reply's tool calls are
         in ``raw`` (``reply_message``), cached with the rest of the reply. The worst case reserved counts the whole
         message history and the schemas (``estimate_prompt_tokens``)."""
-        price = price_for(model)  # ModelNotAllowed before anything else happens
+        price = self.price_for(model)  # ModelNotAllowed before anything else happens
         if price.reasoning_mandatory and disables_reasoning(reasoning):
             raise ReasoningRequired(f"{model}: reasoning is mandatory (OpenRouter listing); refusing reasoning={reasoning}")
         route = price.route()
         key_material, key = request_material(self.url, model, messages, max_tokens=max_tokens, temperature=temperature,
                                              sample_index=sample_index, reasoning=reasoning, response_format=response_format,
-                                             tools=tools)
+                                             tools=tools, route=route)
         body = key_material["body"]
         span = {"experiment": experiment, "model": model, "cache_key": key, "sample_index": sample_index, "route": route}
 
@@ -378,9 +394,10 @@ def reply_finish_reason(payload: dict[str, Any]) -> str | None:
     return reason
 
 
-def default_client(spans_path: Path | None = None) -> OpenRouterClient:
+def default_client(spans_path: Path | None = None, prices: Mapping[str, ModelPrice] | None = None) -> OpenRouterClient:
     return OpenRouterClient(
         ledger=Ledger(paths.LEDGER_DB),
         cache=ResponseCache(paths.RESPONSE_CACHE_DB),
         spans=SpanWriter(spans_path or paths.SPANS_DIR / "llm.jsonl"),
+        prices=prices,
     )

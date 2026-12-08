@@ -1,7 +1,8 @@
 """First call to each model, before any paid run uses it: one small live call through the guard.
 
 It checks what the ledger relies on:
-- the call was served by the pinned endpoint (response ``provider`` = the roster's ``provider_name``);
+- the call was served by the pinned endpoint (response ``provider`` = the client's ``provider_name`` for the model:
+  the roster's, or a plan's own route);
 - ``usage.prompt_tokens``, ``usage.completion_tokens`` and ``usage.cost`` are present and numeric;
 - the provider's cost does not exceed the worst case the ledger reserved;
 - the real prompt tokens do not exceed the client's estimate (otherwise every reservation under-counts).
@@ -29,7 +30,6 @@ from tariff_compiler.llm.client import (
     reply_finish_reason,
 )
 from tariff_compiler.llm.ledger import BudgetRefused, PaidWorkStopped
-from tariff_compiler.llm.models import price_for
 
 PROBE_MESSAGES = [{"role": "user", "content": "Reply with the single word OK."}]
 PROBE_MAX_TOKENS = 256  # default; the plan pins each model's probe max_tokens
@@ -45,7 +45,7 @@ def probe(client: OpenRouterClient, model: str, *, reasoning: Reasoning | None,
     """``reasoning`` is sent as given (a disable on a mandatory-reasoning model is refused at $0 and stops paid work).
     ``temperature`` None sends none (the provider's default). ``latency_s`` is the call's wall time, given only when a
     reply came back."""
-    price = price_for(model)
+    price = client.price_for(model)
     out: dict[str, Any] = {"model": model, "pinned_endpoint": price.endpoint, "expected_provider": price.provider_name,
                            "price_in_per_m": price.listed_prompt_per_m, "price_out_per_m": price.usd_per_m_out,
                            "reasoning": reasoning, "max_tokens": max_tokens, "temperature": temperature}
