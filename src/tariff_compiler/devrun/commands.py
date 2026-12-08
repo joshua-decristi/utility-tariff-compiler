@@ -43,6 +43,7 @@ from tariff_compiler.orchestrator.machine import (
 )
 from tariff_compiler.orchestrator.select import SPEC_PRICES, Comparator, contract_verdict
 from tariff_compiler.orchestrator.trace import jsonable, load_spans, render_trace
+from tariff_compiler.retrieval import oracle
 from tariff_compiler.runs import lifecycle, preflight
 from tariff_compiler.runs import records as call_records
 from tariff_compiler.runs.preflight import RunRefused
@@ -112,6 +113,26 @@ def plan_frontier_probes(root: Path | None = None) -> dict[str, Any]:
                                                           for e in p["probes"]]}
 
 
+def plan_frontier_representative(src: frontier_plans.FrontierSources | None = None) -> dict[str, Any]:
+    """$0: the representative-tariff plans (``frontier_plans.build_representative_plans``), each written once to
+    ``prereg/`` under ``src.root``, then (value pages) its page lists to the git-ignored file it pins. Default
+    ``src``: the committed files under the project root, on the pinned bench (no document is loaded). Totals only."""
+    if src is None:
+        src = frontier_plans.load_sources(paths.ROOT, wiring.pinned_bench().split["sha256"])
+    out: dict[str, Any] = {"plans": {}}
+    for name, (plan, lists) in frontier_plans.build_representative_plans(src).items():
+        pipeline.write_plan_once(src.root / frontier_plans.plan_file(name), plan)
+        if lists is not None:
+            side = src.root / plan["pages_file"]
+            side.parent.mkdir(parents=True, exist_ok=True)
+            side.write_text(oracle.pages_text(lists))
+        out["plans"][name] = {"path": frontier_plans.plan_file(name), "model": plan["calls_per_instance"][0]["model"],
+                              "settings": plan["frontier"]["settings"], "worst_case_usd": plan["worst_case_usd"],
+                              "per_instance_cap_usd": plan["per_instance_cap_usd"], "slice_usd": plan["slice_usd"]}
+        out["excluded"] = plan["frontier"]["excluded"]
+    return out
+
+
 def baseline_plan_path(name: str, fallback: bool = False) -> Path:
     path = paths.ROOT / plan_mod.BASELINE_PLANS[name][0]
     return path.with_name(path.stem + plan_mod.FALLBACK_SUFFIX + path.suffix) if fallback else path
@@ -160,15 +181,15 @@ def plan_validator(plan: Mapping[str, Any]) -> lifecycle.Validator:
     sandbox, and its agent), an agent plan's (it names its agent), the agent's equal-spend baseline's, a retrieval
     plan's (it names its retrieval) or a further baseline plan's. An agent or code-mode run validates its plan itself
     (``agent.run.run_agent_plan``); this serves the scorer. An oracle plan's is the oracle validator, before any
-    other."""
+    other, except a frontier plan's (value pages or BM25), which is the frontier validator."""
     from tariff_compiler.agent.code_plans import validate_code_plan
     from tariff_compiler.agent.plans import EQUAL_SPEND_PLAN, validate_agent_plan, validate_equal_spend_plan
     from tariff_compiler.retrieval.oracle import validate_oracle_plan
     from tariff_compiler.retrieval.plans import validate_retrieval_plan
     from tariff_compiler.workers.plans import validate_workers_plan
 
-    if preflight.is_oracle(plan):
-        return validate_oracle_plan
+    if "frontier" in plan or preflight.is_oracle(plan):
+        return frontier_plans.validate_frontier_plan if "frontier" in plan else validate_oracle_plan
     if "workers" in plan:
         return validate_workers_plan
     if "sandbox" in plan:
@@ -193,17 +214,15 @@ def dev_run(resume: bool = False, workers: int = 4, plan_path: Path | None = Non
     own ``run_dir`` under its own validator; ``shrink`` applies that plan's shrink order when its worst case does not
     fit. ``env``: what a test-split plan is checked against (None: nothing, so the lifecycle refuses such a plan).
     ``loop_part``: which of a loop plan's two runs (``loop``, then ``b2n``). An oracle plan runs on the oracle path
-    of ``run_dev`` under the oracle validator, and nowhere else."""
+    of ``run_dev`` under its validator (the oracle diagnostic's, or the frontier one), and nowhere else."""
     if plan_path is None:
         return run_mod.run_dev(dev_deps(), resume=resume, workers=workers)
     plan = json.loads(plan_path.read_text())
     deps = _run_deps(plan_path, paths.ROOT / plan["run_dir"], None, paths.SPANS_DIR / f"{Path(plan['run_dir']).name}.jsonl")
     deps.env = dict(env or {})
     if preflight.is_oracle(plan):
-        from tariff_compiler.retrieval import oracle
-
-        return run_mod.run_dev(deps, resume=resume, workers=workers, validate=oracle.validate_oracle_plan,
-                               shrink=shrink, oracle=True)
+        return run_mod.run_dev(deps, resume=resume, workers=workers, validate=plan_validator(plan), shrink=shrink,
+                               oracle=True)
     if "loop" in plan and "b2n" in plan:
         if loop_part not in (run_mod.LOOP, run_mod.B2N):
             raise RunRefused("unknown_loop_part", loop_part)

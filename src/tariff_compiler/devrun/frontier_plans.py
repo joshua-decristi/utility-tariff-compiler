@@ -5,18 +5,35 @@ conditions: the existing retrieval (BM25 k = 5) and the oracle diagnostic's valu
 system). Every rule that decides settings, sizing, sequence and the report is written here, into each plan file,
 before any frontier call (``RULES``). Each model's first call is a probe, one per settings variant, from the probe plan
 (``build_probe_plan``, ``utc plan-frontier-probes``); ``utc probe --out`` writes each record at ``probe_file``.
+The settings rule on those records (``choose_models``) gives each model's id and settings for the representative
+plans (``build_representative_plans``, ``utc plan-frontier-representative``): one model and one condition each, on
+the short and the long instance nearest their population's median size. ``validate_frontier_plan`` re-derives what a
+plan may hold from the same committed files.
 
-This module reads neither the answer key nor the recall measure.
+This module reads neither the answer key nor the recall measure: a value-pages plan copies the page lists the oracle
+diagnostic's writer already wrote.
 """
 
 from __future__ import annotations
 
+import copy
+import hashlib
+import json
 import re
-from collections.abc import Mapping
+import statistics
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from fractions import Fraction
+from pathlib import Path
 from typing import Any
 
+from tariff_compiler.compiler.baselines import BASELINES
+from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.devrun.plan import FAILURE_RULE
 from tariff_compiler.llm import models
+from tariff_compiler.retrieval import oracle
+from tariff_compiler.runs import preflight
+from tariff_compiler.runs.preflight import RunRefused
 
 EXPERIMENT = "frontier_models"
 SUB_BUDGET_USD = 3.00  # the owner's sub-budget for this work
@@ -238,3 +255,375 @@ def probe_passes(out: Mapping[str, Any]) -> bool:
     problems = out.get("problems") or []
     m = _OVER_ESTIMATE.match(problems[0]) if len(problems) == 1 else None
     return m is not None and int(m[1]) - int(m[2]) <= PROBE_ESTIMATE_SLACK
+
+
+# --- the settings rule on the probe records ---------------------------------------------------------------------------
+
+_FALLBACK_REFUSALS = ("call_failed:http_400", "call_failed:http_422", "reasoning_required")
+
+
+@dataclass(frozen=True)
+class Choice:
+    """What the settings and batch rules give one base model. ``model_id`` is the id its runs send (the base id or
+    its ``:batch`` id); ``variant`` is the probe variant whose settings it runs, None when the model is excluded, in
+    which case ``excluded`` holds the probe problems that excluded it."""
+
+    model_id: str
+    base: str
+    variant: str | None
+    settings: dict[str, Any] | None
+    temperature: float | None
+    labels: dict[str, str]
+    excluded: tuple[str, ...] = ()
+
+    def entry(self) -> dict[str, Any]:
+        """The model's entry in a plan's ``frontier.settings``."""
+        return {"base": self.base, "variant": self.variant, **self.labels, "batch": self.model_id != self.base}
+
+
+def base_of(model_id: str) -> str:
+    return model_id.removesuffix(":batch")
+
+
+def reasoning_label(settings: Mapping[str, Any]) -> str:
+    r = settings.get("reasoning") or {}
+    what = "reasoning off" if r.get("enabled") is False else f"reasoning effort {r.get('effort')}"
+    return f"{what}, max_tokens {settings.get('max_tokens')}"
+
+
+def temperature_label(temperature: float | None) -> str:
+    return "provider default temperature" if temperature is None else f"temperature {temperature:g}"
+
+
+def _reasoning_tokens(out: Mapping[str, Any]) -> int:
+    return int(out.get("reasoning_tokens") or 0)
+
+
+def _fallback_eligible(primary: Mapping[str, Any]) -> bool:
+    if probe_passes(primary):
+        return _reasoning_tokens(primary) > 0
+    problems = primary.get("problems") or []
+    return bool(problems) and all(p.startswith(_FALLBACK_REFUSALS) for p in problems)
+
+
+def _batch_answers(out: Mapping[str, Any] | None) -> bool:
+    """The batch rule's probe condition: the probe passes and answered within ``BATCH_LATENCY_LIMIT_S``."""
+    latency = None if out is None else out.get("latency_s")
+    return out is not None and probe_passes(out) and latency is not None and latency <= BATCH_LATENCY_LIMIT_S
+
+
+def choose_models(probe_plan: Mapping[str, Any], probes: Mapping[str, Mapping[str, Any]]) -> dict[str, Choice]:
+    """The settings, temperature and batch rules per base model (in ``MODELS`` order) on the probe records.
+    ``probes``: probe-file path -> the record ``utc probe --out`` wrote (a probe not made has no key). Refuses
+    ``probe_missing:<model>`` when a base model has no primary record, or no fallback record although its primary
+    made the fallback eligible (the probe is still owed); ``no_frontier_model_passed`` when every model is excluded."""
+    out: dict[str, Choice] = {}
+    for m in MODELS:
+        s = probe_plan["settings"][m]
+        primary = probes.get(probe_file(m, "primary"))
+        if primary is None:
+            raise RunRefused(f"probe_missing:{m}")
+        variant: str | None = None
+        excluded = list(primary.get("problems") or [])
+        if probe_passes(primary) and (s["reasoning_mandatory"] or _reasoning_tokens(primary) == 0):
+            variant = "primary"
+        elif not s["reasoning_mandatory"] and _fallback_eligible(primary):
+            fallback = probes.get(probe_file(m, "fallback"))
+            if fallback is None:
+                raise RunRefused(f"probe_missing:{m}")
+            if probe_passes(fallback):
+                variant = "fallback"
+            else:
+                excluded += list(fallback.get("problems") or [])
+        temperature = s["temperature"]
+        if variant is None:
+            out[m] = Choice(m, m, None, None, temperature, {"temperature_label": temperature_label(temperature)},
+                            tuple(excluded) or ("no_passing_probe",))
+            continue
+        settings = dict(s[variant])
+        b = s["batch_id"]
+        model_id = b if b is not None and _batch_answers(probes.get(probe_file(b, variant))) else m
+        labels = {"reasoning_label": reasoning_label(settings), "temperature_label": temperature_label(temperature)}
+        out[m] = Choice(model_id, m, variant, settings, temperature, labels)
+    if all(c.variant is None for c in out.values()):
+        raise RunRefused("no_frontier_model_passed", {m: list(c.excluded) for m, c in out.items()})
+    return out
+
+
+def read_probes(root: Path, probe_plan: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """The probe records on disk under ``root``, by the probe plan's ``out`` paths (a probe not made is absent)."""
+    paths_ = [e["out"] for e in probe_plan["probes"]]
+    return {p: json.loads((root / p).read_text()) for p in paths_ if (root / p).is_file()}
+
+
+# --- the representative tariffs ---------------------------------------------------------------------------------------
+
+CONDITIONS = {"bm25": "bm25_k5", "oracle": "value_pages"}  # name part -> condition
+
+
+def representative_name(condition: str, model: str) -> str:
+    part = next(k for k, v in CONDITIONS.items() if v == condition)
+    return f"frontier-rep-{part}-{SHORT[model]}"
+
+
+def representative(rows: Sequence[Mapping[str, Any]]) -> Mapping[str, Any]:
+    """The representative rule on one population's instance entries: the one whose ``approx_tokens`` is closest to
+    the median, ties to the smallest sha256(label)."""
+    sizes = sorted(int(r["approx_tokens"]) for r in rows)
+    mid = len(sizes) // 2
+    median = Fraction(sizes[mid]) if len(sizes) % 2 else Fraction(sizes[mid - 1] + sizes[mid], 2)
+    return min(rows, key=lambda r: (abs(int(r["approx_tokens"]) - median), plan_mod.sha_order(r["label"])))
+
+
+def _median(rows: Sequence[Mapping[str, Any]]) -> float:
+    return float(statistics.median(int(r["approx_tokens"]) for r in rows))
+
+
+@dataclass(frozen=True)
+class FrontierSources:
+    """What the frontier plans are built from, all committed or pinned files under ``root``: the retrieval-default
+    plan (BM25 k = 5), the two oracle population plans, their value pages merged (label -> pages, read through the
+    files they pin), the probe plan and the probe records."""
+
+    root: Path
+    split_sha256: str
+    bm25_plan: Mapping[str, Any]
+    long_pop: Mapping[str, Any]
+    short_pop: Mapping[str, Any]
+    value_pages: Mapping[str, list[int]]
+    probe_plan: Mapping[str, Any]
+    probes: Mapping[str, Mapping[str, Any]]
+
+    def population(self, group: str) -> list[dict[str, Any]]:
+        return list((self.long_pop if group == "long" else self.short_pop)["instances"])
+
+    def representatives(self) -> dict[str, Mapping[str, Any]]:
+        """Per length group (short, then long), its representative instance's population entry."""
+        return {g: representative(self.population(g)) for g in ("short", "long")}
+
+
+def _json(path: Path) -> Any:
+    return json.loads(path.read_text())
+
+
+def load_sources(root: Path, split_sha256: str) -> FrontierSources:
+    """The sources under ``root``; refuses ``pages_sent_changed`` when a population plan's page-list file is not the
+    one it pins."""
+    long_pop, short_pop = _json(root / LONG_POP), _json(root / SHORT_POP)
+    pages: dict[str, list[int]] = {}
+    for pop in (long_pop, short_pop):
+        lists = oracle.read_pages(pop, root)
+        if lists is None:
+            raise RunRefused("pages_sent_changed", pop.get("name"))
+        pages |= lists
+    probe_plan = _json(root / PROBE_PLAN)
+    return FrontierSources(root, split_sha256, _json(root / BM25_PLAN), long_pop, short_pop, pages, probe_plan,
+                           read_probes(root, probe_plan))
+
+
+def _sha256_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _representative_block(src: FrontierSources) -> dict[str, Any]:
+    reps = src.representatives()
+    return {g: {"label": r["label"], "approx_tokens": r["approx_tokens"],
+                "median_approx_tokens": _median(src.population(g)), "population_n": len(src.population(g))}
+            for g, r in reps.items()}
+
+
+def _common(src: FrontierSources) -> dict[str, Any]:
+    base = src.bm25_plan
+    return {"experiment": EXPERIMENT, "split_sha256": src.split_sha256, "baselines": list(BASELINES),
+            "max_schema_retries": plan_mod.MAX_SCHEMA_RETRIES, "samples": 1, "order": "sha256(label)",
+            "prompt": dict(base["prompt"]), "versions": dict(base["versions"]), "v5_source": dict(base["v5_source"]),
+            "sub_budget_usd": SUB_BUDGET_USD, **RULES, "cached_jobs_free": True, "run_once": True,
+            "shrink_order": []}
+
+
+def _entries(src: FrontierSources, condition: str, labels: Sequence[str]) -> list[dict[str, Any]]:
+    """The labels' instance entries in sha256(label) order: the retrieval-default plan's (BM25) or the population
+    plans' (value pages)."""
+    pool = src.bm25_plan["instances"] if condition == "bm25_k5" else src.population("short") + src.population("long")
+    by = {i["label"]: i for i in pool}
+    return [copy.deepcopy(by[lab]) for lab in sorted(labels, key=plan_mod.sha_order)]
+
+
+def _plan(src: FrontierSources, name: str, choice: Choice, labels: Sequence[str],
+          frontier: dict[str, Any]) -> tuple[dict[str, Any], dict[str, list[int]] | None]:
+    """One frontier plan (one model, the condition its ``frontier`` block names) and, for value pages, its page
+    lists."""
+    assert choice.settings is not None, "an excluded model gets no plan"
+    condition = frontier["condition"]
+    instances = _entries(src, condition, labels)
+    models_ = {choice.model_id: dict(choice.settings)}
+    given = "BM25 k = 5 pages" if condition == "bm25_k5" else f"the answer key's value pages; {preflight.ORACLE_LABEL}"
+    plan: dict[str, Any] = {"plan": f"{NAMES[choice.base]}: the retry baseline (B1 and B2) with {given}",
+                            "name": name, "run_dir": run_dir(name), **_common(src)}
+    lists = None
+    if condition == "bm25_k5":
+        plan["retrieval"] = copy.deepcopy(src.bm25_plan["retrieval"])
+    else:
+        lists = {i["label"]: list(src.value_pages[i["label"]]) for i in instances}
+        plan |= {"oracle": True, "oracle_label": preflight.ORACLE_LABEL, "condition": condition,
+                 "pages_file": oracle.pages_file(name), "pages_sha256": oracle.sha256_text(oracle.pages_text(lists)),
+                 "pages_sent_total": sum(len(p) for p in lists.values())}
+    worst = plan_mod.worst_by_model(instances, [choice.model_id], models_,
+                                    plan["prompt"]["retry_overhead_tokens_est"])
+    plan |= {"instances": instances,
+             "calls_per_instance": [{"model": choice.model_id, "sample_index": 0, "temperature": choice.temperature}],
+             "models": models_, "worst_case_usd": worst, "slice_usd": plan_mod.ceil_cents(worst["total"]),
+             "frontier": frontier}
+    plan["per_instance_cap_usd"] = oracle.cap_of(oracle.job_worsts(plan))
+    return plan, lists
+
+
+def _representative_frontier(src: FrontierSources, choices: Mapping[str, Choice]) -> dict[str, Any]:
+    """The ``frontier`` block every representative plan shares (its condition is added per plan)."""
+    return {"step": "representative", "probe_plan_sha256": _sha256_file(src.root / PROBE_PLAN),
+            "settings": {c.model_id: c.entry() for c in choices.values() if c.variant is not None},
+            "excluded": {m: list(c.excluded) for m, c in choices.items() if c.variant is None},
+            "representative": _representative_block(src)}
+
+
+def build_representative_plans(src: FrontierSources
+                               ) -> dict[str, tuple[dict[str, Any], dict[str, list[int]] | None]]:
+    """One plan per included model and condition, in sequence order, by name, each with its page lists (value
+    pages) or None (BM25). Refuses as ``choose_models`` does."""
+    choices = choose_models(src.probe_plan, src.probes)
+    shared = _representative_frontier(src, choices)
+    labels = [r["label"] for r in src.representatives().values()]
+    out = {}
+    for condition in CONDITIONS.values():
+        for m in MODELS:
+            if choices[m].variant is not None:
+                name = representative_name(condition, m)
+                out[name] = _plan(src, name, choices[m], labels, {"condition": condition} | copy.deepcopy(shared))
+    return out
+
+
+# --- the validator ----------------------------------------------------------------------------------------------------
+
+RUN_DIRS = frozenset(run_dir(n) for n in (*REPRESENTATIVE_NAMES, *SUBSET_NAMES))
+
+
+def _settings_ok(model: str, settings: dict[str, Any]) -> list[str]:
+    base = base_of(model)
+    if base not in MODELS:
+        return [f"model_not_frontier:{model}"]
+    return [] if settings in (PRIMARY, PRIMARY_8192, forced(base)) else [f"model_settings_not_frontier:{model}"]
+
+
+def _temperature_of(model: str) -> float | None:
+    return TEMPERATURE.get(base_of(model), 0.0)
+
+
+def _name_parts(name: str) -> tuple[str, str, str] | None:
+    """(step, condition, base model) of a frontier plan name, None for any other name."""
+    for step, names in (("representative", REPRESENTATIVE_NAMES), ("subset", SUBSET_NAMES)):
+        if name in names:
+            *_, part, key = name.split("-")
+            return step, CONDITIONS[part], next(m for m, k in SHORT.items() if k == key)
+    return None
+
+
+def _cap_problem(plan: Mapping[str, Any]) -> bool:
+    try:
+        worsts = oracle.job_worsts(plan)
+    except (KeyError, ValueError, TypeError, models.ModelNotAllowed):
+        return True
+    return not worsts or plan.get("per_instance_cap_usd") != oracle.cap_of(worsts)
+
+
+def _step_problem(plan: Mapping[str, Any], parts: tuple[str, str, str] | None) -> bool:
+    f = plan.get("frontier")
+    calls = plan.get("calls_per_instance") or []
+    if parts is None or not isinstance(f, Mapping) or len(calls) != 1:
+        return True
+    step, condition, base = parts
+    model = calls[0].get("model")
+    return (f.get("step"), f.get("condition"), plan.get("run_dir"), base_of(str(model)), list(plan.get("models") or [])
+            ) != (step, condition, run_dir(str(plan.get("name"))), base, [model]) or step != "representative"
+
+
+def _instance_problems(plan: Mapping[str, Any], src: FrontierSources, condition: str) -> list[str]:
+    problems = []
+    instances = plan.get("instances", [])
+    if condition == "bm25_k5":
+        if "oracle" in plan:
+            problems.append("oracle_flag_mismatch")
+        if plan.get("retrieval") != src.bm25_plan.get("retrieval"):
+            problems.append("retrieval_settings_changed")
+        expected = {i["label"]: i for i in src.bm25_plan["instances"]}
+    else:
+        if plan.get("oracle") is not True or plan.get("oracle_label") != preflight.ORACLE_LABEL:
+            problems.append("oracle_flag_mismatch")
+        expected = {i["label"]: i for i in src.population("short") + src.population("long")}
+    if any(expected.get(i.get("label")) != i for i in instances):
+        problems.append("instance_entry_changed")
+    if condition == "value_pages":
+        if any("pages_sent" in i for i in instances):
+            problems.append("pages_sent_in_plan")
+        pages = oracle.pages_problems(plan, src.root)
+        lists = oracle.read_pages(plan, src.root)
+        if not pages and any(lists[lab] != src.value_pages.get(lab) for lab in lists or {}):
+            pages = ["pages_sent_changed"]  # re-pinned pages that are not the oracle diagnostic's
+        problems += pages
+    groups = {g: {i["label"] for i in src.population(g)} for g in ("short", "long")}
+    if any(i.get("label") not in groups[preflight.group_of(i)] for i in instances):
+        problems.append("instance_not_in_population")
+    return problems
+
+
+def _settings_problem(plan: Mapping[str, Any], src: FrontierSources) -> bool:
+    """The plan's model id, settings and ``frontier`` settings and exclusions are not what the settings and batch
+    rules give on the probe records (or the rules give nothing: a probe record missing or no model passed)."""
+    try:
+        choices = choose_models(src.probe_plan, src.probes)
+    except RunRefused:
+        return True
+    calls = plan.get("calls_per_instance") or []
+    model = calls[0].get("model") if calls else None
+    choice = choices.get(base_of(str(model)))
+    shared = _representative_frontier(src, choices)
+    f = plan.get("frontier") or {}
+    return (choice is None or choice.variant is None or model != choice.model_id
+            or plan.get("models") != {choice.model_id: choice.settings}
+            or (f.get("settings"), f.get("excluded")) != (shared["settings"], shared["excluded"]))
+
+
+def validate_frontier_plan(plan: dict[str, Any], root: Path, split_sha256: str) -> list[str]:
+    """Problems that make a frontier plan unrunnable (codes only): the shared single-call rules on this sub-budget
+    (frontier models at their pre-stated settings and temperatures, the frontier run directories); the ``frontier``
+    block's step, condition, run directory and single model; the probe plan it was written from and the settings the
+    probe records give; the pre-stated rules and the per-instance cap; each condition's own entries and pages; every
+    instance in its length group's population; and, for a representative plan, the representative instances."""
+    parts = _name_parts(str(plan.get("name")))
+    representative_step = parts is not None and parts[0] == "representative"
+    problems = plan_mod.single_call_problems(
+        plan, root, split_sha256, experiment=EXPERIMENT, settings_ok=_settings_ok, limit_usd=SUB_BUDGET_USD,
+        run_dir_ok=RUN_DIRS.__contains__, temperature_of=_temperature_of, worst_fits_slice=representative_step)
+    if _step_problem(plan, parts):
+        problems.append("step_changed")
+    try:
+        src = load_sources(root, split_sha256)
+    except RunRefused:
+        return [*problems, "pages_sent_changed"]
+    f = plan.get("frontier") if isinstance(plan.get("frontier"), Mapping) else {}
+    if f.get("probe_plan_sha256") != _sha256_file(root / PROBE_PLAN):
+        problems.append("probe_plan_changed")
+    if _settings_problem(plan, src):
+        problems.append("settings_not_the_rule's")
+    if any(plan.get(k) != v for k, v in RULES.items()) or plan.get("cached_jobs_free") is not True \
+            or plan.get("shrink_order") != []:
+        problems.append("rules_changed")
+    if _cap_problem(plan):
+        problems.append("per_instance_cap_mismatch")
+    if parts is not None:
+        problems += _instance_problems(plan, src, parts[1])
+    if representative_step:
+        reps = [r["label"] for r in src.representatives().values()]
+        if sorted(i.get("label") for i in plan.get("instances", [])) != sorted(reps) \
+                or f.get("representative") != _representative_block(src):
+            problems.append("not_the_representative_instances")
+    return problems

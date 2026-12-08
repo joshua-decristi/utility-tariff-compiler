@@ -22,7 +22,7 @@ from tariff_compiler.compiler.baselines import (
     SliceExhausted,
     SliceGuard,
 )
-from tariff_compiler.devrun import commands
+from tariff_compiler.devrun import commands, frontier_plans
 from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.devrun.commands import target_run
 from tariff_compiler.devrun.m4score import build_insts
@@ -362,15 +362,21 @@ def test_an_oracle_run_sends_the_answer_pages_in_the_retrieval_format(tmp_path):
 
 def test_dev_run_sends_an_oracle_plan_down_the_oracle_path_only(tmp_path, monkeypatch):
     plan = {"oracle": True, "run_dir": oracle.run_dir(STEP_NAMES[0]), "instances": []}
-    plan_path = tmp_path / "plan.json"
-    plan_path.write_text(json.dumps(plan))
+    frontier = {"oracle": True, "run_dir": "runs/frontier-rep-oracle-gpt", "instances": [],
+                "frontier": {"step": "representative", "condition": "value_pages"}}
     seen = []
     monkeypatch.setattr(commands, "_run_deps", lambda *a: SimpleNamespace(env=None))
     monkeypatch.setattr(commands.run_mod, "run_dev", lambda deps, **kw: seen.append(kw) or {})
-    commands.dev_run(plan_path=plan_path)
-    assert [(kw.get("oracle"), kw.get("validate")) for kw in seen] == [(True, oracle.validate_oracle_plan)]
+    for p in (plan, frontier):
+        plan_path = tmp_path / "plan.json"
+        plan_path.write_text(json.dumps(p))
+        commands.dev_run(plan_path=plan_path)
+    assert [(kw.get("oracle"), kw.get("validate")) for kw in seen] == [
+        (True, oracle.validate_oracle_plan), (True, frontier_plans.validate_frontier_plan)]
     assert commands.plan_validator(plan) is oracle.validate_oracle_plan
     assert commands.plan_validator(plan | {"retrieval": {"k": 5}}) is oracle.validate_oracle_plan
+    bm25 = {k: v for k, v in frontier.items() if k != "oracle"} | {"retrieval": {"k": 5}}
+    assert commands.plan_validator(bm25) is frontier_plans.validate_frontier_plan
 
 
 def _edit_pages(p, root):

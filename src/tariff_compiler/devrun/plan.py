@@ -642,22 +642,38 @@ def dropped_before(marker: Mapping[str, Any]) -> list[str]:
     return [lab for lab in str(marker.get(DROPPED_LABELS, "")).split(",") if lab]
 
 
+def _calls_problem(calls: Sequence[Mapping[str, Any]],
+                   temperature_of: Callable[[str], float | None] | None) -> str | None:
+    """A call that is not sample 0 at temperature 0, or (given ``temperature_of``) not at the temperature it pins for
+    the call's model; None when every call is."""
+    if temperature_of is None:
+        bad = any(c.get("sample_index") != 0 or c.get("temperature") != 0.0 for c in calls)
+        return "calls_not_sample_0_at_temperature_0" if bad else None
+    bad = any(c.get("sample_index") != 0 or "temperature" not in c
+              or c["temperature"] != temperature_of(str(c.get("model"))) for c in calls)
+    return "calls_not_sample_0_at_pinned_temperature" if bad else None
+
+
 def single_call_problems(plan: dict[str, Any], root: Path, split_sha256: str, *, experiment: str,
                          settings_ok: Callable[[str, dict[str, Any]], list[str]], limit_usd: float,
-                         run_dir_ok: Callable[[str], bool]) -> list[str]:
+                         run_dir_ok: Callable[[str], bool],
+                         temperature_of: Callable[[str], float | None] | None = None,
+                         worst_fits_slice: bool = True) -> list[str]:
     """The rules every further single-call plan shares (codes only): it charges ``experiment`` on the split in use;
     its models are allowed and their settings pass ``settings_ok``; B1 and B2 with one retry, sample 0 at temperature
-    0, instances in sha256(label) order; the prompt is the pinned one; the worst case is the instances' (B2 per model)
-    and what is left after the shrink order fits the slice, which fits min(``limit_usd``, the plan's sub-budget); the
-    run directory passes ``run_dir_ok``. The worst case is recomputed only when every model can be priced."""
+    0 (or, given ``temperature_of``, at the temperature it pins for the call's model, None meaning none sent),
+    instances in sha256(label) order; the prompt is the pinned one; the worst case is the instances' (B2 per model)
+    and what is left after the shrink order fits the slice (unless ``worst_fits_slice`` is False: a plan sized from
+    measured cost), which fits min(``limit_usd``, the plan's sub-budget); the run directory passes ``run_dir_ok``. The
+    worst case is recomputed only when every model can be priced."""
     problems = preflight.identity_problems(plan, experiment, split_sha256)
     models = [c["model"] for c in plan.get("calls_per_instance", [])]
     settings = plan.get("models") or {}
     problems += preflight.model_problems(models, lambda m: settings.get(m) or {}, settings_ok)
     if plan.get("max_schema_retries") != MAX_SCHEMA_RETRIES or plan.get("baselines") != list(BASELINES):
         problems.append("baselines_or_retries_changed")
-    if any(c.get("sample_index") != 0 or c.get("temperature") != 0.0 for c in plan.get("calls_per_instance", [])):
-        problems.append("calls_not_sample_0_at_temperature_0")
+    if bad_calls := _calls_problem(plan.get("calls_per_instance", []), temperature_of):
+        problems.append(bad_calls)
     labels = [i["label"] for i in plan.get("instances", [])]
     if labels != sorted(labels, key=sha_order) or len(set(labels)) != len(labels):
         problems.append("instances_not_in_sha256_order")
@@ -676,7 +692,7 @@ def single_call_problems(plan: dict[str, Any], root: Path, split_sha256: str, *,
         order = list(plan.get("shrink_order") or [])
         if not set(order) <= set(models) or len(order) >= len(models):
             problems.append("shrink_order_invalid")
-        elif sum(recomputed[m] for m in models if m not in order) > plan.get("slice_usd", 0):
+        elif worst_fits_slice and sum(recomputed[m] for m in models if m not in order) > plan.get("slice_usd", 0):
             problems.append("worst_case_over_slice_after_shrink")
     if plan.get("slice_usd", 1e9) > min(limit_usd, plan.get("sub_budget_usd", 0)):
         problems.append("slice_over_limit")

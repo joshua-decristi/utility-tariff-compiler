@@ -367,6 +367,13 @@ def cmd_plan_frontier_probes(args: argparse.Namespace) -> None:
     print(json.dumps(plan_frontier_probes(), indent=2))
 
 
+@_refusable
+def cmd_plan_frontier_representative(args: argparse.Namespace) -> None:
+    from tariff_compiler.devrun.commands import plan_frontier_representative
+
+    print(json.dumps(plan_frontier_representative(), indent=2))
+
+
 def cmd_plan_m4(args: argparse.Namespace) -> None:
     from tariff_compiler.devrun.commands import plan_m4
 
@@ -598,6 +605,11 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("plan-frontier-probes", help="($0) write prereg/frontier-probe-plan.json: the frontier models' "
                    "pre-stated rules and settings, and one probe entry per model id and settings variant with the "
                    "record path for `utc probe --out`").set_defaults(fn=cmd_plan_frontier_probes)
+    sub.add_parser("plan-frontier-representative", help="($0) write the representative-tariff plans "
+                   "prereg/frontier-rep-<bm25|oracle>-<gpt|gemini>-plan.json: each frontier model that passed its "
+                   "probe, at the settings its probe records give, on the short and the long instance closest to "
+                   "their population's median size; the value-pages plans are the oracle diagnostic (uses the answer "
+                   "key; not a system)").set_defaults(fn=cmd_plan_frontier_representative)
     sub.add_parser("plan-m4", help="write prereg/m4-dev-plan.json (repair loop + B2-n on GLM, worst cases, R_max/n/tau "
                    "rules)").set_defaults(fn=cmd_plan_m4)
     for name, fn, what in (("m4-loop-run", cmd_m4_loop_run, "the repair loop (GLM, V0-V2 feedback)"),
