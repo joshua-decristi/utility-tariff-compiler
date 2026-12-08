@@ -1,7 +1,8 @@
 """The retrieval commands, wired to the pinned bench, the extracted pages and the committed plans:
 ``utc retrieval-recall`` (the free measure), ``utc plan-retrieval`` (the k plans), ``utc plan-retrieval-default``
-(the default-k plan, after the k runs are scored) and ``utc dev-retrieval-report`` (``docs/dev-retrieval.md``). The
-runs themselves are the existing runner's: ``utc dev-run --plan`` and ``utc dev-score --plan``.
+(the default-k plan, after the k runs are scored), ``utc plan-oracle`` (the oracle diagnostic's plans and their
+git-ignored page lists) and ``utc dev-retrieval-report`` (``docs/dev-retrieval.md``). The runs themselves are the
+existing runner's: ``utc dev-run --plan`` and ``utc dev-score --plan``.
 
 Dev instances only: every command re-checks the split (``preflight.check_dev``) before any document is loaded, and
 writes IDs, counts and numbers only. Holdout instances appear in totals, never by ID.
@@ -10,6 +11,7 @@ writes IDs, counts and numbers only. Holdout instances appear in totals, never b
 from __future__ import annotations
 
 import json
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -17,7 +19,7 @@ from tariff_compiler import holdout, paths, pipeline
 from tariff_compiler.data import urdb
 from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.devrun import wiring
-from tariff_compiler.retrieval import plans, query, recall, report
+from tariff_compiler.retrieval import oracle, oracle_plans, plans, query, recall, report
 from tariff_compiler.runs import preflight
 from tariff_compiler.spike import wiring as spike_wiring
 
@@ -31,8 +33,7 @@ def retrieval_recall(out: Path | None = None) -> dict[str, Any]:
     bench = wiring.pinned_bench()
     rows, refused = preflight.dev_checked(bench)
     docs = preflight.load_documents({"instances": rows}, spike_wiring.pages_loader())
-    wanted = {r["label"] for r in rows}
-    records = {r["label"]: urdb.row_to_urdb_json(r) for r in urdb.iter_snapshot_rows() if r.get("label") in wanted}
+    records = _records({r["label"] for r in rows})
     lock = holdout.load()
     found = recall.measure(rows, descriptor_of=wiring.row_descriptor, record_of=records.__getitem__,
                            pages_of=docs.__getitem__, holdout_utilities=lock.holdout)
@@ -48,6 +49,11 @@ def retrieval_recall(out: Path | None = None) -> dict[str, Any]:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
     return summary
+
+
+def _records(labels: set[str]) -> dict[str, dict[str, Any]]:
+    """The URDB records (the answer key) of the given labels."""
+    return {r["label"]: urdb.row_to_urdb_json(r) for r in urdb.iter_snapshot_rows() if r.get("label") in labels}
 
 
 # --- the arm's plans ---------------------------------------------------------------------------------------------
@@ -87,6 +93,31 @@ def plan_retrieval_default() -> dict[str, Any]:
     built = plans.build_default_plans(_sources(), scores)
     files = {"default": plans.DEFAULT_PLAN[0], "fallback": plans.FALLBACK_PLAN[0]}
     return {"default_k": built["default"]["default_k"], **{name: _write(files[name], p) for name, p in built.items()}}
+
+
+def plan_oracle(src: plans.Sources | None = None,
+                record_of: Callable[[str], Mapping[str, Any]] | None = None) -> dict[str, Any]:
+    """$0: the oracle diagnostic's five plans (``oracle_plans.build_oracle_plans``), each written once to ``prereg/``
+    under ``src.root``, then its page lists to the git-ignored file it pins (a plan refused as different is never
+    followed by an overwritten page-list file). Defaults: the real inputs and the URDB records of the dev-checked
+    instances. Totals only."""
+    if src is None:
+        src = _sources()
+        records = _records({r["label"] for r in preflight.dev_checked(src.bench)[0]})
+        record_of = records.__getitem__
+    assert record_of is not None, "record_of comes with src"
+    out: dict[str, Any] = {"steps": {}}
+    for name, (plan, lists) in oracle_plans.build_oracle_plans(src, record_of).items():
+        pipeline.write_plan_once(src.root / oracle.plan_file(name), plan)
+        side = src.root / oracle.pages_file(name)
+        side.parent.mkdir(parents=True, exist_ok=True)
+        side.write_text(oracle.pages_text(lists))
+        out["steps"][name] = {"path": oracle.plan_file(name), "n": len(plan["instances"]),
+                              "worst_case_usd": plan["worst_case_usd"], "per_instance_cap_usd":
+                                  plan["per_instance_cap_usd"]}
+        out["steps_worst_case_total_usd"] = plan["steps_worst_case_total_usd"]
+        out["population"] = plan["population"]
+    return out
 
 
 # --- the report --------------------------------------------------------------------------------------------------

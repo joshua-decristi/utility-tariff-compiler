@@ -326,6 +326,13 @@ def cmd_plan_retrieval_default(args: argparse.Namespace) -> None:
     print(json.dumps(plan_retrieval_default(), indent=2))
 
 
+@_refusable
+def cmd_plan_oracle(args: argparse.Namespace) -> None:
+    from tariff_compiler.retrieval.commands import plan_oracle
+
+    print(json.dumps(plan_oracle(), indent=2))
+
+
 def cmd_dev_retrieval_report(args: argparse.Namespace) -> None:
     from tariff_compiler.retrieval.commands import retrieval_report
 
@@ -601,6 +608,9 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("plan-retrieval-default", help="($0, after the three k runs are scored) pick the default k by the "
                    "plans' rule and write prereg/retrieval-default-plan.json (every dev instance, GLM and DeepSeek; "
                    "the fallback plan too when the default k is 10)").set_defaults(fn=cmd_plan_retrieval_default)
+    sub.add_parser("plan-oracle", help="($0) write the oracle diagnostic's five plan files prereg/oracle-*-plan.json "
+                   "and their git-ignored page lists under data/work/oracle-pages/ (the answer key's pages; not a "
+                   "system)").set_defaults(fn=cmd_plan_oracle)
     s = sub.add_parser("dev-retrieval-report", help="($0) docs/dev-retrieval.md from the committed recall file, the "
                        "retrieval runs' scores and the whole-document baselines ('not run yet' where a run is missing)")
     s.add_argument("--out", type=Path, default=None,

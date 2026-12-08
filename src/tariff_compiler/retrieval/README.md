@@ -14,11 +14,14 @@ instead of the whole document.
 - `plans.py`: the paid plans the existing runner runs (`utc dev-run --plan`, `utc dev-score --plan`): GLM's retry
   baseline on the top k pages for k = 3, 5, 10 on the long tune instances; then the default k (most correct, ties
   to the smaller k) on every dev instance with GLM and DeepSeek, DeepSeek shrunk first, then k = 10 to 5.
+- `oracle.py`: the oracle diagnostic's plans (the retry baseline given the answer key's pages; not a system): steps,
+  rules, validator. `oracle_plans.py`: their writer, the only module outside the recall measure reading the answer
+  key; the page lists go to git-ignored files the plans pin by sha256.
 - `report.py`: each arm's rows by document length (its score's `by_length`, written by `utc dev-score --plan`)
   beside the whole-document baseline.
 - `commands.py`: real-data wiring, dev only, checked before any document loads: `utc retrieval-recall` ->
-  `runs/dev-retrieval/recall.json`; `utc plan-retrieval`; `utc plan-retrieval-default`; `utc dev-retrieval-report`
-  -> `docs/dev-retrieval.md` (both reports take `--out PATH` to write elsewhere).
+  `runs/dev-retrieval/recall.json`; `utc plan-retrieval`; `utc plan-retrieval-default`; `utc plan-oracle`;
+  `utc dev-retrieval-report` -> `docs/dev-retrieval.md` (both reports take `--out PATH` to write elsewhere).
 
 ## Public interface
 
@@ -26,11 +29,12 @@ instead of the whole document.
 `query.query_terms`, `query.select_pages`, `query.settings`, `query.GENERIC_TERMS`, `query.DESCRIPTOR_FIELDS`,
 `query.K_GRID`; `recall.answer_pages`, `recall.measure`, `recall.summarize`; `plans.Sources`,
 `plans.build_k_plans`, `plans.build_default_plans`, `plans.choose_k`, `plans.validate_retrieval_plan`,
-`plans.read_k_scores`; `report.whole_document`, `report.render`; `commands.*`.
+`plans.read_k_scores`; `oracle.STEPS`, `oracle.validate_oracle_plan`; `oracle_plans.build_oracle_plans`;
+`report.whole_document`, `report.render`; `commands.*`.
 
 ## What it does not do
 
 - No embeddings and no model call: the ranking is a function of the page text and the query alone.
-- The answer key (the URDB record and anything derived from it) never shapes a query or a page choice.
+- The answer key (the URDB record) never shapes a query or a retrieved page; only the oracle diagnostic gets its pages.
 - Nothing is written to disk: an index is built in memory from the extracted pages each time it is needed.
 - It sends nothing and spends nothing itself; runs go through the existing runner, its guard and its cache.
