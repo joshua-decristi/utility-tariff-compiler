@@ -1,5 +1,5 @@
-"""``utc dev-rehearsal`` and ``utc dev-scorecard``: their summaries and pages (and the rehearsal's chart), written
-from the committed runs ($0)."""
+"""``utc dev-rehearsal``, ``utc dev-scorecard`` and ``utc dev-oracle-report``: their summaries and pages (and the
+rehearsal's chart), written from the committed runs ($0)."""
 
 from __future__ import annotations
 
@@ -8,13 +8,15 @@ from pathlib import Path
 from typing import Any
 
 from tariff_compiler import holdout, paths
-from tariff_compiler.analysis import chart, rehearsal, report, scorecard, scorecard_page
+from tariff_compiler.analysis import chart, oracle_report, rehearsal, report, scorecard, scorecard_page
 
 SUMMARY = Path("runs/dev-rehearsal/summary.json")
 PAGE = Path("docs/dev-rehearsal.md")
 CHART = Path("docs") / report.CHART
 SCORECARD_SUMMARY = Path("runs/dev-scorecard/summary.json")
 SCORECARD_PAGE = Path("docs/dev-scorecard.md")
+ORACLE_SUMMARY = Path("runs/dev-oracle/summary.json")
+ORACLE_PAGE = Path("docs/dev-oracle.md")
 
 
 def dev_rehearsal(root: Path | None = None, out: Path | None = None) -> dict[str, Any]:
@@ -48,3 +50,19 @@ def dev_scorecard(root: Path | None = None, out: Path | None = None) -> dict[str
     written = [SCORECARD_SUMMARY, SCORECARD_PAGE] if out is None else \
         [base / r for r in (SCORECARD_SUMMARY, SCORECARD_PAGE)]
     return {"arms": len(s["arms"]), "written": [str(w) for w in written]}
+
+
+def dev_oracle_report(root: Path | None = None, out: Path | None = None) -> dict[str, Any]:
+    """Like ``dev_scorecard``: reads the committed oracle plans and runs under ``root`` and writes the oracle report's
+    summary and page at the same relative paths under ``out`` (default: ``root``). Returns counts and the written
+    paths only."""
+    root = paths.ROOT if root is None else root
+    s = oracle_report.summarize(root)
+    base = root if out is None else Path(out)
+    for rel in (ORACLE_SUMMARY, ORACLE_PAGE):
+        (base / rel).parent.mkdir(parents=True, exist_ok=True)
+    (base / ORACLE_SUMMARY).write_text(json.dumps(s, indent=1) + "\n")
+    (base / ORACLE_PAGE).write_text(oracle_report.render(s))
+    written = [ORACLE_SUMMARY, ORACLE_PAGE] if out is None else [base / r for r in (ORACLE_SUMMARY, ORACLE_PAGE)]
+    return {"steps_scored": sum(st["scored"] for st in s["steps"]), "evaluated": s["decision"]["evaluated"],
+            "written": [str(w) for w in written]}

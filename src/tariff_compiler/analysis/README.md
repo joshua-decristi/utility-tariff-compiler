@@ -20,12 +20,18 @@ every page and chart it writes says "DEV REHEARSAL, not a result".
   false flags, correction, incorrect outputs accepted, coverage and $, from fields the scorers already stored; a
   measure an arm has no notion of is a dash with its reason, an unknown fact is left out and counted. Written by
   `utc dev-scorecard` to `runs/dev-scorecard/summary.json` and `docs/dev-scorecard.md` (`--out DIR` as above).
+- `oracle_report.py`: the oracle diagnostic (the retry baseline given the answer key's pages; not a system) beside
+  BM25 k = 5 and the whole document on the oracle plans' populations, its pre-stated decision rule, BM25's recall of
+  the answer key's pages. Written by `utc dev-oracle-report` to `runs/dev-oracle/summary.json` and
+  `docs/dev-oracle.md` (`--out DIR` as above); it reads no page list.
 
 ## Public interface
 
 `stats.*`; `arms.ARMS`, `arms.Outcome`; `rehearsal.summarize`, `rehearsal.load_all`, `rehearsal.PAIRS`,
 `rehearsal.MARK`; `chart.render`; `report.render`; `scorecard.load`, `scorecard.summarize`, `scorecard.cell`, `scorecard.card`;
-`scorecard_page.render`; `commands.dev_rehearsal`, `commands.dev_scorecard`.
+`scorecard_page.render`, `scorecard_page.tune_value`, `scorecard_page.reasons`; `oracle_report.summarize`,
+`oracle_report.render`, `oracle_report.decide`; `commands.dev_rehearsal`, `commands.dev_scorecard`,
+`commands.dev_oracle_report`.
 
 ## What it does not do
 

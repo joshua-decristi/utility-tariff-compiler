@@ -15,8 +15,8 @@ instead of the whole document.
   baseline on the top k pages for k = 3, 5, 10 on the long tune instances; then the default k (most correct, ties
   to the smaller k) on every dev instance with GLM and DeepSeek, DeepSeek shrunk first, then k = 10 to 5.
 - `oracle.py`: the oracle diagnostic's plans (the retry baseline given the answer key's pages; not a system): steps,
-  rules, validator. `oracle_plans.py`: their writer, the only module outside the recall measure reading the answer
-  key; the page lists go to git-ignored files the plans pin by sha256.
+  rules, validator; reported by `utc dev-oracle-report`. `oracle_plans.py`: their writer, the only module outside
+  the recall measure reading the answer key; the page lists go to git-ignored files the plans pin by sha256.
 - `report.py`: each arm's rows by document length (its score's `by_length`, written by `utc dev-score --plan`)
   beside the whole-document baseline.
 - `commands.py`: real-data wiring, dev only, checked before any document loads: `utc retrieval-recall` ->

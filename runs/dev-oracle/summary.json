@@ -1,0 +1,849 @@
+{
+ "label": "dev",
+ "oracle_label": "oracle (uses the answer key; not a system)",
+ "measures": [
+  {
+   "key": "first_accuracy",
+   "name": "First-attempt accuracy",
+   "definition": "correct at full coverage of the arm's first complete output, before any retry or repair"
+  },
+  {
+   "key": "final_accuracy",
+   "name": "Final accuracy",
+   "definition": "correct at full coverage of the final output after the arm's own correction"
+  },
+  {
+   "key": "error_detection",
+   "name": "Error detection",
+   "definition": "of first outputs that are wrong, the share the arm's own checks flagged"
+  },
+  {
+   "key": "false_flag",
+   "name": "False flags",
+   "definition": "of first outputs that are correct, the share flagged"
+  },
+  {
+   "key": "correction",
+   "name": "Correction",
+   "definition": "of first outputs that are wrong, the share whose final output is correct"
+  },
+  {
+   "key": "right_to_wrong",
+   "name": "Right to wrong",
+   "definition": "the count of first outputs that are correct whose final output is wrong"
+  },
+  {
+   "key": "incorrect_accepted",
+   "name": "Incorrect accepted as valid",
+   "definition": "of the outputs the arm accepted (did not abstain on), the share that are wrong"
+  },
+  {
+   "key": "incorrect_accepted_of_all",
+   "name": "Incorrect accepted, of all",
+   "definition": "the count of accepted outputs that are wrong, over every instance"
+  },
+  {
+   "key": "runnable",
+   "name": "Coverage: runnable program",
+   "definition": "the share of instances whose final output is a runnable program"
+  },
+  {
+   "key": "accepted",
+   "name": "Coverage: accepted",
+   "definition": "the share of instances the arm accepted (1 - abstention)"
+  },
+  {
+   "key": "usd_per_instance",
+   "name": "$ per compilation",
+   "definition": "mean list $ per instance, cached calls counted"
+  },
+  {
+   "key": "usd_per_correct",
+   "name": "$ per correct",
+   "definition": "total list $ over the correct instances"
+  }
+ ],
+ "population": {
+  "long": {
+   "rule": "dev GT-R (status gtr) passing the dev check whose document is over doc_token_limit tokens, holdout utilities left out, at least one answer page; sha256(label) order",
+   "dev_checked": 113,
+   "refused_by_dev_check": 0,
+   "in_group": 39,
+   "holdout_left_out": 0,
+   "no_answer_pages": 0,
+   "n": 39,
+   "docs": 7,
+   "utilities": 5,
+   "value_pages_total": 118,
+   "region_pages_total": 250,
+   "region_ambiguous": 22
+  },
+  "short": {
+   "rule": "dev GT-R (status gtr) passing the dev check whose document is at most doc_token_limit tokens, holdout utilities left out, at least one answer page; sha256(label) order",
+   "dev_checked": 113,
+   "refused_by_dev_check": 0,
+   "in_group": 74,
+   "holdout_left_out": 15,
+   "no_answer_pages": 0,
+   "n": 59,
+   "docs": 30,
+   "utilities": 9,
+   "value_pages_total": 74,
+   "region_pages_total": 133,
+   "region_ambiguous": 3
+  }
+ },
+ "rules": {
+  "decision_rule": "Population: every long tune instance (document over 20k tokens, holdout utilities left out) with at least one answer page. Context limits accuracy if, on that long population, the better oracle condition beats BM25 k = 5 by at least 10 points averaged over the two models, with both differences positive. One-sided exact McNemar is reported, not gating. A \"no\" is written \"the answer key's pages do not lift accuracy over BM25\", and \"context is not the limit\" only if the region oracle also fails to beat GLM's whole-document row. On \"no\", the oracle study closes with its report.",
+  "decision_definitions": "Accuracy: the retry baseline's final output (B2) correct at full coverage (the scorecard's final accuracy). The two models: GLM and DeepSeek. BM25 k = 5: the committed retrieval-default run (k = 5). Paired instances of a condition: the population's instances scored (correct, incorrect or compile_failed) in all four of its rows (the condition on each model and BM25 k = 5 on each model) whose B2 job had its first attempt sent in all four. A job whose first attempt was not sent or was refused (a stopped run, a budget refusal) is left out of the pairs and counted; a job whose calls failed (an outage) stays in, scored compile_failed (failure_rule). Difference (points) for a model: 100 x (oracle correct - BM25 correct) / paired instances. A condition is eligible only if both of its models' oracle runs were scored; the better condition is the eligible one with the larger mean difference, a tie going to value pages. Yes: the better condition's mean difference is at least 10 points and both of its differences are greater than 0, in exact arithmetic. No eligible condition: the rule is not evaluated. Beat (region against GLM's whole document, on the instances scored and sent in both): strictly more correct; \"fails to beat\": equal or fewer. Partial: an oracle run whose rows enter the rule has a run marker that is not completed; the rule is then evaluated on the paired instances and the verdict says partial."
+ },
+ "steps": [
+  {
+   "step": 1,
+   "name": "oracle-value-pages-long-glm",
+   "plan": "prereg/oracle-value-pages-long-glm-plan.json",
+   "run_dir": "runs/oracle-value-pages-long-glm",
+   "model": "z-ai/glm-5.3-flash",
+   "condition": "value_pages",
+   "group": "long",
+   "status": "not run",
+   "scored": false,
+   "commit": null,
+   "cached_jobs": null,
+   "worst_case_usd": 0.172861,
+   "per_instance_cap_usd": 0.0051
+  },
+  {
+   "step": 2,
+   "name": "oracle-value-pages-long-deepseek",
+   "plan": "prereg/oracle-value-pages-long-deepseek-plan.json",
+   "run_dir": "runs/oracle-value-pages-long-deepseek",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "condition": "value_pages",
+   "group": "long",
+   "status": "not run",
+   "scored": false,
+   "commit": null,
+   "cached_jobs": null,
+   "worst_case_usd": 0.230698,
+   "per_instance_cap_usd": 0.0069
+  },
+  {
+   "step": 3,
+   "name": "oracle-region-long-glm",
+   "plan": "prereg/oracle-region-long-glm-plan.json",
+   "run_dir": "runs/oracle-region-long-glm",
+   "model": "z-ai/glm-5.3-flash",
+   "condition": "region",
+   "group": "long",
+   "status": "not run",
+   "scored": false,
+   "commit": null,
+   "cached_jobs": null,
+   "worst_case_usd": 0.188387,
+   "per_instance_cap_usd": 0.0058
+  },
+  {
+   "step": 4,
+   "name": "oracle-region-long-deepseek",
+   "plan": "prereg/oracle-region-long-deepseek-plan.json",
+   "run_dir": "runs/oracle-region-long-deepseek",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "condition": "region",
+   "group": "long",
+   "status": "not run",
+   "scored": false,
+   "commit": null,
+   "cached_jobs": null,
+   "worst_case_usd": 0.252941,
+   "per_instance_cap_usd": 0.0078
+  },
+  {
+   "step": 5,
+   "name": "oracle-value-pages-short-deepseek",
+   "plan": "prereg/oracle-value-pages-short-deepseek-plan.json",
+   "run_dir": "runs/oracle-value-pages-short-deepseek",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "condition": "value_pages",
+   "group": "short",
+   "status": "not run",
+   "scored": false,
+   "commit": null,
+   "cached_jobs": null,
+   "worst_case_usd": 0.331944,
+   "per_instance_cap_usd": 0.0067
+  }
+ ],
+ "long": [
+  {
+   "name": "Value pages, B2 GLM \u2014 oracle (uses the answer key; not a system)",
+   "model": "z-ai/glm-5.3-flash",
+   "condition": "value_pages",
+   "source": "runs/oracle-value-pages-long-glm",
+   "oracle": true,
+   "label": "oracle (uses the answer key; not a system)",
+   "step": "oracle-value-pages-long-glm",
+   "status": "not run"
+  },
+  {
+   "name": "Value pages, B2 DeepSeek \u2014 oracle (uses the answer key; not a system)",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "condition": "value_pages",
+   "source": "runs/oracle-value-pages-long-deepseek",
+   "oracle": true,
+   "label": "oracle (uses the answer key; not a system)",
+   "step": "oracle-value-pages-long-deepseek",
+   "status": "not run"
+  },
+  {
+   "name": "Region, B2 GLM \u2014 oracle (uses the answer key; not a system)",
+   "model": "z-ai/glm-5.3-flash",
+   "condition": "region",
+   "source": "runs/oracle-region-long-glm",
+   "oracle": true,
+   "label": "oracle (uses the answer key; not a system)",
+   "step": "oracle-region-long-glm",
+   "status": "not run"
+  },
+  {
+   "name": "Region, B2 DeepSeek \u2014 oracle (uses the answer key; not a system)",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "condition": "region",
+   "source": "runs/oracle-region-long-deepseek",
+   "oracle": true,
+   "label": "oracle (uses the answer key; not a system)",
+   "step": "oracle-region-long-deepseek",
+   "status": "not run"
+  },
+  {
+   "name": "BM25 k = 5, B2 GLM",
+   "model": "z-ai/glm-5.3-flash",
+   "condition": "bm25_k5",
+   "source": "runs/retrieval-default",
+   "oracle": false,
+   "status": "completed",
+   "not_sent": 0,
+   "cell": {
+    "n": 39,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "k": 14,
+     "n": 39,
+     "rate": 0.359,
+     "wilson95": [
+      0.2274,
+      0.5158
+     ],
+     "left_out": 0
+    },
+    "final_accuracy": {
+     "k": 14,
+     "n": 39,
+     "rate": 0.359,
+     "wilson95": [
+      0.2274,
+      0.5158
+     ],
+     "left_out": 0
+    },
+    "error_detection": {
+     "k": 11,
+     "n": 25,
+     "rate": 0.44,
+     "wilson95": [
+      0.2667,
+      0.6293
+     ],
+     "left_out": 0
+    },
+    "false_flag": {
+     "k": 0,
+     "n": 14,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.2153
+     ],
+     "left_out": 0
+    },
+    "correction": {
+     "k": 0,
+     "n": 25,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.1332
+     ],
+     "left_out": 0
+    },
+    "right_to_wrong": 0,
+    "incorrect_accepted": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "incorrect_accepted_of_all": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "runnable": {
+     "k": 35,
+     "n": 39,
+     "rate": 0.8974,
+     "wilson95": [
+      0.7642,
+      0.9594
+     ],
+     "left_out": 0
+    },
+    "accepted": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "usd_per_instance": {
+     "usd": 0.0003116,
+     "left_out": 0
+    },
+    "usd_per_correct": {
+     "usd": 0.0008681,
+     "left_out": 0
+    }
+   },
+   "input_tokens_per_instance": 6616.8,
+   "pages_sent_per_instance": 5.0
+  },
+  {
+   "name": "BM25 k = 5, B2 DeepSeek",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "condition": "bm25_k5",
+   "source": "runs/retrieval-default",
+   "oracle": false,
+   "status": "completed",
+   "not_sent": 0,
+   "cell": {
+    "n": 39,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "k": 14,
+     "n": 39,
+     "rate": 0.359,
+     "wilson95": [
+      0.2274,
+      0.5158
+     ],
+     "left_out": 0
+    },
+    "final_accuracy": {
+     "k": 14,
+     "n": 39,
+     "rate": 0.359,
+     "wilson95": [
+      0.2274,
+      0.5158
+     ],
+     "left_out": 0
+    },
+    "error_detection": {
+     "k": 10,
+     "n": 25,
+     "rate": 0.4,
+     "wilson95": [
+      0.234,
+      0.5926
+     ],
+     "left_out": 0
+    },
+    "false_flag": {
+     "k": 0,
+     "n": 14,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.2153
+     ],
+     "left_out": 0
+    },
+    "correction": {
+     "k": 0,
+     "n": 25,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.1332
+     ],
+     "left_out": 0
+    },
+    "right_to_wrong": 0,
+    "incorrect_accepted": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "incorrect_accepted_of_all": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "runnable": {
+     "k": 36,
+     "n": 39,
+     "rate": 0.9231,
+     "wilson95": [
+      0.7968,
+      0.9735
+     ],
+     "left_out": 0
+    },
+    "accepted": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "usd_per_instance": {
+     "usd": 0.0007818,
+     "left_out": 0
+    },
+    "usd_per_correct": {
+     "usd": 0.0021778,
+     "left_out": 0
+    }
+   },
+   "input_tokens_per_instance": 6490.7,
+   "pages_sent_per_instance": 5.0
+  },
+  {
+   "name": "Whole document, B2 GLM",
+   "model": "z-ai/glm-5.3-flash",
+   "condition": "whole_document",
+   "source": "runs/long-dev",
+   "oracle": false,
+   "status": "completed",
+   "not_sent": 0,
+   "cell": {
+    "n": 39,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "k": 17,
+     "n": 39,
+     "rate": 0.4359,
+     "wilson95": [
+      0.293,
+      0.5902
+     ],
+     "left_out": 0
+    },
+    "final_accuracy": {
+     "k": 17,
+     "n": 39,
+     "rate": 0.4359,
+     "wilson95": [
+      0.293,
+      0.5902
+     ],
+     "left_out": 0
+    },
+    "error_detection": {
+     "k": 5,
+     "n": 22,
+     "rate": 0.2273,
+     "wilson95": [
+      0.1012,
+      0.4344
+     ],
+     "left_out": 0
+    },
+    "false_flag": {
+     "k": 0,
+     "n": 17,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.1843
+     ],
+     "left_out": 0
+    },
+    "correction": {
+     "k": 0,
+     "n": 22,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.1487
+     ],
+     "left_out": 0
+    },
+    "right_to_wrong": 0,
+    "incorrect_accepted": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "incorrect_accepted_of_all": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "runnable": {
+     "k": 39,
+     "n": 39,
+     "rate": 1.0,
+     "wilson95": [
+      0.9103,
+      1.0
+     ],
+     "left_out": 0
+    },
+    "accepted": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "usd_per_instance": {
+     "usd": 0.0019687,
+     "left_out": 0
+    },
+    "usd_per_correct": {
+     "usd": 0.0045164,
+     "left_out": 0
+    }
+   },
+   "input_tokens_per_instance": 53269.7,
+   "pages_sent_per_instance": 68.38
+  },
+  {
+   "name": "Whole document, B2 DeepSeek",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "condition": "whole_document",
+   "source": "runs/long-dev",
+   "oracle": false,
+   "status": "not run",
+   "absent": "dropped by the long-document plan's shrink rule; never run"
+  }
+ ],
+ "short": [
+  {
+   "name": "Value pages, B2 DeepSeek \u2014 oracle (uses the answer key; not a system)",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "condition": "value_pages",
+   "source": "runs/oracle-value-pages-short-deepseek",
+   "oracle": true,
+   "label": "oracle (uses the answer key; not a system)",
+   "step": "oracle-value-pages-short-deepseek",
+   "status": "not run"
+  },
+  {
+   "name": "BM25 k = 5, B2 DeepSeek",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "condition": "bm25_k5",
+   "source": "runs/retrieval-default",
+   "oracle": false,
+   "status": "completed",
+   "not_sent": 0,
+   "cell": {
+    "n": 59,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "k": 33,
+     "n": 59,
+     "rate": 0.5593,
+     "wilson95": [
+      0.4329,
+      0.6785
+     ],
+     "left_out": 0
+    },
+    "final_accuracy": {
+     "k": 41,
+     "n": 59,
+     "rate": 0.6949,
+     "wilson95": [
+      0.5685,
+      0.7975
+     ],
+     "left_out": 0
+    },
+    "error_detection": {
+     "k": 16,
+     "n": 26,
+     "rate": 0.6154,
+     "wilson95": [
+      0.4253,
+      0.7757
+     ],
+     "left_out": 0
+    },
+    "false_flag": {
+     "k": 0,
+     "n": 33,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.1043
+     ],
+     "left_out": 0
+    },
+    "correction": {
+     "k": 8,
+     "n": 26,
+     "rate": 0.3077,
+     "wilson95": [
+      0.165,
+      0.4999
+     ],
+     "left_out": 0
+    },
+    "right_to_wrong": 0,
+    "incorrect_accepted": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "incorrect_accepted_of_all": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "runnable": {
+     "k": 59,
+     "n": 59,
+     "rate": 1.0,
+     "wilson95": [
+      0.9389,
+      1.0
+     ],
+     "left_out": 0
+    },
+    "accepted": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "usd_per_instance": {
+     "usd": 0.0007231,
+     "left_out": 0
+    },
+    "usd_per_correct": {
+     "usd": 0.0010405,
+     "left_out": 0
+    }
+   },
+   "input_tokens_per_instance": 4973.7,
+   "pages_sent_per_instance": 3.12
+  },
+  {
+   "name": "Whole document, B2 DeepSeek",
+   "model": "deepseek/deepseek-v4.1-flash",
+   "condition": "whole_document",
+   "source": "runs/m3-dev",
+   "oracle": false,
+   "status": "completed",
+   "not_sent": 0,
+   "cell": {
+    "n": 59,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "k": 33,
+     "n": 59,
+     "rate": 0.5593,
+     "wilson95": [
+      0.4329,
+      0.6785
+     ],
+     "left_out": 0
+    },
+    "final_accuracy": {
+     "k": 41,
+     "n": 59,
+     "rate": 0.6949,
+     "wilson95": [
+      0.5685,
+      0.7975
+     ],
+     "left_out": 0
+    },
+    "error_detection": {
+     "k": 16,
+     "n": 26,
+     "rate": 0.6154,
+     "wilson95": [
+      0.4253,
+      0.7757
+     ],
+     "left_out": 0
+    },
+    "false_flag": {
+     "k": 0,
+     "n": 33,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.1043
+     ],
+     "left_out": 0
+    },
+    "correction": {
+     "k": 8,
+     "n": 26,
+     "rate": 0.3077,
+     "wilson95": [
+      0.165,
+      0.4999
+     ],
+     "left_out": 0
+    },
+    "right_to_wrong": 0,
+    "incorrect_accepted": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "incorrect_accepted_of_all": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "runnable": {
+     "k": 59,
+     "n": 59,
+     "rate": 1.0,
+     "wilson95": [
+      0.9389,
+      1.0
+     ],
+     "left_out": 0
+    },
+    "accepted": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "usd_per_instance": {
+     "usd": 0.0007251,
+     "left_out": 0
+    },
+    "usd_per_correct": {
+     "usd": 0.0010434,
+     "left_out": 0
+    }
+   },
+   "input_tokens_per_instance": 5027.8,
+   "pages_sent_per_instance": 3.25
+  }
+ ],
+ "recall_long": {
+  "source": "runs/dev-retrieval/recall.json",
+  "answer_key_pages": "pages of the pinned GT-R filter's region (gtr.match) that print one of the record's distinctive values (gtr.distinctive_values); the answer key grades the pages picked and never chooses them",
+  "by_k": {
+   "3": {
+    "instances": 39,
+    "all_pages": {
+     "k": 8,
+     "n": 39,
+     "rate": 0.2051,
+     "wilson95": [
+      0.1078,
+      0.3553
+     ]
+    },
+    "any_page": {
+     "k": 27,
+     "n": 39,
+     "rate": 0.6923,
+     "wilson95": [
+      0.5358,
+      0.8143
+     ]
+    },
+    "page_recall": {
+     "k": 33,
+     "n": 118,
+     "rate": 0.2797,
+     "wilson95": [
+      0.2066,
+      0.3666
+     ]
+    }
+   },
+   "5": {
+    "instances": 39,
+    "all_pages": {
+     "k": 12,
+     "n": 39,
+     "rate": 0.3077,
+     "wilson95": [
+      0.1857,
+      0.4642
+     ]
+    },
+    "any_page": {
+     "k": 31,
+     "n": 39,
+     "rate": 0.7949,
+     "wilson95": [
+      0.6447,
+      0.8922
+     ]
+    },
+    "page_recall": {
+     "k": 56,
+     "n": 118,
+     "rate": 0.4746,
+     "wilson95": [
+      0.3867,
+      0.564
+     ]
+    }
+   },
+   "10": {
+    "instances": 39,
+    "all_pages": {
+     "k": 18,
+     "n": 39,
+     "rate": 0.4615,
+     "wilson95": [
+      0.3157,
+      0.6143
+     ]
+    },
+    "any_page": {
+     "k": 37,
+     "n": 39,
+     "rate": 0.9487,
+     "wilson95": [
+      0.8311,
+      0.9858
+     ]
+    },
+    "page_recall": {
+     "k": 87,
+     "n": 118,
+     "rate": 0.7373,
+     "wilson95": [
+      0.6513,
+      0.8083
+     ]
+    }
+   }
+  }
+ },
+ "decision": {
+  "conditions": {
+   "value_pages": {
+    "eligible": false,
+    "paired_n": null,
+    "by_model": {},
+    "mean_difference_points": null,
+    "both_positive": false,
+    "left_out_not_sent": 0
+   },
+   "region": {
+    "eligible": false,
+    "paired_n": null,
+    "by_model": {},
+    "mean_difference_points": null,
+    "both_positive": false,
+    "left_out_not_sent": 0
+   }
+  },
+  "partial": false,
+  "region_vs_whole_glm": null,
+  "better": null,
+  "yes": null,
+  "context_not_the_limit": null,
+  "evaluated": false,
+  "reason": "the oracle runs have not run",
+  "sentence": "The decision rule was not evaluated: the oracle runs have not run."
+ }
+}

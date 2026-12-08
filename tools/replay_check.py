@@ -86,6 +86,7 @@ COMMANDS: list[tuple[str, list[str], list[str]]] = [
     ("dev-rehearsal", [], ["runs/dev-rehearsal/summary.json", "docs/dev-rehearsal.md",
                            "docs/dev-rehearsal-cost-quality.svg"]),
     ("dev-scorecard", [], ["runs/dev-scorecard/summary.json", "docs/dev-scorecard.md"]),
+    ("dev-oracle-report", [], ["runs/dev-oracle/summary.json", "docs/dev-oracle.md"]),
     ("inspect-audit", [], []),  # its appended audit line compared with the last committed one
 ]
 # Not re-run: ``sensitivity``. Each run of the label sensitivity test is an event counted in

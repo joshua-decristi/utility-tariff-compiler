@@ -41,7 +41,7 @@ def _left(m: Mapping[str, Any]) -> str:
     return f" · {m['left_out']} left out" if m.get("left_out") else ""
 
 
-def _tune_value(c: Mapping[str, Any], key: str) -> str:
+def tune_value(c: Mapping[str, Any], key: str) -> str:
     m = c[key]
     if "absent" in m:
         return "—"
@@ -60,7 +60,7 @@ def _holdout_value(c: Mapping[str, Any], key: str) -> str:
     return "—" if "absent" in m else f"{m['k']}/{m['n']}" + _left(m)
 
 
-def _reasons(rows: list[tuple[str, Mapping[str, Any]]], keys: list[str], names: Mapping[str, str]) -> list[str]:
+def reasons(rows: list[tuple[str, Mapping[str, Any]]], keys: list[str], names: Mapping[str, str]) -> list[str]:
     """One bullet per distinct reason for a dash or a left-out count, in first-seen order (arms, then measures)."""
     seen: dict[str, dict[str, list[str]]] = {}
     for arm, c in rows:
@@ -94,13 +94,13 @@ def render(s: Mapping[str, Any]) -> str:
     for g, title in GROUP_TITLES.items():
         lines += ["", f"## {title} (dev, tune)", "", *_table(["Arm", "n", *(col for col, _ in TUNE_COLUMNS)])]
         rows = [(arm_name(a, groups), a["tune"][g]) for a in arms.values()]
-        lines += [_line([name, str(c["n"]), *(_tune_value(c, key) for _, key in TUNE_COLUMNS)]) for name, c in rows]
-        lines += _reasons(rows, keys, names)
+        lines += [_line([name, str(c["n"]), *(tune_value(c, key) for _, key in TUNE_COLUMNS)]) for name, c in rows]
+        lines += reasons(rows, keys, names)
     lines += ["", "## Holdout (dev, counts only)", "",
               *_table(["Arm", "Source", "n", *(col for col, _ in HOLDOUT_COLUMNS)])]
     rows = [(arm_name(a, groups), a["holdout"]) for a in arms.values()]
     for a, (name, c) in zip(arms.values(), rows, strict=True):
         lines.append(_line([name, f"`{a.get('holdout_run', a['source'])}`", str(c["n"]),
                             *(_holdout_value(c, key) for _, key in HOLDOUT_COLUMNS)]))
-    lines += _reasons(rows, [k for k in keys if not k.startswith("usd")], names)
+    lines += reasons(rows, [k for k in keys if not k.startswith("usd")], names)
     return "\n".join(lines) + "\n"

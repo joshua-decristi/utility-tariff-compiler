@@ -440,6 +440,12 @@ def cmd_dev_scorecard(args: argparse.Namespace) -> None:
     print(json.dumps(dev_scorecard(out=args.out), indent=2))
 
 
+def cmd_dev_oracle_report(args: argparse.Namespace) -> None:
+    from tariff_compiler.analysis.commands import dev_oracle_report
+
+    print(json.dumps(dev_oracle_report(out=args.out), indent=2))
+
+
 @_refusable
 def cmd_target_run(args: argparse.Namespace) -> None:
     from tariff_compiler.devrun.commands import target_run
@@ -547,7 +553,7 @@ def main(argv: list[str] | None = None) -> None:
     dr.add_argument("--workers", type=int, default=4)
     dr.add_argument("--plan", default=None, help="a further baseline, retrieval, agent or workers "
                     "plan (prereg/qwen-dev-plan.json, prereg/long-dev-plan.json, prereg/retrieval-*-plan.json, "
-                    "prereg/agent-*-plan.json, prereg/workers-*-plan.json) instead of the baselines plan; it runs "
+                    "prereg/agent-*-plan.json, prereg/workers-*-plan.json, prereg/oracle-*-plan.json) instead of the baselines plan; it runs "
                     "into its own run_dir")
     dr.add_argument("--shrink", action="store_true", help="with --plan: drop the plan's shrink_order models, in order, "
                     "or (shrink_order long_documents) its long-document instances, largest worst case first, until "
@@ -681,6 +687,12 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--out", type=Path, default=None, help="write the two files under this directory instead of the "
                    "project root (same relative paths); the committed copies are left as they are")
     s.set_defaults(fn=cmd_dev_scorecard)
+    s = sub.add_parser("dev-oracle-report", help="($0) the oracle diagnostic (the answer key's pages; not a system) "
+                       "beside BM25 k = 5 and the whole document, its decision rule and BM25's recall, from the "
+                       "committed plans and runs; writes runs/dev-oracle/summary.json and docs/dev-oracle.md")
+    s.add_argument("--out", type=Path, default=None, help="write the two files under this directory instead of the "
+                   "project root (same relative paths); the committed copies are left as they are")
+    s.set_defaults(fn=cmd_dev_oracle_report)
     s = sub.add_parser("target-run", help="run a test-split plan once through its runner; refuses (exit 2) unless "
                        "UTC_ALLOW_TEST=1 and prereg/analysis-plan.md is committed, then refuses any plan or instance "
                        "not on the test split and every check a dev run has (needs UTC_ALLOW_PAID=1 to send)")
