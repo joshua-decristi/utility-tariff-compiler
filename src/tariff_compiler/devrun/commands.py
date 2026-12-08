@@ -121,15 +121,39 @@ def plan_frontier_representative(src: frontier_plans.FrontierSources | None = No
         src = frontier_plans.load_sources(paths.ROOT, wiring.pinned_bench().split["sha256"])
     out: dict[str, Any] = {"plans": {}}
     for name, (plan, lists) in frontier_plans.build_representative_plans(src).items():
-        pipeline.write_plan_once(src.root / frontier_plans.plan_file(name), plan)
-        if lists is not None:
-            side = src.root / plan["pages_file"]
-            side.parent.mkdir(parents=True, exist_ok=True)
-            side.write_text(oracle.pages_text(lists))
+        _write_frontier_plan(src.root, plan, lists)
         out["plans"][name] = {"path": frontier_plans.plan_file(name), "model": plan["calls_per_instance"][0]["model"],
                               "settings": plan["frontier"]["settings"], "worst_case_usd": plan["worst_case_usd"],
                               "per_instance_cap_usd": plan["per_instance_cap_usd"], "slice_usd": plan["slice_usd"]}
         out["excluded"] = plan["frontier"]["excluded"]
+    return out
+
+
+def _write_frontier_plan(root: Path, plan: Mapping[str, Any], lists: Mapping[str, list[int]] | None) -> None:
+    """A frontier plan written once, then (value pages) its page lists to the git-ignored file it pins."""
+    pipeline.write_plan_once(root / frontier_plans.plan_file(plan["name"]), plan)
+    if lists is not None:
+        side = root / plan["pages_file"]
+        side.parent.mkdir(parents=True, exist_ok=True)
+        side.write_text(oracle.pages_text(lists))
+
+
+def plan_frontier_subset(src: frontier_plans.FrontierSources | None = None) -> dict[str, Any]:
+    """$0: the subset plans (``frontier_plans.build_subset_plans``) sized from the representative runs' measured cost,
+    each written once to ``prereg/`` under ``src.root`` with its page lists (value pages). Default ``src``: the
+    committed files under the project root, on the pinned bench (no document is loaded). Totals only: the sizing
+    block, and per plan its model, settings, instance count and money."""
+    if src is None:
+        src = frontier_plans.load_sources(paths.ROOT, wiring.pinned_bench().split["sha256"])
+    plans = frontier_plans.build_subset_plans(src, frontier_plans.measure(src))
+    out: dict[str, Any] = {"plans": {}}
+    for name, (plan, lists) in plans.items():
+        _write_frontier_plan(src.root, plan, lists)
+        out["plans"][name] = {"path": frontier_plans.plan_file(name), "model": plan["calls_per_instance"][0]["model"],
+                              "settings": plan["models"], "instances": len(plan["instances"]),
+                              "worst_case_usd": plan["worst_case_usd"], "sized_usd": plan["sizing"]["sized_usd"],
+                              "slice_usd": plan["slice_usd"], "per_instance_cap_usd": plan["per_instance_cap_usd"]}
+        out["sizing"] = {k: v for k, v in plan["sizing"].items() if k != "sized_usd"}
     return out
 
 

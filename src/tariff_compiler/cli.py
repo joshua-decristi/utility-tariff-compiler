@@ -374,6 +374,13 @@ def cmd_plan_frontier_representative(args: argparse.Namespace) -> None:
     print(json.dumps(plan_frontier_representative(), indent=2))
 
 
+@_refusable
+def cmd_plan_frontier_subset(args: argparse.Namespace) -> None:
+    from tariff_compiler.devrun.commands import plan_frontier_subset
+
+    print(json.dumps(plan_frontier_subset(), indent=2))
+
+
 def cmd_plan_m4(args: argparse.Namespace) -> None:
     from tariff_compiler.devrun.commands import plan_m4
 
@@ -610,6 +617,10 @@ def main(argv: list[str] | None = None) -> None:
                    "probe, at the settings its probe records give, on the short and the long instance closest to "
                    "their population's median size; the value-pages plans are the oracle diagnostic (uses the answer "
                    "key; not a system)").set_defaults(fn=cmd_plan_frontier_representative)
+    sub.add_parser("plan-frontier-subset", help="($0) write the subset plans prereg/frontier-<bm25|oracle>-<gpt|gemini>"
+                   "-plan.json: the representative runs' measured cost sizes N, the shrink order chooses the cells, "
+                   "each plan holds the first N instances of the populations and its sized $; totals only"
+                   ).set_defaults(fn=cmd_plan_frontier_subset)
     sub.add_parser("plan-m4", help="write prereg/m4-dev-plan.json (repair loop + B2-n on GLM, worst cases, R_max/n/tau "
                    "rules)").set_defaults(fn=cmd_plan_m4)
     for name, fn, what in (("m4-loop-run", cmd_m4_loop_run, "the repair loop (GLM, V0-V2 feedback)"),

@@ -21,7 +21,7 @@ from tariff_compiler.llm.ledger import Ledger
 from tariff_compiler.retrieval import oracle
 from tariff_compiler.retrieval import plans as rplans
 from tariff_compiler.retrieval.commands import plan_oracle
-from tariff_compiler.runs import preflight
+from tariff_compiler.runs import preflight, records
 from tariff_compiler.runs.preflight import RunRefused
 from test_oracle import VALUE_L1, VALUE_L7, _oracle_run, _oracle_world
 from test_retrieval_plans import Fake
@@ -372,9 +372,9 @@ BM25_SOL, ORACLE_GEMINI = "frontier-rep-bm25-gpt", "frontier-rep-oracle-gemini"
     (BM25_SOL, lambda p, s: _add_gemini_call(p), ["step_changed", "settings_not_the_rule's"]),
     (BM25_SOL, lambda p, s: p.update(run_dir="runs/frontier-rep-bm25-gemini"), ["step_changed"]),
     (BM25_SOL, lambda p, s: p["frontier"].update(step="subset"), ["step_changed"]),
-    # a subset plan is not yet one this validator passes
+    # a representative plan renamed as a subset plan has no sizing to re-derive
     (BM25_SOL, lambda p, s: (p.update(name="frontier-bm25-gpt", run_dir="runs/frontier-bm25-gpt"),
-                             p["frontier"].update(step="subset")), ["step_changed"]),
+                             p["frontier"].update(step="subset")), ["sizing_mismatch"]),
     (BM25_SOL, lambda p, s: p["frontier"].update(excluded={GEMINI: ["x"]}), ["settings_not_the_rule's"]),
 ])
 def test_the_frontier_validator_catches_changes(tmp_path, roster, name, change, problems) -> None:
@@ -399,3 +399,342 @@ def test_the_validator_rechecks_the_settings_against_the_probe_records(tmp_path,
     path = src.root / fp.probe_file(SOL, "primary")
     path.write_text(json.dumps(OK | {"reasoning_tokens": 9}))
     assert fp.validate_frontier_plan(p, src.root, src.split_sha256) == ["settings_not_the_rule's"]
+
+
+# --- measured cost, the sizing rule and the subset plans --------------------------------------------------------------
+
+BM, VP = "bm25_k5", "value_pages"
+CELLS = {(SOL, BM): (0.010, 0.020), (SOL, VP): (0.008, 0.012), (GEMINI, BM): (0.015, 0.030),
+         (GEMINI, VP): (0.012, 0.018)}
+
+
+def test_the_sizing_rule_by_hand() -> None:
+    # every cell at N = 30 (18 short, 12 long) costs 2.655; N = 31 costs 2.7225
+    s = fp.size(CELLS, 2.70)
+    assert [d["drops"] for d in s["sets"]] == [[], [[GEMINI, VP]], [[GEMINI, VP], [SOL, VP]]]
+    assert (s["sets"][0]["n"], s["anecdotal"]) == (30, False)
+    assert s["chosen"] == {SOL: {BM: 30, VP: 30}, GEMINI: {BM: 30, VP: 30}}
+    assert s["sized_usd"] == {SOL: {BM: 0.63, VP: 0.432}, GEMINI: {BM: 0.945, VP: 0.648}}
+    assert [x["name"] for x in s["sequence"]] == ["frontier-bm25-gpt", "frontier-bm25-gemini", "frontier-oracle-gpt",
+                                                  "frontier-oracle-gemini"]
+    # every cell reaches 17 (< 20); without Gemini's value pages 22 (14 short, 8 long: 1.437; N = 23 costs 1.53)
+    s = fp.size(CELLS, 1.50)
+    assert [d["n"] for d in s["sets"][:2]] == [17, 22]
+    assert (s["chosen"], s["anecdotal"]) == ({SOL: {BM: 22, VP: 22}, GEMINI: {BM: 22}}, False)
+    # 12 without Gemini's value pages (< 20); BM25 only 15 (9 short, 6 long: 0.7875; N = 16 costs 0.825), at least 10
+    s = fp.size(CELLS, 0.80)
+    assert [d["n"] for d in s["sets"][1:]] == [12, 15]
+    assert (s["chosen"], s["anecdotal"]) == ({SOL: {BM: 15}, GEMINI: {BM: 15}}, False)
+    # BM25 only reaches 7 (< 10): Sol at N = 10 (0.21), Gemini the largest N from 5 in the 0.19 left: 6 (0.18; N = 7
+    # costs 0.2025)
+    s = fp.size(CELLS, 0.40)
+    assert s["sets"][-1]["n"] == 7
+    assert (s["chosen"], s["sized_usd"], s["anecdotal"]) == (
+        {SOL: {BM: 10}, GEMINI: {BM: 6}}, {SOL: {BM: 0.21}, GEMINI: {BM: 0.18}}, True)
+    with pytest.raises(RunRefused) as e:
+        fp.size(CELLS, 0.20)  # Sol at N = 10 costs 0.21
+    assert e.value.reason == "subset_unaffordable"
+    # removals of absent cells are skipped and a set already listed is not listed again
+    bm25 = {k: v for k, v in CELLS.items() if k[1] == BM}
+    assert [d["drops"] for d in fp.size(bm25, 0.80)["sets"]] == [[]]
+    # Sol at N = 10 leaves 0.09: Gemini fits N = 3 (0.09) but none from 5 (0.1575), so it is not run
+    assert fp.size(CELLS, 0.30)["chosen"] == {SOL: {BM: 10}}
+    # only Gemini has cells: the fallback is its largest N from 5; none from 5 fits 0.15 (N = 4 costs 0.1125)
+    s = fp.size({(GEMINI, BM): CELLS[(GEMINI, BM)]}, 0.19)
+    assert (s["chosen"], s["anecdotal"]) == ({GEMINI: {BM: 6}}, True)
+    with pytest.raises(RunRefused) as e:
+        fp.size({(GEMINI, BM): CELLS[(GEMINI, BM)]}, 0.15)
+    assert e.value.reason == "subset_unaffordable"
+
+
+def test_a_jobs_measured_cost_by_hand() -> None:
+    sol = models.ModelPrice(SOL, "OpenAI", "frontier", "ep", "P", 2.0, 10.0)
+    at_4096 = {"models": {SOL: {"max_tokens": 4096}, SOL + ":batch": {"max_tokens": 4096}}}
+    a0 = {"index": 0, "status": "ok", "prompt_tokens": 8000, "completion_tokens": 4096, "finish_reason": "length",
+          "charged_usd": 0.057}  # list 0.05696
+    a1 = {"index": 1, "status": "ok", "prompt_tokens": 12000, "completion_tokens": 2000, "finish_reason": "stop",
+          "charged_usd": 0.044}  # list 0.044
+
+    def usd(attempts: list, model: str = SOL, plan: dict = at_4096, cap_rule: bool = False) -> float:
+        return fp.job_usd({"model": model, "attempts": attempts}, plan, sol, cap_rule=cap_rule, failed_worst=0.5)
+
+    assert usd([a0, a1]) == pytest.approx(0.101)
+    assert usd([a0, a1], cap_rule=True) == pytest.approx(0.14196)  # + (8192 - 4096) x $10 / 1M
+    assert usd([a0, a1], plan={"models": {SOL: {"max_tokens": 8192}}}, cap_rule=True) == pytest.approx(0.101)
+    assert usd([a0 | {"charged_usd": 0.01}]) == pytest.approx(0.05696)  # the list $ when the charge is below it
+    # under the batch switch a :batch record is priced at the standard id's list $, its charge ignored
+    assert usd([a0, a1], model=SOL + ":batch") == pytest.approx(0.10096)
+    assert usd([a0, {"index": 1, "status": "failed", "error": "http_503: x"}]) == 0.5
+    assert usd([a0, {"index": 1, "status": "refused", "error": "InstanceCapExceeded: x"}]) == pytest.approx(0.557)
+
+
+# The representative runs as call records: unless a test edits a job, each job is one ok attempt of 100 prompt and
+# 50 completion tokens charged at its list $ (GPT 6.2 Sol 0.0007, Gemini 4 Neon 0.00105), served by the pinned
+# provider. The probes charged $0.001 (Sol) and $0.002 (Gemini).
+
+BM25_GEMINI, ORACLE_SOL = "frontier-rep-bm25-gemini", "frontier-rep-oracle-gpt"
+PAID_PROBES = _probes(sol_primary=OK | {"charged_usd": 0.001}, gemini_primary=OK | {"charged_usd": 0.002})
+SUBSET_NAMES = ["frontier-bm25-gpt", "frontier-bm25-gemini", "frontier-oracle-gpt", "frontier-oracle-gemini"]
+
+
+LISTED = {SOL: (2.0, 10.0), GEMINI: (3.0, 15.0), SOL + ":batch": (1.0, 5.0)}  # $ per 1M tokens in, out
+
+
+def _att(model: str, index: int = 0, **kw) -> dict:
+    prompt, completion = kw.pop("prompt", 100), kw.pop("completion", 50)
+    pin, pout = LISTED[model]
+    return {"index": index, "status": "ok", "finish_reason": "stop", "cached": False, "prompt_tokens": prompt,
+            "prompt_tokens_est": 2000, "completion_tokens": completion, "served_by": "Relace",
+            "charged_usd": (prompt * pin + completion * pout) / 1e6} | kw
+
+
+def _not_ok(status: str, error: str = "", index: int = 1) -> dict:
+    return {"index": index, "status": status, "error": error, "served_by": None}
+
+
+def _rep_world(tmp_path, edits: dict | None = None, probes: dict | None = None):
+    """The written representative plans and their runs' records; ``edits``: (plan name, label) -> that job's
+    attempts, or None for no record."""
+    osrc, src = _world(tmp_path, PAID_PROBES if probes is None else probes)
+    commands.plan_frontier_representative(src)
+    for name, p in _written(src).items():
+        model = p["calls_per_instance"][0]["model"]
+        jobs = {i["label"]: (edits or {}).get((name, i["label"]), [_att(model)]) for i in p["instances"]}
+        out = src.root / p["run_dir"]
+        out.mkdir(parents=True)
+        (out / "run_marker.json").write_text(json.dumps({"status": "completed", "plan_sha256": "p"}))
+        records.write(out, [{"label": lab, "model": model, "sample_index": 0, "attempts": a}
+                            for lab, a in jobs.items() if a is not None], lambda r: "B2")
+    return osrc, src
+
+
+def _b2_worst(prices: tuple[float, float], est: int, ro: int, max_tokens: int) -> float:
+    """B2's worst case by hand: the first call, then one retry whose prompt adds the reply (2 estimator tokens per
+    reply token) and the retry template; each at max_tokens."""
+    pin, pout = prices
+    retry_est = est + 2 * max_tokens + ro
+    return (est * pin + max_tokens * pout + retry_est * pin + max_tokens * pout) / 1e6
+
+
+def _hand_worst(src, name: str, label: str, prices: tuple[float, float], max_tokens: int = 4096) -> float:
+    p = _written(src)[name]
+    est = next(i["prompt_tokens_est"] for i in p["instances"] if i["label"] == label)
+    return _b2_worst(prices, est, p["prompt"]["retry_overhead_tokens_est"], max_tokens)
+
+
+def test_measure_by_hand(tmp_path, roster) -> None:
+    # L1 is the short representative, L7 the long one; Sol's short BM25 job had its retry refused by its own cap
+    _, src = _rep_world(tmp_path, {(BM25_SOL, "L1"): [_att(SOL), _not_ok("refused", "InstanceCapExceeded: x")]})
+    failed = src.root / "runs/frontier-probes/failed"
+    failed.mkdir()
+    (failed / "a-1.json").write_text(json.dumps({"charged_usd": 0.0005}))
+    (failed / "b-1.json").write_text(json.dumps({"charged_usd": None}))
+    m = fp.measure(src)
+    worst = _hand_worst(src, BM25_SOL, "L1", (2.0, 10.0))
+    order = [(SOL, BM), (GEMINI, BM), (SOL, VP), (GEMINI, VP)]
+    assert sorted(m.cells) == sorted(order)
+    assert [x for k in order for x in m.cells[k]] == pytest.approx(
+        [0.0007 + worst, 0.0007, 0.00105, 0.00105, 0.0007, 0.0007, 0.00105, 0.00105])
+    assert m.cap_refused_jobs == 1 and m.excluded_after_representative == {}
+    assert m.probe_spend_usd == pytest.approx(0.0035)
+    assert m.representative_spend_usd == pytest.approx(4 * 0.0007 + 4 * 0.00105)  # the refused call was not sent
+    assert m.available_usd == pytest.approx(3.00 - 0.0035 - 0.007)
+    assert (m.output_cap_rule, m.batch_switched) == ({SOL: "not_fired", GEMINI: "not_fired"},
+                                                     {SOL: False, GEMINI: False})
+
+
+def test_a_resumed_runs_cached_replies_count_at_their_list_price(tmp_path, roster) -> None:
+    # job A finished on the first pass and replayed from the cache on the resume (charged 0, list 0.026); job B got a
+    # 404 on the first pass and succeeded live on the resume (charged 0.030)
+    _, src = _rep_world(tmp_path, {
+        (BM25_SOL, "L1"): [_att(SOL, prompt=8000, completion=1000, cached=True, charged_usd=0.0)],
+        (BM25_SOL, "L7"): [_att(SOL, prompt=10000, completion=1000, prompt_tokens_est=10000, charged_usd=0.030)]})
+    m = fp.measure(src)
+    assert m.excluded_after_representative == {}
+    assert m.representative_spend_usd == pytest.approx(0.056 + 2 * 0.0007 + 4 * 0.00105)
+    assert m.available_usd == pytest.approx(3.00 - 0.003 - (0.056 + 2 * 0.0007 + 4 * 0.00105))
+
+
+@pytest.mark.parametrize(("edits", "refusal"), [
+    ({(BM25_SOL, "L1"): [_att(SOL), _not_ok("not_sent")]}, "representative_run_incomplete"),
+    ({(BM25_SOL, "L1"): [_att(SOL), _not_ok("refused", "SliceExhausted: x")]}, "representative_run_incomplete"),
+    ({(ORACLE_SOL, "L7"): None}, "representative_run_incomplete"),  # a job with no record
+    ({(ORACLE_GEMINI, "L7"): [_att(GEMINI), _not_ok("failed", "http_402: credits")]},
+     "representative_call_unauthorized"),
+    ({(BM25_SOL, "L1"): [_att(SOL, prompt=2001)]}, "prompt_tokens_over_estimate"),
+    ({(BM25_GEMINI, "L1"): [_att(GEMINI, served_by="Other")]}, "route_changed"),
+    # Sol's four calls charged 1.0125 x their list $ in all (one at 1.05 x)
+    ({(BM25_SOL, "L7"): [_att(SOL, charged_usd=0.0007 * 1.05)]}, "charged_over_list_price"),
+])
+def test_measure_refuses_a_broken_representative_run(tmp_path, roster, edits, refusal) -> None:
+    _, src = _rep_world(tmp_path, edits)
+    with pytest.raises(RunRefused) as e:
+        fp.measure(src)
+    assert e.value.reason == refusal
+
+
+def test_measure_refuses_a_missing_plan_or_run(tmp_path, roster) -> None:
+    _, src = _rep_world(tmp_path)
+    (src.root / "runs" / ORACLE_GEMINI / "run_marker.json").unlink()
+    with pytest.raises(RunRefused) as e:
+        fp.measure(src)
+    assert e.value.reason == "representative_run_missing"
+    (src.root / fp.plan_file(ORACLE_GEMINI)).unlink()
+    with pytest.raises(RunRefused) as e:
+        fp.measure(src)
+    assert e.value.reason == "representative_plans_missing"
+
+
+def test_measure_reads_the_estimate_route_and_charge_only_where_the_rule_does(tmp_path, roster) -> None:
+    # a cached reply over its estimate, the pinned provider in other case and spacing, and an outage (no served_by)
+    _, src = _rep_world(tmp_path, {
+        (BM25_SOL, "L1"): [_att(SOL, prompt=2001, cached=True, charged_usd=0.0)],
+        (BM25_GEMINI, "L1"): [_att(GEMINI, served_by="RELACE ")],
+        (BM25_GEMINI, "L7"): [_not_ok("failed", "http_503: x", index=0)]})
+    m = fp.measure(src)
+    assert m.excluded_after_representative == {}
+    assert m.cells[(GEMINI, BM)][1] == pytest.approx(_hand_worst(src, BM25_GEMINI, "L7", (3.0, 15.0)))
+
+
+@pytest.mark.parametrize(("error", "excluded"), [
+    ("http_400: bad request", {GEMINI: ["endpoint_rejected_request:http_400"]}),
+    ("http_429: rate limited", {}),
+    ("http_404:no_usage: code=404 message=No endpoints found", {}),
+])
+def test_an_endpoint_rejection_leaves_only_that_model_without_cells(tmp_path, roster, error, excluded) -> None:
+    _, src = _rep_world(tmp_path, {(ORACLE_GEMINI, "L7"): [_att(GEMINI), _not_ok("failed", error)]})
+    m = fp.measure(src)
+    gemini_worst = _hand_worst(src, ORACLE_GEMINI, "L7", (3.0, 15.0))
+    assert m.excluded_after_representative == excluded
+    # a job with a failed attempt is spent at its ok attempts plus its B2 worst case, a left-out model's included
+    assert m.representative_spend_usd == pytest.approx(4 * 0.0007 + 4 * 0.00105 + gemini_worst)
+    assert [*m.cells[(SOL, BM)], *m.cells[(SOL, VP)]] == pytest.approx([0.0007] * 4)
+    if excluded:
+        assert not any(base == GEMINI for base, _ in m.cells)
+    else:  # still failed after the resume: the job at its B2 worst case
+        assert m.cells[(GEMINI, VP)][1] == pytest.approx(gemini_worst)
+
+
+def _subset_plans(src) -> dict[str, dict]:
+    return {n: json.loads((src.root / fp.plan_file(n)).read_text()) for n in SUBSET_NAMES
+            if (src.root / fp.plan_file(n)).exists()}
+
+
+def _max_tokens(plans: dict, key: str) -> set[int]:
+    return {s["max_tokens"] for n, p in plans.items() if n.endswith(key) for s in p["models"].values()}
+
+
+def test_the_output_cap_rule_in_the_subset_plans(tmp_path, roster) -> None:
+    _, src = _rep_world(tmp_path, {(BM25_GEMINI, "L1"): [_att(GEMINI, finish_reason="length")]})
+    out = commands.plan_frontier_subset(src)
+    plans = _subset_plans(src)
+    assert out["sizing"]["output_cap_rule"] == {SOL: "not_fired", GEMINI: "fired"}
+    assert (_max_tokens(plans, "gemini"), _max_tokens(plans, "gpt")) == ({8192}, {4096})
+    # the truncated call's output counted at 8192 tokens
+    assert out["sizing"]["cells"][GEMINI][BM]["short_usd"] == pytest.approx(0.00105 + (8192 - 50) * 15 / 1e6)
+    assert all(fp.validate_frontier_plan(p, src.root, src.split_sha256) == [] for p in plans.values())
+    # a model already at 8192 (its forced settings) keeps 8192
+    probes = PAID_PROBES | _probes(sol_primary=OK | {"reasoning_tokens": 3}, sol_fallback=OK)
+    _, src = _rep_world(tmp_path / "forced", {(BM25_SOL, "L7"): [_att(SOL, finish_reason="length")]}, probes)
+    out = commands.plan_frontier_subset(src)
+    plans = _subset_plans(src)
+    assert out["sizing"]["output_cap_rule"][SOL] == "fired_already_8192"
+    assert _max_tokens(plans, "gpt") == {8192} and out["sizing"]["cells"][SOL][BM]["long_usd"] == pytest.approx(0.0007)
+    assert all(fp.validate_frontier_plan(p, src.root, src.split_sha256) == [] for p in plans.values())
+
+
+@pytest.mark.parametrize(("error", "switched"), [
+    ("transport:DeadlineExceeded", True),
+    ("transport:ReadTimeout", True),  # a :batch endpoint silent for 30 s
+    ("http_500: x", False),
+])
+def test_the_batch_switch_in_the_subset_plans(tmp_path, roster, monkeypatch, error, switched) -> None:
+    batch = SOL + ":batch"  # half price
+    monkeypatch.setitem(models.ROSTER, batch, models.ModelPrice(batch, "Vendor", "frontier", "ep", "Relace", 1.0, 5.0))
+    monkeypatch.setattr(ledger_mod, "ALLOWED_MODELS", frozenset(models.ROSTER))
+    probes = PAID_PROBES | _probes(solbatch_primary=OK)
+    _, src = _rep_world(tmp_path, {(BM25_SOL, "L1"): [_att(batch), _not_ok("failed", error)]}, probes)
+    assert _written(src)[BM25_SOL]["calls_per_instance"][0]["model"] == batch
+    out = commands.plan_frontier_subset(src)
+    plans = _subset_plans(src)
+    assert out["sizing"]["batch_switched"] == {SOL: switched, GEMINI: False}
+    assert {p["calls_per_instance"][0]["model"] for n, p in plans.items() if n.endswith("gpt")} == {
+        SOL if switched else batch}
+    # the long job's ok attempt at the standard id's list $ (0.0007) when switched, else its own charge (0.00035)
+    assert out["sizing"]["cells"][SOL][BM]["long_usd"] == pytest.approx(0.0007 if switched else 0.00035)
+    assert all(fp.validate_frontier_plan(p, src.root, src.split_sha256) == [] for p in plans.values())
+
+
+def test_the_subset_takes_the_first_instances_of_each_population_in_sha256_order(tmp_path) -> None:
+    short = [f"s{i}" for i in range(9)]
+    long_ = [f"l{i}" for i in range(9)]
+    src = fp.FrontierSources(tmp_path, "s", {}, {"instances": [{"label": lab} for lab in long_]},
+                             {"instances": [{"label": lab} for lab in short]}, {}, {}, {})
+    expected = sorted([*sorted(short, key=_sha)[:3], *sorted(long_, key=_sha)[:2]], key=_sha)  # N = 5: 3 and 2
+    assert fp.subset_labels(src, 5) == expected
+    assert [fp.n_split(n) for n in (5, 10, 20, 22, 98)] == [(3, 2), (6, 4), (12, 8), (14, 8), (59, 39)]
+
+
+def _sized_world(tmp_path):
+    """Representative runs whose measured cost leaves the subset GPT 6.2 Sol and Gemini 4 Neon on BM25 and Sol on
+    value pages: the probes' charges leave $0.10 available, where every cell reaches N = 19 and the set without
+    Gemini's value pages N = 27."""
+    probes = _probes(sol_primary=OK | {"charged_usd": 2.893}, gemini_primary=OK)
+    osrc, src = _rep_world(tmp_path, probes=probes)
+    out = commands.plan_frontier_subset(src)
+    return osrc, src, out
+
+
+def test_the_subset_plans_carry_the_sizing_and_pass_the_validator(tmp_path, roster) -> None:
+    _, src, out = _sized_world(tmp_path)
+    plans = _subset_plans(src)
+    assert list(plans) == ["frontier-bm25-gpt", "frontier-bm25-gemini", "frontier-oracle-gpt"]
+    sizing = out["sizing"]
+    assert (sizing["available_usd"], [s["n"] for s in sizing["sets"][:2]]) == (0.1, [19, 27])
+    for name, p in plans.items():
+        assert fp.validate_frontier_plan(p, src.root, src.split_sha256) == []
+        assert p["slice_usd"] == 0.1 and p["frontier"]["step"] == "subset"
+        assert [i["label"] for i in p["instances"]] == sorted(["L1", "L7"], key=_sha)  # 17 short, 10 long asked
+        assert p["sizing"]["sized_usd"] == round(1.5 * 27 * (0.00105 if name.endswith("gemini") else 0.0007), 6)
+
+
+def _bump_cell(p: dict) -> None:
+    p["sizing"]["cells"][SOL][BM]["short_usd"] *= 2
+
+
+def _drop_long(p: dict) -> None:
+    p["instances"] = [i for i in p["instances"] if i["label"] == "L1"]
+    _reprice(p)
+    p["slice_usd"] = 0.1
+
+
+@pytest.mark.parametrize(("change", "problems"), [
+    (_bump_cell, ["sizing_mismatch"]),
+    (lambda p: p["sizing"]["chosen"][SOL].update({BM: 20}), ["sizing_mismatch"]),
+    (lambda p: p["sizing"].update(anecdotal=True), ["sizing_mismatch"]),
+    (lambda p: p["sizing"].update(sized_usd=0.05), ["sizing_mismatch"]),
+    (_drop_long, ["instances_not_the_rule's"]),
+    (lambda p: p.update(slice_usd=0.02), ["sized_over_slice"]),  # below its sized $ 0.02835
+    (lambda p: p["sizing"].update(available_usd=0.09), ["sizing_mismatch", "sized_over_slice"]),
+    (lambda p: p["sizing"]["output_cap_rule"].update({SOL: "fired"}), ["settings_not_the_rule's"]),
+    (lambda p: p["frontier"].update(step="representative"), ["step_changed"]),
+])
+def test_the_validator_rederives_a_subset_plans_sizing(tmp_path, roster, change, problems) -> None:
+    _, src, _ = _sized_world(tmp_path)
+    p = _subset_plans(src)["frontier-bm25-gpt"]
+    change(p)
+    assert fp.validate_frontier_plan(p, src.root, src.split_sha256) == problems
+
+
+def test_a_written_subset_plan_runs_to_completion_on_the_fake_transport(tmp_path, roster) -> None:
+    osrc, src, _ = _sized_world(tmp_path / "w")
+    plan = _subset_plans(src)["frontier-bm25-gpt"]
+    led = Ledger(tmp_path / "ledger.sqlite")
+    led.set_budget(fp.EXPERIMENT, 0.10)  # headroom above the plan's sized $, below its worst case
+    assert plan["sizing"]["sized_usd"] < 0.10 < plan["worst_case_usd"]["total"]
+    t = Fake()
+    out = run_dev(_oracle_run(tmp_path, osrc, plan, t, led), workers=1, validate=commands.plan_validator(plan),
+                  oracle=preflight.is_oracle(plan))
+    assert (out["jobs"], out["complete"]) == (2, True)
+    assert json.loads((tmp_path / "run" / "run_marker.json").read_text())["status"] == "completed"
+    assert {c["model"] for c in t.calls} == {SOL} and all("temperature" not in c for c in t.calls)

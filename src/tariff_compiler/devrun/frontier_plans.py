@@ -7,8 +7,10 @@ before any frontier call (``RULES``). Each model's first call is a probe, one pe
 (``build_probe_plan``, ``utc plan-frontier-probes``); ``utc probe --out`` writes each record at ``probe_file``.
 The settings rule on those records (``choose_models``) gives each model's id and settings for the representative
 plans (``build_representative_plans``, ``utc plan-frontier-representative``): one model and one condition each, on
-the short and the long instance nearest their population's median size. ``validate_frontier_plan`` re-derives what a
-plan may hold from the same committed files.
+the short and the long instance nearest their population's median size. Their runs' call records, read in batch
+(``measure``), give each model and condition's measured $ per short and long job, and the sizing rule (``size``) on
+those and the money left chooses the subset plans' cells and N (``build_subset_plans``, ``utc plan-frontier-subset``).
+``validate_frontier_plan`` re-derives what a plan may hold from the same committed files.
 
 This module reads neither the answer key nor the recall measure: a value-pages plan copies the page lists the oracle
 diagnostic's writer already wrote.
@@ -32,7 +34,7 @@ from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.devrun.plan import FAILURE_RULE
 from tariff_compiler.llm import models
 from tariff_compiler.retrieval import oracle
-from tariff_compiler.runs import preflight
+from tariff_compiler.runs import lifecycle, preflight, records
 from tariff_compiler.runs.preflight import RunRefused
 
 EXPERIMENT = "frontier_models"
@@ -478,12 +480,17 @@ def _plan(src: FrontierSources, name: str, choice: Choice, labels: Sequence[str]
     return plan, lists
 
 
+def _settings_block(choices: Mapping[str, Choice]) -> dict[str, Any]:
+    """The included models' settings entries and the models the probes excluded, as a plan's ``frontier`` holds
+    them."""
+    return {"settings": {c.model_id: c.entry() for c in choices.values() if c.variant is not None},
+            "excluded": {m: list(c.excluded) for m, c in choices.items() if c.variant is None}}
+
+
 def _representative_frontier(src: FrontierSources, choices: Mapping[str, Choice]) -> dict[str, Any]:
     """The ``frontier`` block every representative plan shares (its condition is added per plan)."""
     return {"step": "representative", "probe_plan_sha256": _sha256_file(src.root / PROBE_PLAN),
-            "settings": {c.model_id: c.entry() for c in choices.values() if c.variant is not None},
-            "excluded": {m: list(c.excluded) for m, c in choices.items() if c.variant is None},
-            "representative": _representative_block(src)}
+            **_settings_block(choices), "representative": _representative_block(src)}
 
 
 def build_representative_plans(src: FrontierSources
@@ -499,6 +506,330 @@ def build_representative_plans(src: FrontierSources
             if choices[m].variant is not None:
                 name = representative_name(condition, m)
                 out[name] = _plan(src, name, choices[m], labels, {"condition": condition} | copy.deepcopy(shared))
+    return out
+
+
+# --- measured cost, sizing and the subset -----------------------------------------------------------------------------
+
+GROUPS = ("short", "long")
+CELL_ORDER = tuple((m, c) for c in CONDITIONS.values() for m in MODELS)  # the sequence order
+# The shrink order's removals, each applied to the set before it: value pages on Gemini, then on either model.
+SHRINK_DROPS = (((GEMINI, "value_pages"),), ((GEMINI, "value_pages"), (SOL, "value_pages")))
+_UNAUTHORIZED = ("http_401", "http_402", "http_403")
+_NOT_REJECTIONS = (*_UNAUTHORIZED, "http_404", "http_429")  # HTTP 4xx a model is not rejected for
+_CAP_REFUSAL = "InstanceCapExceeded"
+
+Cells = Mapping[tuple[str, str], tuple[float, float]]  # (base model, condition) -> (short job $, long job $)
+
+
+def subset_name(condition: str, model: str) -> str:
+    return representative_name(condition, model).replace("frontier-rep-", "frontier-", 1)
+
+
+def n_split(n: int) -> tuple[int, int]:
+    """⌈0.6N⌉ short and ⌊0.4N⌋ long instances."""
+    return (3 * n + 4) // 5, (2 * n) // 5
+
+
+def _cost(cells: Cells, keys: Sequence[tuple[str, str]], n: int) -> float:
+    ns, nl = n_split(n)
+    return round(sum(MARGIN * (ns * cells[k][0] + nl * cells[k][1]) for k in keys), 6)
+
+
+def _largest_n(cells: Cells, keys: Sequence[tuple[str, str]], available: float, start: int = 1) -> int:
+    return max((n for n in range(start, N_MAX + 1) if _cost(cells, keys, n) <= available), default=0)
+
+
+def size(cells: Cells, available_usd: float) -> dict[str, Any]:
+    """The sizing rule on the cells: every set in the shrink order with its N, the chosen cells with their N
+    (``chosen``: base -> condition -> N), whether the subset is the anecdotal fallback, each chosen cell's sized $
+    and the plans in sequence order with their sized $. Refuses ``subset_unaffordable`` when GPT 6.2 Sol at N = 10
+    does not fit (or, with only Gemini 4 Neon's cells, no N from 5 does), and ``no_frontier_model_passed`` when no
+    model has cells."""
+    keys = [k for k in CELL_ORDER if k in cells]
+    if not keys:
+        raise RunRefused("no_frontier_model_passed", "no model has cells")
+    sets: list[tuple[list[tuple[str, str]], list[tuple[str, str]], int]] = [([], keys, _largest_n(cells, keys,
+                                                                                                    available_usd))]
+    for removal in SHRINK_DROPS:
+        drops = [k for k in removal if k in cells]
+        kept = [k for k in keys if k not in drops]
+        if kept and all(kept != s[1] for s in sets):
+            sets.append((drops, kept, _largest_n(cells, kept, available_usd)))
+    chosen: dict[tuple[str, str], int] = {}
+    anecdotal = False
+    pick = next((s for s in sets if s[2] >= N_TARGET), sets[-1] if sets[-1][2] >= N_FLOOR else None)
+    if pick is not None:
+        chosen = dict.fromkeys(pick[1], pick[2])
+    else:
+        anecdotal, left = True, available_usd
+        sol, gemini = (SOL, "bm25_k5"), (GEMINI, "bm25_k5")
+        if sol in cells:
+            cost = _cost(cells, [sol], N_FLOOR)
+            if cost > available_usd:
+                raise RunRefused("subset_unaffordable", {"sol_n10_usd": cost, "available_usd": available_usd})
+            chosen[sol], left = N_FLOOR, round(available_usd - cost, 6)
+        if gemini in cells and (n := _largest_n(cells, [gemini], left, N_ANECDOTAL_MIN)):
+            chosen[gemini] = n
+        if not chosen:
+            raise RunRefused("subset_unaffordable", {"available_usd": available_usd})
+    sized = {k: _cost(cells, [k], n) for k, n in chosen.items()}
+    nested: dict[str, dict[str, Any]] = {}
+    sized_nested: dict[str, dict[str, float]] = {}
+    for (m, c), n in chosen.items():
+        nested.setdefault(m, {})[c] = n
+        sized_nested.setdefault(m, {})[c] = sized[(m, c)]
+    return {"sets": [{"drops": [list(k) for k in d], "n": n} for d, _, n in sets], "chosen": nested,
+            "anecdotal": anecdotal, "sized_usd": sized_nested,
+            "sequence": [{"name": subset_name(c, m), "sized_usd": sized[(m, c)]} for m, c in CELL_ORDER
+                         if (m, c) in chosen]}
+
+
+def cells_of_json(cells: Mapping[str, Mapping[str, Mapping[str, float]]]) -> dict[tuple[str, str], tuple[float, float]]:
+    """A plan's ``sizing.cells`` (base -> condition -> short_usd, long_usd) as ``size`` takes them."""
+    return {(m, c): (v["short_usd"], v["long_usd"]) for m, by in cells.items() for c, v in by.items()}
+
+
+def subset_labels(src: FrontierSources, n: int) -> list[str]:
+    """The first ⌈0.6N⌉ short and ⌊0.4N⌋ long population labels, each group in sha256(label) order, merged in
+    sha256(label) order."""
+    picked = [lab for g, k in zip(GROUPS, n_split(n), strict=True)
+              for lab in sorted((i["label"] for i in src.population(g)), key=plan_mod.sha_order)[:k]]
+    return sorted(picked, key=plan_mod.sha_order)
+
+
+def subset_choice(choice: Choice, output_cap: str, batch_switched: bool) -> Choice:
+    """A model's representative choice after the output-cap rule (``fired``: max_tokens 8192) and the batch switch
+    (the standard id)."""
+    if choice.settings is None:
+        return choice
+    settings = dict(choice.settings)
+    if output_cap == "fired":
+        settings["max_tokens"] = PRIMARY_8192["max_tokens"]
+    labels = {"reasoning_label": reasoning_label(settings), "temperature_label": choice.labels["temperature_label"]}
+    return Choice(choice.base if batch_switched else choice.model_id, choice.base, choice.variant, settings,
+                  choice.temperature, labels)
+
+
+def _list_usd(attempt: Mapping[str, Any], price: models.ModelPrice) -> float:
+    return price.usage_usd(attempt.get("prompt_tokens") or 0, attempt.get("completion_tokens") or 0)
+
+
+def _ok_usd(attempt: Mapping[str, Any], price: models.ModelPrice, *, charged: bool) -> float:
+    listed = _list_usd(attempt, price)
+    return max(float(attempt.get("charged_usd") or 0.0), listed) if charged else listed
+
+
+def _status(record: Mapping[str, Any], status: str) -> list[Mapping[str, Any]]:
+    return [a for a in record["attempts"] if a.get("status") == status]
+
+
+def _cap_refused(record: Mapping[str, Any]) -> bool:
+    return any(str(a.get("error", "")).startswith(_CAP_REFUSAL) for a in _status(record, "refused"))
+
+
+def job_usd(record: Mapping[str, Any], plan: Mapping[str, Any], price: models.ModelPrice, *, cap_rule: bool,
+            failed_worst: float) -> float:
+    """The measured $ of one representative job (its call record), priced at ``price``: the record's own model's
+    (each ok attempt at the larger of its charge and its list $) or, under the batch switch, the standard id's (list
+    $ only). ``cap_rule``: the output-cap rule fired for the model, which moves it to 8192 tokens when ``plan`` ran it
+    at 4096. ``failed_worst``: the job's B2 worst case at the subset's settings, the whole job's $ when an attempt
+    failed and the margin for the call its own cap refused."""
+    if _status(record, "failed"):
+        return failed_worst
+    oks = _status(record, "ok")
+    total = sum(_ok_usd(a, price, charged=price.model == record["model"]) for a in oks)
+    if cap_rule and plan["models"][record["model"]]["max_tokens"] == PRIMARY["max_tokens"]:
+        out = PRIMARY_8192["max_tokens"]
+        total += sum((out - a.get("completion_tokens", 0)) * price.usd_per_m_out / 1e6
+                     for a in oks if a.get("finish_reason") == "length")
+    if _cap_refused(record):
+        total += failed_worst
+    return round(total, 9)
+
+
+def _b2_worst(model: str, inst: Mapping[str, Any], plan: Mapping[str, Any], max_tokens: int) -> float:
+    return plan_mod.call_worst_usd(model, inst["prompt_tokens_est"], plan["prompt"]["retry_overhead_tokens_est"],
+                                   plan_mod.MAX_SCHEMA_RETRIES, max_tokens)
+
+
+@dataclass(frozen=True)
+class Job:
+    """One representative job: its plan's name and plan, its instance entry and its call record."""
+
+    name: str
+    plan: Mapping[str, Any]
+    inst: Mapping[str, Any]
+    record: Mapping[str, Any]
+
+
+@dataclass(frozen=True)
+class Measured:
+    """What the representative runs give the sizing rule. ``choices``: each base model's settings for the subset
+    (after the output-cap rule and the batch switch); ``cells`` hold only the models with cells."""
+
+    cells: dict[tuple[str, str], tuple[float, float]]
+    probe_spend_usd: float
+    representative_spend_usd: float
+    available_usd: float
+    output_cap_rule: dict[str, str]
+    batch_switched: dict[str, bool]
+    excluded_after_representative: dict[str, list[str]]
+    cap_refused_jobs: int
+    choices: dict[str, Choice]
+    representative_plans: dict[str, str]
+    representative_runs: dict[str, dict[str, Any]]
+
+
+def probe_spend(root: Path) -> float:
+    """The probe records' charges (``runs/frontier-probes/``, failed ones included; null counts 0)."""
+    return sum(float(json.loads(p.read_text()).get("charged_usd") or 0.0)
+               for p in sorted((root / "runs/frontier-probes").rglob("*.json")))
+
+
+def _jobs(src: FrontierSources, choices: Mapping[str, Choice]) -> tuple[list[Job], dict[str, str],
+                                                                         dict[str, dict[str, Any]]]:
+    """Every representative job with its record, the plans' sha256 and the runs' markers; refuses
+    ``representative_plans_missing``, ``representative_run_missing`` and (a job with no record)
+    ``representative_run_incomplete``."""
+    names = [representative_name(c, m) for c in CONDITIONS.values() for m in MODELS if choices[m].variant is not None]
+    missing = [n for n in names if not (src.root / plan_file(n)).is_file()]
+    if missing:
+        raise RunRefused("representative_plans_missing", missing)
+    jobs, shas, runs = [], {}, {}
+    for name in names:
+        path = src.root / plan_file(name)
+        plan = _json(path)
+        shas[name] = _sha256_file(path)
+        marker = lifecycle.read_marker(src.root / plan["run_dir"])
+        if marker is None:
+            raise RunRefused("representative_run_missing", name)
+        runs[name] = {"status": marker.get("status"), "plan_sha256": marker.get("plan_sha256")}
+        recs = {(r["label"], r["model"]): r for r in records.load(src.root / plan["run_dir"])}
+        for inst in plan["instances"]:
+            for call in plan["calls_per_instance"]:
+                rec = recs.get((inst["label"], call["model"]))
+                if rec is None:
+                    raise RunRefused("representative_run_incomplete", {"plan": name, "job_without_record": True})
+                jobs.append(Job(name, plan, inst, rec))
+    return jobs, shas, runs
+
+
+def _check(jobs: Sequence[Job]) -> None:
+    """The checks before sizing, in the sizing rule's order."""
+    attempts = [(j, a) for j in jobs for a in j.record["attempts"]]
+    for j, a in attempts:
+        if a.get("status") == "not_sent" or (a.get("status") == "refused"
+                                             and not str(a.get("error", "")).startswith(_CAP_REFUSAL)):
+            raise RunRefused("representative_run_incomplete", {"plan": j.name, "status": a.get("status")})
+    for j, a in attempts:
+        if a.get("status") == "failed" and str(a.get("error", "")).startswith(_UNAUTHORIZED):
+            raise RunRefused("representative_call_unauthorized", {"plan": j.name, "error": a["error"][:8]})
+    live = [(j, a) for j, a in attempts if a.get("status") == "ok" and not a.get("cached")]
+    if any(a.get("prompt_tokens", 0) > a.get("prompt_tokens_est", 0) for _, a in live):
+        raise RunRefused("prompt_tokens_over_estimate")
+    for j, a in attempts:
+        served = a.get("served_by")
+        pinned = models.price_for(j.record["model"]).provider_name
+        if a.get("status") == "ok" and served is not None and served.strip().lower() != pinned.lower():
+            raise RunRefused("route_changed", {"plan": j.name, "served_by": served})
+    by_model: dict[str, list[float]] = {}
+    for j, a in live:
+        t = by_model.setdefault(j.record["model"], [0.0, 0.0])
+        t[0] += float(a.get("charged_usd") or 0.0)
+        t[1] += _list_usd(a, models.price_for(j.record["model"]))
+    over = sorted(m for m, (charged, listed) in by_model.items() if charged > 1.01 * listed)
+    if over:
+        raise RunRefused("charged_over_list_price", over)
+
+
+def _rejections(jobs: Sequence[Job]) -> list[str]:
+    codes = {f"endpoint_rejected_request:{a['error'].split(':')[0]}" for j in jobs for a in _status(j.record, "failed")
+             if str(a.get("error", "")).startswith("http_4") and not a["error"].startswith(_NOT_REJECTIONS)}
+    return sorted(codes)
+
+
+def measure(src: FrontierSources) -> Measured:
+    """The representative runs measured for the sizing rule (call records read in batch; nothing per item is
+    returned): the checks before sizing, each included model's output-cap and batch-switch outcome, the models
+    the endpoint-rejection sentence leaves out, the cells, the spend and the available $. Refuses as ``choose_models``
+    does, then with the codes of ``_jobs`` and ``_check``; ``representative_plans_missing`` first when no
+    representative plan is written."""
+    if not any((src.root / plan_file(n)).is_file() for n in REPRESENTATIVE_NAMES):
+        raise RunRefused("representative_plans_missing")
+    choices = choose_models(src.probe_plan, src.probes)
+    jobs, shas, runs = _jobs(src, choices)
+    _check(jobs)
+    included = [m for m in MODELS if choices[m].variant is not None]
+    by_base = {m: [j for j in jobs if base_of(j.record["model"]) == m] for m in included}
+    spend = 0.0
+    for j in jobs:
+        price = models.price_for(j.record["model"])
+        spend += sum(_ok_usd(a, price, charged=True) for a in _status(j.record, "ok"))
+        if _status(j.record, "failed"):
+            spend += _b2_worst(j.record["model"], j.inst, j.plan, j.plan["models"][j.record["model"]]["max_tokens"])
+    cap_rule, switched, excluded, subset_choices = {}, {}, {}, dict(choices)
+    cells: dict[tuple[str, str], tuple[float, float]] = {}
+    for m in included:
+        c = choices[m]
+        assert c.settings is not None
+        attempts = [a for j in by_base[m] for a in j.record["attempts"]]
+        if not any(a.get("finish_reason") == "length" for a in attempts):
+            cap_rule[m] = "not_fired"
+        else:
+            cap_rule[m] = "fired" if c.settings["max_tokens"] == PRIMARY["max_tokens"] else "fired_already_8192"
+        switched[m] = c.model_id != m and any(str(a.get("error", "")).startswith("transport:")
+                                              for a in attempts if a.get("status") == "failed")
+        sc = subset_choices[m] = subset_choice(c, cap_rule[m], switched[m])
+        assert sc.settings is not None
+        if codes := _rejections(by_base[m]):
+            excluded[m] = codes
+            continue
+        price = models.price_for(sc.model_id)
+        for cond in CONDITIONS.values():
+            per_group = {preflight.group_of(j.inst): job_usd(
+                j.record, j.plan, price, cap_rule=cap_rule[m] == "fired",
+                failed_worst=_b2_worst(sc.model_id, j.inst, j.plan, sc.settings["max_tokens"]))
+                for j in by_base[m] if j.plan["frontier"]["condition"] == cond}
+            cells[(m, cond)] = (per_group["short"], per_group["long"])
+    probes = round(probe_spend(src.root), 9)
+    rep = round(spend, 9)
+    return Measured(cells, probes, rep, round(SUB_BUDGET_USD - probes - rep, 6), cap_rule, switched, excluded,
+                    sum(_cap_refused(j.record) for j in jobs), subset_choices, shas, runs)
+
+
+def _sizing_block(measured: Measured, sized: Mapping[str, Any]) -> dict[str, Any]:
+    cells: dict[str, dict[str, Any]] = {}
+    for (m, c), (short, long_) in measured.cells.items():
+        cells.setdefault(m, {})[c] = {"short_usd": short, "long_usd": long_}
+    return {"available_usd": measured.available_usd, "probe_spend_usd": measured.probe_spend_usd,
+            "representative_spend_usd": measured.representative_spend_usd, "margin": MARGIN, "cells": cells,
+            "excluded_after_representative": measured.excluded_after_representative,
+            "cap_refused_jobs": measured.cap_refused_jobs, "output_cap_rule": measured.output_cap_rule,
+            "batch_switched": measured.batch_switched, "sets": sized["sets"], "chosen": sized["chosen"],
+            "anecdotal": sized["anecdotal"], "sequence": sized["sequence"]}
+
+
+def build_subset_plans(src: FrontierSources, measured: Measured
+                       ) -> dict[str, tuple[dict[str, Any], dict[str, list[int]] | None]]:
+    """One plan per chosen cell, in sequence order, by name, each with its page lists (value pages) or None (BM25):
+    the cell's N instances at the model's subset settings, its sized $ and, as its slice, the available $. Refuses as
+    ``size`` does."""
+    sized = size(measured.cells, measured.available_usd)
+    block = _sizing_block(measured, sized)
+    shared = {"probe_plan_sha256": _sha256_file(src.root / PROBE_PLAN), **_settings_block(measured.choices),
+              "representative_plans": measured.representative_plans,
+              "representative_runs": measured.representative_runs}
+    out = {}
+    for m, cond in CELL_ORDER:
+        n = sized["chosen"].get(m, {}).get(cond)
+        if n:
+            name = subset_name(cond, m)
+            frontier = {"step": "subset", "condition": cond} | copy.deepcopy(shared)
+            plan, lists = _plan(src, name, measured.choices[m], subset_labels(src, n), frontier)
+            plan["slice_usd"] = measured.available_usd
+            plan["sizing"] = copy.deepcopy(block) | {"sized_usd": sized["sized_usd"][m][cond]}
+            out[name] = (plan, lists)
     return out
 
 
@@ -543,7 +874,7 @@ def _step_problem(plan: Mapping[str, Any], parts: tuple[str, str, str] | None) -
     step, condition, base = parts
     model = calls[0].get("model")
     return (f.get("step"), f.get("condition"), plan.get("run_dir"), base_of(str(model)), list(plan.get("models") or [])
-            ) != (step, condition, run_dir(str(plan.get("name"))), base, [model]) or step != "representative"
+            ) != (step, condition, run_dir(str(plan.get("name"))), base, [model])
 
 
 def _instance_problems(plan: Mapping[str, Any], src: FrontierSources, condition: str) -> list[str]:
@@ -577,19 +908,54 @@ def _instance_problems(plan: Mapping[str, Any], src: FrontierSources, condition:
 
 def _settings_problem(plan: Mapping[str, Any], src: FrontierSources) -> bool:
     """The plan's model id, settings and ``frontier`` settings and exclusions are not what the settings and batch
-    rules give on the probe records (or the rules give nothing: a probe record missing or no model passed)."""
+    rules give on the probe records (or the rules give nothing: a probe record missing or no model passed); for a
+    subset plan, after the output-cap rule and the batch switch its ``sizing`` records."""
     try:
         choices = choose_models(src.probe_plan, src.probes)
     except RunRefused:
         return True
+    f = plan.get("frontier") or {}
+    if f.get("step") == "subset":
+        sizing = plan.get("sizing") or {}
+        caps, switched = sizing.get("output_cap_rule") or {}, sizing.get("batch_switched") or {}
+        choices = {m: subset_choice(c, caps.get(m, "not_fired"), switched.get(m) is True)
+                   for m, c in choices.items()}
     calls = plan.get("calls_per_instance") or []
     model = calls[0].get("model") if calls else None
     choice = choices.get(base_of(str(model)))
-    shared = _representative_frontier(src, choices)
-    f = plan.get("frontier") or {}
+    shared = _settings_block(choices)
     return (choice is None or choice.variant is None or model != choice.model_id
             or plan.get("models") != {choice.model_id: choice.settings}
             or (f.get("settings"), f.get("excluded")) != (shared["settings"], shared["excluded"]))
+
+
+def _representative_problems(plan: Mapping[str, Any], src: FrontierSources) -> list[str]:
+    reps = [r["label"] for r in src.representatives().values()]
+    f = plan.get("frontier") if isinstance(plan.get("frontier"), Mapping) else {}
+    if sorted(i.get("label") for i in plan.get("instances", [])) != sorted(reps) \
+            or f.get("representative") != _representative_block(src):
+        return ["not_the_representative_instances"]
+    return []
+
+
+def _subset_problems(plan: Mapping[str, Any], src: FrontierSources, condition: str, base: str) -> list[str]:
+    """The sizing rule re-run on the plan's own cells and available $, and the instances it gives this cell."""
+    sizing = plan.get("sizing") or {}
+    try:
+        sized = size(cells_of_json(sizing.get("cells") or {}), sizing["available_usd"])
+    except (RunRefused, KeyError, TypeError, AttributeError):
+        return ["sizing_mismatch"]
+    n = sized["chosen"].get(base, {}).get(condition)
+    problems = []
+    if n is None or any(sizing.get(k) != sized[k] for k in ("sets", "chosen", "anecdotal", "sequence")) \
+            or sizing.get("sized_usd") != sized["sized_usd"][base][condition]:
+        problems.append("sizing_mismatch")
+    if n is not None and [i.get("label") for i in plan.get("instances", [])] != subset_labels(src, n):
+        problems.append("instances_not_the_rule's")
+    slice_usd = plan.get("slice_usd", 0)
+    if not sizing.get("sized_usd", 0) <= slice_usd <= sizing["available_usd"]:
+        problems.append("sized_over_slice")
+    return problems
 
 
 def validate_frontier_plan(plan: dict[str, Any], root: Path, split_sha256: str) -> list[str]:
@@ -597,7 +963,9 @@ def validate_frontier_plan(plan: dict[str, Any], root: Path, split_sha256: str) 
     (frontier models at their pre-stated settings and temperatures, the frontier run directories); the ``frontier``
     block's step, condition, run directory and single model; the probe plan it was written from and the settings the
     probe records give; the pre-stated rules and the per-instance cap; each condition's own entries and pages; every
-    instance in its length group's population; and, for a representative plan, the representative instances."""
+    instance in its length group's population; for a representative plan, the representative instances; for a subset
+    plan, the sizing rule on its own cells and available $, the instances its N gives and its sized $ within its
+    slice within the available $."""
     parts = _name_parts(str(plan.get("name")))
     representative_step = parts is not None and parts[0] == "representative"
     problems = plan_mod.single_call_problems(
@@ -621,9 +989,6 @@ def validate_frontier_plan(plan: dict[str, Any], root: Path, split_sha256: str) 
         problems.append("per_instance_cap_mismatch")
     if parts is not None:
         problems += _instance_problems(plan, src, parts[1])
-    if representative_step:
-        reps = [r["label"] for r in src.representatives().values()]
-        if sorted(i.get("label") for i in plan.get("instances", [])) != sorted(reps) \
-                or f.get("representative") != _representative_block(src):
-            problems.append("not_the_representative_instances")
+        problems += (_representative_problems(plan, src) if representative_step
+                     else _subset_problems(plan, src, parts[1], parts[2]))
     return problems
