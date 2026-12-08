@@ -524,6 +524,13 @@ def cmd_dev_reasoning_report(args: argparse.Namespace) -> None:
 
 
 @_refusable
+def cmd_dev_long_failures(args: argparse.Namespace) -> None:
+    from tariff_compiler.analysis.commands import dev_long_failures
+
+    print(json.dumps(dev_long_failures(out=args.out), indent=2))
+
+
+@_refusable
 def cmd_target_run(args: argparse.Namespace) -> None:
     from tariff_compiler.devrun.commands import target_run
 
@@ -812,6 +819,13 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--out", type=Path, default=None, help="write the two files under this directory instead of the "
                    "project root (same relative paths); the committed copies are left as they are")
     s.set_defaults(fn=cmd_dev_reasoning_report)
+    s = sub.add_parser("dev-long-failures", help="($0) why the long dev tune instances fail: which instances every arm "
+                       "misses, by answer-key region, reason code and program component, from the committed runs "
+                       "re-scored from the cache; writes runs/dev-long-failures/summary.json and "
+                       "docs/dev-long-failures.md")
+    s.add_argument("--out", type=Path, default=None, help="write the two files under this directory instead of the "
+                   "project root (same relative paths); the committed copies are left as they are")
+    s.set_defaults(fn=cmd_dev_long_failures)
     s = sub.add_parser("target-run", help="run a test-split plan once through its runner; refuses (exit 2) unless "
                        "UTC_ALLOW_TEST=1 and prereg/analysis-plan.md is committed, then refuses any plan or instance "
                        "not on the test split and every check a dev run has (needs UTC_ALLOW_PAID=1 to send)")

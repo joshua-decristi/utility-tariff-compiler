@@ -12,7 +12,7 @@ write is for a tune utility; holdout items are counted (``holdout_withheld``), n
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -26,8 +26,12 @@ from tariff_compiler.devrun import frontier_plans, m4score, reasoning_plans, wir
 from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.devrun import run as run_mod
 from tariff_compiler.devrun import score as score_mod
+from tariff_compiler.engine.canon import NotScorable
 from tariff_compiler.engine.contract import Profile, panel_from_dir
 from tariff_compiler.engine.engine import BillEngine
+from tariff_compiler.ir.importer import ImportFailed
+from tariff_compiler.ir.project import ProjectionError
+from tariff_compiler.ir.roundtrip import ir_leg
 from tariff_compiler.llm.cache import ResponseCache
 from tariff_compiler.llm.client import OpenRouterClient
 from tariff_compiler.llm.models import price_for
@@ -624,6 +628,63 @@ def dev_baselines(out: Path | None = None) -> dict[str, Any]:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
     return summary
+
+
+# --- the long-document failures' wrong outputs ---------------------------------------------------------------------
+
+def long_failure_outputs(population_plan: Mapping[str, Any], sources: Sequence[tuple[str, str, Collection[str]]]
+                         ) -> dict[tuple[str, str, str], dict[str, Any]]:
+    """$0: per source ``(run directory, model, labels)``, each label's retry-baseline (B2, sample 0) output re-scored
+    from the response cache by the baselines scorer's own loop (``score.scores``), keyed ``(run, model, label)``:
+    its status and reason and, when wrong, its reason codes (``breakdown.assignment``), the program components that
+    differ from GT and whether it matches a sibling's program (another population instance of the same document).
+    The population plan is checked and loaded first; refuses ``outside_population`` (with the count) for a label
+    outside it. Nothing is written or printed."""
+    from tariff_compiler.diagnosis import breakdown, reasons
+
+    pop = dict(population_plan)
+    ctx = _scoring(pop, population_plan, None)
+    doc_of = {i["label"]: i["doc_sha256"] for i in pop["instances"]}
+    gts: dict[str, dict[str, Any]] = {}
+    for label in doc_of:
+        try:
+            gts[label] = ir_leg(ctx.gt[label])
+        except (ImportFailed, ProjectionError, NotScorable):
+            continue  # the scorer skips it too (GtUnavailable)
+    for _, _, labels in sources:
+        if outside := len(set(labels) - doc_of.keys()):
+            raise RunRefused("outside_population", outside)
+    cache = ResponseCache(paths.RESPONSE_CACHE_DB)
+    out: dict[tuple[str, str, str], dict[str, Any]] = {}
+    with BillEngine(cache_path=paths.BILL_CACHE_DB) as engine:
+        for run, model, labels in sources:
+            plan = json.loads((paths.ROOT / "prereg" / f"{Path(run).name}-plan.json").read_text())
+            wanted = set(labels)
+            restricted = plan | {"instances": [i for i in plan["instances"] if i["label"] in wanted],
+                                 "calls_per_instance": [c for c in plan["calls_per_instance"]
+                                                        if c["model"] == model and c["sample_index"] == 0]}
+            records, _ = wiring.load_records(paths.ROOT / run, cache)
+            for s in score_mod.scores(restricted, records, gt_for=ctx.gt.__getitem__, pages_for=ctx.docs.__getitem__,
+                                      panel_for=ctx.panels.__getitem__, engine=engine, meta_for=ctx.rows.meta,
+                                      eia_price_for=ctx.table.price, baselines=("B2",)):
+                if isinstance(s, score_mod.GtUnavailable):
+                    continue
+                label, status, reason = s.inst.label, s.score.status, s.score.reason
+                row: dict[str, Any] = {"status": status, "reason": reason}
+                if status in ("incorrect", "compile_failed"):
+                    gt = gts[label]
+                    canon = s.score.checks.canon if s.score.checks is not None else None
+                    pages = ctx.docs[s.inst.doc_sha256]
+                    row |= breakdown.assignment(status, reason, gt, canon, s.probes, pages, engine).to_json()
+                    if status == "incorrect":
+                        assert canon is not None  # an incorrect verdict needs a runnable program
+                        siblings = [gts[y] for y, d in doc_of.items() if d == doc_of[label] and y != label and y in gts]
+                        row |= {"components": list(reasons.differing_components(gt, canon)),
+                                "sibling_match": reasons.sibling_match(gt, siblings, canon)}
+                    else:
+                        row |= {"components": [], "sibling_match": None}
+                out[run, model, label] = row
+    return out
 
 
 # --- reports ----------------------------------------------------------------------------------------------------------

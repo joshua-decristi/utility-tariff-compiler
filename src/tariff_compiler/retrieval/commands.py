@@ -11,7 +11,7 @@ writes IDs, counts and numbers only. Holdout instances appear in totals, never b
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -54,6 +54,26 @@ def retrieval_recall(out: Path | None = None) -> dict[str, Any]:
 def _records(labels: set[str]) -> dict[str, dict[str, Any]]:
     """The URDB records (the answer key) of the given labels."""
     return {r["label"]: urdb.row_to_urdb_json(r) for r in urdb.iter_snapshot_rows() if r.get("label") in labels}
+
+
+def region_ambiguity(labels: Collection[str]) -> dict[str, bool]:
+    """$0: per dev instance, whether the answer-key filter's region is the ambiguous union of its regions
+    (``oracle_plans.answer_and_region``). Refuses ``non_dev_instance`` (with the count) if any label is not a
+    dev-checked GT-R row, before any document or record is read. Returns flags only, never a page."""
+    rows = {r["label"]: r for r in preflight.dev_checked(wiring.pinned_bench())[0]}
+    wanted = set(labels)
+    if outside := len(wanted - rows.keys()):
+        raise preflight.RunRefused("non_dev_instance", outside)
+    records = _records(wanted)
+    load = spike_wiring.pages_loader()
+    docs: dict[str, list[str]] = {}
+    flags = {}
+    for label in sorted(wanted):
+        sha = rows[label]["doc_sha256"]
+        if sha not in docs:
+            docs[sha] = load(sha)
+        flags[label] = oracle_plans.answer_and_region(records[label], docs[sha])[2]
+    return flags
 
 
 # --- the arm's plans ---------------------------------------------------------------------------------------------

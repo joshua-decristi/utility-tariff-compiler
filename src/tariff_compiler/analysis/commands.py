@@ -1,6 +1,6 @@
 """``utc dev-rehearsal``, ``utc dev-scorecard``, ``utc dev-oracle-report``, ``utc dev-frontier-report`` and
 ``utc dev-reasoning-report``: their summaries and pages (and the rehearsal's chart), written from the committed runs
-($0)."""
+($0); and ``utc dev-long-failures``, which also re-scores the committed runs' outputs from the response cache."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from tariff_compiler import holdout, paths
 from tariff_compiler.analysis import (
     chart,
     frontier_report,
+    long_failures,
     oracle_report,
     reasoning_report,
     rehearsal,
@@ -31,6 +32,8 @@ FRONTIER_SUMMARY = Path("runs/dev-frontier/summary.json")
 FRONTIER_PAGE = Path("docs/dev-frontier.md")
 REASONING_SUMMARY = Path("runs/dev-reasoning/summary.json")
 REASONING_PAGE = Path("docs/dev-reasoning.md")
+LONG_FAILURES_SUMMARY = Path("runs/dev-long-failures/summary.json")
+LONG_FAILURES_PAGE = Path("docs/dev-long-failures.md")
 
 
 def dev_rehearsal(root: Path | None = None, out: Path | None = None) -> dict[str, Any]:
@@ -114,3 +117,24 @@ def dev_reasoning_report(root: Path | None = None, out: Path | None = None) -> d
         [base / r for r in (REASONING_SUMMARY, REASONING_PAGE)]
     return {"pairs": len(s["pairs"]), "runs_written": sum(r["written"] for r in s["runs"]),
             "written": [str(w) for w in written]}
+
+
+def dev_long_failures(out: Path | None = None) -> dict[str, Any]:
+    """$0: why the long dev tune instances fail (``long_failures``), from the committed plans and runs under the
+    project root, the wrong outputs re-scored from the response cache and checked against the committed statuses,
+    and the answer key's region flags. Writes the summary and page at the same relative paths under ``out`` (default:
+    the project root). Returns counts, the reading rule and its named candidates (codes, never labels)."""
+    from tariff_compiler.devrun.commands import long_failure_outputs
+    from tariff_compiler.retrieval.commands import region_ambiguity
+
+    root = paths.ROOT
+    s = long_failures.summarize(long_failures.load(root, long_failure_outputs, region_ambiguity))
+    base = root if out is None else Path(out)
+    for rel in (LONG_FAILURES_SUMMARY, LONG_FAILURES_PAGE):
+        (base / rel).parent.mkdir(parents=True, exist_ok=True)
+    (base / LONG_FAILURES_SUMMARY).write_text(json.dumps(s, indent=1) + "\n")
+    (base / LONG_FAILURES_PAGE).write_text(long_failures.render(s))
+    written = [LONG_FAILURES_SUMMARY, LONG_FAILURES_PAGE] if out is None else \
+        [base / r for r in (LONG_FAILURES_SUMMARY, LONG_FAILURES_PAGE)]
+    return {"never_solved": s["never_solved"]["n"], "reading": s["reading"]["rule"], "named": s["reading"]["named"],
+            "arms": len(s["arms"]), "written": [str(w) for w in written]}

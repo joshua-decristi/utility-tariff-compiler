@@ -23,18 +23,18 @@ every page and chart it writes says "DEV REHEARSAL, not a result".
 - `oracle_report.py`, `frontier_report.py`, `reasoning_report.py`: the oracle diagnostic (answer key's pages; not a
   system) with its decision rule and BM25's recall; the frontier models beside GLM and DeepSeek; the cheap models at
   reasoning effort high against their committed settings. `utc dev-<oracle|frontier|reasoning>-report` writes
-  `runs/dev-<name>/summary.json` and `docs/dev-<name>.md` (`--out DIR` as above); none reads a page list.
+  `runs/dev-<name>/summary.json` and `docs/dev-<name>.md` (`--out DIR` as above); none reads a page list. Likewise
+  `long_failures.py` / `utc dev-long-failures`: which long instances every arm misses, by region, code, component.
 
 ## Public interface
 
 `stats.*`; `arms.ARMS`, `arms.Outcome`; `rehearsal.summarize`, `.load_all`, `.PAIRS`, `.MARK`; `chart.render`;
 `report.render`; `scorecard.load`, `.summarize`, `.cell`, `.card`; `scorecard_page.render`, `.tune_value`, `.reasons`;
 `oracle_report.summarize`, `.render`, `.decide`, `.pair`; `frontier_report.summarize`, `.render`, `.sentence`;
-`reasoning_report.summarize`, `.render`; `commands.dev_rehearsal`, `.dev_scorecard`, `.dev_oracle_report`,
-`.dev_frontier_report`, `.dev_reasoning_report`.
+`reasoning_report.summarize`, `.render`; `long_failures.load`, `.summarize`, `.render`, `.read`; `commands.dev_*`.
 
 ## What it does not do
 
-- It re-scores nothing and sends nothing: a number here comes from a scored row already on disk.
+- It sends nothing; it re-scores only in `dev-long-failures`, from the cache, refusing any committed status change.
 - No holdout instance enters a rate, a test or an interval; no instance label is written to its outputs.
 - It does not decide anything: the pairs, seeds and resample counts are fixed in code before any number exists.
