@@ -70,7 +70,7 @@ def _stop_at_max_tokens(root: Path, run: str, model: str, label: str) -> None:
 def _subset(root: Path, base: str, condition: str, correct: dict[str, bool]) -> str:
     name = fp.subset_name(condition, base)
     labels = {"base": base, "variant": "primary", "reasoning_label": fp.reasoning_label(fp.PRIMARY),
-              "temperature_label": fp.temperature_label(fp.TEMPERATURE[base]), "batch": False}
+              "temperature_label": fp.temperature_label(fp.TEMPERATURE[base])}
     sized = fp.size({(SOL, "bm25_k5"): (0.01, 0.02), (GEMINI, "bm25_k5"): (0.015, 0.03)}, 2.7)
     _write(root, fp.plan_file(name), {
         "name": name, "run_dir": fp.run_dir(name), "worst_case_usd": {base: 0.5, "total": 0.5},
@@ -79,7 +79,7 @@ def _subset(root: Path, base: str, condition: str, correct: dict[str, bool]) -> 
         "sizing": {"available_usd": 2.7, "probe_spend_usd": 0.01, "representative_spend_usd": 0.29, "margin": 1.5,
                    "cells": {SOL: {"bm25_k5": {"short_usd": 0.01, "long_usd": 0.02}}},
                    "excluded_after_representative": {}, "cap_refused_jobs": 0,
-                   "output_cap_rule": {SOL: "not_fired"}, "batch_switched": {SOL: False},
+                   "output_cap_rule": {SOL: "not_fired"},
                    "sets": sized["sets"], "chosen": sized["chosen"], "anecdotal": sized["anecdotal"],
                    "sequence": sized["sequence"], "sized_usd": 0.5}})
     _run(root, fp.run_dir(name), base, correct)
@@ -112,8 +112,10 @@ def _world(root: Path) -> None:
     _run(root, DS_LONG, DEEPSEEK, {x: x == L[0] for x in L})
     _run(root, DS_SHORT, DEEPSEEK, {x: x in S[:2] for x in S})
     # Sol's primary probe, and its BM25 representative run started but not completed
-    _write(root, fp.probe_file(SOL, "primary"), {"ok": True, "served_by": "Relace", "latency_s": 2.5,
-                                                  "reasoning_tokens": 0, "charged_usd": 0.001, "problems": []})
+    _write(root, fp.probe_file(SOL, "primary"), {"pinned_endpoint": "ep", "price_in_per_m": 2.0,
+                                                  "price_out_per_m": 10.0, "ok": True, "served_by": "Relace",
+                                                  "latency_s": 2.5, "reasoning_tokens": 0, "charged_usd": 0.001,
+                                                  "problems": []})
     rep = fp.run_dir("frontier-rep-bm25-gpt")
     _write(root, fp.plan_file("frontier-rep-bm25-gpt"), {
         "name": "frontier-rep-bm25-gpt", "run_dir": rep, "worst_case_usd": {SOL: 0.3, "total": 0.3},

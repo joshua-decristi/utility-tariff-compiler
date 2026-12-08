@@ -55,8 +55,6 @@ PRIMARY: dict[str, Any] = {"reasoning": {"enabled": False}, "max_tokens": 4096}
 PRIMARY_8192: dict[str, Any] = {"reasoning": {"enabled": False}, "max_tokens": 8192}
 PROBE_MAX_TOKENS = {"primary": 256, "fallback": 1024}
 
-RUNNER_DEADLINE_S = 300.0  # OpenRouterClient's per-call deadline, which the runs keep
-BATCH_LATENCY_LIMIT_S = 60.0  # one fifth of the runner's deadline
 PROBE_ESTIMATE_SLACK = 32  # chat-template tokens a 29-byte probe prompt may carry over the estimate
 MARGIN = 1.5
 N_TARGET = 20
@@ -92,12 +90,6 @@ def probe_file(model: str, variant: str) -> str:
     return f"runs/frontier-probes/{model.replace('/', '-').replace(':', '-')}-{variant}.json"
 
 
-def batch_id(model: str) -> str | None:
-    """The model's ``:batch`` id when it is on the roster (the batch rule's first condition), else None."""
-    b = model + ":batch"
-    return b if b in models.ROSTER else None
-
-
 def reasoning_mandatory(model: str) -> bool:
     """The roster's ``reasoning_mandatory`` (the listing's). A model not on the roster is refused: its settings would
     otherwise be fixed without its listing."""
@@ -129,14 +121,7 @@ TEMPERATURE_RULE = (
     "Temperature 0 for a model whose listing names temperature among its supported parameters; otherwise the request "
     "carries no temperature (the provider's default) and the model's rows say 'provider default temperature'.")
 
-BATCH_RULE = (
-    "A model's :batch variant (half price) is used only if the listing shows that id with an endpoint passing the "
-    "endpoint rule (it is then on the roster) and its probe, at the settings the model runs, passes and answers within "
-    "60 s, one fifth of the runner's 300 s deadline per call (a compile reply is longer than the probe's); the "
-    "transport also fails any connect, read or write silent for 30 s. Otherwise the standard id runs. If any "
-    "representative call on a :batch id fails with a transport error (an error starting 'transport:': "
-    "DeadlineExceeded, ReadTimeout, ConnectTimeout, WriteTimeout, PoolTimeout or any other), the subset runs the "
-    "standard id, with that model's measured $ re-priced at the standard id's list price.")
+BATCH_RULE = "No :batch variant is used (owner, 2026-12-08): each frontier model runs its standard id."
 
 OUTPUT_CAP_RULE = (
     "A model with any representative call stopped at max_tokens (finish reason length), in either condition, runs the "
@@ -162,9 +147,8 @@ SIZING_RULE = (
     "output-cap rule moves the model from 4096 to 8192 tokens, (8192 - completion tokens) at the output price for each "
     "attempt stopped at max_tokens. A job with a failed attempt is measured at its B2 worst case at the subset's "
     "settings. A job with a call refused by its own cap is measured at its ok attempts' $ plus its B2 worst case at "
-    "the subset's settings, and such jobs are counted. Under the batch switch, ok attempts are re-priced at the "
-    "standard id's list price and the worst case uses the standard id. A model with any representative attempt still "
-    "failed with HTTP 4xx other than 401, 402, 403, 404 and 429 has no cells. A cell (model, condition) is the "
+    "the subset's settings, and such jobs are counted. A model with any representative attempt still failed with "
+    "HTTP 4xx other than 401, 402, 403, 404 and 429 has no cells. A cell (model, condition) is the "
     "measured $ of its short and its long representative job. Available $ = $3.00 minus the probes' charges minus "
     "the representative spend: every ok attempt, cached ones included, at the larger of its charge and its list $, "
     "plus each job with a failed attempt at its B2 worst case at the representative settings. Sizing starts only if "
@@ -225,11 +209,10 @@ RULES: dict[str, str] = {
 }
 
 
-def _probe_entries(model: str, base: str) -> list[dict[str, Any]]:
-    """``model`` is the base id or its ``:batch`` id; settings are the base model's."""
-    common = {"model": model, "temperature": TEMPERATURE[base]}
-    effort = {"effort": FORCED_EFFORT[base]}
-    if reasoning_mandatory(base):
+def _probe_entries(model: str) -> list[dict[str, Any]]:
+    common = {"model": model, "temperature": TEMPERATURE[model]}
+    effort = {"effort": FORCED_EFFORT[model]}
+    if reasoning_mandatory(model):
         return [common | {"variant": "primary", "reasoning": effort, "max_tokens": PROBE_MAX_TOKENS["fallback"],
                           "out": probe_file(model, "primary")}]
     return [common | {"variant": v, "reasoning": r, "max_tokens": PROBE_MAX_TOKENS[v], "out": probe_file(model, v)}
@@ -237,12 +220,12 @@ def _probe_entries(model: str, base: str) -> list[dict[str, Any]]:
 
 
 def build_probe_plan(split_sha256: str) -> dict[str, Any]:
-    """The probe plan: every rule, each base model's settings, and one probe entry per model id (standard, then its
-    ``:batch`` id when on the roster) and variant, each with the record path ``utc probe --out`` writes."""
+    """The probe plan: every rule, each model's settings, and one probe entry per model and variant, each with the
+    record path ``utc probe --out`` writes."""
     settings = {m: {"primary": forced(m) if reasoning_mandatory(m) else PRIMARY, "fallback": forced(m),
                     "temperature": TEMPERATURE[m], "forced_effort": FORCED_EFFORT[m],
-                    "reasoning_mandatory": reasoning_mandatory(m), "batch_id": batch_id(m)} for m in MODELS}
-    probes = [e for m in MODELS for mid in (m, batch_id(m)) if mid is not None for e in _probe_entries(mid, m)]
+                    "reasoning_mandatory": reasoning_mandatory(m)} for m in MODELS}
+    probes = [e for m in MODELS for e in _probe_entries(m)]
     return {"plan": "the frontier models' probes: one small paid call per model and settings variant, before any "
                     "frontier run",
             "name": PROBE_PLAN_NAME, "experiment": EXPERIMENT, "split_sha256": split_sha256,
@@ -269,9 +252,9 @@ _FALLBACK_REFUSALS = ("call_failed:http_400", "call_failed:http_422", "reasoning
 
 @dataclass(frozen=True)
 class Choice:
-    """What the settings and batch rules give one base model. ``model_id`` is the id its runs send (the base id or
-    its ``:batch`` id); ``variant`` is the probe variant whose settings it runs, None when the model is excluded, in
-    which case ``excluded`` holds the probe problems that excluded it."""
+    """What the settings rule gives one base model. ``model_id`` is the id its runs send (the base id); ``variant``
+    is the probe variant whose settings it runs, None when the model is excluded, in which case ``excluded`` holds the
+    probe problems that excluded it."""
 
     model_id: str
     base: str
@@ -283,11 +266,7 @@ class Choice:
 
     def entry(self) -> dict[str, Any]:
         """The model's entry in a plan's ``frontier.settings``."""
-        return {"base": self.base, "variant": self.variant, **self.labels, "batch": self.model_id != self.base}
-
-
-def base_of(model_id: str) -> str:
-    return model_id.removesuffix(":batch")
+        return {"base": self.base, "variant": self.variant, **self.labels}
 
 
 def reasoning_label(settings: Mapping[str, Any]) -> str:
@@ -311,31 +290,39 @@ def _fallback_eligible(primary: Mapping[str, Any]) -> bool:
     return bool(problems) and all(p.startswith(_FALLBACK_REFUSALS) for p in problems)
 
 
-def _batch_answers(out: Mapping[str, Any] | None) -> bool:
-    """The batch rule's probe condition: the probe passes and answered within ``BATCH_LATENCY_LIMIT_S``."""
-    latency = None if out is None else out.get("latency_s")
-    return out is not None and probe_passes(out) and latency is not None and latency <= BATCH_LATENCY_LIMIT_S
+def _pin(record: Mapping[str, Any]) -> tuple[Any, ...]:
+    return record.get("pinned_endpoint"), record.get("price_in_per_m"), record.get("price_out_per_m")
+
+
+def _record(probes: Mapping[str, Mapping[str, Any]], model: str, variant: str) -> Mapping[str, Any]:
+    """The model's probe record for ``variant``. Refuses ``probe_missing:<model>`` when there is none, and
+    ``probe_stale:<model>`` when it was made on another endpoint or price than the model's pin today: a probe speaks
+    only for the route it was sent on."""
+    rec = probes.get(probe_file(model, variant))
+    if rec is None:
+        raise RunRefused(f"probe_missing:{model}")
+    p = models.ROSTER.get(model)
+    if p is None or _pin(rec) != (p.endpoint, p.usd_per_m_in, p.usd_per_m_out):
+        raise RunRefused(f"probe_stale:{model}", {"variant": variant, "probed": list(_pin(rec))})
+    return rec
 
 
 def choose_models(probe_plan: Mapping[str, Any], probes: Mapping[str, Mapping[str, Any]]) -> dict[str, Choice]:
-    """The settings, temperature and batch rules per base model (in ``MODELS`` order) on the probe records.
-    ``probes``: probe-file path -> the record ``utc probe --out`` wrote (a probe not made has no key). Refuses
+    """The settings and temperature rules per base model (in ``MODELS`` order) on the probe records. ``probes``:
+    probe-file path -> the record ``utc probe --out`` wrote (a probe not made has no key). Refuses
     ``probe_missing:<model>`` when a base model has no primary record, or no fallback record although its primary
-    made the fallback eligible (the probe is still owed); ``no_frontier_model_passed`` when every model is excluded."""
+    made the fallback eligible (the probe is still owed); ``probe_stale:<model>`` when a record it reads was made on
+    another endpoint or price than the model's pin; ``no_frontier_model_passed`` when every model is excluded."""
     out: dict[str, Choice] = {}
     for m in MODELS:
         s = probe_plan["settings"][m]
-        primary = probes.get(probe_file(m, "primary"))
-        if primary is None:
-            raise RunRefused(f"probe_missing:{m}")
+        primary = _record(probes, m, "primary")
         variant: str | None = None
         excluded = list(primary.get("problems") or [])
         if probe_passes(primary) and (s["reasoning_mandatory"] or _reasoning_tokens(primary) == 0):
             variant = "primary"
         elif not s["reasoning_mandatory"] and _fallback_eligible(primary):
-            fallback = probes.get(probe_file(m, "fallback"))
-            if fallback is None:
-                raise RunRefused(f"probe_missing:{m}")
+            fallback = _record(probes, m, "fallback")
             if probe_passes(fallback):
                 variant = "fallback"
             else:
@@ -346,10 +333,8 @@ def choose_models(probe_plan: Mapping[str, Any], probes: Mapping[str, Mapping[st
                             tuple(excluded) or ("no_passing_probe",))
             continue
         settings = dict(s[variant])
-        b = s["batch_id"]
-        model_id = b if b is not None and _batch_answers(probes.get(probe_file(b, variant))) else m
         labels = {"reasoning_label": reasoning_label(settings), "temperature_label": temperature_label(temperature)}
-        out[m] = Choice(model_id, m, variant, settings, temperature, labels)
+        out[m] = Choice(m, m, variant, settings, temperature, labels)
     if all(c.variant is None for c in out.values()):
         raise RunRefused("no_frontier_model_passed", {m: list(c.excluded) for m, c in out.items()})
     return out
@@ -601,26 +586,23 @@ def subset_labels(src: FrontierSources, n: int) -> list[str]:
     return sorted(picked, key=plan_mod.sha_order)
 
 
-def subset_choice(choice: Choice, output_cap: str, batch_switched: bool) -> Choice:
-    """A model's representative choice after the output-cap rule (``fired``: max_tokens 8192) and the batch switch
-    (the standard id)."""
+def subset_choice(choice: Choice, output_cap: str) -> Choice:
+    """A model's representative choice after the output-cap rule (``fired``: max_tokens 8192)."""
     if choice.settings is None:
         return choice
     settings = dict(choice.settings)
     if output_cap == "fired":
         settings["max_tokens"] = PRIMARY_8192["max_tokens"]
     labels = {"reasoning_label": reasoning_label(settings), "temperature_label": choice.labels["temperature_label"]}
-    return Choice(choice.base if batch_switched else choice.model_id, choice.base, choice.variant, settings,
-                  choice.temperature, labels)
+    return Choice(choice.model_id, choice.base, choice.variant, settings, choice.temperature, labels)
 
 
 def _list_usd(attempt: Mapping[str, Any], price: models.ModelPrice) -> float:
     return price.usage_usd(attempt.get("prompt_tokens") or 0, attempt.get("completion_tokens") or 0)
 
 
-def _ok_usd(attempt: Mapping[str, Any], price: models.ModelPrice, *, charged: bool) -> float:
-    listed = _list_usd(attempt, price)
-    return max(float(attempt.get("charged_usd") or 0.0), listed) if charged else listed
+def _ok_usd(attempt: Mapping[str, Any], price: models.ModelPrice) -> float:
+    return max(float(attempt.get("charged_usd") or 0.0), _list_usd(attempt, price))
 
 
 def _status(record: Mapping[str, Any], status: str) -> list[Mapping[str, Any]]:
@@ -633,15 +615,14 @@ def _cap_refused(record: Mapping[str, Any]) -> bool:
 
 def job_usd(record: Mapping[str, Any], plan: Mapping[str, Any], price: models.ModelPrice, *, cap_rule: bool,
             failed_worst: float) -> float:
-    """The measured $ of one representative job (its call record), priced at ``price``: the record's own model's
-    (each ok attempt at the larger of its charge and its list $) or, under the batch switch, the standard id's (list
-    $ only). ``cap_rule``: the output-cap rule fired for the model, which moves it to 8192 tokens when ``plan`` ran it
-    at 4096. ``failed_worst``: the job's B2 worst case at the subset's settings, the whole job's $ when an attempt
-    failed and the margin for the call its own cap refused."""
+    """The measured $ of one representative job (its call record), priced at ``price``, the record's model's: each ok
+    attempt at the larger of its charge and its list $. ``cap_rule``: the output-cap rule fired for the model, which
+    moves it to 8192 tokens when ``plan`` ran it at 4096. ``failed_worst``: the job's B2 worst case at the subset's
+    settings, the whole job's $ when an attempt failed and the margin for the call its own cap refused."""
     if _status(record, "failed"):
         return failed_worst
     oks = _status(record, "ok")
-    total = sum(_ok_usd(a, price, charged=price.model == record["model"]) for a in oks)
+    total = sum(_ok_usd(a, price) for a in oks)
     if cap_rule and plan["models"][record["model"]]["max_tokens"] == PRIMARY["max_tokens"]:
         out = PRIMARY_8192["max_tokens"]
         total += sum((out - a.get("completion_tokens", 0)) * price.usd_per_m_out / 1e6
@@ -669,14 +650,13 @@ class Job:
 @dataclass(frozen=True)
 class Measured:
     """What the representative runs give the sizing rule. ``choices``: each base model's settings for the subset
-    (after the output-cap rule and the batch switch); ``cells`` hold only the models with cells."""
+    (after the output-cap rule); ``cells`` hold only the models with cells."""
 
     cells: dict[tuple[str, str], tuple[float, float]]
     probe_spend_usd: float
     representative_spend_usd: float
     available_usd: float
     output_cap_rule: dict[str, str]
-    batch_switched: dict[str, bool]
     excluded_after_representative: dict[str, list[str]]
     cap_refused_jobs: int
     choices: dict[str, Choice]
@@ -754,7 +734,7 @@ def _rejections(jobs: Sequence[Job]) -> list[str]:
 
 def measure(src: FrontierSources) -> Measured:
     """The representative runs measured for the sizing rule (call records read in batch; nothing per item is
-    returned): the checks before sizing, each included model's output-cap and batch-switch outcome, the models
+    returned): the checks before sizing, each included model's output-cap outcome, the models
     the endpoint-rejection sentence leaves out, the cells, the spend and the available $. Refuses as ``choose_models``
     does, then with the codes of ``_jobs`` and ``_check``; ``representative_plans_missing`` first when no
     representative plan is written."""
@@ -764,14 +744,14 @@ def measure(src: FrontierSources) -> Measured:
     jobs, shas, runs = _jobs(src, choices)
     _check(jobs)
     included = [m for m in MODELS if choices[m].variant is not None]
-    by_base = {m: [j for j in jobs if base_of(j.record["model"]) == m] for m in included}
+    by_base = {m: [j for j in jobs if j.record["model"] == m] for m in included}
     spend = 0.0
     for j in jobs:
         price = models.price_for(j.record["model"])
-        spend += sum(_ok_usd(a, price, charged=True) for a in _status(j.record, "ok"))
+        spend += sum(_ok_usd(a, price) for a in _status(j.record, "ok"))
         if _status(j.record, "failed"):
             spend += _b2_worst(j.record["model"], j.inst, j.plan, j.plan["models"][j.record["model"]]["max_tokens"])
-    cap_rule, switched, excluded, subset_choices = {}, {}, {}, dict(choices)
+    cap_rule, excluded, subset_choices = {}, {}, dict(choices)
     cells: dict[tuple[str, str], tuple[float, float]] = {}
     for m in included:
         c = choices[m]
@@ -781,9 +761,7 @@ def measure(src: FrontierSources) -> Measured:
             cap_rule[m] = "not_fired"
         else:
             cap_rule[m] = "fired" if c.settings["max_tokens"] == PRIMARY["max_tokens"] else "fired_already_8192"
-        switched[m] = c.model_id != m and any(str(a.get("error", "")).startswith("transport:")
-                                              for a in attempts if a.get("status") == "failed")
-        sc = subset_choices[m] = subset_choice(c, cap_rule[m], switched[m])
+        sc = subset_choices[m] = subset_choice(c, cap_rule[m])
         assert sc.settings is not None
         if codes := _rejections(by_base[m]):
             excluded[m] = codes
@@ -797,7 +775,7 @@ def measure(src: FrontierSources) -> Measured:
             cells[(m, cond)] = (per_group["short"], per_group["long"])
     probes = round(probe_spend(src.root), 9)
     rep = round(spend, 9)
-    return Measured(cells, probes, rep, round(SUB_BUDGET_USD - probes - rep, 6), cap_rule, switched, excluded,
+    return Measured(cells, probes, rep, round(SUB_BUDGET_USD - probes - rep, 6), cap_rule, excluded,
                     sum(_cap_refused(j.record) for j in jobs), subset_choices, shas, runs)
 
 
@@ -809,7 +787,7 @@ def _sizing_block(measured: Measured, sized: Mapping[str, Any]) -> dict[str, Any
             "representative_spend_usd": measured.representative_spend_usd, "margin": MARGIN, "cells": cells,
             "excluded_after_representative": measured.excluded_after_representative,
             "cap_refused_jobs": measured.cap_refused_jobs, "output_cap_rule": measured.output_cap_rule,
-            "batch_switched": measured.batch_switched, "sets": sized["sets"], "chosen": sized["chosen"],
+            "sets": sized["sets"], "chosen": sized["chosen"],
             "anecdotal": sized["anecdotal"], "sequence": sized["sequence"]}
 
 
@@ -842,14 +820,13 @@ RUN_DIRS = frozenset(run_dir(n) for n in (*REPRESENTATIVE_NAMES, *SUBSET_NAMES))
 
 
 def _settings_ok(model: str, settings: dict[str, Any]) -> list[str]:
-    base = base_of(model)
-    if base not in MODELS:
+    if model not in MODELS:
         return [f"model_not_frontier:{model}"]
-    return [] if settings in (PRIMARY, PRIMARY_8192, forced(base)) else [f"model_settings_not_frontier:{model}"]
+    return [] if settings in (PRIMARY, PRIMARY_8192, forced(model)) else [f"model_settings_not_frontier:{model}"]
 
 
 def _temperature_of(model: str) -> float | None:
-    return TEMPERATURE.get(base_of(model), 0.0)
+    return TEMPERATURE.get(model, 0.0)
 
 
 def _name_parts(name: str) -> tuple[str, str, str] | None:
@@ -876,7 +853,7 @@ def _step_problem(plan: Mapping[str, Any], parts: tuple[str, str, str] | None) -
         return True
     step, condition, base = parts
     model = calls[0].get("model")
-    return (f.get("step"), f.get("condition"), plan.get("run_dir"), base_of(str(model)), list(plan.get("models") or [])
+    return (f.get("step"), f.get("condition"), plan.get("run_dir"), model, list(plan.get("models") or [])
             ) != (step, condition, run_dir(str(plan.get("name"))), base, [model])
 
 
@@ -910,9 +887,9 @@ def _instance_problems(plan: Mapping[str, Any], src: FrontierSources, condition:
 
 
 def _settings_problem(plan: Mapping[str, Any], src: FrontierSources) -> bool:
-    """The plan's model id, settings and ``frontier`` settings and exclusions are not what the settings and batch
-    rules give on the probe records (or the rules give nothing: a probe record missing or no model passed); for a
-    subset plan, after the output-cap rule and the batch switch its ``sizing`` records."""
+    """The plan's model id, settings and ``frontier`` settings and exclusions are not what the settings rule gives on
+    the probe records (or the rule gives nothing: a probe record missing or stale, or no model passed); for a subset
+    plan, after the output-cap rule its ``sizing`` records."""
     try:
         choices = choose_models(src.probe_plan, src.probes)
     except RunRefused:
@@ -920,12 +897,11 @@ def _settings_problem(plan: Mapping[str, Any], src: FrontierSources) -> bool:
     f = plan.get("frontier") or {}
     if f.get("step") == "subset":
         sizing = plan.get("sizing") or {}
-        caps, switched = sizing.get("output_cap_rule") or {}, sizing.get("batch_switched") or {}
-        choices = {m: subset_choice(c, caps.get(m, "not_fired"), switched.get(m) is True)
-                   for m, c in choices.items()}
+        caps = sizing.get("output_cap_rule") or {}
+        choices = {m: subset_choice(c, caps.get(m, "not_fired")) for m, c in choices.items()}
     calls = plan.get("calls_per_instance") or []
     model = calls[0].get("model") if calls else None
-    choice = choices.get(base_of(str(model)))
+    choice = choices.get(str(model))
     shared = _settings_block(choices)
     return (choice is None or choice.variant is None or model != choice.model_id
             or plan.get("models") != {choice.model_id: choice.settings}

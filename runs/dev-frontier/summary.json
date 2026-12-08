@@ -65,18 +65,17 @@
   }
  ],
  "settings": {
-  "refused": null,
+  "refused": "probe_missing:google/gemini-4-neon",
   "models": {
    "openai/gpt-6.2-sol": {
     "name": "GPT 6.2 Sol",
-    "model_run": "openai/gpt-6.2-sol",
-    "batch": false,
+    "model_run": null,
     "on_roster": true,
     "endpoint": "azure",
     "provider": "Azure",
     "usd_per_m_in": 2.0,
     "usd_per_m_out": 10.0,
-    "reasoning_label": "reasoning effort low, max_tokens 8192",
+    "reasoning_label": null,
     "temperature_label": "provider default temperature",
     "excluded": [],
     "probes": [
@@ -90,60 +89,25 @@
       "reasoning_tokens": 0,
       "charged_usd": 7.6e-05,
       "problems": []
-     },
-     {
-      "model": "openai/gpt-6.2-sol:batch",
-      "variant": "primary",
-      "status": "made",
-      "ok": false,
-      "served_by": null,
-      "latency_s": null,
-      "reasoning_tokens": null,
-      "charged_usd": null,
-      "problems": [
-       "call_failed:http_404:no_usage: code=404 message=openai/gpt-6.2-sol:batch cannot be used with the chat/completions endpoint (adapter OpenAIBatchAdapter)."
-      ]
      }
     ]
    },
    "google/gemini-4-neon": {
     "name": "Gemini 4 Neon",
-    "model_run": "google/gemini-4-neon",
-    "batch": false,
+    "model_run": null,
     "on_roster": true,
-    "endpoint": "google-ai-studio/flex",
+    "endpoint": "google-ai-studio",
     "provider": "Google AI Studio",
-    "usd_per_m_in": 1.5,
-    "usd_per_m_out": 7.5,
-    "reasoning_label": "reasoning effort low, max_tokens 8192",
+    "usd_per_m_in": 3.0,
+    "usd_per_m_out": 15.0,
+    "reasoning_label": null,
     "temperature_label": "temperature 0",
     "excluded": [],
     "probes": [
      {
       "model": "google/gemini-4-neon",
       "variant": "primary",
-      "status": "made",
-      "ok": false,
-      "served_by": "Google AI Studio",
-      "latency_s": 1.332,
-      "reasoning_tokens": 22,
-      "charged_usd": 0.0002415,
-      "problems": [
-       "prompt_tokens_over_estimate:41>31"
-      ]
-     },
-     {
-      "model": "google/gemini-4-neon:batch",
-      "variant": "primary",
-      "status": "made",
-      "ok": false,
-      "served_by": null,
-      "latency_s": null,
-      "reasoning_tokens": null,
-      "charged_usd": null,
-      "problems": [
-       "call_failed:http_404:no_usage: code=404 message=google/gemini-4-neon:batch cannot be used with the chat/completions endpoint (adapter VertexGeminiBatchAdapter)."
-      ]
+      "status": "not run"
      }
     ]
    }
@@ -154,97 +118,25 @@
    "name": "frontier-rep-bm25-gpt",
    "model": "GPT 6.2 Sol",
    "condition": "bm25_k5",
-   "status": "not run",
-   "groups": {
-    "short": {
-     "calls": 0,
-     "stop": 0,
-     "length": 0,
-     "charged_usd": 0,
-     "list_usd": 0,
-     "final_correct": null
-    },
-    "long": {
-     "calls": 0,
-     "stop": 0,
-     "length": 0,
-     "charged_usd": 0,
-     "list_usd": 0,
-     "final_correct": null
-    }
-   }
+   "status": "not run"
   },
   {
    "name": "frontier-rep-bm25-gemini",
    "model": "Gemini 4 Neon",
    "condition": "bm25_k5",
-   "status": "not run",
-   "groups": {
-    "short": {
-     "calls": 0,
-     "stop": 0,
-     "length": 0,
-     "charged_usd": 0,
-     "list_usd": 0,
-     "final_correct": null
-    },
-    "long": {
-     "calls": 0,
-     "stop": 0,
-     "length": 0,
-     "charged_usd": 0,
-     "list_usd": 0,
-     "final_correct": null
-    }
-   }
+   "status": "not run"
   },
   {
    "name": "frontier-rep-oracle-gpt",
    "model": "GPT 6.2 Sol",
    "condition": "value_pages",
-   "status": "not run",
-   "groups": {
-    "short": {
-     "calls": 0,
-     "stop": 0,
-     "length": 0,
-     "charged_usd": 0,
-     "list_usd": 0,
-     "final_correct": null
-    },
-    "long": {
-     "calls": 0,
-     "stop": 0,
-     "length": 0,
-     "charged_usd": 0,
-     "list_usd": 0,
-     "final_correct": null
-    }
-   }
+   "status": "not run"
   },
   {
    "name": "frontier-rep-oracle-gemini",
    "model": "Gemini 4 Neon",
    "condition": "value_pages",
-   "status": "not run",
-   "groups": {
-    "short": {
-     "calls": 0,
-     "stop": 0,
-     "length": 0,
-     "charged_usd": 0,
-     "list_usd": 0,
-     "final_correct": null
-    },
-    "long": {
-     "calls": 0,
-     "stop": 0,
-     "length": 0,
-     "charged_usd": 0,
-     "list_usd": 0,
-     "final_correct": null
-    }
-   }
+   "status": "not run"
   }
  ],
  "sizing": null,
@@ -517,46 +409,26 @@
   {
    "name": "frontier-rep-bm25-gpt",
    "plan": "prereg/frontier-rep-bm25-gpt-plan.json",
-   "written": true,
-   "status": "not run",
-   "scored": false,
-   "cached_jobs": null,
-   "worst_case_usd": 0.466384,
-   "sized_usd": null,
-   "charged_usd": null
+   "written": false,
+   "status": "not run"
   },
   {
    "name": "frontier-rep-bm25-gemini",
    "plan": "prereg/frontier-rep-bm25-gemini-plan.json",
-   "written": true,
-   "status": "not run",
-   "scored": false,
-   "cached_jobs": null,
-   "worst_case_usd": 0.349788,
-   "sized_usd": null,
-   "charged_usd": null
+   "written": false,
+   "status": "not run"
   },
   {
    "name": "frontier-rep-oracle-gpt",
    "plan": "prereg/frontier-rep-oracle-gpt-plan.json",
-   "written": true,
-   "status": "not run",
-   "scored": false,
-   "cached_jobs": null,
-   "worst_case_usd": 0.482016,
-   "sized_usd": null,
-   "charged_usd": null
+   "written": false,
+   "status": "not run"
   },
   {
    "name": "frontier-rep-oracle-gemini",
    "plan": "prereg/frontier-rep-oracle-gemini-plan.json",
-   "written": true,
-   "status": "not run",
-   "scored": false,
-   "cached_jobs": null,
-   "worst_case_usd": 0.361512,
-   "sized_usd": null,
-   "charged_usd": null
+   "written": false,
+   "status": "not run"
   },
   {
    "name": "frontier-bm25-gpt",

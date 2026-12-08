@@ -577,3 +577,34 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
   unchanged harness.
 - **When.** Before any frontier-model call.
 - **Admitted counts: unchanged** (no benchmark definition, split, label, scoring code or filter changed).
+
+## Amendment 25 (2026-12-08, owner; written by the implementer): Gemini 4 Neon re-pinned to its standard endpoint, no `:batch` ids
+
+- **Owner decisions (2026-12-08).** "Don't use google-ai-studio/flex, just use neon": a service-tier variant of a
+  provider's endpoint (a tag ending `/flex` or `/priority`) is left out of the endpoint rule (amendment 24), an
+  owner exclusion added to it. "We don't need :batch, ignore it": no `:batch` id is used; both had answered HTTP 404
+  (batch ids cannot be used with the chat completions endpoint) on their probes.
+- **What (code and pinned values).** `llm/models.py`: `google/gemini-4-neon` `google-ai-studio/flex` (1.5 / 7.5)
+  -> `google-ai-studio` (Google AI Studio, 3.0 / 15.0 per 1M tokens in / out, max completion 65,536). Applied to the
+  saved listing without the service tiers, `google-ai-studio` and `google-vertex/global` tie at 3 / 15, both with a
+  cache-write price, so `google-ai-studio` (first alphabetically). `openai/gpt-6.2-sol` stays on `azure` (2 / 10):
+  none of its endpoints is a service tier. `openai/gpt-6.2-sol:batch` and `google/gemini-4-neon:batch` leave
+  `ROSTER` and `prereg/openrouter_prices.json` (with their `read_at_by_model`); the guard refuses them.
+  `PRICES_READ_AT` unchanged (2026-12-08T10:13Z, the same listing). `prereg/hashes.json`:
+  `artifacts["prereg/openrouter_prices.json"]` `9e10fd32…656d3bd9` -> `785a5e15…09dd9355`;
+  `versions.paid_run.models` loses the two `:batch` ids and Gemini's entry becomes `google-ai-studio` 3.0 / 15.0.
+- **Rules.** The batch rule becomes "No :batch variant is used (owner, 2026-12-08): each frontier model runs its
+  standard id"; the sizing rule loses its batch-switch sentence. The probe plan no longer has `:batch` entries or a
+  `batch_id` setting; `prereg/frontier-probe-plan.json` `81fab01f…96c4bbb8` -> `9d2a9eae…0f449e50`, re-derived by
+  the replay check. The settings, temperature and output-cap rules are unchanged.
+- **Probe records.** A probe speaks only for the route it was sent on: the settings rule now reads a probe record only
+  when its `pinned_endpoint` and prices equal the model's pin today, and otherwise refuses `probe_stale:<model>`.
+  Gemini's probe record (served by `google-ai-studio/flex`) moves to `runs/frontier-probes/superseded/`, where its
+  charge ($0.000241) still counts in the probe spend; Gemini is probed again on `google-ai-studio` before any
+  representative run. Sol's probe record (on `azure`) stands. The two `:batch` probe records stay as made.
+- **Representative plans.** The four plans committed earlier (Gemini priced at the flex tier) are withdrawn
+  unrun and leave the replay check; they are written again, by the same rules, after Gemini's new probe. Gemini's
+  worst cases double at the new price (about $0.70 BM25 and $0.72 value pages, from $0.35 and $0.36).
+- **When.** Before any frontier compile call: no representative or subset run has been made; the only frontier calls
+  so far are the four probes.
+- **Admitted counts: unchanged** (no benchmark definition, split, label, scoring code or filter changed).

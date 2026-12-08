@@ -1,7 +1,7 @@
 # ADR-011: GPT 6.2 Sol and Gemini 4 Neon join the roster as frontier models
 
 - Status: accepted (owner's choice of models, 2026-12-07). Amends ADR-007 and ADR-010's roster.
-- Record: `prereg/AMENDMENTS.md` amendment 24; listing read 2026-12-08T10:13Z and saved in
+- Record: `prereg/AMENDMENTS.md` amendments 24 and 25 (the addendum below); listing read 2026-12-08T10:13Z and saved in
   `prereg/openrouter_prices.json`.
 
 ## Decision
@@ -61,3 +61,16 @@ Every route is sent with `allow_fallbacks: false`; the guard refuses every id no
   ceilings.
 - Gemini's pinned endpoint is Google AI Studio's flex tier, chosen by price; a slow reply there meets the same 300 s
   deadline and 30 s silent-read limit as any other call, and a timed-out call counts as a compile failure.
+
+## Addendum (2026-12-08, owner): Gemini's standard endpoint, no `:batch`
+
+- **No service tiers.** The owner excluded a service-tier variant of a provider's endpoint (a tag ending `/flex` or
+  `/priority`) from the endpoint rule. Gemini 4 Neon is re-pinned from `google-ai-studio/flex` (1.5 / 7.5) to
+  `google-ai-studio` (Google AI Studio, 3 / 15, max completion 65,536): without the tiers it ties with
+  `google-vertex/global` at 3 / 15, both listing a cache-write price, and is first alphabetically. GPT 6.2 Sol keeps
+  `azure` (2 / 10); none of its endpoints is a service tier.
+- **No `:batch`.** The owner dropped the `:batch` ids, which had answered HTTP 404 on chat completions: both leave the
+  roster, the batch rule reads "not used", and the rows above for them and for `google-ai-studio/flex` no longer apply.
+- **Probes.** A probe record counts only for the endpoint and prices it was made on (`probe_stale:<model>` otherwise).
+  Gemini's flex probe is superseded and Gemini is probed again before its representative runs; no frontier compile
+  call had been made when this changed. Gemini's cost per call doubles against the flex price.

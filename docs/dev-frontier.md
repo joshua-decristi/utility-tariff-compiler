@@ -8,30 +8,26 @@ Dev tune instances only. Exploratory: the same tune instances informed earlier c
 
 | Model | Id run | Endpoint | Provider | $/M in | $/M out | Reasoning | Temperature | Excluded |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| GPT 6.2 Sol | `openai/gpt-6.2-sol` (standard) | `azure` | Azure | 2 | 10 | reasoning effort low, max_tokens 8192 | provider default temperature | — |
-| Gemini 4 Neon | `google/gemini-4-neon` (standard) | `google-ai-studio/flex` | Google AI Studio | 1.5 | 7.5 | reasoning effort low, max_tokens 8192 | temperature 0 | — |
+| GPT 6.2 Sol | not run | `azure` | Azure | 2 | 10 | — | provider default temperature | — |
+| Gemini 4 Neon | not run | `google-ai-studio` | Google AI Studio | 3 | 15 | — | temperature 0 | — |
+
+The settings rule is not applied yet: probe_missing:google/gemini-4-neon.
 
 Probes:
 
 | Model id | Variant | Status | Ok | Served by | Latency s | Reasoning tokens | Charged $ |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `openai/gpt-6.2-sol` | primary | made | yes | Azure | 1.934 | 0 | $0.000076 |
-| `openai/gpt-6.2-sol:batch` | primary | made | no | — | — | — | — |
-| `google/gemini-4-neon` | primary | made | no | Google AI Studio | 1.332 | 22 | $0.000241 |
-| `google/gemini-4-neon:batch` | primary | made | no | — | — | — | — |
+| `google/gemini-4-neon` | primary | not run | — | — | — | — | — |
 
 ## Representative tariffs
 
 | Plan | Model | Condition | Group | Status | Calls | Stop | Length | Charged $ | List $ | Final correct |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `frontier-rep-bm25-gpt` | GPT 6.2 Sol | bm25_k5 | short | not run | 0 | 0 | 0 | $0.000000 | $0.000000 | — |
-| `frontier-rep-bm25-gpt` | GPT 6.2 Sol | bm25_k5 | long | not run | 0 | 0 | 0 | $0.000000 | $0.000000 | — |
-| `frontier-rep-bm25-gemini` | Gemini 4 Neon | bm25_k5 | short | not run | 0 | 0 | 0 | $0.000000 | $0.000000 | — |
-| `frontier-rep-bm25-gemini` | Gemini 4 Neon | bm25_k5 | long | not run | 0 | 0 | 0 | $0.000000 | $0.000000 | — |
-| `frontier-rep-oracle-gpt` | GPT 6.2 Sol | value_pages | short | not run | 0 | 0 | 0 | $0.000000 | $0.000000 | — |
-| `frontier-rep-oracle-gpt` | GPT 6.2 Sol | value_pages | long | not run | 0 | 0 | 0 | $0.000000 | $0.000000 | — |
-| `frontier-rep-oracle-gemini` | Gemini 4 Neon | value_pages | short | not run | 0 | 0 | 0 | $0.000000 | $0.000000 | — |
-| `frontier-rep-oracle-gemini` | Gemini 4 Neon | value_pages | long | not run | 0 | 0 | 0 | $0.000000 | $0.000000 | — |
+| `frontier-rep-bm25-gpt` | GPT 6.2 Sol | bm25_k5 | — | not run | — | — | — | — | — | — |
+| `frontier-rep-bm25-gemini` | Gemini 4 Neon | bm25_k5 | — | not run | — | — | — | — | — | — |
+| `frontier-rep-oracle-gpt` | GPT 6.2 Sol | value_pages | — | not run | — | — | — | — | — | — |
+| `frontier-rep-oracle-gemini` | Gemini 4 Neon | value_pages | — | not run | — | — | — | — | — | — |
 
 ## Subset sizing
 
@@ -153,10 +149,10 @@ Rows with no number, and instances left out:
 
 | Plan | Status | Scored | Cached jobs | Worst case $ | Sized $ | Charged $ |
 | --- | --- | --- | --- | --- | --- | --- |
-| `prereg/frontier-rep-bm25-gpt-plan.json` | not run | no | — | $0.466384 | — | — |
-| `prereg/frontier-rep-bm25-gemini-plan.json` | not run | no | — | $0.349788 | — | — |
-| `prereg/frontier-rep-oracle-gpt-plan.json` | not run | no | — | $0.482016 | — | — |
-| `prereg/frontier-rep-oracle-gemini-plan.json` | not run | no | — | $0.361512 | — | — |
+| `prereg/frontier-rep-bm25-gpt-plan.json` | not run (no plan) | — | — | — | — | — |
+| `prereg/frontier-rep-bm25-gemini-plan.json` | not run (no plan) | — | — | — | — | — |
+| `prereg/frontier-rep-oracle-gpt-plan.json` | not run (no plan) | — | — | — | — | — |
+| `prereg/frontier-rep-oracle-gemini-plan.json` | not run (no plan) | — | — | — | — | — |
 | `prereg/frontier-bm25-gpt-plan.json` | not run (no plan) | — | — | — | — | — |
 | `prereg/frontier-bm25-gemini-plan.json` | not run (no plan) | — | — | — | — | — |
 | `prereg/frontier-oracle-gpt-plan.json` | not run (no plan) | — | — | — | — | — |

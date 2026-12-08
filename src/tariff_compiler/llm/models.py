@@ -12,8 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol
 
-# GPT 6.2 Sol and Gemini 4 Neon (and their :batch ids); Qwen was read 2026-12-02T23:09Z, GLM and DeepSeek
-# 2026-12-01T19:35Z.
+# GPT 6.2 Sol and Gemini 4 Neon; Qwen was read 2026-12-02T23:09Z, GLM and DeepSeek 2026-12-01T19:35Z.
 PRICES_READ_AT = "2026-12-08T10:13Z"
 PRICE_SOURCE = "https://openrouter.ai/api/v1/models (+ /api/v1/models/<id>/endpoints)"
 # A retry prompt repeats the previous reply: at most ``max_tokens`` tokens at 4 bytes each, which the client's estimator
@@ -88,21 +87,18 @@ ROSTER: dict[str, ModelPrice] = {
         # (ADR-011): among endpoints listing tools, structured_outputs and response_format, with a maximum completion of
         # at least 8192 and a context of at least 65,536 tokens, and no per-request price or internal-reasoning price
         # above the completion price, the lowest list $ for 12,000 prompt and 3,000 completion tokens; ties go to an
-        # endpoint without a cache-write price, then to the first tag alphabetically. Every id below lists reasoning
-        # {"mandatory": true} with supported_efforts down to "low".
+        # endpoint without a cache-write price, then to the first tag alphabetically. A service-tier variant of a
+        # provider's endpoint (a tag ending "/flex" or "/priority") is left out (owner, 2026-12-08). Every id below
+        # lists reasoning {"mandatory": true} with supported_efforts down to "low". Their :batch ids are not used
+        # (owner, 2026-12-08: both answered HTTP 404 on chat completions).
         # GPT 6.2 Sol: model level 2 / 10. azure, google-vertex/global and openai tie at 2 / 10, all three with a
         # cache-write price, so azure (first alphabetically); amazon-bedrock/global lacks structured outputs;
         # openai/fast (4 / 20) and openai/ultrafast (6 / 30) cost more. Its listing names no temperature parameter.
         ModelPrice("openai/gpt-6.2-sol", "OpenAI", "frontier", "azure", "Azure", 2.0, 10.0, reasoning_mandatory=True),
-        # Gemini 4 Neon: model level 3 / 15. google-ai-studio/flex at 1.5 / 7.5 (internal reasoning 7.5, equal to its
-        # completion price) is the cheapest; google-ai-studio (max completion 65,536) and google-vertex/global are
-        # 3 / 15, the two priority endpoints 5.4 / 27.
-        ModelPrice("google/gemini-4-neon", "Google", "frontier", "google-ai-studio/flex", "Google AI Studio", 1.5, 7.5,
-                   reasoning_mandatory=True),
-        # The :batch ids (half price), each with one listed endpoint that passes the rule.
-        ModelPrice("openai/gpt-6.2-sol:batch", "OpenAI", "frontier", "openai", "OpenAI", 1.0, 5.0,
-                   reasoning_mandatory=True),
-        ModelPrice("google/gemini-4-neon:batch", "Google", "frontier", "google-vertex/global", "Google", 1.5, 7.5,
+        # Gemini 4 Neon: model level 3 / 15. Without the service tiers (google-ai-studio/flex at 1.5 / 7.5, the two
+        # priority endpoints at 5.4 / 27), google-ai-studio (max completion 65,536) and google-vertex/global tie at
+        # 3 / 15, both with a cache-write price, so google-ai-studio (first alphabetically).
+        ModelPrice("google/gemini-4-neon", "Google", "frontier", "google-ai-studio", "Google AI Studio", 3.0, 15.0,
                    reasoning_mandatory=True),
     ]
 }

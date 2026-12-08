@@ -4,7 +4,6 @@ records, the representative plans, their validator and their runs on a fake tran
 from __future__ import annotations
 
 import hashlib
-import inspect
 import json
 
 import pytest
@@ -17,7 +16,6 @@ from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.devrun.run import run_dev
 from tariff_compiler.llm import ledger as ledger_mod
 from tariff_compiler.llm import models
-from tariff_compiler.llm.client import OpenRouterClient
 from tariff_compiler.llm.ledger import Ledger
 from tariff_compiler.retrieval import oracle
 from tariff_compiler.retrieval import plans as rplans
@@ -32,17 +30,19 @@ OFF = {"enabled": False}
 LOW = {"effort": "low"}
 
 
+LISTED = {SOL: (2.0, 10.0), GEMINI: (3.0, 15.0)}  # $ per 1M tokens in, out
+
+
 def _price(model: str, mandatory: bool = False) -> models.ModelPrice:
-    return models.ModelPrice(model, "Vendor", "frontier", "ep", "Provider", 2.0, 10.0, reasoning_mandatory=mandatory)
+    return models.ModelPrice(model, "Vendor", "frontier", "ep", "Provider", *LISTED[model],
+                             reasoning_mandatory=mandatory)
 
 
 @pytest.fixture(autouse=True)
 def _on_roster(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Both frontier models on the roster, standard ids only, reasoning not mandatory."""
+    """Both frontier models on the roster at endpoint "ep", reasoning not mandatory."""
     for m in (SOL, GEMINI):
         monkeypatch.setitem(models.ROSTER, m, _price(m))
-        if m + ":batch" in models.ROSTER:
-            monkeypatch.delitem(models.ROSTER, m + ":batch")
 
 
 def _entries(plan: dict, model: str) -> list[tuple]:
@@ -50,7 +50,7 @@ def _entries(plan: dict, model: str) -> list[tuple]:
             for e in plan["probes"] if e["model"] == model]
 
 
-def test_probe_plan_entries_follow_the_temperature_settings_and_batch_rules(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_probe_plan_entries_follow_the_temperature_and_settings_rules(monkeypatch: pytest.MonkeyPatch) -> None:
     plan = fp.build_probe_plan("split-sha")
     assert [e["model"] for e in plan["probes"]] == [SOL, SOL, GEMINI, GEMINI]
     assert _entries(plan, SOL) == [
@@ -62,18 +62,12 @@ def test_probe_plan_entries_follow_the_temperature_settings_and_batch_rules(monk
     assert plan["split_sha256"] == "split-sha" and plan["experiment"] == "frontier_models"
     assert all(plan[k] == v for k, v in fp.RULES.items())
 
-    # Gemini's listing marks reasoning mandatory and Sol's :batch id is on the roster.
+    # Gemini's listing marks reasoning mandatory.
     monkeypatch.setitem(models.ROSTER, GEMINI, _price(GEMINI, mandatory=True))
-    monkeypatch.setitem(models.ROSTER, SOL + ":batch", _price(SOL + ":batch"))
     plan = fp.build_probe_plan("split-sha")
     assert _entries(plan, GEMINI) == [
         ("primary", LOW, 1024, 0.0, "runs/frontier-probes/google-gemini-4-neon-primary.json")]
     assert plan["settings"][GEMINI]["primary"] == {"reasoning": LOW, "max_tokens": 8192}
-    assert _entries(plan, SOL + ":batch") == [
-        ("primary", OFF, 256, None, "runs/frontier-probes/openai-gpt-6.2-sol-batch-primary.json"),
-        ("fallback", LOW, 1024, None, "runs/frontier-probes/openai-gpt-6.2-sol-batch-fallback.json")]
-    assert plan["settings"][SOL]["batch_id"] == SOL + ":batch" and plan["settings"][GEMINI]["batch_id"] is None
-    assert not any(e["model"] == GEMINI + ":batch" for e in plan["probes"])
 
 
 def test_the_probe_plan_is_refused_for_a_model_off_the_roster(monkeypatch: pytest.MonkeyPatch, tmp_path,
@@ -102,12 +96,6 @@ def test_temperature_and_forced_effort_follow_the_saved_listing() -> None:
         assert fp.TEMPERATURE[m] == (0.0 if "temperature" in listing[m]["supported_parameters"] else None), m
 
 
-def test_batch_latency_limit_is_a_fifth_of_the_runners_deadline() -> None:
-    default = inspect.signature(OpenRouterClient.__init__).parameters["timeout"].default
-    assert default == fp.RUNNER_DEADLINE_S
-    assert default / 5 == fp.BATCH_LATENCY_LIMIT_S
-
-
 @pytest.mark.parametrize(("out", "passes"), [
     ({"ok": True, "problems": []}, True),
     ({"ok": False, "problems": ["prompt_tokens_over_estimate:63>31"]}, True),  # 32 over: the slack
@@ -119,7 +107,7 @@ def test_probe_passes_on_ok_or_an_estimate_overrun_within_the_slack(out: dict, p
     assert fp.probe_passes(out) is passes
 
 
-# --- the settings and batch rules on the probe records ----------------------------------------------------------------
+# --- the settings rule on the probe records ---------------------------------------------------------------------------
 
 OK = {"ok": True, "problems": [], "reasoning_tokens": 0, "latency_s": 2.0}
 
@@ -128,24 +116,27 @@ def _failed(*problems: str) -> dict:
     return {"ok": False, "problems": list(problems)}
 
 
+def _pin(model: str) -> dict:
+    """What ``utc probe`` records of the route it was sent on, here the test roster's pin."""
+    return {"pinned_endpoint": "ep", "price_in_per_m": LISTED[model][0], "price_out_per_m": LISTED[model][1]}
+
+
 def _probes(**records: dict | None) -> dict:
-    """Probe records by path: keys ``<sol|gemini|solbatch>_<primary|fallback>``; Gemini's primary passes by default."""
-    ids = {"sol": SOL, "gemini": GEMINI, "solbatch": SOL + ":batch"}
-    out = {fp.probe_file(GEMINI, "primary"): OK}
+    """Probe records by path, each made on its model's pin: keys ``<sol|gemini>_<primary|fallback>``; Gemini's
+    primary passes by default."""
+    ids = {"sol": SOL, "gemini": GEMINI}
+    out = {fp.probe_file(GEMINI, "primary"): _pin(GEMINI) | OK}
     for key, rec in records.items():
         who, variant = key.split("_")
         if rec is None:
             out.pop(fp.probe_file(ids[who], variant), None)
         else:
-            out[fp.probe_file(ids[who], variant)] = rec
+            out[fp.probe_file(ids[who], variant)] = _pin(ids[who]) | rec
     return out
 
 
-def _probe_plan(batch: bool = False) -> dict:
-    plan = fp.build_probe_plan("split-sha")
-    if batch:
-        plan["settings"][SOL]["batch_id"] = SOL + ":batch"
-    return plan
+def _probe_plan() -> dict:
+    return fp.build_probe_plan("split-sha")
 
 
 FORCED = {"reasoning": LOW, "max_tokens": 8192}
@@ -173,29 +164,18 @@ def test_the_settings_rule_on_the_probe_records(probes: dict, expected: tuple) -
     assert sol.temperature is None and sol.labels["temperature_label"] == "provider default temperature"
 
 
-@pytest.mark.parametrize(("batch_probe", "model_id"), [
-    (OK | {"latency_s": 59.9}, SOL + ":batch"),
-    (OK | {"latency_s": 60.0}, SOL + ":batch"),
-    (OK | {"latency_s": 60.1}, SOL),
-    (_failed("call_failed:transport:ReadTimeout"), SOL),
-    (None, SOL),
-])
-def test_the_batch_rule_takes_the_batch_id_only_when_its_probe_passes_within_60_s(batch_probe, model_id) -> None:
-    sol = fp.choose_models(_probe_plan(batch=True), _probes(sol_primary=OK, solbatch_primary=batch_probe))[SOL]
-    assert (sol.model_id, sol.base, sol.settings) == (model_id, SOL, fp.PRIMARY)
-    # the batch probe is the one at the settings the model runs: a primary-variant batch probe does not serve a
-    # model that runs its fallback
-    forced_sol = fp.choose_models(_probe_plan(batch=True), _probes(
-        sol_primary=OK | {"reasoning_tokens": 3}, sol_fallback=OK, solbatch_primary=batch_probe))[SOL]
-    assert forced_sol.model_id == SOL
-
-
 @pytest.mark.parametrize(("probes", "refusal"), [
     (_probes(sol_primary=None), f"probe_missing:{SOL}"),
     (_probes(sol_primary=OK, gemini_primary=None), f"probe_missing:{GEMINI}"),
     (_probes(sol_primary=OK | {"reasoning_tokens": 5}), f"probe_missing:{SOL}"),  # the fallback probe is owed
     (_probes(sol_primary=_failed("route:served_by=X"), gemini_primary=_failed("missing:provider")),
      "no_frontier_model_passed"),
+    # a record made on another endpoint or price than the pin today speaks for another route
+    (_probes(sol_primary=OK, gemini_primary=OK | {"pinned_endpoint": "ep/flex"}), f"probe_stale:{GEMINI}"),
+    (_probes(sol_primary=OK, gemini_primary=OK | {"price_in_per_m": 1.5}), f"probe_stale:{GEMINI}"),
+    (_probes(sol_primary=OK, gemini_primary=OK | {"price_out_per_m": 7.5}), f"probe_stale:{GEMINI}"),
+    (_probes(sol_primary=OK | {"reasoning_tokens": 5}, sol_fallback=OK | {"pinned_endpoint": None}),
+     f"probe_stale:{SOL}"),
 ])
 def test_choosing_models_refuses_a_missing_probe_or_no_passing_model(probes, refusal) -> None:
     with pytest.raises(RunRefused) as e:
@@ -433,7 +413,7 @@ def test_the_validator_rechecks_the_settings_against_the_probe_records(tmp_path,
     p = _written(src)[BM25_SOL]
     # Sol's primary probe record now reports reasoning tokens: the rule would run its fallback (owed: not on disk)
     path = src.root / fp.probe_file(SOL, "primary")
-    path.write_text(json.dumps(OK | {"reasoning_tokens": 9}))
+    path.write_text(json.dumps(_pin(SOL) | OK | {"reasoning_tokens": 9}))
     assert fp.validate_frontier_plan(p, src.root, src.split_sha256) == ["settings_not_the_rule's"]
 
 
@@ -496,21 +476,19 @@ def test_the_sizing_rule_by_hand() -> None:
 
 def test_a_jobs_measured_cost_by_hand() -> None:
     sol = models.ModelPrice(SOL, "OpenAI", "frontier", "ep", "P", 2.0, 10.0)
-    at_4096 = {"models": {SOL: {"max_tokens": 4096}, SOL + ":batch": {"max_tokens": 4096}}}
+    at_4096 = {"models": {SOL: {"max_tokens": 4096}}}
     a0 = {"index": 0, "status": "ok", "prompt_tokens": 8000, "completion_tokens": 4096, "finish_reason": "length",
           "charged_usd": 0.057}  # list 0.05696
     a1 = {"index": 1, "status": "ok", "prompt_tokens": 12000, "completion_tokens": 2000, "finish_reason": "stop",
           "charged_usd": 0.044}  # list 0.044
 
-    def usd(attempts: list, model: str = SOL, plan: dict = at_4096, cap_rule: bool = False) -> float:
-        return fp.job_usd({"model": model, "attempts": attempts}, plan, sol, cap_rule=cap_rule, failed_worst=0.5)
+    def usd(attempts: list, plan: dict = at_4096, cap_rule: bool = False) -> float:
+        return fp.job_usd({"model": SOL, "attempts": attempts}, plan, sol, cap_rule=cap_rule, failed_worst=0.5)
 
     assert usd([a0, a1]) == pytest.approx(0.101)
     assert usd([a0, a1], cap_rule=True) == pytest.approx(0.14196)  # + (8192 - 4096) x $10 / 1M
     assert usd([a0, a1], plan={"models": {SOL: {"max_tokens": 8192}}}, cap_rule=True) == pytest.approx(0.101)
     assert usd([a0 | {"charged_usd": 0.01}]) == pytest.approx(0.05696)  # the list $ when the charge is below it
-    # under the batch switch a :batch record is priced at the standard id's list $, its charge ignored
-    assert usd([a0, a1], model=SOL + ":batch") == pytest.approx(0.10096)
     assert usd([a0, {"index": 1, "status": "failed", "error": "http_503: x"}]) == 0.5
     assert usd([a0, {"index": 1, "status": "refused", "error": "InstanceCapExceeded: x"}]) == pytest.approx(0.557)
 
@@ -522,9 +500,6 @@ def test_a_jobs_measured_cost_by_hand() -> None:
 BM25_GEMINI, ORACLE_SOL = "frontier-rep-bm25-gemini", "frontier-rep-oracle-gpt"
 PAID_PROBES = _probes(sol_primary=OK | {"charged_usd": 0.001}, gemini_primary=OK | {"charged_usd": 0.002})
 SUBSET_NAMES = ["frontier-bm25-gpt", "frontier-bm25-gemini", "frontier-oracle-gpt", "frontier-oracle-gemini"]
-
-
-LISTED = {SOL: (2.0, 10.0), GEMINI: (3.0, 15.0), SOL + ":batch": (1.0, 5.0)}  # $ per 1M tokens in, out
 
 
 def _att(model: str, index: int = 0, **kw) -> dict:
@@ -586,8 +561,7 @@ def test_measure_by_hand(tmp_path, roster) -> None:
     assert m.probe_spend_usd == pytest.approx(0.0035)
     assert m.representative_spend_usd == pytest.approx(4 * 0.0007 + 4 * 0.00105)  # the refused call was not sent
     assert m.available_usd == pytest.approx(3.00 - 0.0035 - 0.007)
-    assert (m.output_cap_rule, m.batch_switched) == ({SOL: "not_fired", GEMINI: "not_fired"},
-                                                     {SOL: False, GEMINI: False})
+    assert m.output_cap_rule == {SOL: "not_fired", GEMINI: "not_fired"}
 
 
 def test_a_resumed_runs_cached_replies_count_at_their_list_price(tmp_path, roster) -> None:
@@ -687,28 +661,6 @@ def test_the_output_cap_rule_in_the_subset_plans(tmp_path, roster) -> None:
     plans = _subset_plans(src)
     assert out["sizing"]["output_cap_rule"][SOL] == "fired_already_8192"
     assert _max_tokens(plans, "gpt") == {8192} and out["sizing"]["cells"][SOL][BM]["long_usd"] == pytest.approx(0.0007)
-    assert all(fp.validate_frontier_plan(p, src.root, src.split_sha256) == [] for p in plans.values())
-
-
-@pytest.mark.parametrize(("error", "switched"), [
-    ("transport:DeadlineExceeded", True),
-    ("transport:ReadTimeout", True),  # a :batch endpoint silent for 30 s
-    ("http_500: x", False),
-])
-def test_the_batch_switch_in_the_subset_plans(tmp_path, roster, monkeypatch, error, switched) -> None:
-    batch = SOL + ":batch"  # half price
-    monkeypatch.setitem(models.ROSTER, batch, models.ModelPrice(batch, "Vendor", "frontier", "ep", "Relace", 1.0, 5.0))
-    monkeypatch.setattr(ledger_mod, "ALLOWED_MODELS", frozenset(models.ROSTER))
-    probes = PAID_PROBES | _probes(solbatch_primary=OK)
-    _, src = _rep_world(tmp_path, {(BM25_SOL, "L1"): [_att(batch), _not_ok("failed", error)]}, probes)
-    assert _written(src)[BM25_SOL]["calls_per_instance"][0]["model"] == batch
-    out = commands.plan_frontier_subset(src)
-    plans = _subset_plans(src)
-    assert out["sizing"]["batch_switched"] == {SOL: switched, GEMINI: False}
-    assert {p["calls_per_instance"][0]["model"] for n, p in plans.items() if n.endswith("gpt")} == {
-        SOL if switched else batch}
-    # the long job's ok attempt at the standard id's list $ (0.0007) when switched, else its own charge (0.00035)
-    assert out["sizing"]["cells"][SOL][BM]["long_usd"] == pytest.approx(0.0007 if switched else 0.00035)
     assert all(fp.validate_frontier_plan(p, src.root, src.split_sha256) == [] for p in plans.values())
 
 

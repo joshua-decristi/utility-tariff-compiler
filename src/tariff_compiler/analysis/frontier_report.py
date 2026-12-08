@@ -212,7 +212,7 @@ def sentence(a_name: str, b_name: str, p: Paired) -> str:
 
 def _pair_entry(a: Source, b: Source, ra: Mapping[str, Row] | None, rb: Mapping[str, Row] | None,
                 labels: set[str]) -> dict[str, Any]:
-    out: dict[str, Any] = {"a": NAMES[fp.base_of(a.model)], "b": NAMES[fp.base_of(b.model)]}
+    out: dict[str, Any] = {"a": NAMES[a.model], "b": NAMES[b.model]}
     if ra is None or rb is None:
         why = NO_GROUP_RUN if any(len(s.runs) < 2 for s in (a, b) if not s.frontier) else NOT_RUN
         return out | {"absent": why}
@@ -244,9 +244,9 @@ def _settings(root: Path, probe_plan: Mapping[str, Any] | None, cells: Sequence[
             sid, labels = c.model_id, c.labels
         else:
             sid, labels = None, None
-        entries = [e for e in (probe_plan or {}).get("probes", []) if fp.base_of(e["model"]) == m]
+        entries = [e for e in (probe_plan or {}).get("probes", []) if e["model"] == m]
         out["models"][m] = {
-            "name": NAMES[m], "model_run": sid, "batch": sid is not None and sid != m,
+            "name": NAMES[m], "model_run": sid,
             "on_roster": price is not None, "endpoint": None if price is None else price.endpoint,
             "provider": None if price is None else price.provider_name,
             "usd_per_m_in": None if price is None else price.usd_per_m_in,
@@ -304,7 +304,7 @@ def _sizing(cells: Sequence[Cell]) -> dict[str, Any] | None:
         return None
     s = plan["sizing"]
     keep = ("available_usd", "probe_spend_usd", "representative_spend_usd", "margin", "cells",
-            "excluded_after_representative", "cap_refused_jobs", "output_cap_rule", "batch_switched", "sets", "chosen",
+            "excluded_after_representative", "cap_refused_jobs", "output_cap_rule", "sets", "chosen",
             "anecdotal", "sequence")
     return {k: s[k] for k in keep if k in s}
 
@@ -415,7 +415,7 @@ def _settings_page(s: Mapping[str, Any]) -> list[str]:
                     "Excluded"])
     probes = _table(["Model id", "Variant", "Status", "Ok", "Served by", "Latency s", "Reasoning tokens", "Charged $"])
     for m in s["models"].values():
-        run = NOT_RUN if m["model_run"] is None else f"`{m['model_run']}` ({':batch' if m['batch'] else 'standard'})"
+        run = NOT_RUN if m["model_run"] is None else f"`{m['model_run']}`"
         where = [f"`{m['endpoint']}`", m["provider"], f"{m['usd_per_m_in']:g}", f"{m['usd_per_m_out']:g}"] \
             if m["on_roster"] else [NOT_ON_ROSTER] * 4
         lines.append(_line([m["name"], run, *where, _val(m["reasoning_label"]), m["temperature_label"],
@@ -450,7 +450,7 @@ def _sizing_page(s: Mapping[str, Any] | None) -> list[str]:
         return [f"{NOT_RUN.capitalize()}: no subset plan is written."]
     lines = [f"- Available: {_usd(s['available_usd'])} (probes {_usd(s['probe_spend_usd'])}, representative "
              f"{_usd(s['representative_spend_usd'])}); margin {s['margin']}.",
-             f"- Output-cap rule: {json.dumps(s['output_cap_rule'])}; batch switch: {json.dumps(s['batch_switched'])}.",
+             f"- Output-cap rule: {json.dumps(s['output_cap_rule'])}.",
              f"- Left out after the representative runs: {json.dumps(s['excluded_after_representative'])}; jobs with a "
              f"call refused by its own cap: {s['cap_refused_jobs']}.",
              f"- Anecdotal: {'yes' if s['anecdotal'] else 'no'}.", "", *_table(["Model", "Condition", "Short job $",

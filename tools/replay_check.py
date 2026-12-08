@@ -79,8 +79,6 @@ COMMANDS: list[tuple[str, list[str], list[str]]] = [
                          "prereg/oracle-region-long-glm-plan.json", "prereg/oracle-region-long-deepseek-plan.json",
                          "prereg/oracle-value-pages-short-deepseek-plan.json"]),
     ("plan-frontier-probes", [], ["prereg/frontier-probe-plan.json"]),
-    ("plan-frontier-representative", [], ["prereg/frontier-rep-bm25-gpt-plan.json", "prereg/frontier-rep-bm25-gemini-plan.json",
-                                       "prereg/frontier-rep-oracle-gpt-plan.json", "prereg/frontier-rep-oracle-gemini-plan.json"]),
     ("dev-retrieval-report", [], ["docs/dev-retrieval.md"]),
     ("plan-agent-driver", [], ["prereg/agent-driver-plan.json"]),
     ("dev-agent-report", [], ["docs/dev-agent.md"]),
@@ -98,9 +96,7 @@ COMMANDS: list[tuple[str, list[str], list[str]]] = [
 # (bench-v0/sensitivity.json) or read as inputs here (runs/p06/sensitivity-dev.json, so spike-score does not re-run it).
 # The plan commands refuse to overwrite a committed plan with different content: their exit code is the check, and the
 # compared file is the scratch copy. The removal below makes them write it afresh, so the comparison means something.
-REWRITE_FRESH = {"prereg/frontier-rep-bm25-gpt-plan.json", "prereg/frontier-rep-bm25-gemini-plan.json",
-                 "prereg/frontier-rep-oracle-gpt-plan.json", "prereg/frontier-rep-oracle-gemini-plan.json",
-                 "prereg/p05-plan.json", "prereg/m3-dev-plan.json", "prereg/m4-dev-plan.json", "bench-v0/books.json",
+REWRITE_FRESH = {"prereg/p05-plan.json", "prereg/m3-dev-plan.json", "prereg/m4-dev-plan.json", "bench-v0/books.json",
                  "docs/ir/rate-program-v0.schema.json", "prereg/qwen-dev-plan.json", "prereg/long-dev-plan.json",
                  "prereg/retrieval-k3-plan.json", "prereg/retrieval-k5-plan.json", "prereg/retrieval-k10-plan.json",
                  "prereg/agent-driver-plan.json", "prereg/code-mode-smoke-plan.json",

@@ -92,9 +92,10 @@ def _is_price(v: object) -> bool:
 
 
 def endpoint_choice(entry: dict) -> str | None:
-    """The endpoint rule on one saved listing entry: the pinned tag, or None when no endpoint qualifies."""
+    """The endpoint rule on one saved listing entry: the pinned tag, or None when no endpoint qualifies. A
+    service-tier variant of a provider's endpoint (a tag ending "/flex" or "/priority") is left out (owner)."""
     def qualifies(e: dict) -> bool:
-        return (e["tools"] and e["structured_outputs"]
+        return (e["tools"] and e["structured_outputs"] and not e["tag"].endswith(("/flex", "/priority"))
                 and (e.get("max_completion_tokens") is None or e["max_completion_tokens"] >= 8192)
                 and (e.get("context_length") is None or e["context_length"] >= 65_536)
                 and not _is_price(e.get("request"))
@@ -114,9 +115,8 @@ FRONTIER_IDS = {"openai/gpt-6.2-sol", "google/gemini-4-neon"}
 
 def test_roster_prices_and_routes_match_the_saved_openrouter_listing():
     listing = json.loads((paths.ROOT / "prereg" / "openrouter_prices.json").read_text())["models"]
-    batch = {m + ":batch" for m in FRONTIER_IDS} & set(listing)
     assert set(listing) == models.ALLOWED_MODELS == {"z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash",
-                                                       "qwen/qwen3.8-flash", *FRONTIER_IDS, *batch}
+                                                       "qwen/qwen3.8-flash", *FRONTIER_IDS}
     ruled = 0
     for mid, price in models.ROSTER.items():
         (ep,) = [e for e in listing[mid]["endpoints"] if e["tag"] == price.endpoint]
@@ -133,7 +133,7 @@ def test_roster_prices_and_routes_match_the_saved_openrouter_listing():
             assert all("tools" in e and "structured_outputs" in e for e in listing[mid]["endpoints"])
             assert price.endpoint == endpoint_choice(listing[mid]), mid
             ruled += 1
-    assert ruled == 1 + len(FRONTIER_IDS) + len(batch)
+    assert ruled == 1 + len(FRONTIER_IDS)
 
 
 def _ep(tag: str, prompt: str = "0.000002", completion: str = "0.00001", **extra: object) -> dict:
@@ -161,6 +161,9 @@ def _ep(tag: str, prompt: str = "0.000002", completion: str = "0.00001", **extra
     # the reference call weighs output: cheaper output wins at a higher input price
     ([_ep("a", prompt="0.000001", completion="0.00002"), _ep("b", prompt="0.000002", completion="0.00001")], "b"),
     ([_ep("a", request="0.001")], None),
+    # a service tier of an endpoint is left out, however cheap; a tag merely containing the word is not
+    ([_ep("p/flex", prompt="0.000001"), _ep("p/priority", prompt="0.000001"), _ep("q", prompt="0.000003")], "q"),
+    ([_ep("flexible", prompt="0.000001"), _ep("q", prompt="0.000003")], "flexible"),
 ])
 def test_endpoint_rule_on_invented_endpoints(endpoints, chosen):
     assert endpoint_choice({"endpoints": endpoints}) == chosen
