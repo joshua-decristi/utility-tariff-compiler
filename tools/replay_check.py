@@ -78,6 +78,7 @@ COMMANDS: list[tuple[str, list[str], list[str]]] = [
     ("plan-oracle", [], ["prereg/oracle-value-pages-long-glm-plan.json", "prereg/oracle-value-pages-long-deepseek-plan.json",
                          "prereg/oracle-region-long-glm-plan.json", "prereg/oracle-region-long-deepseek-plan.json",
                          "prereg/oracle-value-pages-short-deepseek-plan.json"]),
+    ("plan-frontier-probes", [], ["prereg/frontier-probe-plan.json"]),
     ("dev-retrieval-report", [], ["docs/dev-retrieval.md"]),
     ("plan-agent-driver", [], ["prereg/agent-driver-plan.json"]),
     ("dev-agent-report", [], ["docs/dev-agent.md"]),
@@ -100,7 +101,7 @@ REWRITE_FRESH = {"prereg/p05-plan.json", "prereg/m3-dev-plan.json", "prereg/m4-d
                  "prereg/agent-driver-plan.json", "prereg/code-mode-smoke-plan.json",
                  "prereg/oracle-value-pages-long-glm-plan.json", "prereg/oracle-value-pages-long-deepseek-plan.json",
                  "prereg/oracle-region-long-glm-plan.json", "prereg/oracle-region-long-deepseek-plan.json",
-                 "prereg/oracle-value-pages-short-deepseek-plan.json"}
+                 "prereg/oracle-value-pages-short-deepseek-plan.json", "prereg/frontier-probe-plan.json"}
 
 # git-ignored per-item rows each scoring command rewrites, compared byte for byte with the working tree's copy (counts only)
 ITEM_OUTPUTS = {"spike-score": ["runs/p06/items.jsonl"], "dev-score": ["runs/m3-dev/items.jsonl"],

@@ -22,7 +22,7 @@ from tariff_compiler.bench.plan import DEEPSEEK, GLM, MODEL_SETTINGS
 from tariff_compiler.compiler import prompt as prompt_mod
 from tariff_compiler.compiler.baselines import Attempt
 from tariff_compiler.data import eia861, urdb
-from tariff_compiler.devrun import m4score, wiring
+from tariff_compiler.devrun import frontier_plans, m4score, wiring
 from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.devrun import run as run_mod
 from tariff_compiler.devrun import score as score_mod
@@ -100,6 +100,16 @@ def plan_m4(out: Path | None = None) -> dict[str, Any]:
     p = plan_mod.build_loop_plan(m3)
     pipeline.write_plan_once(plan_mod.LOOP_PLAN_PATH if out is None else out, p)
     return {k: p[k] for k in ("loop", "b2n", "combined_worst_case_usd", "combined_limit_usd")} | {"instances": len(p["instances"])}
+
+
+def plan_frontier_probes(root: Path | None = None) -> dict[str, Any]:
+    """The frontier models' probe plan, written once to ``frontier_plans.PROBE_PLAN`` under ``root`` (default the
+    project root). No document is loaded. Totals only."""
+    root = paths.ROOT if root is None else root
+    p = frontier_plans.build_probe_plan(wiring.pinned_bench().split["sha256"])
+    pipeline.write_plan_once(root / frontier_plans.PROBE_PLAN, p)
+    return {"path": frontier_plans.PROBE_PLAN, "probes": [{k: e[k] for k in ("model", "variant", "out")}
+                                                          for e in p["probes"]]}
 
 
 def baseline_plan_path(name: str, fallback: bool = False) -> Path:
