@@ -493,3 +493,8 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
   the $10.00 must also cover it is an open owner question.
 - **Admitted counts: unchanged** (no benchmark definition, split, label, scoring code or filter changed).
 - **Live values** (appended by the orchestrator after running the `utc ledger` commands):
+  set on 2026-12-07 with `utc ledger`: stored soft cap $9.75. Sub-budget caps: diagnosis $0.201167, retrieval
+  $0.080654, agent $0.916091, workers $0.216183, code_mode $0.412829 (each lowered to its spend), oracle_retrieval
+  $0.40, frontier_models $3.00, scoped_workers $1.50, routing $1.50, rerun_reserve $0.60; spike $0.042137 and
+  dev_runs $0.146298 unchanged; e3, e4, e5, e8 and unallocated $0. Caps sum to $9.015359, under the soft cap.
+  Committed spend at the time: $2.015336, held $0.000022.
