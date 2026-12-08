@@ -247,7 +247,7 @@ def probe_passes(out: Mapping[str, Any]) -> bool:
 
 # --- the settings rule on the probe records ---------------------------------------------------------------------------
 
-_FALLBACK_REFUSALS = ("call_failed:http_400", "call_failed:http_422", "reasoning_required")
+FALLBACK_REFUSALS = ("call_failed:http_400", "call_failed:http_422", "reasoning_required")
 
 
 @dataclass(frozen=True)
@@ -287,7 +287,7 @@ def _fallback_eligible(primary: Mapping[str, Any]) -> bool:
     if probe_passes(primary):
         return _reasoning_tokens(primary) > 0
     problems = primary.get("problems") or []
-    return bool(problems) and all(p.startswith(_FALLBACK_REFUSALS) for p in problems)
+    return bool(problems) and all(p.startswith(FALLBACK_REFUSALS) for p in problems)
 
 
 def _pin(record: Mapping[str, Any]) -> tuple[Any, ...]:
@@ -611,16 +611,16 @@ def _list_usd(attempt: Mapping[str, Any], price: models.ModelPrice) -> float:
     return price.usage_usd(attempt.get("prompt_tokens") or 0, attempt.get("completion_tokens") or 0)
 
 
-def _ok_usd(attempt: Mapping[str, Any], price: models.ModelPrice) -> float:
+def attempt_usd(attempt: Mapping[str, Any], price: models.ModelPrice) -> float:
     return max(float(attempt.get("charged_usd") or 0.0), _list_usd(attempt, price))
 
 
-def _status(record: Mapping[str, Any], status: str) -> list[Mapping[str, Any]]:
+def attempts_with(record: Mapping[str, Any], status: str) -> list[Mapping[str, Any]]:
     return [a for a in record["attempts"] if a.get("status") == status]
 
 
-def _cap_refused(record: Mapping[str, Any]) -> bool:
-    return any(str(a.get("error", "")).startswith(_CAP_REFUSAL) for a in _status(record, "refused"))
+def cap_refused(record: Mapping[str, Any]) -> bool:
+    return any(str(a.get("error", "")).startswith(_CAP_REFUSAL) for a in attempts_with(record, "refused"))
 
 
 def job_usd(record: Mapping[str, Any], plan: Mapping[str, Any], price: models.ModelPrice, *, cap_rule: bool,
@@ -629,20 +629,20 @@ def job_usd(record: Mapping[str, Any], plan: Mapping[str, Any], price: models.Mo
     attempt at the larger of its charge and its list $. ``cap_rule``: the output-cap rule fired for the model, which
     moves it to 8192 tokens when ``plan`` ran it at 4096. ``failed_worst``: the job's B2 worst case at the subset's
     settings, the whole job's $ when an attempt failed and the margin for the call its own cap refused."""
-    if _status(record, "failed"):
+    if attempts_with(record, "failed"):
         return failed_worst
-    oks = _status(record, "ok")
-    total = sum(_ok_usd(a, price) for a in oks)
+    oks = attempts_with(record, "ok")
+    total = sum(attempt_usd(a, price) for a in oks)
     if cap_rule and plan["models"][record["model"]]["max_tokens"] == PRIMARY["max_tokens"]:
         out = PRIMARY_8192["max_tokens"]
         total += sum((out - a.get("completion_tokens", 0)) * price.usd_per_m_out / 1e6
                      for a in oks if a.get("finish_reason") == "length")
-    if _cap_refused(record):
+    if cap_refused(record):
         total += failed_worst
     return round(total, 9)
 
 
-def _b2_worst(model: str, inst: Mapping[str, Any], plan: Mapping[str, Any], max_tokens: int) -> float:
+def b2_worst_usd(model: str, inst: Mapping[str, Any], plan: Mapping[str, Any], max_tokens: int) -> float:
     return plan_mod.call_worst_usd(model, inst["prompt_tokens_est"], plan["prompt"]["retry_overhead_tokens_est"],
                                    plan_mod.MAX_SCHEMA_RETRIES, max_tokens)
 
@@ -674,31 +674,29 @@ class Measured:
     representative_runs: dict[str, dict[str, Any]]
 
 
-def probe_spend(root: Path) -> float:
-    """The probe records' charges (``runs/frontier-probes/``, failed ones included; null counts 0)."""
+def probe_spend(root: Path, directory: str = "runs/frontier-probes") -> float:
+    """The probe records' charges under ``directory`` (failed ones included; null counts 0)."""
     return sum(float(json.loads(p.read_text()).get("charged_usd") or 0.0)
-               for p in sorted((root / "runs/frontier-probes").rglob("*.json")))
+               for p in sorted((root / directory).rglob("*.json")))
 
 
-def _jobs(src: FrontierSources, choices: Mapping[str, Choice]) -> tuple[list[Job], dict[str, str],
-                                                                         dict[str, dict[str, Any]]]:
-    """Every representative job with its record, the plans' sha256 and the runs' markers; refuses
+def load_jobs(root: Path, names: Sequence[str]) -> tuple[list[Job], dict[str, str], dict[str, dict[str, Any]]]:
+    """Every job of the named representative plans with its record, the plans' sha256 and the runs' markers; refuses
     ``representative_plans_missing``, ``representative_run_missing`` and (a job with no record)
     ``representative_run_incomplete``."""
-    names = [representative_name(c, m) for c in CONDITIONS.values() for m in MODELS if choices[m].variant is not None]
-    missing = [n for n in names if not (src.root / plan_file(n)).is_file()]
+    missing = [n for n in names if not (root / plan_file(n)).is_file()]
     if missing:
         raise RunRefused("representative_plans_missing", missing)
     jobs, shas, runs = [], {}, {}
     for name in names:
-        path = src.root / plan_file(name)
+        path = root / plan_file(name)
         plan = _json(path)
         shas[name] = _sha256_file(path)
-        marker = lifecycle.read_marker(src.root / plan["run_dir"])
+        marker = lifecycle.read_marker(root / plan["run_dir"])
         if marker is None:
             raise RunRefused("representative_run_missing", name)
         runs[name] = {"status": marker.get("status"), "plan_sha256": marker.get("plan_sha256")}
-        recs = {(r["label"], r["model"]): r for r in records.load(src.root / plan["run_dir"])}
+        recs = {(r["label"], r["model"]): r for r in records.load(root / plan["run_dir"])}
         for inst in plan["instances"]:
             for call in plan["calls_per_instance"]:
                 rec = recs.get((inst["label"], call["model"]))
@@ -708,8 +706,15 @@ def _jobs(src: FrontierSources, choices: Mapping[str, Choice]) -> tuple[list[Job
     return jobs, shas, runs
 
 
-def _check(jobs: Sequence[Job]) -> None:
-    """The checks before sizing, in the sizing rule's order."""
+def _jobs(src: FrontierSources, choices: Mapping[str, Choice]) -> tuple[list[Job], dict[str, str],
+                                                                         dict[str, dict[str, Any]]]:
+    """``load_jobs`` on the representative plans of every included model."""
+    names = [representative_name(c, m) for c in CONDITIONS.values() for m in MODELS if choices[m].variant is not None]
+    return load_jobs(src.root, names)
+
+
+def check_representative_jobs(jobs: Sequence[Job]) -> None:
+    """The checks before sizing other than the charge check, in the sizing rule's order."""
     attempts = [(j, a) for j in jobs for a in j.record["attempts"]]
     for j, a in attempts:
         if a.get("status") == "not_sent" or (a.get("status") == "refused"
@@ -726,18 +731,24 @@ def _check(jobs: Sequence[Job]) -> None:
         pinned = models.price_for(j.record["model"]).provider_name
         if a.get("status") == "ok" and served is not None and served.strip().lower() != pinned.lower():
             raise RunRefused("route_changed", {"plan": j.name, "served_by": served})
+
+
+def charged_over_list(jobs: Sequence[Job]) -> list[str]:
+    """The sorted models whose live ok attempts were charged more than 1.01 times their list $ in total."""
     by_model: dict[str, list[float]] = {}
-    for j, a in live:
-        t = by_model.setdefault(j.record["model"], [0.0, 0.0])
-        t[0] += float(a.get("charged_usd") or 0.0)
-        t[1] += _list_usd(a, models.price_for(j.record["model"]))
-    over = sorted(m for m, (charged, listed) in by_model.items() if charged > 1.01 * listed)
-    if over:
-        raise RunRefused("charged_over_list_price", over)
+    for j in jobs:
+        for a in attempts_with(j.record, "ok"):
+            if a.get("cached"):
+                continue
+            t = by_model.setdefault(j.record["model"], [0.0, 0.0])
+            t[0] += float(a.get("charged_usd") or 0.0)
+            t[1] += _list_usd(a, models.price_for(j.record["model"]))
+    return sorted(m for m, (charged, listed) in by_model.items() if charged > 1.01 * listed)
 
 
-def _rejections(jobs: Sequence[Job]) -> list[str]:
-    codes = {f"endpoint_rejected_request:{a['error'].split(':')[0]}" for j in jobs for a in _status(j.record, "failed")
+def rejection_codes(jobs: Sequence[Job]) -> list[str]:
+    codes = {f"endpoint_rejected_request:{a['error'].split(':')[0]}"
+             for j in jobs for a in attempts_with(j.record, "failed")
              if str(a.get("error", "")).startswith("http_4") and not a["error"].startswith(_NOT_REJECTIONS)}
     return sorted(codes)
 
@@ -746,21 +757,23 @@ def measure(src: FrontierSources) -> Measured:
     """The representative runs measured for the sizing rule (call records read in batch; nothing per item is
     returned): the checks before sizing, each included model's output-cap outcome, the models
     the endpoint-rejection sentence leaves out, the cells, the spend and the available $. Refuses as ``choose_models``
-    does, then with the codes of ``_jobs`` and ``_check``; ``representative_plans_missing`` first when no
-    representative plan is written."""
+    does, then with the codes of ``load_jobs`` and ``check_representative_jobs``, then ``charged_over_list_price``;
+    ``representative_plans_missing`` first when no representative plan is written."""
     if not any((src.root / plan_file(n)).is_file() for n in REPRESENTATIVE_NAMES):
         raise RunRefused("representative_plans_missing")
     choices = choose_models(src.probe_plan, src.probes)
     jobs, shas, runs = _jobs(src, choices)
-    _check(jobs)
+    check_representative_jobs(jobs)
+    if over := charged_over_list(jobs):
+        raise RunRefused("charged_over_list_price", over)
     included = [m for m in MODELS if choices[m].variant is not None]
     by_base = {m: [j for j in jobs if j.record["model"] == m] for m in included}
     spend = 0.0
     for j in jobs:
         price = models.price_for(j.record["model"])
-        spend += sum(_ok_usd(a, price) for a in _status(j.record, "ok"))
-        if _status(j.record, "failed"):
-            spend += _b2_worst(j.record["model"], j.inst, j.plan, j.plan["models"][j.record["model"]]["max_tokens"])
+        spend += sum(attempt_usd(a, price) for a in attempts_with(j.record, "ok"))
+        if attempts_with(j.record, "failed"):
+            spend += b2_worst_usd(j.record["model"], j.inst, j.plan, j.plan["models"][j.record["model"]]["max_tokens"])
     cap_rule, excluded, subset_choices = {}, {}, dict(choices)
     cells: dict[tuple[str, str], tuple[float, float]] = {}
     for m in included:
@@ -773,20 +786,20 @@ def measure(src: FrontierSources) -> Measured:
             cap_rule[m] = "fired" if c.settings["max_tokens"] == PRIMARY["max_tokens"] else "fired_already_8192"
         sc = subset_choices[m] = subset_choice(c, cap_rule[m])
         assert sc.settings is not None
-        if codes := _rejections(by_base[m]):
+        if codes := rejection_codes(by_base[m]):
             excluded[m] = codes
             continue
         price = models.price_for(sc.model_id)
         for cond in CONDITIONS.values():
             per_group = {preflight.group_of(j.inst): job_usd(
                 j.record, j.plan, price, cap_rule=cap_rule[m] == "fired",
-                failed_worst=_b2_worst(sc.model_id, j.inst, j.plan, sc.settings["max_tokens"]))
+                failed_worst=b2_worst_usd(sc.model_id, j.inst, j.plan, sc.settings["max_tokens"]))
                 for j in by_base[m] if j.plan["frontier"]["condition"] == cond}
             cells[(m, cond)] = (per_group["short"], per_group["long"])
     probes = round(probe_spend(src.root), 9)
     rep = round(spend, 9)
     return Measured(cells, probes, rep, round(SUB_BUDGET_USD - probes - rep, 6), cap_rule, excluded,
-                    sum(_cap_refused(j.record) for j in jobs), subset_choices, shas, runs)
+                    sum(cap_refused(j.record) for j in jobs), subset_choices, shas, runs)
 
 
 def _sizing_block(measured: Measured, sized: Mapping[str, Any]) -> dict[str, Any]:
