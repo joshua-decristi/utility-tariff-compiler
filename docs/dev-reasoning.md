@@ -26,11 +26,11 @@ Probes:
 
 | Plan | Model | Group | Condition | Status | Calls | Stop | Length | Reasoning tokens | Completion tokens | Transport errors | Charged $ | List $ | Billed $ | Final correct |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `reasoning-high-rep-glm-long` | GLM | long | whole_document | not run | 0 | 0 | 0 | 0 | 0 | 0 | $0.000000 | $0.000000 | $0.000000 | — |
-| `reasoning-high-rep-deepseek-long` | DeepSeek | long | bm25_k5 | not run | 0 | 0 | 0 | 0 | 0 | 0 | $0.000000 | $0.000000 | $0.000000 | — |
+| `reasoning-high-rep-glm-long` | GLM | long | whole_document | completed | 1 | 1 | 0 | 1290 | 2557 | 0 | $0.001490 | $0.001490 | $0.001482 | 0/1 |
+| `reasoning-high-rep-deepseek-long` | DeepSeek | long | bm25_k5 | completed | 1 | 1 | 0 | 11250 | 12007 | 0 | $0.007135 | $0.007135 | $0.006084 | 0/1 |
 | `reasoning-high-rep-qwen-short` | Qwen | short | whole_document | not run | — | — | — | — | — | — | — | — | — | — |
-| `reasoning-high-rep-glm-short` | GLM | short | whole_document | not run | 0 | 0 | 0 | 0 | 0 | 0 | $0.000000 | $0.000000 | $0.000000 | — |
-| `reasoning-high-rep-deepseek-short` | DeepSeek | short | whole_document | not run | 0 | 0 | 0 | 0 | 0 | 0 | $0.000000 | $0.000000 | $0.000000 | — |
+| `reasoning-high-rep-glm-short` | GLM | short | whole_document | completed | 1 | 1 | 0 | 643 | 995 | 0 | $0.000213 | $0.000213 | $0.000210 | 1/1 |
+| `reasoning-high-rep-deepseek-short` | DeepSeek | short | whole_document | completed | 1 | 1 | 0 | 2688 | 2933 | 0 | $0.001835 | $0.001835 | $0.001525 | 1/1 |
 | `reasoning-high-rep-qwen-long` | Qwen | long | bm25_k5 | not run | — | — | — | — | — | — | — | — | — | — |
 
 Left out after the representative runs: not measured yet (no subset plan written).
@@ -135,10 +135,10 @@ Not run: no model has both rows of a group.
 | Model | Step | Ledger charge $ | Provider billed $ |
 | --- | --- | --- | --- |
 | GLM | probe | $0.000002 | $0.000002 |
-| GLM | representative | $0.000000 | $0.000000 |
+| GLM | representative | $0.001703 | $0.001692 |
 | GLM | subset | $0.000000 | $0.000000 |
 | DeepSeek | probe | $0.000026 | $0.000022 |
-| DeepSeek | representative | $0.000000 | $0.000000 |
+| DeepSeek | representative | $0.008970 | $0.007609 |
 | DeepSeek | subset | $0.000000 | $0.000000 |
 | Qwen | probe | $0.000026 | $0.000019 |
 | Qwen | representative | $0.000000 | $0.000000 |
@@ -150,11 +150,11 @@ Live calls only (cached replays cost nothing). A failed call the provider billed
 
 | Plan | Status | Scored | Cached jobs | Worst case $ | Sized $ | Charged $ | Billed $ |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `prereg/reasoning-high-rep-glm-long-plan.json` | not run | no | — | $0.012410 | — | — | — |
-| `prereg/reasoning-high-rep-deepseek-long-plan.json` | not run | no | — | $0.041679 | — | — | — |
+| `prereg/reasoning-high-rep-glm-long-plan.json` | completed | yes | 0 | $0.012410 | — | $0.001490 | $0.001482 |
+| `prereg/reasoning-high-rep-deepseek-long-plan.json` | completed | yes | 0 | $0.041679 | — | $0.007135 | $0.006084 |
 | `prereg/reasoning-high-rep-qwen-short-plan.json` | not run (no plan) | — | — | — | — | — | — |
-| `prereg/reasoning-high-rep-glm-short-plan.json` | not run | no | — | $0.008495 | — | — | — |
-| `prereg/reasoning-high-rep-deepseek-short-plan.json` | not run | no | — | $0.041189 | — | — | — |
+| `prereg/reasoning-high-rep-glm-short-plan.json` | completed | yes | 0 | $0.008495 | — | $0.000213 | $0.000210 |
+| `prereg/reasoning-high-rep-deepseek-short-plan.json` | completed | yes | 0 | $0.041189 | — | $0.001835 | $0.001525 |
 | `prereg/reasoning-high-rep-qwen-long-plan.json` | not run (no plan) | — | — | — | — | — | — |
 | `prereg/reasoning-high-glm-long-plan.json` | not run (no plan) | — | — | — | — | — | — |
 | `prereg/reasoning-high-deepseek-long-plan.json` | not run (no plan) | — | — | — | — | — | — |

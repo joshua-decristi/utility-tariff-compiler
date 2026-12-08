@@ -1,0 +1,31 @@
+{
+  "jobs": 1,
+  "calls": 1,
+  "by_status": {
+    "ok": 1
+  },
+  "complete": true,
+  "attempt0_parse": {
+    "z-ai/glm-5.3-flash|ok": 1
+  },
+  "retries": {
+    "z-ai/glm-5.3-flash|retries=0": 1
+  },
+  "by_model": {
+    "z-ai/glm-5.3-flash": {
+      "calls": 1,
+      "cached": 0,
+      "prompt_tokens": 3306,
+      "completion_tokens": 995,
+      "reasoning_tokens": 643,
+      "charged_usd": 0.000213002,
+      "prompt_tokens_over_estimate": 0
+    }
+  },
+  "failed_calls": [],
+  "failed_calls_holdout_withheld": 0,
+  "instruction_hits": 0,
+  "slice_held_usd": 0.002918,
+  "commit": "257ff75f980e6061df899f99fbd191745e8ca3e5",
+  "plan_sha256": "20dcd5047bd7ac2aa2183a38c9dfafcfa1fae04bac47b5ab14f0e471dd31fa36"
+}

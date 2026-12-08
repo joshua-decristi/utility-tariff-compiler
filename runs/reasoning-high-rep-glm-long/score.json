@@ -1,0 +1,239 @@
+{
+  "by_length": {
+    "all": {
+      "z-ai/glm-5.3-flash": {
+        "completion_tokens_per_instance": 2557.0,
+        "correct_at_full_coverage": {
+          "k": 0,
+          "n": 1,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.7935
+          ]
+        },
+        "hard_fail": {
+          "k": 0,
+          "n": 1,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.7935
+          ]
+        },
+        "n": 1,
+        "prompt_tokens_per_instance": 32109.0,
+        "usd_per_instance": 0.001351
+      }
+    },
+    "long": {
+      "z-ai/glm-5.3-flash": {
+        "completion_tokens_per_instance": 2557.0,
+        "correct_at_full_coverage": {
+          "k": 0,
+          "n": 1,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.7935
+          ]
+        },
+        "hard_fail": {
+          "k": 0,
+          "n": 1,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.7935
+          ]
+        },
+        "n": 1,
+        "prompt_tokens_per_instance": 32109.0,
+        "usd_per_instance": 0.001351
+      }
+    }
+  },
+  "charged_usd": {
+    "total": 0.00149,
+    "z-ai/glm-5.3-flash": 0.00149
+  },
+  "gt_legs_identical": 2,
+  "instances": 1,
+  "note": "Wilson 95% on the item count, not clustered by utility (dev, descriptive). V4 comes with the loop runs; S here is (hard_fail, V2 failures, V5 flag). Two models only.",
+  "rows": 2,
+  "run": {
+    "cache_replay": {
+      "differs_from_saved": 0,
+      "from_cache": 1,
+      "missing_in_cache": 0
+    },
+    "commit": "257ff75f980e6061df899f99fbd191745e8ca3e5",
+    "plan_sha256": "afd8950ebd220c3f20463ccf8b0c09c5a04e544d822f1a0cfb675e22b7aead1c",
+    "status": "completed"
+  },
+  "table": {
+    "B1|z-ai/glm-5.3-flash": {
+      "attempts": {
+        "1": 1
+      },
+      "bill_immaterial_correct": 0,
+      "correct_at_full_coverage": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.7935
+        ]
+      },
+      "gt_unavailable": 0,
+      "hard_fail": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.7935
+        ]
+      },
+      "n": 1,
+      "reasons": {
+        "ok": 1
+      },
+      "v0_fail": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.7935
+        ]
+      },
+      "v1_codes": {},
+      "v1_fail_of_v0_ok": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.7935
+        ]
+      },
+      "v2_any_failure_of_v0_ok": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "wilson95": [
+          0.2065,
+          1.0
+        ]
+      },
+      "v2_codes": {
+        "keyword_class_missing": 1,
+        "ok": 4
+      },
+      "v2_failure_share_of_numbers": {
+        "k": 1,
+        "n": 5,
+        "rate": 0.2,
+        "wilson95": [
+          0.0362,
+          0.6245
+        ]
+      },
+      "v2_failures_per_output": 1.0,
+      "v5_abstain": 0,
+      "v5_flag_of_measured": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.7935
+        ]
+      }
+    },
+    "B2|z-ai/glm-5.3-flash": {
+      "attempts": {
+        "1": 1
+      },
+      "bill_immaterial_correct": 0,
+      "correct_at_full_coverage": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.7935
+        ]
+      },
+      "gt_unavailable": 0,
+      "hard_fail": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.7935
+        ]
+      },
+      "n": 1,
+      "reasons": {
+        "ok": 1
+      },
+      "v0_fail": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.7935
+        ]
+      },
+      "v1_codes": {},
+      "v1_fail_of_v0_ok": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.7935
+        ]
+      },
+      "v2_any_failure_of_v0_ok": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "wilson95": [
+          0.2065,
+          1.0
+        ]
+      },
+      "v2_codes": {
+        "keyword_class_missing": 1,
+        "ok": 4
+      },
+      "v2_failure_share_of_numbers": {
+        "k": 1,
+        "n": 5,
+        "rate": 0.2,
+        "wilson95": [
+          0.0362,
+          0.6245
+        ]
+      },
+      "v2_failures_per_output": 1.0,
+      "v5_abstain": 0,
+      "v5_flag_of_measured": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.7935
+        ]
+      }
+    }
+  },
+  "utilities": 1
+}
