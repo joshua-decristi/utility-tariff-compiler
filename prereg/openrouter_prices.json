@@ -989,5 +989,20 @@
   "qwen/qwen3.8-flash": "2026-12-02T23:09Z",
   "openai/gpt-6.2-sol": "2026-12-08T10:13Z",
   "google/gemini-4-neon": "2026-12-08T10:13Z"
+ },
+ "frontier_input_per_m": {
+  "rule": "Frontier pins only (amendment 27): every reservation and list $ prices input tokens at the higher of the pinned endpoint's listed prompt and input_cache_write prices, since a provider may bill prompt tokens at the cache-write price. The GLM, DeepSeek and Qwen pins keep their prompt price.",
+  "openai/gpt-6.2-sol": {
+   "endpoint": "azure",
+   "prompt": 2.0,
+   "input_cache_write": 2.5,
+   "input": 2.5
+  },
+  "google/gemini-4-neon": {
+   "endpoint": "google-ai-studio",
+   "prompt": 3.0,
+   "input_cache_write": 0.0833333333333333,
+   "input": 3.0
+  }
  }
 }

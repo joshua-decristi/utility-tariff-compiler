@@ -73,7 +73,7 @@
     "on_roster": true,
     "endpoint": "azure",
     "provider": "Azure",
-    "usd_per_m_in": 2.0,
+    "usd_per_m_in": 2.5,
     "usd_per_m_out": 10.0,
     "reasoning_label": "reasoning effort low, max_tokens 8192",
     "temperature_label": "provider default temperature",
@@ -133,7 +133,7 @@
      "stop": 1,
      "length": 0,
      "charged_usd": 0.010446,
-     "list_usd": 0.010446,
+     "list_usd": 0.012103,
      "final_correct": 1
     },
     "long": {
@@ -141,7 +141,7 @@
      "stop": 1,
      "length": 0,
      "charged_usd": 0.024449,
-     "list_usd": 0.021274,
+     "list_usd": 0.02445,
      "final_correct": 0
     }
    }
@@ -181,7 +181,7 @@
      "stop": 1,
      "length": 0,
      "charged_usd": 0.008438,
-     "list_usd": 0.008438,
+     "list_usd": 0.009593,
      "final_correct": 1
     },
     "long": {
@@ -189,7 +189,7 @@
      "stop": 1,
      "length": 0,
      "charged_usd": 0.031229,
-     "list_usd": 0.02972,
+     "list_usd": 0.034963,
      "final_correct": 0
     }
    }

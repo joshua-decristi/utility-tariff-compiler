@@ -9,7 +9,7 @@ price. Prices were re-read from the public listings on ``PRICES_READ_AT``:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Protocol
 
 # GPT 6.2 Sol and Gemini 4 Neon; Qwen was read 2026-12-02T23:09Z, GLM and DeepSeek 2026-12-01T19:35Z.
@@ -57,6 +57,14 @@ class ModelPrice(ListPrice):
     # ``reasoning.mandatory`` in the public /api/v1/models listing (read 2026-12-01). OpenRouter's reasoning docs: when
     # true, "do not send `effort: "none"` -- the model rejects it"; the client refuses any disable request at $0.
     reasoning_mandatory: bool = False
+    # Set on the frontier entries only: the endpoint's listed prompt price, where ``usd_per_m_in`` is the higher of it
+    # and the listed cache-write price (a provider may bill prompt tokens at the cache-write price; ADR-011).
+    usd_per_m_prompt: float | None = None
+
+    @property
+    def listed_prompt_per_m(self) -> float:
+        """The endpoint's listed prompt price: what a probe record states and is compared with."""
+        return self.usd_per_m_in if self.usd_per_m_prompt is None else self.usd_per_m_prompt
 
     def worst_case_usd(self, prompt_tokens: int, max_tokens: int) -> float:
         """What the ledger reserves for one call on this model's pinned endpoint."""
@@ -94,12 +102,16 @@ ROSTER: dict[str, ModelPrice] = {
         # GPT 6.2 Sol: model level 2 / 10. azure, google-vertex/global and openai tie at 2 / 10, all three with a
         # cache-write price, so azure (first alphabetically); amazon-bedrock/global lacks structured outputs;
         # openai/fast (4 / 20) and openai/ultrafast (6 / 30) cost more. Its listing names no temperature parameter.
-        ModelPrice("openai/gpt-6.2-sol", "OpenAI", "frontier", "azure", "Azure", 2.0, 10.0, reasoning_mandatory=True),
+        # A frontier pin prices input at the higher of its listed prompt and cache-write prices (ADR-011): here the
+        # cache-write price, 2.5 (prompt 2.0), which azure billed some prompts at.
+        ModelPrice("openai/gpt-6.2-sol", "OpenAI", "frontier", "azure", "Azure", 2.5, 10.0, reasoning_mandatory=True,
+                   usd_per_m_prompt=2.0),
         # Gemini 4 Neon: model level 3 / 15. Without the service tiers (google-ai-studio/flex at 1.5 / 7.5, the two
         # priority endpoints at 5.4 / 27), google-ai-studio (max completion 65,536) and google-vertex/global tie at
         # 3 / 15, both with a cache-write price, so google-ai-studio (first alphabetically).
+        # Its cache-write price (0.0833) is below the prompt price, so the input price is the prompt price, 3.
         ModelPrice("google/gemini-4-neon", "Google", "frontier", "google-ai-studio", "Google AI Studio", 3.0, 15.0,
-                   reasoning_mandatory=True),
+                   reasoning_mandatory=True, usd_per_m_prompt=3.0),
     ]
 }
 
@@ -115,3 +127,11 @@ def price_for(model: str) -> ModelPrice:
         return ROSTER[model]
     except KeyError:
         raise ModelNotAllowed(f"model {model!r} is not allowed (allow-list: {sorted(ALLOWED_MODELS)})") from None
+
+
+def prompt_price_for(model: str) -> ModelPrice:
+    """``price_for`` with input tokens at the endpoint's listed prompt price: the price the frontier representative
+    plans were written and run at, before input was priced at the cache-write price. The same as ``price_for`` for
+    every model without a separate prompt price."""
+    price = price_for(model)
+    return replace(price, usd_per_m_in=price.listed_prompt_per_m)

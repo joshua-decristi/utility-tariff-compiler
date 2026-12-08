@@ -8,7 +8,7 @@ Dev tune instances only. Exploratory: the same tune instances informed earlier c
 
 | Model | Id run | Endpoint | Provider | $/M in | $/M out | Reasoning | Temperature | Excluded |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| GPT 6.2 Sol | `openai/gpt-6.2-sol` | `azure` | Azure | 2 | 10 | reasoning effort low, max_tokens 8192 | provider default temperature | — |
+| GPT 6.2 Sol | `openai/gpt-6.2-sol` | `azure` | Azure | 2.5 | 10 | reasoning effort low, max_tokens 8192 | provider default temperature | — |
 | Gemini 4 Neon | `google/gemini-4-neon` | `google-ai-studio` | Google AI Studio | 3 | 15 | reasoning effort low, max_tokens 8192 | temperature 0 | — |
 
 Probes:
@@ -22,12 +22,12 @@ Probes:
 
 | Plan | Model | Condition | Group | Status | Calls | Stop | Length | Charged $ | List $ | Final correct |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `frontier-rep-bm25-gpt` | GPT 6.2 Sol | bm25_k5 | short | completed | 1 | 1 | 0 | $0.010446 | $0.010446 | 1/1 |
-| `frontier-rep-bm25-gpt` | GPT 6.2 Sol | bm25_k5 | long | completed | 1 | 1 | 0 | $0.024449 | $0.021274 | 0/1 |
+| `frontier-rep-bm25-gpt` | GPT 6.2 Sol | bm25_k5 | short | completed | 1 | 1 | 0 | $0.010446 | $0.012103 | 1/1 |
+| `frontier-rep-bm25-gpt` | GPT 6.2 Sol | bm25_k5 | long | completed | 1 | 1 | 0 | $0.024449 | $0.024450 | 0/1 |
 | `frontier-rep-bm25-gemini` | Gemini 4 Neon | bm25_k5 | short | completed | 1 | 1 | 0 | $0.028713 | $0.028713 | 1/1 |
 | `frontier-rep-bm25-gemini` | Gemini 4 Neon | bm25_k5 | long | completed | 1 | 1 | 0 | $0.056406 | $0.056406 | 0/1 |
-| `frontier-rep-oracle-gpt` | GPT 6.2 Sol | value_pages | short | completed | 1 | 1 | 0 | $0.008438 | $0.008438 | 1/1 |
-| `frontier-rep-oracle-gpt` | GPT 6.2 Sol | value_pages | long | completed | 1 | 1 | 0 | $0.031229 | $0.029720 | 0/1 |
+| `frontier-rep-oracle-gpt` | GPT 6.2 Sol | value_pages | short | completed | 1 | 1 | 0 | $0.008438 | $0.009593 | 1/1 |
+| `frontier-rep-oracle-gpt` | GPT 6.2 Sol | value_pages | long | completed | 1 | 1 | 0 | $0.031229 | $0.034963 | 0/1 |
 | `frontier-rep-oracle-gemini` | Gemini 4 Neon | value_pages | short | completed | 1 | 1 | 0 | $0.024975 | $0.024975 | 1/1 |
 | `frontier-rep-oracle-gemini` | Gemini 4 Neon | value_pages | long | completed | 1 | 1 | 0 | $0.075876 | $0.075876 | 0/1 |
 

@@ -74,7 +74,7 @@
     "bench-v0/split.json": "6ae478b7ffb9d000bcea50552b6d2972901011952ff203dd6f30af9c037c1614",
     "bench-v0/preinspected.json": "d88efb979a5434d3bffd3a54230a6ff2140435897f4b58f1f695dbea17811875",
     "prereg/p05-plan.json": "d17da827997780188447cb079e94ed833949600dffa4408572c485f4379065a9",
-    "prereg/openrouter_prices.json": "785a5e158b2c7fa66633baefd37194ce74e05dda2c8ada73f931e67f09dd9355",
+    "prereg/openrouter_prices.json": "f22f0f44934e22bcf1b421f6a38e805a2b3de011c4072de544bb8e363dff9a93",
     "prereg/p05-prompt.md": "b28d7f2e3d42e810565c7ef6bec8b739d9c35be4574d396c3047856f00a09709"
   },
   "untracked": {
@@ -148,7 +148,7 @@
         },
         "openai/gpt-6.2-sol": {
           "endpoint": "azure",
-          "usd_per_m_in": 2.0,
+          "usd_per_m_in": 2.5,
           "usd_per_m_out": 10.0
         },
         "qwen/qwen3.8-flash": {

@@ -296,13 +296,15 @@ def _pin(record: Mapping[str, Any]) -> tuple[Any, ...]:
 
 def _record(probes: Mapping[str, Mapping[str, Any]], model: str, variant: str) -> Mapping[str, Any]:
     """The model's probe record for ``variant``. Refuses ``probe_missing:<model>`` when there is none, and
-    ``probe_stale:<model>`` when it was made on another endpoint or price than the model's pin today: a probe speaks
-    only for the route it was sent on."""
+    ``probe_stale:<model>`` when it was made on another endpoint or listed price than the model's pin today: a probe
+    speaks only for the route it was sent on. The listed prices are the endpoint's prompt and completion prices; the
+    input price a reservation uses (which may be the cache-write price) prices calls on that same route and does not
+    make a probe stale."""
     rec = probes.get(probe_file(model, variant))
     if rec is None:
         raise RunRefused(f"probe_missing:{model}")
     p = models.ROSTER.get(model)
-    if p is None or _pin(rec) != (p.endpoint, p.usd_per_m_in, p.usd_per_m_out):
+    if p is None or _pin(rec) != (p.endpoint, p.listed_prompt_per_m, p.usd_per_m_out):
         raise RunRefused(f"probe_stale:{model}", {"variant": variant, "probed": list(_pin(rec))})
     return rec
 
@@ -439,6 +441,13 @@ def _entries(src: FrontierSources, condition: str, labels: Sequence[str]) -> lis
     return [copy.deepcopy(by[lab]) for lab in sorted(labels, key=plan_mod.sha_order)]
 
 
+def _price_of(step: object) -> plan_mod.PriceOf:
+    """The price a plan of ``step`` states its worst cases at: a representative plan at the input's listed prompt
+    price, the price it was written and run at; every other plan at the roster's input price, the higher of the
+    prompt and cache-write prices."""
+    return models.prompt_price_for if step == "representative" else models.price_for
+
+
 def _plan(src: FrontierSources, name: str, choice: Choice, labels: Sequence[str],
           frontier: dict[str, Any]) -> tuple[dict[str, Any], dict[str, list[int]] | None]:
     """One frontier plan (one model, the condition its ``frontier`` block names) and, for value pages, its page
@@ -458,13 +467,14 @@ def _plan(src: FrontierSources, name: str, choice: Choice, labels: Sequence[str]
         plan |= {"oracle": True, "oracle_label": preflight.ORACLE_LABEL, "condition": condition,
                  "pages_file": oracle.pages_file(name), "pages_sha256": oracle.sha256_text(oracle.pages_text(lists)),
                  "pages_sent_total": sum(len(p) for p in lists.values())}
+    price_of = _price_of(frontier.get("step"))
     worst = plan_mod.worst_by_model(instances, [choice.model_id], models_,
-                                    plan["prompt"]["retry_overhead_tokens_est"])
+                                    plan["prompt"]["retry_overhead_tokens_est"], price_of)
     plan |= {"instances": instances,
              "calls_per_instance": [{"model": choice.model_id, "sample_index": 0, "temperature": choice.temperature}],
              "models": models_, "worst_case_usd": worst, "slice_usd": plan_mod.ceil_cents(worst["total"]),
              "frontier": frontier}
-    plan["per_instance_cap_usd"] = oracle.cap_of(oracle.job_worsts(plan))
+    plan["per_instance_cap_usd"] = oracle.cap_of(oracle.job_worsts(plan, price_of))
     return plan, lists
 
 
@@ -838,9 +848,9 @@ def _name_parts(name: str) -> tuple[str, str, str] | None:
     return None
 
 
-def _cap_problem(plan: Mapping[str, Any]) -> bool:
+def _cap_problem(plan: Mapping[str, Any], price_of: plan_mod.PriceOf) -> bool:
     try:
-        worsts = oracle.job_worsts(plan)
+        worsts = oracle.job_worsts(plan, price_of)
     except (KeyError, ValueError, TypeError, models.ModelNotAllowed):
         return True
     return not worsts or plan.get("per_instance_cap_usd") != oracle.cap_of(worsts)
@@ -949,7 +959,8 @@ def validate_frontier_plan(plan: dict[str, Any], root: Path, split_sha256: str) 
     representative_step = parts is not None and parts[0] == "representative"
     problems = plan_mod.single_call_problems(
         plan, root, split_sha256, experiment=EXPERIMENT, settings_ok=_settings_ok, limit_usd=SUB_BUDGET_USD,
-        run_dir_ok=RUN_DIRS.__contains__, temperature_of=_temperature_of, worst_fits_slice=representative_step)
+        run_dir_ok=RUN_DIRS.__contains__, temperature_of=_temperature_of, worst_fits_slice=representative_step,
+        price_of=_price_of(parts[0] if parts is not None else None))
     if _step_problem(plan, parts):
         problems.append("step_changed")
     try:
@@ -964,7 +975,7 @@ def validate_frontier_plan(plan: dict[str, Any], root: Path, split_sha256: str) 
     if any(plan.get(k) != v for k, v in RULES.items()) or plan.get("cached_jobs_free") is not True \
             or plan.get("shrink_order") != []:
         problems.append("rules_changed")
-    if _cap_problem(plan):
+    if _cap_problem(plan, _price_of(parts[0] if parts is not None else None)):
         problems.append("per_instance_cap_mismatch")
     if parts is not None:
         problems += _instance_problems(plan, src, parts[1])

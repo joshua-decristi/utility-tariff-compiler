@@ -114,14 +114,25 @@ FRONTIER_IDS = {"openai/gpt-6.2-sol", "google/gemini-4-neon"}
 
 
 def test_roster_prices_and_routes_match_the_saved_openrouter_listing():
-    listing = json.loads((paths.ROOT / "prereg" / "openrouter_prices.json").read_text())["models"]
+    saved = json.loads((paths.ROOT / "prereg" / "openrouter_prices.json").read_text())
+    listing, frontier_input = saved["models"], saved["frontier_input_per_m"]
     assert set(listing) == models.ALLOWED_MODELS == {"z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash",
                                                        "qwen/qwen3.8-flash", *FRONTIER_IDS}
+    assert set(frontier_input) - {"rule"} == FRONTIER_IDS
     ruled = 0
     for mid, price in models.ROSTER.items():
         (ep,) = [e for e in listing[mid]["endpoints"] if e["tag"] == price.endpoint]
         assert ep["provider_name"] == price.provider_name
-        assert float(ep["prompt"]) * 1e6 == pytest.approx(price.usd_per_m_in)
+        prompt = float(ep["prompt"]) * 1e6
+        assert price.listed_prompt_per_m == pytest.approx(prompt)
+        if mid in FRONTIER_IDS:  # input at the higher of the prompt and cache-write prices
+            write = float(ep.get("input_cache_write") or 0) * 1e6
+            assert price.usd_per_m_in == pytest.approx(max(prompt, write)), mid
+            assert (frontier_input[mid]["endpoint"], frontier_input[mid]["prompt"], frontier_input[mid]["input"]) \
+                == (price.endpoint, pytest.approx(prompt), pytest.approx(price.usd_per_m_in))
+            assert frontier_input[mid]["input_cache_write"] == pytest.approx(write)
+        else:  # the cheap pins keep their prompt price
+            assert price.usd_per_m_in == pytest.approx(prompt) and price.usd_per_m_prompt is None, mid
         assert float(ep["completion"]) * 1e6 == pytest.approx(price.usd_per_m_out)
         if "reasoning" in listing[mid]:
             assert price.reasoning_mandatory == bool(listing[mid]["reasoning"].get("mandatory"))

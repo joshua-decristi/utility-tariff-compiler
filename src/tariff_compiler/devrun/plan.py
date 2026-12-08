@@ -72,7 +72,7 @@ from tariff_compiler.engine.engine import ENGINE_VERSION
 from tariff_compiler.ir.importer import IMPORTER_VERSION
 from tariff_compiler.ir.model import IR_VERSION
 from tariff_compiler.llm.ledger import RUN_BUDGETS
-from tariff_compiler.llm.models import REPLY_EST_PER_TOKEN, price_for
+from tariff_compiler.llm.models import REPLY_EST_PER_TOKEN, ListPrice, price_for
 from tariff_compiler.llm.template import Descriptor
 from tariff_compiler.runs import preflight
 from tariff_compiler.runs.preflight import Instance, check_dev
@@ -235,6 +235,9 @@ def select(rows: list[dict[str, Any]], split: dict[str, Any], index: viewer.Inde
 
 def first_prompt_est(template: dict[str, str], row: dict[str, Any], descriptor: Descriptor) -> int:
     return 2 * int(row["approx_tokens"]) + prompt_mod.overhead_tokens(template, int(row["n_pages"]), descriptor)
+
+
+PriceOf = Callable[[str], ListPrice]
 
 
 def call_worst_usd(model: str, first_est: int, retry_overhead: int, retries: int, max_tokens: int | None = None) -> float:
@@ -510,9 +513,10 @@ def _settings(model: str, qwen: Settings) -> Settings:
 
 
 def worst_by_model(instances: list[dict[str, Any]], models: list[str], settings: Mapping[str, Settings],
-                   retry_overhead: int) -> dict[str, float]:
-    by = {m: sum(call_worst_usd(m, i["prompt_tokens_est"], retry_overhead, MAX_SCHEMA_RETRIES,
-                                settings[m]["max_tokens"]) for i in instances) for m in models}
+                   retry_overhead: int, price_of: PriceOf = price_for) -> dict[str, float]:
+    """B2's worst case per model and in total, each model at ``price_of``."""
+    by = {m: sum(price_of(m).compile_worst_usd(i["prompt_tokens_est"], settings[m]["max_tokens"], retry_overhead,
+                                               MAX_SCHEMA_RETRIES) for i in instances) for m in models}
     return {m: round(v, 6) for m, v in sorted(by.items())} | {"total": round(sum(by.values()), 6)}
 
 
@@ -658,14 +662,14 @@ def single_call_problems(plan: dict[str, Any], root: Path, split_sha256: str, *,
                          settings_ok: Callable[[str, dict[str, Any]], list[str]], limit_usd: float,
                          run_dir_ok: Callable[[str], bool],
                          temperature_of: Callable[[str], float | None] | None = None,
-                         worst_fits_slice: bool = True) -> list[str]:
+                         worst_fits_slice: bool = True, price_of: PriceOf = price_for) -> list[str]:
     """The rules every further single-call plan shares (codes only): it charges ``experiment`` on the split in use;
     its models are allowed and their settings pass ``settings_ok``; B1 and B2 with one retry, sample 0 at temperature
     0 (or, given ``temperature_of``, at the temperature it pins for the call's model, None meaning none sent),
     instances in sha256(label) order; the prompt is the pinned one; the worst case is the instances' (B2 per model)
     and what is left after the shrink order fits the slice (unless ``worst_fits_slice`` is False: a plan sized from
     measured cost), which fits min(``limit_usd``, the plan's sub-budget); the run directory passes ``run_dir_ok``. The
-    worst case is recomputed only when every model can be priced."""
+    worst case is recomputed, at ``price_of``, only when every model can be priced."""
     problems = preflight.identity_problems(plan, experiment, split_sha256)
     models = [c["model"] for c in plan.get("calls_per_instance", [])]
     settings = plan.get("models") or {}
@@ -686,7 +690,7 @@ def single_call_problems(plan: dict[str, Any], root: Path, split_sha256: str, *,
     priced = not any(p.startswith("model_not_allowed:") for p in problems)
     if priced and all("max_tokens" in (settings.get(m) or {}) for m in models):
         recomputed = worst_by_model(plan.get("instances", []), models, settings,
-                                    pr.get("retry_overhead_tokens_est", 0))
+                                    pr.get("retry_overhead_tokens_est", 0), price_of)
         if recomputed != plan.get("worst_case_usd"):
             problems.append("worst_case_mismatch")
         order = list(plan.get("shrink_order") or [])

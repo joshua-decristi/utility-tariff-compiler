@@ -23,6 +23,7 @@ import pytest
 
 from tariff_compiler import cli
 from tariff_compiler.llm import client as client_mod
+from tariff_compiler.llm import models
 from tariff_compiler.llm.cache import ResponseCache
 from tariff_compiler.llm.client import (
     CallFailed,
@@ -581,6 +582,20 @@ def test_probe_passes_when_route_usage_and_cost_check_out(tmp_path, ledger):
     t.usage = {"prompt_tokens": 20, "completion_tokens": 900, "cost": 1.2e-6}  # within the plan's 1024 for GLM's probe
     wide = probe(make_client(tmp_path, ledger, t), GLM, reasoning={"effort": "low"}, max_tokens=1024)
     assert wide["ok"] is True and wide["max_tokens"] == 1024 and t.calls[-1][1]["max_tokens"] == 1024
+
+
+def test_a_probe_reserves_at_the_input_price_and_records_the_listed_prompt_price(tmp_path, ledger, monkeypatch):
+    """A pin whose input price (here 0.05) is above its endpoint's listed prompt price (0.0356): the reservation and
+    the list $ use the input price, and the record states the listed prices the probe was sent on."""
+    glm = models.ROSTER[GLM]
+    monkeypatch.setitem(models.ROSTER, GLM, models.ModelPrice(GLM, glm.vendor, glm.role, glm.endpoint,
+                                                              glm.provider_name, 0.05, 0.0815, usd_per_m_prompt=0.0356))
+    out = probe(make_client(tmp_path, ledger, FakeTransport({"prompt_tokens": 20, "completion_tokens": 5,
+                                                              "cost": 1.2e-6})), GLM, **GLM_PROBE)
+    assert out["ok"] is True
+    assert out["reserved_worst_case_usd"] == pytest.approx((PROBE_EST * 0.05 + 256 * 0.0815) / 1e6)
+    assert out["list_price_cost_usd"] == pytest.approx((20 * 0.05 + 5 * 0.0815) / 1e6)
+    assert (out["price_in_per_m"], out["price_out_per_m"]) == (0.0356, 0.0815)
 
 
 @pytest.mark.parametrize(

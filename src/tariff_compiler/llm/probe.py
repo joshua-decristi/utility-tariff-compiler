@@ -47,7 +47,7 @@ def probe(client: OpenRouterClient, model: str, *, reasoning: Reasoning | None,
     reply came back."""
     price = price_for(model)
     out: dict[str, Any] = {"model": model, "pinned_endpoint": price.endpoint, "expected_provider": price.provider_name,
-                           "price_in_per_m": price.usd_per_m_in, "price_out_per_m": price.usd_per_m_out,
+                           "price_in_per_m": price.listed_prompt_per_m, "price_out_per_m": price.usd_per_m_out,
                            "reasoning": reasoning, "max_tokens": max_tokens, "temperature": temperature}
     clock = time.monotonic if client.clock is None else client.clock
     t0 = clock()

@@ -621,3 +621,34 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
   reason by requirement; this separates the effect of reasoning from the effect of the model.
 - **When.** Before any call at effort high.
 - **Admitted counts: unchanged** (no code, pinned source, parameter or benchmark definition changed).
+
+## Amendment 27 (2026-12-08, owner default; written by the implementer): frontier input priced at the cache-write price
+
+- **Cause.** `utc plan-frontier-subset` refused `charged_over_list_price` for `openai/gpt-6.2-sol` on the committed
+  representative runs. Sol's pinned endpoint (`azure`) billed the prompt tokens of some calls at its listed
+  `input_cache_write` price, $2.5 per 1M, instead of its $2 prompt price: the long BM25 call, 6352 prompt + 857
+  completion tokens, was billed $0.024449 = 6352 x 2.5e-6 + 857 x 1e-5 exactly, against $0.021274 at the $2 list
+  price; other calls were billed below list (cache reads). The guard's worst case (prompt tokens at the prompt price)
+  could therefore under-reserve the input part of a call by up to 25%.
+- **Rule.** For the frontier pins only, the input price used for every reservation, every list-$ computation and the
+  `charged_over_list_price` check is the higher of the pinned endpoint's listed prompt and `input_cache_write` prices
+  (saved listing of 2026-12-08T10:13Z): GPT 6.2 Sol on `azure` max(2.0, 2.5) = 2.5 per 1M; Gemini 4 Neon on
+  `google-ai-studio` max(3.0, 0.0833) = 3.0 (unchanged). The endpoint rule and both endpoints are unchanged. GLM,
+  DeepSeek and Qwen keep their prompt prices, so every committed score, report and cache key of theirs is unchanged.
+- **What (code and pinned values).** `llm/models.py`: the frontier entries carry their listed prompt price beside the
+  input price (Sol 2.5 in, 2.0 listed prompt, 10 out). `prereg/openrouter_prices.json` gains `frontier_input_per_m`
+  (each frontier pin's prompt, cache-write and input price, and the rule); `prereg/hashes.json`
+  `artifacts["prereg/openrouter_prices.json"]` `785a5e15…09dd9355` -> `f22f0f44…3dff9a93`; `versions.paid_run.models`
+  Sol `usd_per_m_in` 2.0 -> 2.5.
+- **Probe records.** A probe record states the endpoint's listed prompt and completion prices, and the stale check
+  compares the endpoint and those listed prices, not the input price: the price rule changes what a call on the same
+  route is reserved and priced at, not the route the probe spoke for. Sol's committed probe record (`azure`, 2.0 /
+  10.0) stays valid.
+- **Representative plans.** The four committed representative plans were written and run at the prompt price; their
+  worst cases and per-instance caps keep that price when re-derived (by the validator and the replay check), so they,
+  their runs and the run markers' plan hashes stay as committed. Their runs' list $ in the frontier report
+  (`docs/dev-frontier.md`, `runs/dev-frontier/summary.json`) is now at the input price; the charges are unchanged.
+  The subset plans are sized, capped and reserved at the input price.
+- **Ledger.** Existing ledger rows are not rewritten.
+- **When.** After the representative runs, before any subset call: no subset call has been made.
+- **Admitted counts: unchanged** (no benchmark definition, split, label, scoring code or filter changed).

@@ -594,6 +594,39 @@ def test_measure_refuses_a_broken_representative_run(tmp_path, roster, edits, re
     assert e.value.reason == refusal
 
 
+def test_input_priced_at_the_cache_write_price(tmp_path, roster, monkeypatch) -> None:
+    """Sol's input priced at its endpoint's cache-write price ($2.5 per 1M) above its listed prompt price ($2): its
+    probe records (made at the listed prices) still count, the representative plans keep the prompt price they were
+    written and run at, a charge at the cache-write price is not over the list price, and the subset is priced at
+    $2.5."""
+    _, plain = _world(tmp_path / "plain")
+    commands.plan_frontier_representative(plain)
+    at_prompt = _written(plain)
+    monkeypatch.setitem(models.ROSTER, SOL, models.ModelPrice(SOL, "Vendor", "frontier", "ep", "Relace", 2.5, 10.0,
+                                                              usd_per_m_prompt=2.0))
+    _, src = _world(tmp_path / "write")
+    commands.plan_frontier_representative(src)
+    for name, p in _written(src).items():
+        assert (p["worst_case_usd"], p["per_instance_cap_usd"]) == (at_prompt[name]["worst_case_usd"],
+                                                                    at_prompt[name]["per_instance_cap_usd"]), name
+        assert fp.validate_frontier_plan(p, src.root, src.split_sha256) == [], name
+    with pytest.raises(RunRefused) as e:  # a record stating the input price is not the listed prompt price
+        fp.choose_models(_probe_plan(), _probes(sol_primary=OK | {"price_in_per_m": 2.5}))
+    assert e.value.reason == f"probe_stale:{SOL}"
+
+    # every Sol call billed its 100 prompt tokens at $2.5 per 1M: 1.07 x its list $ at the prompt price
+    billed = (100 * 2.5 + 50 * 10.0) / 1e6
+    _, src = _rep_world(tmp_path / "rep", {(n, lab): [_att(SOL, charged_usd=billed)]
+                                           for n in (BM25_SOL, ORACLE_SOL) for lab in ("L1", "L7")})
+    assert fp.measure(src).cells[(SOL, BM)] == pytest.approx((billed, billed))
+    commands.plan_frontier_subset(src)
+    p = _subset_plans(src)["frontier-bm25-gpt"]
+    ro, mt = p["prompt"]["retry_overhead_tokens_est"], p["models"][SOL]["max_tokens"]
+    assert p["worst_case_usd"][SOL] == pytest.approx(
+        sum(_b2_worst((2.5, 10.0), i["prompt_tokens_est"], ro, mt) for i in p["instances"]))
+    assert fp.validate_frontier_plan(p, src.root, src.split_sha256) == []
+
+
 def test_measure_refuses_a_missing_plan_or_run(tmp_path, roster) -> None:
     _, src = _rep_world(tmp_path)
     (src.root / "runs" / ORACLE_GEMINI / "run_marker.json").unlink()

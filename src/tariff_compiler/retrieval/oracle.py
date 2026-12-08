@@ -21,7 +21,7 @@ from typing import Any
 
 from tariff_compiler.bench.plan import DEEPSEEK, GLM
 from tariff_compiler.devrun import plan as plan_mod
-from tariff_compiler.llm.models import ModelNotAllowed
+from tariff_compiler.llm.models import ModelNotAllowed, price_for
 from tariff_compiler.runs import preflight
 
 EXPERIMENT = "oracle_retrieval"
@@ -119,12 +119,13 @@ def cap_of(worsts: Iterable[float]) -> float:
     return math.ceil(round(max(worsts) * 1e4, 6)) / 1e4
 
 
-def job_worsts(plan: Mapping[str, Any]) -> list[float]:
-    """Each job's worst case (an instance on each of the plan's models): B2 at max_tokens on its estimated prompt."""
+def job_worsts(plan: Mapping[str, Any], price_of: plan_mod.PriceOf = price_for) -> list[float]:
+    """Each job's worst case (an instance on each of the plan's models): B2 at max_tokens on its estimated prompt, at
+    ``price_of``."""
     ro = (plan.get("prompt") or {}).get("retry_overhead_tokens_est", 0)
     settings = plan.get("models") or {}
-    return [plan_mod.call_worst_usd(c["model"], i["prompt_tokens_est"], ro, plan_mod.MAX_SCHEMA_RETRIES,
-                                    settings[c["model"]]["max_tokens"])
+    return [price_of(c["model"]).compile_worst_usd(i["prompt_tokens_est"], settings[c["model"]]["max_tokens"], ro,
+                                                   plan_mod.MAX_SCHEMA_RETRIES)
             for i in plan.get("instances", []) for c in plan.get("calls_per_instance", [])]
 
 

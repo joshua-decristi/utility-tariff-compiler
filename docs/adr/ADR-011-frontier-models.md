@@ -74,3 +74,16 @@ Every route is sent with `allow_fallbacks: false`; the guard refuses every id no
 - **Probes.** A probe record counts only for the endpoint and prices it was made on (`probe_stale:<model>` otherwise).
   Gemini's flex probe is superseded and Gemini is probed again before its representative runs; no frontier compile
   call had been made when this changed. Gemini's cost per call doubles against the flex price.
+
+## Addendum (2026-12-08, owner default): input priced at the cache-write price
+
+- **Cause.** Sol's pinned endpoint, `azure`, billed the prompt tokens of some representative calls at its listed
+  cache-write price ($2.5 per 1M) rather than its $2 prompt price: the long BM25 call (6352 prompt + 857 completion
+  tokens) was billed $0.024449 = 6352 x 2.5e-6 + 857 x 1e-5, against $0.021274 at $2. The subset writer refused
+  `charged_over_list_price`, and a worst case at the prompt price could under-reserve the input part by up to 25%.
+- **Rule.** For the frontier pins, every reservation, list $ and the charged-over-list check price input tokens at the
+  higher of the endpoint's listed prompt and cache-write prices: Sol 2.5 per 1M, Gemini 3 (its cache-write price,
+  0.0833, is lower). The endpoints are unchanged; the small models keep their prompt prices.
+- **Probes and representative runs.** A probe record is compared with the endpoint's listed prompt and completion
+  prices, so Sol's probe on `azure` stands. The representative plans keep the prompt price they were written and run
+  at; the subset is sized, capped and reserved at the input price. No subset call had been made when this changed.
