@@ -463,6 +463,17 @@ def test_the_sizing_rule_by_hand() -> None:
     assert [d["drops"] for d in fp.size(bm25, 0.80)["sets"]] == [[]]
     # Sol at N = 10 leaves 0.09: Gemini fits N = 3 (0.09) but none from 5 (0.1575), so it is not run
     assert fp.size(CELLS, 0.30)["chosen"] == {SOL: {BM: 10}}
+    # equality at each boundary: every cell at N = 20 costs exactly 1.77 (N = 21 costs 1.8375), so 20 is reached
+    s = fp.size(CELLS, 1.77)
+    assert (s["sets"][0]["n"], s["chosen"], s["anecdotal"]) == (
+        20, {SOL: {BM: 20, VP: 20}, GEMINI: {BM: 20, VP: 20}}, False)
+    # BM25 only at N = 10 costs exactly 0.525 (N = 11 costs 0.5625): the last set at the floor, not anecdotal
+    s = fp.size(CELLS, 0.525)
+    assert ([d["n"] for d in s["sets"]], s["chosen"], s["anecdotal"]) == ([6, 7, 10], {SOL: {BM: 10}, GEMINI: {BM: 10}},
+                                                                          False)
+    # Sol at N = 10 costs exactly 0.21: it fits, nothing is left for Gemini
+    s = fp.size(CELLS, 0.21)
+    assert (s["chosen"], s["anecdotal"]) == ({SOL: {BM: 10}}, True)
     # only Gemini has cells: the fallback is its largest N from 5; none from 5 fits 0.15 (N = 4 costs 0.1125)
     s = fp.size({(GEMINI, BM): CELLS[(GEMINI, BM)]}, 0.19)
     assert (s["chosen"], s["anecdotal"]) == ({GEMINI: {BM: 6}}, True)
