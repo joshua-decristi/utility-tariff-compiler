@@ -1,0 +1,13 @@
+{
+  "status": "completed",
+  "commit": "f0691f9bd4af817d1a0d3f70f3bbf92ab7a13df7",
+  "plan_sha256": "21312075e87c663198e632c7614fad196947849bc3539f5aae4cb6cad3a1e61a",
+  "prompt_sha256": "eb69d5dd03b8b0c5a941df9703130bc74885c39759a50212b878cff19ce36655",
+  "split_sha256": "f255263759c0d4c3007684e85d558d89c12c223ae7f5972b51755fcd2e85a35c",
+  "started_at": "2026-12-08T12:55:23+00:00",
+  "resumes": 0,
+  "preflight_worst_case_usd": 7.676532,
+  "cached_jobs": 2,
+  "sized_usd": "1.407523",
+  "completed_at": "2026-12-08T12:56:44+00:00"
+}

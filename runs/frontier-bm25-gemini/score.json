@@ -1,0 +1,268 @@
+{
+  "by_length": {
+    "all": {
+      "google/gemini-4-neon": {
+        "completion_tokens_per_instance": 1766.5,
+        "correct_at_full_coverage": {
+          "k": 17,
+          "n": 24,
+          "rate": 0.7083,
+          "wilson95": [
+            0.5083,
+            0.8509
+          ]
+        },
+        "hard_fail": {
+          "k": 4,
+          "n": 24,
+          "rate": 0.1667,
+          "wilson95": [
+            0.0668,
+            0.3585
+          ]
+        },
+        "n": 24,
+        "prompt_tokens_per_instance": 6022.3,
+        "usd_per_instance": 0.044564
+      }
+    },
+    "long": {
+      "google/gemini-4-neon": {
+        "completion_tokens_per_instance": 2086.6,
+        "correct_at_full_coverage": {
+          "k": 2,
+          "n": 9,
+          "rate": 0.2222,
+          "wilson95": [
+            0.0632,
+            0.5474
+          ]
+        },
+        "hard_fail": {
+          "k": 4,
+          "n": 9,
+          "rate": 0.4444,
+          "wilson95": [
+            0.1888,
+            0.7333
+          ]
+        },
+        "n": 9,
+        "prompt_tokens_per_instance": 8675.0,
+        "usd_per_instance": 0.057323
+      }
+    },
+    "short": {
+      "google/gemini-4-neon": {
+        "completion_tokens_per_instance": 1574.4,
+        "correct_at_full_coverage": {
+          "k": 15,
+          "n": 15,
+          "rate": 1.0,
+          "wilson95": [
+            0.7961,
+            1.0
+          ]
+        },
+        "hard_fail": {
+          "k": 0,
+          "n": 15,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.2039
+          ]
+        },
+        "n": 15,
+        "prompt_tokens_per_instance": 4430.7,
+        "usd_per_instance": 0.036908
+      }
+    }
+  },
+  "charged_usd": {
+    "google/gemini-4-neon": 0.984411,
+    "total": 0.984411
+  },
+  "gt_legs_identical": 48,
+  "instances": 24,
+  "note": "Wilson 95% on the item count, not clustered by utility (dev, descriptive). V4 comes with the loop runs; S here is (hard_fail, V2 failures, V5 flag). Two models only.",
+  "rows": 48,
+  "run": {
+    "cache_replay": {
+      "differs_from_saved": 0,
+      "from_cache": 28,
+      "missing_in_cache": 0
+    },
+    "commit": "f0691f9bd4af817d1a0d3f70f3bbf92ab7a13df7",
+    "plan_sha256": "21312075e87c663198e632c7614fad196947849bc3539f5aae4cb6cad3a1e61a",
+    "status": "completed"
+  },
+  "table": {
+    "B1|google/gemini-4-neon": {
+      "attempts": {
+        "1": 24
+      },
+      "bill_immaterial_correct": 1,
+      "correct_at_full_coverage": {
+        "k": 17,
+        "n": 24,
+        "rate": 0.7083,
+        "wilson95": [
+          0.5083,
+          0.8509
+        ]
+      },
+      "gt_unavailable": 0,
+      "hard_fail": {
+        "k": 4,
+        "n": 24,
+        "rate": 0.1667,
+        "wilson95": [
+          0.0668,
+          0.3585
+        ]
+      },
+      "n": 24,
+      "reasons": {
+        "ok": 20,
+        "parse:v0_invalid": 4
+      },
+      "v0_fail": {
+        "k": 4,
+        "n": 24,
+        "rate": 0.1667,
+        "wilson95": [
+          0.0668,
+          0.3585
+        ]
+      },
+      "v1_codes": {},
+      "v1_fail_of_v0_ok": {
+        "k": 0,
+        "n": 20,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.1611
+        ]
+      },
+      "v2_any_failure_of_v0_ok": {
+        "k": 8,
+        "n": 20,
+        "rate": 0.4,
+        "wilson95": [
+          0.2188,
+          0.6134
+        ]
+      },
+      "v2_codes": {
+        "keyword_class_missing": 10,
+        "ok": 73
+      },
+      "v2_failure_share_of_numbers": {
+        "k": 10,
+        "n": 83,
+        "rate": 0.1205,
+        "wilson95": [
+          0.0668,
+          0.2078
+        ]
+      },
+      "v2_failures_per_output": 0.5,
+      "v5_abstain": 0,
+      "v5_flag_of_measured": {
+        "k": 0,
+        "n": 20,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.1611
+        ]
+      }
+    },
+    "B2|google/gemini-4-neon": {
+      "attempts": {
+        "1": 20,
+        "2": 4
+      },
+      "bill_immaterial_correct": 1,
+      "correct_at_full_coverage": {
+        "k": 17,
+        "n": 24,
+        "rate": 0.7083,
+        "wilson95": [
+          0.5083,
+          0.8509
+        ]
+      },
+      "gt_unavailable": 0,
+      "hard_fail": {
+        "k": 4,
+        "n": 24,
+        "rate": 0.1667,
+        "wilson95": [
+          0.0668,
+          0.3585
+        ]
+      },
+      "n": 24,
+      "reasons": {
+        "ok": 20,
+        "parse:v0_invalid": 4
+      },
+      "v0_fail": {
+        "k": 4,
+        "n": 24,
+        "rate": 0.1667,
+        "wilson95": [
+          0.0668,
+          0.3585
+        ]
+      },
+      "v1_codes": {},
+      "v1_fail_of_v0_ok": {
+        "k": 0,
+        "n": 20,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.1611
+        ]
+      },
+      "v2_any_failure_of_v0_ok": {
+        "k": 8,
+        "n": 20,
+        "rate": 0.4,
+        "wilson95": [
+          0.2188,
+          0.6134
+        ]
+      },
+      "v2_codes": {
+        "keyword_class_missing": 10,
+        "ok": 73
+      },
+      "v2_failure_share_of_numbers": {
+        "k": 10,
+        "n": 83,
+        "rate": 0.1205,
+        "wilson95": [
+          0.0668,
+          0.2078
+        ]
+      },
+      "v2_failures_per_output": 0.5,
+      "v5_abstain": 0,
+      "v5_flag_of_measured": {
+        "k": 0,
+        "n": 20,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.1611
+        ]
+      }
+    }
+  },
+  "utilities": 10
+}

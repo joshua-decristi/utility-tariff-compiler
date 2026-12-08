@@ -1,0 +1,33 @@
+{
+  "jobs": 24,
+  "calls": 28,
+  "by_status": {
+    "ok": 28
+  },
+  "complete": true,
+  "attempt0_parse": {
+    "openai/gpt-6.2-sol|ok": 20,
+    "openai/gpt-6.2-sol|v0_invalid": 4
+  },
+  "retries": {
+    "openai/gpt-6.2-sol|retries=0": 20,
+    "openai/gpt-6.2-sol|retries=1": 4
+  },
+  "by_model": {
+    "openai/gpt-6.2-sol": {
+      "calls": 28,
+      "cached": 2,
+      "prompt_tokens": 126535,
+      "completion_tokens": 14038,
+      "reasoning_tokens": 13,
+      "charged_usd": 0.420165,
+      "prompt_tokens_over_estimate": 0
+    }
+  },
+  "failed_calls": [],
+  "failed_calls_holdout_withheld": 0,
+  "instruction_hits": 0,
+  "slice_held_usd": 0.420165,
+  "commit": "310d39127985365a7d237e5210e800a5bb9f3f4e",
+  "plan_sha256": "52b5473e1c3cfda9d45b586633788ac4431937f0098e4e7e1fd6ebab04c3b4e9"
+}

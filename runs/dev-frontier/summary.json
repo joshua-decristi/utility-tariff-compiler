@@ -308,10 +308,19 @@
  "conditions": {
   "bm25_k5": {
    "title": "Existing retrieval (BM25 k = 5)",
-   "shared_n": 0,
-   "ran": [],
-   "outside": {},
-   "outside_correct": {},
+   "shared_n": 24,
+   "ran": [
+    "openai/gpt-6.2-sol",
+    "google/gemini-4-neon"
+   ],
+   "outside": {
+    "openai/gpt-6.2-sol": 0,
+    "google/gemini-4-neon": 0
+   },
+   "outside_correct": {
+    "openai/gpt-6.2-sol": 0,
+    "google/gemini-4-neon": 0
+   },
    "groups": {
     "short": [
      {
@@ -319,28 +328,356 @@
       "model": "openai/gpt-6.2-sol",
       "group": "short",
       "oracle": false,
-      "status": "not run"
+      "status": "scored",
+      "not_sent": 0,
+      "not_held": 0,
+      "cell": {
+       "n": 15,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 15,
+        "n": 15,
+        "rate": 1.0,
+        "wilson95": [
+         0.7961,
+         1.0
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 15,
+        "n": 15,
+        "rate": 1.0,
+        "wilson95": [
+         0.7961,
+         1.0
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "absent": "no wrong first output"
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 15,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.2039
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "absent": "no wrong first output"
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 15,
+        "n": 15,
+        "rate": 1.0,
+        "wilson95": [
+         0.7961,
+         1.0
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0156053,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.0156053,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0
      },
      {
       "name": "Gemini 4 Neon, B2 \u2014 reasoning effort low, max_tokens 8192, temperature 0",
       "model": "google/gemini-4-neon",
       "group": "short",
       "oracle": false,
-      "status": "not run"
+      "status": "scored",
+      "not_sent": 0,
+      "not_held": 0,
+      "cell": {
+       "n": 15,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 15,
+        "n": 15,
+        "rate": 1.0,
+        "wilson95": [
+         0.7961,
+         1.0
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 15,
+        "n": 15,
+        "rate": 1.0,
+        "wilson95": [
+         0.7961,
+         1.0
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "absent": "no wrong first output"
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 15,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.2039
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "absent": "no wrong first output"
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 15,
+        "n": 15,
+        "rate": 1.0,
+        "wilson95": [
+         0.7961,
+         1.0
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.036908,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.036908,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0
      },
      {
       "name": "GLM, B2 \u2014 reasoning effort low, max_tokens 16384, temperature 0",
       "model": "z-ai/glm-5.3-flash",
       "group": "short",
       "oracle": false,
-      "status": "no shared instance"
+      "status": "scored",
+      "not_sent": 0,
+      "not_held": 0,
+      "cell": {
+       "n": 15,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 9,
+        "n": 15,
+        "rate": 0.6,
+        "wilson95": [
+         0.3575,
+         0.8018
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 11,
+        "n": 15,
+        "rate": 0.7333,
+        "wilson95": [
+         0.4805,
+         0.891
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 3,
+        "n": 6,
+        "rate": 0.5,
+        "wilson95": [
+         0.1876,
+         0.8124
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 9,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.2991
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 2,
+        "n": 6,
+        "rate": 0.3333,
+        "wilson95": [
+         0.0968,
+         0.7
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 15,
+        "n": 15,
+        "rate": 1.0,
+        "wilson95": [
+         0.7961,
+         1.0
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.000238,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.0003245,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0
      },
      {
       "name": "DeepSeek, B2 \u2014 reasoning off, max_tokens 4096, temperature 0",
       "model": "deepseek/deepseek-v4.1-flash",
       "group": "short",
       "oracle": false,
-      "status": "no shared instance"
+      "status": "scored",
+      "not_sent": 0,
+      "not_held": 0,
+      "cell": {
+       "n": 15,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 11,
+        "n": 15,
+        "rate": 0.7333,
+        "wilson95": [
+         0.4805,
+         0.891
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 12,
+        "n": 15,
+        "rate": 0.8,
+        "wilson95": [
+         0.5481,
+         0.9295
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 2,
+        "n": 4,
+        "rate": 0.5,
+        "wilson95": [
+         0.15,
+         0.85
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 11,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.2588
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 1,
+        "n": 4,
+        "rate": 0.25,
+        "wilson95": [
+         0.0456,
+         0.6994
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 15,
+        "n": 15,
+        "rate": 1.0,
+        "wilson95": [
+         0.7961,
+         1.0
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0006278,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.0007847,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0
      }
     ],
     "long": [
@@ -349,28 +686,384 @@
       "model": "openai/gpt-6.2-sol",
       "group": "long",
       "oracle": false,
-      "status": "not run"
+      "status": "scored",
+      "not_sent": 0,
+      "not_held": 0,
+      "cell": {
+       "n": 9,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 2,
+        "n": 9,
+        "rate": 0.2222,
+        "wilson95": [
+         0.0632,
+         0.5474
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 2,
+        "n": 9,
+        "rate": 0.2222,
+        "wilson95": [
+         0.0632,
+         0.5474
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 4,
+        "n": 7,
+        "rate": 0.5714,
+        "wilson95": [
+         0.2505,
+         0.8418
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 2,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.6576
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 0,
+        "n": 7,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.3543
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 5,
+        "n": 9,
+        "rate": 0.5556,
+        "wilson95": [
+         0.2667,
+         0.8112
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0247375,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.1113187,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0
      },
      {
       "name": "Gemini 4 Neon, B2 \u2014 reasoning effort low, max_tokens 8192, temperature 0",
       "model": "google/gemini-4-neon",
       "group": "long",
       "oracle": false,
-      "status": "not run"
+      "status": "scored",
+      "not_sent": 0,
+      "not_held": 0,
+      "cell": {
+       "n": 9,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 2,
+        "n": 9,
+        "rate": 0.2222,
+        "wilson95": [
+         0.0632,
+         0.5474
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 2,
+        "n": 9,
+        "rate": 0.2222,
+        "wilson95": [
+         0.0632,
+         0.5474
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 4,
+        "n": 7,
+        "rate": 0.5714,
+        "wilson95": [
+         0.2505,
+         0.8418
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 2,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.6576
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 0,
+        "n": 7,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.3543
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 5,
+        "n": 9,
+        "rate": 0.5556,
+        "wilson95": [
+         0.2667,
+         0.8112
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0573233,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.257955,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0
      },
      {
       "name": "GLM, B2 \u2014 reasoning effort low, max_tokens 16384, temperature 0",
       "model": "z-ai/glm-5.3-flash",
       "group": "long",
       "oracle": false,
-      "status": "no shared instance"
+      "status": "scored",
+      "not_sent": 0,
+      "not_held": 0,
+      "cell": {
+       "n": 9,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 3,
+        "n": 9,
+        "rate": 0.3333,
+        "wilson95": [
+         0.1206,
+         0.6458
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 3,
+        "n": 9,
+        "rate": 0.3333,
+        "wilson95": [
+         0.1206,
+         0.6458
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 4,
+        "n": 6,
+        "rate": 0.6667,
+        "wilson95": [
+         0.3,
+         0.9032
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 3,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.5615
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 0,
+        "n": 6,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.3903
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 7,
+        "n": 9,
+        "rate": 0.7778,
+        "wilson95": [
+         0.4526,
+         0.9368
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0003646,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.0010937,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0
      },
      {
       "name": "DeepSeek, B2 \u2014 reasoning off, max_tokens 4096, temperature 0",
       "model": "deepseek/deepseek-v4.1-flash",
       "group": "long",
       "oracle": false,
-      "status": "no shared instance"
+      "status": "scored",
+      "not_sent": 0,
+      "not_held": 0,
+      "cell": {
+       "n": 9,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 2,
+        "n": 9,
+        "rate": 0.2222,
+        "wilson95": [
+         0.0632,
+         0.5474
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 2,
+        "n": 9,
+        "rate": 0.2222,
+        "wilson95": [
+         0.0632,
+         0.5474
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 5,
+        "n": 7,
+        "rate": 0.7143,
+        "wilson95": [
+         0.3589,
+         0.9178
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 2,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.6576
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 0,
+        "n": 7,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.3543
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 8,
+        "n": 9,
+        "rate": 0.8889,
+        "wilson95": [
+         0.565,
+         0.9801
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0009318,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.0041933,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0
      }
     ],
     "all": [
@@ -379,28 +1072,384 @@
       "model": "openai/gpt-6.2-sol",
       "group": "all",
       "oracle": false,
-      "status": "not run"
+      "status": "scored",
+      "not_sent": 0,
+      "not_held": 0,
+      "cell": {
+       "n": 24,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 17,
+        "n": 24,
+        "rate": 0.7083,
+        "wilson95": [
+         0.5083,
+         0.8509
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 17,
+        "n": 24,
+        "rate": 0.7083,
+        "wilson95": [
+         0.5083,
+         0.8509
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 4,
+        "n": 7,
+        "rate": 0.5714,
+        "wilson95": [
+         0.2505,
+         0.8418
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 17,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.1843
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 0,
+        "n": 7,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.3543
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 20,
+        "n": 24,
+        "rate": 0.8333,
+        "wilson95": [
+         0.6415,
+         0.9332
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0190299,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.0268657,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0
      },
      {
       "name": "Gemini 4 Neon, B2 \u2014 reasoning effort low, max_tokens 8192, temperature 0",
       "model": "google/gemini-4-neon",
       "group": "all",
       "oracle": false,
-      "status": "not run"
+      "status": "scored",
+      "not_sent": 0,
+      "not_held": 0,
+      "cell": {
+       "n": 24,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 17,
+        "n": 24,
+        "rate": 0.7083,
+        "wilson95": [
+         0.5083,
+         0.8509
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 17,
+        "n": 24,
+        "rate": 0.7083,
+        "wilson95": [
+         0.5083,
+         0.8509
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 4,
+        "n": 7,
+        "rate": 0.5714,
+        "wilson95": [
+         0.2505,
+         0.8418
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 17,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.1843
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 0,
+        "n": 7,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.3543
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 20,
+        "n": 24,
+        "rate": 0.8333,
+        "wilson95": [
+         0.6415,
+         0.9332
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0445637,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.0629135,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0
      },
      {
       "name": "GLM, B2 \u2014 reasoning effort low, max_tokens 16384, temperature 0",
       "model": "z-ai/glm-5.3-flash",
       "group": "all",
       "oracle": false,
-      "status": "no shared instance"
+      "status": "scored",
+      "not_sent": 0,
+      "not_held": 0,
+      "cell": {
+       "n": 24,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 12,
+        "n": 24,
+        "rate": 0.5,
+        "wilson95": [
+         0.3143,
+         0.6857
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 14,
+        "n": 24,
+        "rate": 0.5833,
+        "wilson95": [
+         0.3883,
+         0.7553
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 7,
+        "n": 12,
+        "rate": 0.5833,
+        "wilson95": [
+         0.3195,
+         0.8067
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 12,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.2425
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 2,
+        "n": 12,
+        "rate": 0.1667,
+        "wilson95": [
+         0.047,
+         0.448
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 22,
+        "n": 24,
+        "rate": 0.9167,
+        "wilson95": [
+         0.7415,
+         0.9768
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0002855,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.0004894,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0
      },
      {
       "name": "DeepSeek, B2 \u2014 reasoning off, max_tokens 4096, temperature 0",
       "model": "deepseek/deepseek-v4.1-flash",
       "group": "all",
       "oracle": false,
-      "status": "no shared instance"
+      "status": "scored",
+      "not_sent": 0,
+      "not_held": 0,
+      "cell": {
+       "n": 24,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 13,
+        "n": 24,
+        "rate": 0.5417,
+        "wilson95": [
+         0.3507,
+         0.7211
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 14,
+        "n": 24,
+        "rate": 0.5833,
+        "wilson95": [
+         0.3883,
+         0.7553
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 7,
+        "n": 11,
+        "rate": 0.6364,
+        "wilson95": [
+         0.3538,
+         0.8483
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 13,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.2281
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 1,
+        "n": 11,
+        "rate": 0.0909,
+        "wilson95": [
+         0.0162,
+         0.3774
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 23,
+        "n": 24,
+        "rate": 0.9583,
+        "wilson95": [
+         0.7976,
+         0.9926
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0007418,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.0012717,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0
      }
     ]
    },
@@ -409,36 +1458,72 @@
     {
      "a": "GPT 6.2 Sol",
      "b": "GLM",
-     "absent": "not run"
+     "n": 24,
+     "a_correct": 17,
+     "b_correct": 14,
+     "a_only": 4,
+     "b_only": 1,
+     "difference_points": 12.5,
+     "sentence": "GPT 6.2 Sol and GLM: 17 and 14 correct of 24, +12.5 points; under 30 points, no claim either way."
     },
     {
      "a": "GPT 6.2 Sol",
      "b": "DeepSeek",
-     "absent": "not run"
+     "n": 24,
+     "a_correct": 17,
+     "b_correct": 14,
+     "a_only": 3,
+     "b_only": 0,
+     "difference_points": 12.5,
+     "sentence": "GPT 6.2 Sol and DeepSeek: 17 and 14 correct of 24, +12.5 points; under 30 points, no claim either way."
     },
     {
      "a": "Gemini 4 Neon",
      "b": "GLM",
-     "absent": "not run"
+     "n": 24,
+     "a_correct": 17,
+     "b_correct": 14,
+     "a_only": 4,
+     "b_only": 1,
+     "difference_points": 12.5,
+     "sentence": "Gemini 4 Neon and GLM: 17 and 14 correct of 24, +12.5 points; under 30 points, no claim either way."
     },
     {
      "a": "Gemini 4 Neon",
      "b": "DeepSeek",
-     "absent": "not run"
+     "n": 24,
+     "a_correct": 17,
+     "b_correct": 14,
+     "a_only": 3,
+     "b_only": 0,
+     "difference_points": 12.5,
+     "sentence": "Gemini 4 Neon and DeepSeek: 17 and 14 correct of 24, +12.5 points; under 30 points, no claim either way."
     },
     {
      "a": "GPT 6.2 Sol",
      "b": "Gemini 4 Neon",
-     "absent": "not run"
+     "n": 24,
+     "a_correct": 17,
+     "b_correct": 17,
+     "a_only": 0,
+     "b_only": 0,
+     "difference_points": 0.0,
+     "sentence": "GPT 6.2 Sol and Gemini 4 Neon: 17 and 17 correct of 24, +0.0 points; under 30 points, no claim either way."
     }
    ]
   },
   "value_pages": {
    "title": "Oracle (value pages) \u2014 oracle (uses the answer key; not a system)",
-   "shared_n": 0,
-   "ran": [],
-   "outside": {},
-   "outside_correct": {},
+   "shared_n": 24,
+   "ran": [
+    "openai/gpt-6.2-sol"
+   ],
+   "outside": {
+    "openai/gpt-6.2-sol": 0
+   },
+   "outside_correct": {
+    "openai/gpt-6.2-sol": 0
+   },
    "groups": {
     "short": [
      {
@@ -446,7 +1531,83 @@
       "model": "openai/gpt-6.2-sol",
       "group": "short",
       "oracle": true,
-      "status": "not run"
+      "label": "oracle (uses the answer key; not a system)",
+      "status": "scored",
+      "not_sent": 0,
+      "not_held": 0,
+      "cell": {
+       "n": 15,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 15,
+        "n": 15,
+        "rate": 1.0,
+        "wilson95": [
+         0.7961,
+         1.0
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 15,
+        "n": 15,
+        "rate": 1.0,
+        "wilson95": [
+         0.7961,
+         1.0
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "absent": "no wrong first output"
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 15,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.2039
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "absent": "no wrong first output"
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 15,
+        "n": 15,
+        "rate": 1.0,
+        "wilson95": [
+         0.7961,
+         1.0
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.01285,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.01285,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0
      },
      {
       "name": "Gemini 4 Neon, B2 \u2014 oracle (uses the answer key; not a system)",
@@ -470,7 +1631,96 @@
       "group": "short",
       "oracle": true,
       "label": "oracle (uses the answer key; not a system)",
-      "status": "no shared instance"
+      "status": "scored",
+      "not_sent": 0,
+      "not_held": 0,
+      "cell": {
+       "n": 15,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 11,
+        "n": 15,
+        "rate": 0.7333,
+        "wilson95": [
+         0.4805,
+         0.891
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 12,
+        "n": 15,
+        "rate": 0.8,
+        "wilson95": [
+         0.5481,
+         0.9295
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 2,
+        "n": 4,
+        "rate": 0.5,
+        "wilson95": [
+         0.15,
+         0.85
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 11,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.2588
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 1,
+        "n": 4,
+        "rate": 0.25,
+        "wilson95": [
+         0.0456,
+         0.6994
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 15,
+        "n": 15,
+        "rate": 1.0,
+        "wilson95": [
+         0.7961,
+         1.0
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0005415,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.0006768,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0
      }
     ],
     "long": [
@@ -479,7 +1729,97 @@
       "model": "openai/gpt-6.2-sol",
       "group": "long",
       "oracle": true,
-      "status": "not run"
+      "label": "oracle (uses the answer key; not a system)",
+      "status": "scored",
+      "not_sent": 0,
+      "not_held": 0,
+      "cell": {
+       "n": 9,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 2,
+        "n": 9,
+        "rate": 0.2222,
+        "wilson95": [
+         0.0632,
+         0.5474
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 2,
+        "n": 9,
+        "rate": 0.2222,
+        "wilson95": [
+         0.0632,
+         0.5474
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 0,
+        "n": 7,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.3543
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 2,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.6576
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 0,
+        "n": 7,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.3543
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 9,
+        "n": 9,
+        "rate": 1.0,
+        "wilson95": [
+         0.7009,
+         1.0
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0191111,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.086,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0
      },
      {
       "name": "Gemini 4 Neon, B2 \u2014 oracle (uses the answer key; not a system)",
@@ -494,7 +1834,96 @@
       "group": "long",
       "oracle": true,
       "label": "oracle (uses the answer key; not a system)",
-      "status": "no shared instance"
+      "status": "scored",
+      "not_sent": 0,
+      "not_held": 0,
+      "cell": {
+       "n": 9,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 3,
+        "n": 9,
+        "rate": 0.3333,
+        "wilson95": [
+         0.1206,
+         0.6458
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 3,
+        "n": 9,
+        "rate": 0.3333,
+        "wilson95": [
+         0.1206,
+         0.6458
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 1,
+        "n": 6,
+        "rate": 0.1667,
+        "wilson95": [
+         0.0301,
+         0.5635
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 3,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.5615
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 0,
+        "n": 6,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.3903
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 9,
+        "n": 9,
+        "rate": 1.0,
+        "wilson95": [
+         0.7009,
+         1.0
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0002623,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.0007868,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0
      },
      {
       "name": "DeepSeek, B2 \u2014 reasoning off, max_tokens 4096, temperature 0 \u2014 oracle (uses the answer key; not a system)",
@@ -502,7 +1931,96 @@
       "group": "long",
       "oracle": true,
       "label": "oracle (uses the answer key; not a system)",
-      "status": "no shared instance"
+      "status": "scored",
+      "not_sent": 0,
+      "not_held": 0,
+      "cell": {
+       "n": 9,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 2,
+        "n": 9,
+        "rate": 0.2222,
+        "wilson95": [
+         0.0632,
+         0.5474
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 2,
+        "n": 9,
+        "rate": 0.2222,
+        "wilson95": [
+         0.0632,
+         0.5474
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 2,
+        "n": 7,
+        "rate": 0.2857,
+        "wilson95": [
+         0.0822,
+         0.6411
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 2,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.6576
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 0,
+        "n": 7,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.3543
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 9,
+        "n": 9,
+        "rate": 1.0,
+        "wilson95": [
+         0.7009,
+         1.0
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0007831,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.0035239,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0
      }
     ],
     "all": [
@@ -511,7 +2029,97 @@
       "model": "openai/gpt-6.2-sol",
       "group": "all",
       "oracle": true,
-      "status": "not run"
+      "label": "oracle (uses the answer key; not a system)",
+      "status": "scored",
+      "not_sent": 0,
+      "not_held": 0,
+      "cell": {
+       "n": 24,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 17,
+        "n": 24,
+        "rate": 0.7083,
+        "wilson95": [
+         0.5083,
+         0.8509
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 17,
+        "n": 24,
+        "rate": 0.7083,
+        "wilson95": [
+         0.5083,
+         0.8509
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 0,
+        "n": 7,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.3543
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 17,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.1843
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 0,
+        "n": 7,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.3543
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 24,
+        "n": 24,
+        "rate": 1.0,
+        "wilson95": [
+         0.862,
+         1.0
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0151979,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.0214559,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0
      },
      {
       "name": "Gemini 4 Neon, B2 \u2014 oracle (uses the answer key; not a system)",
@@ -535,7 +2143,96 @@
       "group": "all",
       "oracle": true,
       "label": "oracle (uses the answer key; not a system)",
-      "status": "no shared instance"
+      "status": "scored",
+      "not_sent": 0,
+      "not_held": 0,
+      "cell": {
+       "n": 24,
+       "left_out": {
+        "first_output": 0,
+        "flagged": 0,
+        "accepted": 0
+       },
+       "first_accuracy": {
+        "k": 13,
+        "n": 24,
+        "rate": 0.5417,
+        "wilson95": [
+         0.3507,
+         0.7211
+        ],
+        "left_out": 0
+       },
+       "final_accuracy": {
+        "k": 14,
+        "n": 24,
+        "rate": 0.5833,
+        "wilson95": [
+         0.3883,
+         0.7553
+        ],
+        "left_out": 0
+       },
+       "error_detection": {
+        "k": 4,
+        "n": 11,
+        "rate": 0.3636,
+        "wilson95": [
+         0.1517,
+         0.6462
+        ],
+        "left_out": 0
+       },
+       "false_flag": {
+        "k": 0,
+        "n": 13,
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.2281
+        ],
+        "left_out": 0
+       },
+       "correction": {
+        "k": 1,
+        "n": 11,
+        "rate": 0.0909,
+        "wilson95": [
+         0.0162,
+         0.3774
+        ],
+        "left_out": 0
+       },
+       "right_to_wrong": 0,
+       "incorrect_accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "incorrect_accepted_of_all": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "runnable": {
+        "k": 24,
+        "n": 24,
+        "rate": 1.0,
+        "wilson95": [
+         0.862,
+         1.0
+        ],
+        "left_out": 0
+       },
+       "accepted": {
+        "absent": "B2 does not abstain: every output is returned"
+       },
+       "usd_per_instance": {
+        "usd": 0.0006321,
+        "left_out": 0
+       },
+       "usd_per_correct": {
+        "usd": 0.0010836,
+        "left_out": 0
+       }
+      },
+      "stopped_at_max_tokens": 0
      }
     ]
    },
@@ -549,7 +2246,13 @@
     {
      "a": "GPT 6.2 Sol",
      "b": "DeepSeek",
-     "absent": "not run"
+     "n": 24,
+     "a_correct": 17,
+     "b_correct": 14,
+     "a_only": 3,
+     "b_only": 0,
+     "difference_points": 12.5,
+     "sentence": "GPT 6.2 Sol and DeepSeek: 17 and 14 correct of 24, +12.5 points; under 30 points, no claim either way."
     },
     {
      "a": "Gemini 4 Neon",
@@ -569,7 +2272,10 @@
    ]
   }
  },
- "existing_retrieval_ran": [],
+ "existing_retrieval_ran": [
+  "openai/gpt-6.2-sol",
+  "google/gemini-4-neon"
+ ],
  "runs": [
   {
    "name": "frontier-rep-bm25-gpt",
@@ -619,34 +2325,34 @@
    "name": "frontier-bm25-gpt",
    "plan": "prereg/frontier-bm25-gpt-plan.json",
    "written": true,
-   "status": "not run",
-   "scored": false,
-   "cached_jobs": null,
+   "status": "completed",
+   "scored": true,
+   "cached_jobs": 2,
    "worst_case_usd": 5.99705,
    "sized_usd": 0.602381,
-   "charged_usd": null
+   "charged_usd": 0.420165
   },
   {
    "name": "frontier-bm25-gemini",
    "plan": "prereg/frontier-bm25-gemini-plan.json",
    "written": true,
-   "status": "not run",
-   "scored": false,
-   "cached_jobs": null,
+   "status": "completed",
+   "scored": true,
+   "cached_jobs": 2,
    "worst_case_usd": 8.376108,
    "sized_usd": 1.407523,
-   "charged_usd": null
+   "charged_usd": 0.984411
   },
   {
    "name": "frontier-oracle-gpt",
    "plan": "prereg/frontier-oracle-gpt-plan.json",
    "written": true,
-   "status": "not run",
-   "scored": false,
-   "cached_jobs": null,
+   "status": "completed",
+   "scored": true,
+   "cached_jobs": 4,
    "worst_case_usd": 5.785335,
    "sized_usd": 0.687825,
-   "charged_usd": null
+   "charged_usd": 0.279788
   },
   {
    "name": "frontier-oracle-gemini",

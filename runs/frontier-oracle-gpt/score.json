@@ -1,0 +1,266 @@
+{
+  "by_length": {
+    "all": {
+      "openai/gpt-6.2-sol": {
+        "completion_tokens_per_instance": 582.0,
+        "correct_at_full_coverage": {
+          "k": 17,
+          "n": 24,
+          "rate": 0.7083,
+          "wilson95": [
+            0.5083,
+            0.8509
+          ]
+        },
+        "hard_fail": {
+          "k": 0,
+          "n": 24,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.138
+          ]
+        },
+        "n": 24,
+        "prompt_tokens_per_instance": 3751.3,
+        "usd_per_instance": 0.015198
+      }
+    },
+    "long": {
+      "openai/gpt-6.2-sol": {
+        "completion_tokens_per_instance": 665.6,
+        "correct_at_full_coverage": {
+          "k": 2,
+          "n": 9,
+          "rate": 0.2222,
+          "wilson95": [
+            0.0632,
+            0.5474
+          ]
+        },
+        "hard_fail": {
+          "k": 0,
+          "n": 9,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.2991
+          ]
+        },
+        "n": 9,
+        "prompt_tokens_per_instance": 4982.2,
+        "usd_per_instance": 0.019111
+      }
+    },
+    "short": {
+      "openai/gpt-6.2-sol": {
+        "completion_tokens_per_instance": 531.8,
+        "correct_at_full_coverage": {
+          "k": 15,
+          "n": 15,
+          "rate": 1.0,
+          "wilson95": [
+            0.7961,
+            1.0
+          ]
+        },
+        "hard_fail": {
+          "k": 0,
+          "n": 15,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.2039
+          ]
+        },
+        "n": 15,
+        "prompt_tokens_per_instance": 3012.8,
+        "usd_per_instance": 0.01285
+      }
+    }
+  },
+  "charged_usd": {
+    "openai/gpt-6.2-sol": 0.279788,
+    "total": 0.279788
+  },
+  "gt_legs_identical": 48,
+  "instances": 24,
+  "note": "Wilson 95% on the item count, not clustered by utility (dev, descriptive). V4 comes with the loop runs; S here is (hard_fail, V2 failures, V5 flag). Two models only.",
+  "oracle_label": "oracle (uses the answer key; not a system)",
+  "rows": 48,
+  "run": {
+    "cache_replay": {
+      "differs_from_saved": 0,
+      "from_cache": 24,
+      "missing_in_cache": 0
+    },
+    "commit": "f0691f9bd4af817d1a0d3f70f3bbf92ab7a13df7",
+    "plan_sha256": "a4542718860d8737b376f6999807094a9edd6d9812cdbf816a38f59c14eea83e",
+    "status": "completed"
+  },
+  "table": {
+    "B1|openai/gpt-6.2-sol": {
+      "attempts": {
+        "1": 24
+      },
+      "bill_immaterial_correct": 0,
+      "correct_at_full_coverage": {
+        "k": 17,
+        "n": 24,
+        "rate": 0.7083,
+        "wilson95": [
+          0.5083,
+          0.8509
+        ]
+      },
+      "gt_unavailable": 0,
+      "hard_fail": {
+        "k": 0,
+        "n": 24,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.138
+        ]
+      },
+      "n": 24,
+      "reasons": {
+        "ok": 24
+      },
+      "v0_fail": {
+        "k": 0,
+        "n": 24,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.138
+        ]
+      },
+      "v1_codes": {},
+      "v1_fail_of_v0_ok": {
+        "k": 0,
+        "n": 24,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.138
+        ]
+      },
+      "v2_any_failure_of_v0_ok": {
+        "k": 10,
+        "n": 24,
+        "rate": 0.4167,
+        "wilson95": [
+          0.2447,
+          0.6117
+        ]
+      },
+      "v2_codes": {
+        "keyword_class_missing": 12,
+        "ok": 74
+      },
+      "v2_failure_share_of_numbers": {
+        "k": 12,
+        "n": 86,
+        "rate": 0.1395,
+        "wilson95": [
+          0.0817,
+          0.2282
+        ]
+      },
+      "v2_failures_per_output": 0.5,
+      "v5_abstain": 0,
+      "v5_flag_of_measured": {
+        "k": 1,
+        "n": 24,
+        "rate": 0.0417,
+        "wilson95": [
+          0.0074,
+          0.2024
+        ]
+      }
+    },
+    "B2|openai/gpt-6.2-sol": {
+      "attempts": {
+        "1": 24
+      },
+      "bill_immaterial_correct": 0,
+      "correct_at_full_coverage": {
+        "k": 17,
+        "n": 24,
+        "rate": 0.7083,
+        "wilson95": [
+          0.5083,
+          0.8509
+        ]
+      },
+      "gt_unavailable": 0,
+      "hard_fail": {
+        "k": 0,
+        "n": 24,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.138
+        ]
+      },
+      "n": 24,
+      "reasons": {
+        "ok": 24
+      },
+      "v0_fail": {
+        "k": 0,
+        "n": 24,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.138
+        ]
+      },
+      "v1_codes": {},
+      "v1_fail_of_v0_ok": {
+        "k": 0,
+        "n": 24,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.138
+        ]
+      },
+      "v2_any_failure_of_v0_ok": {
+        "k": 10,
+        "n": 24,
+        "rate": 0.4167,
+        "wilson95": [
+          0.2447,
+          0.6117
+        ]
+      },
+      "v2_codes": {
+        "keyword_class_missing": 12,
+        "ok": 74
+      },
+      "v2_failure_share_of_numbers": {
+        "k": 12,
+        "n": 86,
+        "rate": 0.1395,
+        "wilson95": [
+          0.0817,
+          0.2282
+        ]
+      },
+      "v2_failures_per_output": 0.5,
+      "v5_abstain": 0,
+      "v5_flag_of_measured": {
+        "k": 1,
+        "n": 24,
+        "rate": 0.0417,
+        "wilson95": [
+          0.0074,
+          0.2024
+        ]
+      }
+    }
+  },
+  "utilities": 10
+}

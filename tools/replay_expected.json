@@ -1,5 +1,5 @@
 {
- "about": "The response cache's key count and the number of saved call keys when the paid replies were last backed up (backup/frontier-rep-paid-replies.tar, sha256 47c1af5fd3ee8246d64b766acd608728d83c6b5afe93f481a8fad71c2a1dc893, after the frontier representative-tariff runs added 8 keys to the 4616 of backup/frontier-probe-replies-2.tar). tools/replay_check.py requires both to be equal now.",
- "cache_keys": 4624,
+ "about": "The response cache's key count and the number of saved call keys when the paid replies were last backed up (backup/frontier-subset-paid-replies.tar, sha256 8323bc90fd5b030e0c35e7ad060df74b8c4df0c610e33ba5dcfcd87111afbcd3, after the frontier subset runs added 72 keys to the 4624 of backup/frontier-rep-paid-replies.tar). tools/replay_check.py requires both to be equal now.",
+ "cache_keys": 4696,
  "saved_keys": 715
 }
