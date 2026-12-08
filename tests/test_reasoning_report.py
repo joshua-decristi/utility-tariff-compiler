@@ -75,12 +75,14 @@ def _base(root: Path) -> None:
 def _world(root: Path) -> None:
     _base(root)
     _records(root, "runs/long-dev", GLM, {x: [_ok(f"c{i}", None, 10)] for i, x in enumerate(L)})
-    # GLM long at effort high: six scored, the sixth not sent, two never run; five shared with the committed run
-    long_run = _plan(root, rp.subset_name(GLM, "long"), GLM, L[:6], "subset")
+    # the committed run never sent the seventh, which effort high gets right: pairing it would favour effort high
+    _edit_items(root, "runs/long-dev", L[6], {"attempt_status": ["not_sent"]})
+    # GLM long at effort high: seven scored, the sixth not sent, one never run; five shared with the committed run
+    long_run = _plan(root, rp.subset_name(GLM, "long"), GLM, L[:7], "subset")
     plan = json.loads((root / rp.plan_file(rp.subset_name(GLM, "long"))).read_text())
     plan["reasoning_effort"]["sizing"] = SIZING | {"sized_usd": 0.063}
     _write(root, rp.plan_file(rp.subset_name(GLM, "long")), plan)
-    _run(root, long_run, GLM, {x: x in (L[0], L[1], L[2], L[3], L[5]) for x in L[:6]})
+    _run(root, long_run, GLM, {x: x in (L[0], L[1], L[2], L[3], L[5], L[6]) for x in L[:7]})
     _edit_items(root, long_run, L[5], {"attempt_status": ["not_sent"]})
     _records(root, long_run, GLM, {
         L[0]: [_ok("h0", 100, 300)],
@@ -88,7 +90,8 @@ def _world(root: Path) -> None:
         L[2]: [_ok("h2", 50, 150, finish_reason="length"), _ok("h3", 30, 100)],
         L[3]: [{"status": "failed", "error": "transport:ReadTimeout"}, _ok("h4", 20, 50)],
         L[4]: [{"status": "failed", "error": "http_500: upstream"}, _ok("h5", 0, 100)],
-        L[5]: [{"status": "not_sent"}]})
+        L[5]: [{"status": "not_sent"}],
+        L[6]: [_ok("h6", 10, 10)]})
     short_run = _plan(root, rp.subset_name(GLM, "short"), GLM, [*S, HELD], "subset")
     _run(root, short_run, GLM, {S[0]: True, S[1]: True, S[2]: False, HELD: True})
     _records(root, short_run, GLM, {x: [_ok(f"s{i}", None, 10)] for i, x in enumerate([*S, HELD])})
@@ -101,7 +104,18 @@ def _world(root: Path) -> None:
     _records(root, rep, GLM, {L[0]: [_ok("r0", 100, 300, charged_usd=0.0002), _ok("r1", 10, 20, cached=True),
                                      {"status": "failed", "error": "transport:DeadlineExceeded"},
                                      {"status": "failed", "error": "http_500: upstream"}]})
-    _cache(root, {"h0": 0.001, "h1": 0.002, "h2": 0.0005, "h3": 0.0005, "h4": 0.001, "h5": 0.001,
+    # GLM's probe and a failed retry of it: billed is the provider's cost, not the charge
+    _write(root, rp.PROBE_PLAN, {
+        "listing": {GLM: {"supported_efforts": ["low", "high"]}},
+        "settings": {GLM: {"primary": HIGH, "fallback": None}},
+        "probes": [{"model": GLM, "variant": "primary", "reasoning": {"effort": "high"},
+                    "out": rp.probe_file(GLM, "primary")}]})
+    _write(root, rp.probe_file(GLM, "primary"), {"model": GLM, "ok": True, "served_by": "Zhipu", "latency_s": 1.5,
+                                                "reasoning_tokens": 40, "charged_usd": 0.0003,
+                                                "provider_cost_usd": 0.0001})
+    _write(root, f"{rp.PROBE_DIR}/failed/glm-primary-1.json", {"model": GLM, "ok": False, "charged_usd": 0.0002,
+                                                              "provider_cost_usd": 0.00005})
+    _cache(root, {"h0": 0.001, "h1": 0.002, "h2": 0.0005, "h3": 0.0005, "h4": 0.001, "h5": 0.001, "h6": 0.001,
                   "s0": 0.001, "s1": 0.001, "s2": 0.001, "s3": 0.5, "r0": 0.00004, "r1": 0.00003,
                   "c0": 0.001, "c1": 0.001, "c2": 0.001, "c3": None, "c4": 0.001})
 
@@ -154,6 +168,11 @@ def test_rows_are_paired_on_the_same_instances(tmp_path: Path) -> None:
                                 "billed_usd", "final_correct")} == \
         {"calls": 4, "stop": 2, "transport_errors": 1, "reasoning_tokens": 110, "charged_usd": 0.0002,
          "list_usd": 0.000097, "billed_usd": 0.00007, "final_correct": 1}
+    # probe: charged 0.0003 + 0.0002, billed 0.0001 + 0.00005
+    assert s["spend"][GLM]["probe"] == {"charged_usd": 0.0005, "billed_usd": 0.00015}
+    (probe,) = s["settings"]["models"][GLM]["probes"]
+    assert {k: probe[k] for k in ("status", "ok", "served_by", "charged_usd", "billed_usd")} == \
+        {"status": "made", "ok": True, "served_by": "Zhipu", "charged_usd": 0.0003, "billed_usd": 0.0001}
     assert s["spend"][GLM]["representative"] == {"charged_usd": 0.0002, "billed_usd": 0.00004, "billed_missing": 0}
 
     commands.dev_reasoning_report(root=tmp_path)
