@@ -1,0 +1,35 @@
+{
+  "model": "google/gemini-4-neon",
+  "pinned_endpoint": "google-ai-studio",
+  "expected_provider": "Google AI Studio",
+  "price_in_per_m": 3.0,
+  "price_out_per_m": 15.0,
+  "reasoning": {
+    "effort": "low"
+  },
+  "max_tokens": 1024,
+  "temperature": 0.0,
+  "latency_s": 3.219,
+  "served_by": "Google AI Studio",
+  "prompt_tokens": 41,
+  "prompt_tokens_est": 31,
+  "completion_tokens": 22,
+  "provider_cost_usd": 0.000453,
+  "list_price_cost_usd": 0.000453,
+  "reserved_worst_case_usd": 0.015453,
+  "charged_usd": 0.000453,
+  "route": {
+    "order": [
+      "google-ai-studio"
+    ],
+    "allow_fallbacks": false
+  },
+  "reasoning_tokens": 20,
+  "finish_reason": "stop",
+  "content_empty": false,
+  "ok": false,
+  "problems": [
+    "prompt_tokens_over_estimate:41>31"
+  ],
+  "stopped": true
+}

@@ -1,5 +1,5 @@
 {
- "about": "The response cache's key count and the number of saved call keys when the paid replies were last backed up (backup/frontier-probe-replies.tar, sha256 0b2931611fb19091c5dd0869434b0cdc68a74567af1af5c46ee742c495ef8f56, after the frontier-model probes added 2 keys to the 4613 of backup/oracle-paid-replies.tar). tools/replay_check.py requires both to be equal now.",
- "cache_keys": 4615,
+ "about": "The response cache's key count and the number of saved call keys when the paid replies were last backed up (backup/frontier-probe-replies-2.tar, sha256 14fcf42653c880eb83519e2d5aa5e105755e3635d897887563d77eae6eb1b6bf, after Gemini 4 Neon's probe on its standard endpoint added 1 key to the 4615 of backup/frontier-probe-replies.tar). tools/replay_check.py requires both to be equal now.",
+ "cache_keys": 4616,
  "saved_keys": 715
 }
