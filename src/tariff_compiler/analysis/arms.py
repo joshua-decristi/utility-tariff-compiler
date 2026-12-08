@@ -62,7 +62,7 @@ class Arm:
     plans: tuple[str, ...]  # the committed plan file(s) naming every instance the arm was to run on
 
 
-def _items(root: Path, run: str) -> list[dict[str, Any]]:
+def items(root: Path, run: str) -> list[dict[str, Any]]:
     path = root / run / "items.jsonl"
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
@@ -94,7 +94,7 @@ def loop_runs(config: str) -> Loader:
     """A configuration of the loop runs' scoring (B1, B2 per model, the repair loop, B2-n, the full system)."""
     def load(root: Path) -> list[Outcome]:
         out = []
-        for item in _items(root, "runs/m4-dev"):
+        for item in items(root, "runs/m4-dev"):
             for r in item["rows"]:
                 if r["config"] == config and r["status"] in SCORED:
                     out.append(_outcome(r, "short", r["usd"], s_v4=tuple(_num(x) for x in r["S"]),
@@ -120,7 +120,7 @@ def single_call(run: str, baseline: str, model: str) -> Loader:
     record is missing is an error, not a free call."""
     def load(root: Path) -> list[Outcome]:
         usd, groups = _record_usd(root, run, baseline), _groups(root)
-        rows = [r for r in _items(root, run)
+        rows = [r for r in items(root, run)
                 if r["baseline"] == baseline and r["model"] == model and r["status"] in SCORED]
         if missing := sum((r["label"], model) not in usd for r in rows):  # never priced at $0 in silence
             raise ValueError(f"{run}: {missing} scored {baseline} rows of {model} have no call record")
@@ -130,14 +130,14 @@ def single_call(run: str, baseline: str, model: str) -> Loader:
 
 def agent_run(run: str) -> Loader:
     def load(root: Path) -> list[Outcome]:
-        return [_outcome(r, r["group"], r["usd"]) for r in _items(root, run) if r["status"] in SCORED]
+        return [_outcome(r, r["group"], r["usd"]) for r in items(root, run) if r["status"] in SCORED]
     return load
 
 
 def workers_run(run: str) -> Loader:
     def load(root: Path) -> list[Outcome]:
         return [_outcome(r, r["group"], sum(float(w["usd"]) for w in r["by_worker"].values()))
-                for r in _items(root, run) if r["status"] in SCORED]
+                for r in items(root, run) if r["status"] in SCORED]
     return load
 
 
