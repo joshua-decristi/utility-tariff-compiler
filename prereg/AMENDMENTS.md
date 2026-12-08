@@ -448,3 +448,20 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
   dev run to freeze a threshold.
 - **When.** Before any call on the test split.
 - **Admitted counts: unchanged** (no benchmark definition, split, label, scoring code or filter changed).
+
+## Amendment 21 (2026-12-07, owner; written by the orchestrator): plan v14, harness engineering, re-pinned
+
+- **What.** The git-ignored plan file is rewritten as v14 from the owner's harness-engineering roadmap; v13 (all its
+  milestones done) is archived beside it. `prereg/hashes.json` `untracked[".agent/project/plan.md"]`
+  `88fe0dfa…923e7427` -> `a351353e…487871f2`. No other entry changed.
+- **What v14 sets.** Accuracy first, cost second, under hard budgets. Six milestones on dev: money and an evaluation
+  scorecard ($0); oracle retrieval, a diagnostic that compiles from the answer key's pages to ask whether context
+  limits accuracy ($0.40); two frontier models chosen by the owner on the unchanged harness ($3.00); scoped workers
+  with typed parts and deterministic assembly ($1.50); per-stage model routing on label-free signals ($1.50); a
+  rehearsal and README pass ($0). A new rule: at run time nothing derived from the answer key reaches a model input,
+  a tool, a verifier or a control decision; the oracle condition is the one labelled exception, never a system arm,
+  never read by a routing rule and never run on the test split. Each decision rule is written before the run it
+  governs. The test split stays untouched; `prereg/analysis-plan.md` changes only by amendment.
+- **Money.** The owner raised the total to $10.00. The cap change itself (code constants, stored soft cap,
+  sub-budgets, and analysis-plan choice 11) is a separate amendment, made before any paid call.
+- **Admitted counts: unchanged** (no code, pinned source, parameter or benchmark definition changed).
