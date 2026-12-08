@@ -614,11 +614,14 @@ def test_input_priced_at_the_cache_write_price(tmp_path, roster, monkeypatch) ->
         fp.choose_models(_probe_plan(), _probes(sol_primary=OK | {"price_in_per_m": 2.5}))
     assert e.value.reason == f"probe_stale:{SOL}"
 
-    # every Sol call billed its 100 prompt tokens at $2.5 per 1M: 1.07 x its list $ at the prompt price
+    # the BM25 Sol calls billed their 100 prompt tokens at $2.5 per 1M (1.07 x the list $ at the prompt price); the
+    # oracle Sol calls charged at the prompt price, below the list $ at $2.5, so their cells and spend are at $2.5
     billed = (100 * 2.5 + 50 * 10.0) / 1e6
-    _, src = _rep_world(tmp_path / "rep", {(n, lab): [_att(SOL, charged_usd=billed)]
-                                           for n in (BM25_SOL, ORACLE_SOL) for lab in ("L1", "L7")})
-    assert fp.measure(src).cells[(SOL, BM)] == pytest.approx((billed, billed))
+    _, src = _rep_world(tmp_path / "rep", {(BM25_SOL, lab): [_att(SOL, charged_usd=billed)] for lab in ("L1", "L7")})
+    measured = fp.measure(src)
+    assert measured.cells[(SOL, BM)] == pytest.approx((billed, billed))
+    assert measured.cells[(SOL, VP)] == pytest.approx((billed, billed))
+    assert measured.representative_spend_usd == pytest.approx(4 * 0.00075 + 4 * 0.00105)
     commands.plan_frontier_subset(src)
     p = _subset_plans(src)["frontier-bm25-gpt"]
     ro, mt = p["prompt"]["retry_overhead_tokens_est"], p["models"][SOL]["max_tokens"]
