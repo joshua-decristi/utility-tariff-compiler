@@ -16,10 +16,10 @@ Probes:
 
 | Model | Variant | Effort | Status | Ok | Served by | Latency s | Reasoning tokens | Charged $ | Billed $ |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| GLM | primary | high | not run | — | — | — | — | — | — |
-| DeepSeek | primary | high | not run | — | — | — | — | — | — |
+| GLM | primary | high | made | yes | Relace | 2.403 | 12 | $0.000002 | $0.000002 |
+| DeepSeek | primary | high | made | no | Wafer | 0.603 | 40 | $0.000026 | $0.000022 |
 | DeepSeek | fallback | low | not run | — | — | — | — | — | — |
-| Qwen | primary | high | not run | — | — | — | — | — | — |
+| Qwen | primary | high | made | no | Alibaba | 1.272 | 26 | $0.000026 | $0.000019 |
 | Qwen | fallback | medium | not run | — | — | — | — | — | — |
 
 ## Representative tariffs
@@ -134,13 +134,13 @@ Not run: no model has both rows of a group.
 
 | Model | Step | Ledger charge $ | Provider billed $ |
 | --- | --- | --- | --- |
-| GLM | probe | $0.000000 | $0.000000 |
+| GLM | probe | $0.000002 | $0.000002 |
 | GLM | representative | $0.000000 | $0.000000 |
 | GLM | subset | $0.000000 | $0.000000 |
-| DeepSeek | probe | $0.000000 | $0.000000 |
+| DeepSeek | probe | $0.000026 | $0.000022 |
 | DeepSeek | representative | $0.000000 | $0.000000 |
 | DeepSeek | subset | $0.000000 | $0.000000 |
-| Qwen | probe | $0.000000 | $0.000000 |
+| Qwen | probe | $0.000026 | $0.000019 |
 | Qwen | representative | $0.000000 | $0.000000 |
 | Qwen | subset | $0.000000 | $0.000000 |
 

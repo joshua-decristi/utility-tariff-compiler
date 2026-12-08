@@ -96,7 +96,14 @@
      {
       "variant": "primary",
       "effort": "high",
-      "status": "not run"
+      "status": "made",
+      "ok": true,
+      "served_by": "Relace",
+      "latency_s": 2.403,
+      "reasoning_tokens": 12,
+      "charged_usd": 1.7361e-06,
+      "billed_usd": 1.6989e-06,
+      "problems": []
      }
     ]
    },
@@ -127,7 +134,16 @@
      {
       "variant": "primary",
       "effort": "high",
-      "status": "not run"
+      "status": "made",
+      "ok": false,
+      "served_by": "Wafer",
+      "latency_s": 0.603,
+      "reasoning_tokens": 40,
+      "charged_usd": 2.5700999999999997e-05,
+      "billed_usd": 2.201e-05,
+      "problems": [
+       "prompt_tokens_over_estimate:37>31"
+      ]
      },
      {
       "variant": "fallback",
@@ -158,7 +174,16 @@
      {
       "variant": "primary",
       "effort": "high",
-      "status": "not run"
+      "status": "made",
+      "ok": false,
+      "served_by": "Alibaba",
+      "latency_s": 1.272,
+      "reasoning_tokens": 26,
+      "charged_usd": 2.5665999999999998e-05,
+      "billed_usd": 1.8762e-05,
+      "problems": [
+       "prompt_tokens_over_estimate:68>31"
+      ]
      },
      {
       "variant": "fallback",
@@ -376,8 +401,8 @@
  "spend": {
   "z-ai/glm-5.3-flash": {
    "probe": {
-    "charged_usd": 0.0,
-    "billed_usd": 0.0
+    "charged_usd": 2e-06,
+    "billed_usd": 2e-06
    },
    "representative": {
     "charged_usd": 0,
@@ -392,8 +417,8 @@
   },
   "deepseek/deepseek-v4.1-flash": {
    "probe": {
-    "charged_usd": 0.0,
-    "billed_usd": 0.0
+    "charged_usd": 2.6e-05,
+    "billed_usd": 2.2e-05
    },
    "representative": {
     "charged_usd": 0,
@@ -408,8 +433,8 @@
   },
   "qwen/qwen3.8-flash": {
    "probe": {
-    "charged_usd": 0.0,
-    "billed_usd": 0.0
+    "charged_usd": 2.6e-05,
+    "billed_usd": 1.9e-05
    },
    "representative": {
     "charged_usd": 0,

@@ -1,0 +1,35 @@
+{
+  "model": "deepseek/deepseek-v4.1-flash",
+  "pinned_endpoint": "wafer/us",
+  "expected_provider": "Wafer",
+  "price_in_per_m": 0.051,
+  "price_out_per_m": 0.567,
+  "reasoning": {
+    "effort": "high"
+  },
+  "max_tokens": 32768,
+  "temperature": 0.0,
+  "latency_s": 0.603,
+  "served_by": "Wafer",
+  "prompt_tokens": 37,
+  "prompt_tokens_est": 31,
+  "completion_tokens": 42,
+  "provider_cost_usd": 2.201e-05,
+  "list_price_cost_usd": 2.5700999999999997e-05,
+  "reserved_worst_case_usd": 0.018581036999999998,
+  "charged_usd": 2.5700999999999997e-05,
+  "route": {
+    "order": [
+      "wafer/us"
+    ],
+    "allow_fallbacks": false
+  },
+  "reasoning_tokens": 40,
+  "finish_reason": "stop",
+  "content_empty": false,
+  "ok": false,
+  "problems": [
+    "prompt_tokens_over_estimate:37>31"
+  ],
+  "stopped": true
+}
