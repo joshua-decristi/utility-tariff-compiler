@@ -8,7 +8,9 @@ included) go to the git-ignored ``<run dir>/calls/``; the marker and the summary
   ``plan.validate_plan``: models, amendment-1 settings, prompt sha256, worst case <= slice; B3 passes its own,
   ``devrun/b3.py``): each (instance, model) runs B2 (``compiler.baselines.compile_b2``; B1 is its attempt 0). The
   worst case of every planned call with the real prompts (retries bounded as in the plan) is held against both the
-  run slice and the ``dev_runs`` sub-budget's headroom.
+  run slice and the ``dev_runs`` sub-budget's headroom. The oracle diagnostic's plans (``retrieval/oracle.py``) run
+  here too, with ``oracle=True``: each prompt sends only the page list the plan pins by sha256 in its git-ignored
+  page-list file, and each call is also held against the plan's per-instance cap.
 - ``run_loop`` and ``run_b2n``, the loop plan's two runs (``prereg/m4-dev-plan.json``, each in its own directory
   under ``runs/m4-dev/``; their plan check ``plan.validate_loop_plan``; worst case held against min(run slice,
   ``dev_runs`` headroom)):
@@ -33,7 +35,15 @@ from typing import Any
 from tariff_compiler import holdout, paths, viewer
 from tariff_compiler.bench.plan import GLM
 from tariff_compiler.compiler import prompt as prompt_mod
-from tariff_compiler.compiler.baselines import Attempt, CacheSender, ClientSender, Send, SliceGuard, compile_b2
+from tariff_compiler.compiler.baselines import (
+    Attempt,
+    CacheSender,
+    CappedGuard,
+    ClientSender,
+    Send,
+    SliceGuard,
+    compile_b2,
+)
 from tariff_compiler.data.extract import instruction_hits
 from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.devrun.plan import Call, DevPlan, LoopInstance, LoopPlan, Settings
@@ -42,6 +52,7 @@ from tariff_compiler.llm.client import OpenRouterClient, estimate_prompt_tokens
 from tariff_compiler.llm.models import price_for
 from tariff_compiler.llm.template import Descriptor
 from tariff_compiler.orchestrator.machine import Config, Limits, Orchestrator, Outcome, OutcomeRecord, Tier
+from tariff_compiler.retrieval import oracle as oracle_mod
 from tariff_compiler.retrieval.query import select_pages
 from tariff_compiler.runs import lifecycle, preflight
 from tariff_compiler.runs.preflight import Instance
@@ -164,7 +175,10 @@ def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
     ``long_documents``, its long-document instances, ``plan.fit_long_documents``) in order until it does (what was
     dropped goes into the marker; a resume leaves out the long-document instances its first start left out); without
     it such a run is refused ``worst_case_over_headroom`` before anything is sent. ``oracle``: the plan is the oracle
-    diagnostic's (the answer key's pages), the one path that may run one; every other call refuses such a plan."""
+    diagnostic's (the answer key's pages), the one path that may run one; every other call refuses such a plan. Its
+    prompts send the pages of the plan's page-list file (``_oracle_pages``). A plan with ``per_instance_cap_usd`` is
+    refused ``over_per_instance_cap`` (the labels) when a job's worst case passes it, and holds each call against both
+    the run slice and its job's cap (``CappedGuard``): a call over its job's cap is refused alone."""
     opened = lifecycle.open_run(deps, Path(deps.out_dir), validate, resume=resume, env=deps.env, oracle=oracle)
     plan = DevPlan.from_json(deps.plan)
 
@@ -174,7 +188,10 @@ def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
         by_model: Counter[str] = Counter()
         by_label: dict[str, float] = {}
         cached = 0  # jobs that replay whole from the response cache (counted only when the plan says they cost $0)
-        sent = None if plan.retrieval_k is None else _planned_pages(deps, plan, docs, plan.retrieval_k)
+        if oracle:
+            sent = _oracle_pages(deps.root, deps.plan, docs)
+        else:
+            sent = None if plan.retrieval_k is None else _planned_pages(deps, plan, docs, plan.retrieval_k)
         for inst in plan.instances:
             pages = docs[inst.doc_sha256]
             if sent is None:
@@ -202,13 +219,17 @@ def run_dev(deps: RunDeps, *, resume: bool = False, workers: int = 4,
             jobs = [j for j in jobs if j[1].model not in dropped]
             worst = float(sum(v for m, v in by_model.items() if m not in dropped))
             tail = {"dropped_models": ",".join(dropped)} if dropped else {}
+        cap = plan.per_instance_cap_usd
+        if cap is not None and (over := sorted(lab for lab, w in by_label.items() if w > cap + 1e-12)):
+            raise preflight.RunRefused("over_per_instance_cap", over)
         guard = SliceGuard(plan.slice_usd)
         stop = threading.Event()  # a refusal (ledger or slice) stops every job: nothing more is sent
 
         def one(job: Job) -> dict[str, Any]:
             inst, call, first, n_hits = job
+            held = guard if cap is None else CappedGuard(cap, guard)
             send = ClientSender(deps.client, plan.experiment, call.model, plan.settings[call.model], call.temperature,
-                                call.sample_index, guard, stop)
+                                call.sample_index, held, stop)
             attempts = compile_b2(send, template, first, deps.meta_of(inst.label), plan.max_schema_retries)
             return B2Record(inst, call, attempts, n_hits).to_json()
 
@@ -303,6 +324,21 @@ def _planned_pages(deps: RunDeps, plan: DevPlan, docs: Mapping[str, list[str]], 
     if changed := [lab for lab, numbers in sent.items() if tuple(numbers) != plan.pages_sent.get(lab)]:
         raise preflight.RunRefused("pages_sent_changed", changed)
     return sent
+
+
+def _oracle_pages(root: Path, plan_json: Mapping[str, Any], docs: Mapping[str, list[str]]) -> dict[str, list[int]]:
+    """An oracle plan's page lists, from its git-ignored page-list file, before any prompt is built or logged. The
+    runner cannot re-derive them (it never reads the answer key), so it trusts the file the plan pins: refused
+    ``pages_sent_changed`` if the file is missing, its sha256 is not the plan's ``pages_sha256`` or its labels are not
+    the plan's instances'; then ``pages_sent_out_of_range`` (the labels) for a list that is empty, not strictly
+    increasing, or holds a page outside the loaded document."""
+    pages = oracle_mod.read_pages(plan_json, root)
+    if pages is None:
+        raise preflight.RunRefused("pages_sent_changed")
+    n_pages = {i["label"]: len(docs[i["doc_sha256"]]) for i in plan_json["instances"]}
+    if bad := oracle_mod.out_of_range(pages, n_pages):
+        raise preflight.RunRefused("pages_sent_out_of_range", bad)
+    return pages
 
 
 def _first_retrieved(deps: RunDeps, template: dict[str, str], inst: Instance, pages: list[str], numbers: list[int]

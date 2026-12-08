@@ -124,6 +124,36 @@ class SliceGuard:
             self.held_usd -= usd
 
 
+class InstanceCapExceeded(SliceExhausted):
+    """One job's own $ cap would be passed by this call's worst case; nothing was sent. Only that call is refused."""
+
+
+class CappedGuard(SliceGuard):
+    """One job's guard: each call's worst case is held against the job's own cap and against the run's guard, on both
+    or on neither. Over the cap: ``InstanceCapExceeded``, nothing held; over the run's slice: the run's
+    ``SliceExhausted``, the job's hold released."""
+
+    def __init__(self, cap_usd: float, run: SliceGuard) -> None:
+        super().__init__(cap_usd)
+        self.run = run
+
+    def hold(self, usd: float) -> None:
+        with self._lock:
+            if self.held_usd + usd > self.slice_usd + 1e-12:
+                raise InstanceCapExceeded(f"worst case {usd:.6f} over the job's cap ({self.held_usd:.6f} of "
+                                          f"{self.slice_usd:.4f} held)")
+            self.held_usd += usd
+        try:
+            self.run.hold(usd)
+        except SliceExhausted:
+            super().release(usd)
+            raise
+
+    def release(self, usd: float) -> None:
+        super().release(usd)
+        self.run.release(usd)
+
+
 @dataclass
 class ClientSender:
     client: OpenRouterClient
@@ -144,6 +174,8 @@ class ClientSender:
             return Attempt(k, "refused", error="ModelNotAllowed")
         try:
             self.guard.hold(worst)
+        except InstanceCapExceeded as e:  # this job's call alone: every other job is still sent
+            return Attempt(k, "refused", error=f"InstanceCapExceeded: {e}")
         except SliceExhausted as e:
             self.stop.set()
             return Attempt(k, "refused", error=f"SliceExhausted: {e}")

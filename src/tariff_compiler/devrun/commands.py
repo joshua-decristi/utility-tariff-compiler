@@ -149,12 +149,16 @@ def plan_validator(plan: Mapping[str, Any]) -> lifecycle.Validator:
     """A further plan's own validator: a workers plan's (it names its workers), a code-mode plan's (it names its
     sandbox, and its agent), an agent plan's (it names its agent), the agent's equal-spend baseline's, a retrieval
     plan's (it names its retrieval) or a further baseline plan's. An agent or code-mode run validates its plan itself
-    (``agent.run.run_agent_plan``); this serves the scorer."""
+    (``agent.run.run_agent_plan``); this serves the scorer. An oracle plan's is the oracle validator, before any
+    other."""
     from tariff_compiler.agent.code_plans import validate_code_plan
     from tariff_compiler.agent.plans import EQUAL_SPEND_PLAN, validate_agent_plan, validate_equal_spend_plan
+    from tariff_compiler.retrieval.oracle import validate_oracle_plan
     from tariff_compiler.retrieval.plans import validate_retrieval_plan
     from tariff_compiler.workers.plans import validate_workers_plan
 
+    if preflight.is_oracle(plan):
+        return validate_oracle_plan
     if "workers" in plan:
         return validate_workers_plan
     if "sandbox" in plan:
@@ -178,12 +182,18 @@ def dev_run(resume: bool = False, workers: int = 4, plan_path: Path | None = Non
     """The baselines run, or (``plan_path``) a further baseline, retrieval, agent, workers or loop plan run into its
     own ``run_dir`` under its own validator; ``shrink`` applies that plan's shrink order when its worst case does not
     fit. ``env``: what a test-split plan is checked against (None: nothing, so the lifecycle refuses such a plan).
-    ``loop_part``: which of a loop plan's two runs (``loop``, then ``b2n``)."""
+    ``loop_part``: which of a loop plan's two runs (``loop``, then ``b2n``). An oracle plan runs on the oracle path
+    of ``run_dev`` under the oracle validator, and nowhere else."""
     if plan_path is None:
         return run_mod.run_dev(dev_deps(), resume=resume, workers=workers)
     plan = json.loads(plan_path.read_text())
     deps = _run_deps(plan_path, paths.ROOT / plan["run_dir"], None, paths.SPANS_DIR / f"{Path(plan['run_dir']).name}.jsonl")
     deps.env = dict(env or {})
+    if preflight.is_oracle(plan):
+        from tariff_compiler.retrieval import oracle
+
+        return run_mod.run_dev(deps, resume=resume, workers=workers, validate=oracle.validate_oracle_plan,
+                               shrink=shrink, oracle=True)
     if "loop" in plan and "b2n" in plan:
         if loop_part not in (run_mod.LOOP, run_mod.B2N):
             raise RunRefused("unknown_loop_part", loop_part)
@@ -278,7 +288,8 @@ def dev_score(allow_incomplete: bool = False, outputs: ScoreOutputs | None = Non
     """The baselines run's score, written to ``outputs`` (default ``ScoreOutputs.dev()``); or (``plan_path``) a
     further baseline or retrieval plan's, from its run directory (default ``baseline_outputs``), checked by its own
     validator and without the models its run dropped. A further plan's score adds ``by_length``
-    (``score.by_length``: its B2 rows by document length, compared across arms on the same instances)."""
+    (``score.by_length``: its B2 rows by document length, compared across arms on the same instances). An oracle
+    plan's score carries ``oracle_label``, which its results page prints under the title."""
     run_dir, validate = run_mod.DEV_DIR, None
     plan = json.loads((plan_mod.PLAN_PATH if plan_path is None else plan_path).read_text())
     if plan_path is not None:
@@ -312,6 +323,8 @@ def dev_score(allow_incomplete: bool = False, outputs: ScoreOutputs | None = Non
     run = {"commit": marker.get("commit"), "status": marker["status"], "plan_sha256": marker.get("plan_sha256"),
            "cache_replay": replay} | ({"dropped_models": dropped} if dropped else {})
     summary["run"] = run
+    if preflight.is_oracle(plan):
+        summary["oracle_label"] = preflight.ORACLE_LABEL
     outputs.score.parent.mkdir(parents=True, exist_ok=True)
     outputs.score.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
     with open(outputs.items, "w") as f:

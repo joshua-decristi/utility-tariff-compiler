@@ -6,26 +6,39 @@ import ast
 import hashlib
 import json
 import math
+import threading
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from tariff_compiler.agent.run import run_agent_plan
 from tariff_compiler.bench.plan import MODEL_SETTINGS
 from tariff_compiler.compiler import prompt as prompt_mod
+from tariff_compiler.compiler.baselines import (
+    CappedGuard,
+    ClientSender,
+    InstanceCapExceeded,
+    SliceExhausted,
+    SliceGuard,
+)
+from tariff_compiler.devrun import commands
 from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.devrun.commands import target_run
 from tariff_compiler.devrun.m4score import build_insts
-from tariff_compiler.devrun.run import run_b2n, run_dev, run_loop
+from tariff_compiler.devrun.run import RunDeps, run_b2n, run_dev, run_loop
+from tariff_compiler.ir.model import Meta
 from tariff_compiler.llm.client import estimate_prompt_tokens
+from tariff_compiler.llm.ledger import Ledger
+from tariff_compiler.llm.models import price_for
 from tariff_compiler.retrieval import oracle
 from tariff_compiler.retrieval.commands import plan_oracle
 from tariff_compiler.retrieval.plans import Sources
 from tariff_compiler.runs.preflight import RunRefused, load_bench
 from tariff_compiler.spike.run import run_spike
 from tariff_compiler.workers.run import run_workers_plan
-from test_devrun import Spy, _root, _write_bench, desc
-from test_retrieval_plans import DOCS, DS, GLM, HOLDOUT, RROWS, RSPLIT, _baselines_plan, worst
+from test_devrun import Spy, _client, _root, _write_bench, desc
+from test_retrieval_plans import DOCS, DS, GLM, HOLDOUT, RROWS, RSPLIT, Fake, _baselines_plan, worst
 from test_target_run import ALLOWED, _commit_analysis_plan, _init, _never
 
 SRC = Path(__file__).resolve().parents[1] / "src"
@@ -299,3 +312,118 @@ def test_the_oracle_plan_validator_catches_changes(tmp_path, change, problems):
     p = plans[STEP_NAMES[0]]
     change(p, src.root)
     assert oracle.validate_oracle_plan(p, src.root, split) == problems
+
+
+# --- an oracle plan through the existing runner (fake transport) -----------------------------------------------------
+
+
+def _oracle_run(tmp_path, src, plan, transport, ledger):
+    """The runner's inputs on the oracle world's root (where the plans' page-list files are)."""
+    bench = src.bench
+    rows = {r["label"]: r for r in [*RROWS, L7]}
+    return RunDeps(plan=plan, split=bench.split, index=bench.index, bench_sha256=bench.sha256,
+                   descriptor_of=lambda lab: desc(rows[lab]),
+                   meta_of=lambda lab: Meta(utility_eia_id=rows[lab]["eiaid"], schedule_code=rows[lab]["name"].lower()),
+                   load_pages=(DOCS | {"d7": D7}).__getitem__, client=_client(tmp_path, transport, ledger),
+                   commit=lambda: ("c0ffee", False), out_dir=tmp_path / "run", root=src.root)
+
+
+def _oracle_ledger(tmp_path):
+    led = Ledger(tmp_path / "ledger.sqlite")
+    led.set_budget(oracle.EXPERIMENT, 0.40)
+    return led
+
+
+def _hits(tmp_path):
+    spans = tmp_path / "spans.jsonl"
+    rows = [json.loads(line) for line in spans.read_text().splitlines()] if spans.exists() else []
+    return [s for s in rows if s["kind"] == "prompt_instruction_hits"]
+
+
+def test_an_oracle_run_sends_the_answer_pages_in_the_retrieval_format(tmp_path):
+    src, records = _oracle_world(tmp_path / "w")
+    plan_oracle(src, records)
+    plan = _written(src)[0][STEP_NAMES[0]]  # value pages, long, GLM: L7
+    led, t = _oracle_ledger(tmp_path), Fake()
+    deps = _oracle_run(tmp_path, src, plan, t, led)
+    out = run_dev(deps, workers=1, validate=oracle.validate_oracle_plan, oracle=True)
+    assert (out["jobs"], out["calls"], out["complete"]) == (1, 2, True)  # attempt 0 and the schema retry
+    user = t.calls[0]["messages"][1]["content"]
+    assert [line for line in user.splitlines() if line.startswith("[page ")] == ["[page 3]", "[page 8]"]
+    assert user.index("[page 3]\nEnergy charge 11.25") < user.index("[page 8]\nCustomer charge $14.00")
+    assert "Summer season" not in user and "General terms" not in user  # region pages that print no value
+    assert [(s["label"], s["pages_sent"], s["experiment"]) for s in _hits(tmp_path)] == [
+        ("L7", VALUE_L7, oracle.EXPERIMENT)]
+    assert led.totals(oracle.EXPERIMENT).committed_usd == pytest.approx(2 * (500 * 0.0356 + 300 * 0.0815) / 1e6)
+    with pytest.raises(RunRefused) as e:
+        run_dev(deps, validate=oracle.validate_oracle_plan, oracle=True)
+    assert e.value.reason == "already_run" and len(t.calls) == 2
+
+
+def test_dev_run_sends_an_oracle_plan_down_the_oracle_path_only(tmp_path, monkeypatch):
+    plan = {"oracle": True, "run_dir": oracle.run_dir(STEP_NAMES[0]), "instances": []}
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(json.dumps(plan))
+    seen = []
+    monkeypatch.setattr(commands, "_run_deps", lambda *a: SimpleNamespace(env=None))
+    monkeypatch.setattr(commands.run_mod, "run_dev", lambda deps, **kw: seen.append(kw) or {})
+    commands.dev_run(plan_path=plan_path)
+    assert [(kw.get("oracle"), kw.get("validate")) for kw in seen] == [(True, oracle.validate_oracle_plan)]
+    assert commands.plan_validator(plan) is oracle.validate_oracle_plan
+    assert commands.plan_validator(plan | {"retrieval": {"k": 5}}) is oracle.validate_oracle_plan
+
+
+def _edit_pages(p, root):
+    (root / p["pages_file"]).write_text('{"L7": [3, 9]}\n')
+
+
+@pytest.mark.parametrize(("change", "refusal"), [
+    (_edit_pages, ("pages_sent_changed", None)),  # the file changed after the plan pinned it
+    (lambda p, r: _rewrite(p, r, {"L7": [3, 11]}), ("pages_sent_out_of_range", ["L7"])),  # D7 has 10 pages
+    (lambda p, r: p.update(per_instance_cap_usd=0.0001), ("over_per_instance_cap", ["L7"])),
+])
+def test_an_oracle_run_refuses_changed_pages_and_an_over_cap_job_before_sending(tmp_path, change, refusal):
+    src, records = _oracle_world(tmp_path / "w")
+    plan_oracle(src, records)
+    plan = _written(src)[0][STEP_NAMES[0]]
+    change(plan, src.root)
+    t = Fake()
+    with pytest.raises(RunRefused) as e:
+        run_dev(_oracle_run(tmp_path, src, plan, t, _oracle_ledger(tmp_path)), workers=1, validate=lambda *a: [],
+                oracle=True)
+    assert (e.value.reason, e.value.detail) == refusal
+    assert t.calls == [] and not (tmp_path / "run" / "run_marker.json").exists()
+    if refusal[0] != "over_per_instance_cap":  # the pages are checked before any prompt is built or logged
+        assert _hits(tmp_path) == []
+
+
+def test_a_job_cap_refuses_that_jobs_call_alone_and_holds_on_both_guards_or_neither(tmp_path):
+    run = SliceGuard(1.0)
+    job = CappedGuard(0.5, run)
+    job.hold(0.3)
+    assert (job.held_usd, run.held_usd) == (0.3, 0.3)
+    with pytest.raises(InstanceCapExceeded):
+        job.hold(0.3)
+    assert (job.held_usd, run.held_usd) == (0.3, 0.3)
+    job.release(0.3)
+    assert (job.held_usd, run.held_usd) == (0.0, 0.0)
+    small = CappedGuard(0.5, SliceGuard(0.2))
+    with pytest.raises(SliceExhausted) as e:
+        small.hold(0.3)
+    assert not isinstance(e.value, InstanceCapExceeded)
+    assert (small.held_usd, small.run.held_usd) == (0.0, 0.0)
+
+    t, run, stop = Fake(), SliceGuard(1.0), threading.Event()
+    client = _client(tmp_path, t, _oracle_ledger(tmp_path))
+    settings = dict(MODEL_SETTINGS[DS])
+    msgs = [{"role": "system", "content": "s"}, {"role": "user", "content": "u" * 1000}]
+    w = price_for(DS).worst_case_usd(estimate_prompt_tokens(msgs), settings["max_tokens"])
+
+    def sender(cap):
+        return ClientSender(client, oracle.EXPERIMENT, DS, settings, 0.0, 0, CappedGuard(cap, run), stop)
+
+    refused = sender(w / 2)(msgs, 0)
+    assert refused.status == "refused" and refused.error.startswith("InstanceCapExceeded")
+    assert not stop.is_set() and run.held_usd == 0.0 and t.calls == []
+    sent = sender(1.0)([msgs[0], {"role": "user", "content": "v" * 1000}], 0)
+    assert sent.status == "ok" and len(t.calls) == 1

@@ -34,7 +34,7 @@ from tariff_compiler.llm.cache import ResponseCache
 from tariff_compiler.llm.client import OpenRouterClient, estimate_prompt_tokens
 from tariff_compiler.llm.ledger import Ledger
 from tariff_compiler.obs import SpanWriter
-from tariff_compiler.runs.preflight import DocumentUnavailable, RunRefused
+from tariff_compiler.runs.preflight import ORACLE_LABEL, DocumentUnavailable, RunRefused
 from tariff_compiler.spike.run import load_bench
 
 GLM, DS = "z-ai/glm-5.3-flash", "deepseek/deepseek-v4.1-flash"
@@ -508,6 +508,8 @@ def test_scorer_rows_and_summary_from_hand_counts(tmp_path):
     text = score_mod.render(s, {"commit": "c0ffee", "status": "completed", "plan_sha256": "p"})
     assert f"| B1 | {GLM} | 2 | 50.0% (1/2; 9.4–90.5%) |" in text and "Schedule" not in text
     assert "Two models only." in text  # GLM and DeepSeek
+    oracle_text = score_mod.render(s | {"oracle_label": ORACLE_LABEL}, {"commit": "c", "status": "completed"})
+    assert oracle_text.splitlines()[2] == f"**{ORACLE_LABEL}**" and ORACLE_LABEL not in text
     one = {"table": {k: v for k, v in s["table"].items() if k.endswith(GLM)}}
     assert "One model only." in score_mod.render(s | one, {"commit": "c", "status": "completed", "plan_sha256": "p"})
 
