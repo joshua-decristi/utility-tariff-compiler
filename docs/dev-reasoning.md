@@ -8,8 +8,8 @@ Dev tune instances only. Exploratory: the same tune instances informed earlier c
 
 | Model | Endpoint | Provider | $/M in | $/M out | Listing efforts | Effort sent | max_tokens | Committed setting | Not run (listing) | Cells left out (context need) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| GLM | `relace/fp4` | Relace | 0.0399 | 0.0815 | max, high, low | not run | — | reasoning effort low, max_tokens 16384, temperature 0 | — | — |
-| DeepSeek | `wafer/us` | Wafer | 0.051 | 0.567 | max, high, low, none | not run | — | reasoning off, max_tokens 4096, temperature 0 | — | — |
+| GLM | `relace/fp4` | Relace | 0.0399 | 0.0815 | max, high, low | high (primary) | 32768 | reasoning effort low, max_tokens 16384, temperature 0 | — | — |
+| DeepSeek | `wafer/us` | Wafer | 0.051 | 0.567 | max, high, low, none | high (primary) | 32768 | reasoning off, max_tokens 4096, temperature 0 | — | — |
 | Qwen | `alibaba` | Alibaba | 0.177 | 0.47 | none named | not run | — | reasoning off, max_tokens 4096, temperature 0 | — | — |
 
 Probes:
@@ -26,11 +26,11 @@ Probes:
 
 | Plan | Model | Group | Condition | Status | Calls | Stop | Length | Reasoning tokens | Completion tokens | Transport errors | Charged $ | List $ | Billed $ | Final correct |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `reasoning-high-rep-glm-long` | GLM | long | whole_document | not run | — | — | — | — | — | — | — | — | — | — |
-| `reasoning-high-rep-deepseek-long` | DeepSeek | long | bm25_k5 | not run | — | — | — | — | — | — | — | — | — | — |
+| `reasoning-high-rep-glm-long` | GLM | long | whole_document | not run | 0 | 0 | 0 | 0 | 0 | 0 | $0.000000 | $0.000000 | $0.000000 | — |
+| `reasoning-high-rep-deepseek-long` | DeepSeek | long | bm25_k5 | not run | 0 | 0 | 0 | 0 | 0 | 0 | $0.000000 | $0.000000 | $0.000000 | — |
 | `reasoning-high-rep-qwen-short` | Qwen | short | whole_document | not run | — | — | — | — | — | — | — | — | — | — |
-| `reasoning-high-rep-glm-short` | GLM | short | whole_document | not run | — | — | — | — | — | — | — | — | — | — |
-| `reasoning-high-rep-deepseek-short` | DeepSeek | short | whole_document | not run | — | — | — | — | — | — | — | — | — | — |
+| `reasoning-high-rep-glm-short` | GLM | short | whole_document | not run | 0 | 0 | 0 | 0 | 0 | 0 | $0.000000 | $0.000000 | $0.000000 | — |
+| `reasoning-high-rep-deepseek-short` | DeepSeek | short | whole_document | not run | 0 | 0 | 0 | 0 | 0 | 0 | $0.000000 | $0.000000 | $0.000000 | — |
 | `reasoning-high-rep-qwen-long` | Qwen | long | bm25_k5 | not run | — | — | — | — | — | — | — | — | — | — |
 
 Left out after the representative runs: not measured yet (no subset plan written).
@@ -150,11 +150,11 @@ Live calls only (cached replays cost nothing). A failed call the provider billed
 
 | Plan | Status | Scored | Cached jobs | Worst case $ | Sized $ | Charged $ | Billed $ |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `prereg/reasoning-high-rep-glm-long-plan.json` | not run (no plan) | — | — | — | — | — | — |
-| `prereg/reasoning-high-rep-deepseek-long-plan.json` | not run (no plan) | — | — | — | — | — | — |
+| `prereg/reasoning-high-rep-glm-long-plan.json` | not run | no | — | $0.012410 | — | — | — |
+| `prereg/reasoning-high-rep-deepseek-long-plan.json` | not run | no | — | $0.041679 | — | — | — |
 | `prereg/reasoning-high-rep-qwen-short-plan.json` | not run (no plan) | — | — | — | — | — | — |
-| `prereg/reasoning-high-rep-glm-short-plan.json` | not run (no plan) | — | — | — | — | — | — |
-| `prereg/reasoning-high-rep-deepseek-short-plan.json` | not run (no plan) | — | — | — | — | — | — |
+| `prereg/reasoning-high-rep-glm-short-plan.json` | not run | no | — | $0.008495 | — | — | — |
+| `prereg/reasoning-high-rep-deepseek-short-plan.json` | not run | no | — | $0.041189 | — | — | — |
 | `prereg/reasoning-high-rep-qwen-long-plan.json` | not run (no plan) | — | — | — | — | — | — |
 | `prereg/reasoning-high-glm-long-plan.json` | not run (no plan) | — | — | — | — | — | — |
 | `prereg/reasoning-high-deepseek-long-plan.json` | not run (no plan) | — | — | — | — | — | — |

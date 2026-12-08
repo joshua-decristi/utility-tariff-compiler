@@ -82,9 +82,9 @@
      "high",
      "low"
     ],
-    "effort_sent": null,
-    "variant": null,
-    "max_tokens": null,
+    "effort_sent": "high",
+    "variant": "primary",
+    "max_tokens": 32768,
     "committed": "reasoning effort low, max_tokens 16384, temperature 0",
     "not_run": [],
     "cell_exclusions": {},
@@ -120,9 +120,9 @@
      "low",
      "none"
     ],
-    "effort_sent": null,
-    "variant": null,
-    "max_tokens": null,
+    "effort_sent": "high",
+    "variant": "primary",
+    "max_tokens": 32768,
     "committed": "reasoning off, max_tokens 4096, temperature 0",
     "not_run": [],
     "cell_exclusions": {},
@@ -200,14 +200,38 @@
    "model": "GLM",
    "group": "long",
    "condition": "whole_document",
-   "status": "not run"
+   "status": "not run",
+   "calls": 0,
+   "stop": 0,
+   "length": 0,
+   "reasoning_tokens": 0,
+   "reasoning_tokens_null": 0,
+   "completion_tokens": 0,
+   "transport_errors": 0,
+   "charged_usd": 0,
+   "list_usd": 0,
+   "billed_usd": 0,
+   "billed_missing": 0,
+   "final_correct": null
   },
   {
    "name": "reasoning-high-rep-deepseek-long",
    "model": "DeepSeek",
    "group": "long",
    "condition": "bm25_k5",
-   "status": "not run"
+   "status": "not run",
+   "calls": 0,
+   "stop": 0,
+   "length": 0,
+   "reasoning_tokens": 0,
+   "reasoning_tokens_null": 0,
+   "completion_tokens": 0,
+   "transport_errors": 0,
+   "charged_usd": 0,
+   "list_usd": 0,
+   "billed_usd": 0,
+   "billed_missing": 0,
+   "final_correct": null
   },
   {
    "name": "reasoning-high-rep-qwen-short",
@@ -221,14 +245,38 @@
    "model": "GLM",
    "group": "short",
    "condition": "whole_document",
-   "status": "not run"
+   "status": "not run",
+   "calls": 0,
+   "stop": 0,
+   "length": 0,
+   "reasoning_tokens": 0,
+   "reasoning_tokens_null": 0,
+   "completion_tokens": 0,
+   "transport_errors": 0,
+   "charged_usd": 0,
+   "list_usd": 0,
+   "billed_usd": 0,
+   "billed_missing": 0,
+   "final_correct": null
   },
   {
    "name": "reasoning-high-rep-deepseek-short",
    "model": "DeepSeek",
    "group": "short",
    "condition": "whole_document",
-   "status": "not run"
+   "status": "not run",
+   "calls": 0,
+   "stop": 0,
+   "length": 0,
+   "reasoning_tokens": 0,
+   "reasoning_tokens_null": 0,
+   "completion_tokens": 0,
+   "transport_errors": 0,
+   "charged_usd": 0,
+   "list_usd": 0,
+   "billed_usd": 0,
+   "billed_missing": 0,
+   "final_correct": null
   },
   {
    "name": "reasoning-high-rep-qwen-long",
@@ -452,14 +500,26 @@
   {
    "name": "reasoning-high-rep-glm-long",
    "plan": "prereg/reasoning-high-rep-glm-long-plan.json",
-   "written": false,
-   "status": "not run"
+   "written": true,
+   "status": "not run",
+   "scored": false,
+   "cached_jobs": null,
+   "worst_case_usd": 0.01241,
+   "sized_usd": null,
+   "charged_usd": null,
+   "billed_usd": null
   },
   {
    "name": "reasoning-high-rep-deepseek-long",
    "plan": "prereg/reasoning-high-rep-deepseek-long-plan.json",
-   "written": false,
-   "status": "not run"
+   "written": true,
+   "status": "not run",
+   "scored": false,
+   "cached_jobs": null,
+   "worst_case_usd": 0.041679,
+   "sized_usd": null,
+   "charged_usd": null,
+   "billed_usd": null
   },
   {
    "name": "reasoning-high-rep-qwen-short",
@@ -470,14 +530,26 @@
   {
    "name": "reasoning-high-rep-glm-short",
    "plan": "prereg/reasoning-high-rep-glm-short-plan.json",
-   "written": false,
-   "status": "not run"
+   "written": true,
+   "status": "not run",
+   "scored": false,
+   "cached_jobs": null,
+   "worst_case_usd": 0.008495,
+   "sized_usd": null,
+   "charged_usd": null,
+   "billed_usd": null
   },
   {
    "name": "reasoning-high-rep-deepseek-short",
    "plan": "prereg/reasoning-high-rep-deepseek-short-plan.json",
-   "written": false,
-   "status": "not run"
+   "written": true,
+   "status": "not run",
+   "scored": false,
+   "cached_jobs": null,
+   "worst_case_usd": 0.041189,
+   "sized_usd": null,
+   "charged_usd": null,
+   "billed_usd": null
   },
   {
    "name": "reasoning-high-rep-qwen-long",
