@@ -361,6 +361,7 @@ def cmd_plan_baselines(args: argparse.Namespace) -> None:
     print(json.dumps(plan_baselines(fallback=args.qwen_fallback), indent=2))
 
 
+@_refusable
 def cmd_plan_frontier_probes(args: argparse.Namespace) -> None:
     from tariff_compiler.devrun.commands import plan_frontier_probes
 

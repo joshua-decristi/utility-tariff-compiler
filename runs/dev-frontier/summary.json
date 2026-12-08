@@ -65,7 +65,7 @@
   }
  ],
  "settings": {
-  "refused": "probe_missing:openai/gpt-6.2-sol",
+  "refused": null,
   "models": {
    "openai/gpt-6.2-sol": {
     "name": "GPT 6.2 Sol",
@@ -79,18 +79,7 @@
     "reasoning_label": null,
     "temperature_label": "provider default temperature",
     "excluded": [],
-    "probes": [
-     {
-      "model": "openai/gpt-6.2-sol",
-      "variant": "primary",
-      "status": "not run"
-     },
-     {
-      "model": "openai/gpt-6.2-sol",
-      "variant": "fallback",
-      "status": "not run"
-     }
-    ]
+    "probes": []
    },
    "google/gemini-4-neon": {
     "name": "Gemini 4 Neon",
@@ -104,18 +93,7 @@
     "reasoning_label": null,
     "temperature_label": "temperature 0",
     "excluded": [],
-    "probes": [
-     {
-      "model": "google/gemini-4-neon",
-      "variant": "primary",
-      "status": "not run"
-     },
-     {
-      "model": "google/gemini-4-neon",
-      "variant": "fallback",
-      "status": "not run"
-     }
-    ]
+    "probes": []
    }
   }
  },

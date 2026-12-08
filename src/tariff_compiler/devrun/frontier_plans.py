@@ -99,9 +99,12 @@ def batch_id(model: str) -> str | None:
 
 
 def reasoning_mandatory(model: str) -> bool:
-    """The roster's ``reasoning_mandatory`` (the listing's); False for a model not on the roster yet."""
+    """The roster's ``reasoning_mandatory`` (the listing's). A model not on the roster is refused: its settings would
+    otherwise be fixed without its listing."""
     p = models.ROSTER.get(model)
-    return p is not None and p.reasoning_mandatory
+    if p is None:
+        raise RunRefused(f"model_not_on_roster:{model}")
+    return p.reasoning_mandatory
 
 
 SETTINGS_RULE = (

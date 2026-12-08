@@ -201,7 +201,8 @@ def test_the_value_pages_rows_and_the_small_models_left_out(world: Path) -> None
     assert f"{ds['name']}: 1 {frontier_report.NOT_HELD_NOTE}" in page
 
 
-def test_the_report_before_any_frontier_run(tmp_path: Path) -> None:
+def test_the_report_before_any_frontier_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _roster(monkeypatch)
     _write(tmp_path, fp.PROBE_PLAN, fp.build_probe_plan("split"))
     out = commands.dev_frontier_report(root=tmp_path)
     assert out["runs_written"] == 0 and out["shared_n"] == {"bm25_k5": 0, "value_pages": 0}

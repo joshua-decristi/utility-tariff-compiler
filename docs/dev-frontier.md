@@ -11,16 +11,10 @@ Dev tune instances only. Exploratory: the same tune instances informed earlier c
 | GPT 6.2 Sol | not run | not on the roster | not on the roster | not on the roster | not on the roster | — | provider default temperature | — |
 | Gemini 4 Neon | not run | not on the roster | not on the roster | not on the roster | not on the roster | — | temperature 0 | — |
 
-The settings rule is not applied yet: probe_missing:openai/gpt-6.2-sol.
-
 Probes:
 
 | Model id | Variant | Status | Ok | Served by | Latency s | Reasoning tokens | Charged $ |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `openai/gpt-6.2-sol` | primary | not run | — | — | — | — | — |
-| `openai/gpt-6.2-sol` | fallback | not run | — | — | — | — | — |
-| `google/gemini-4-neon` | primary | not run | — | — | — | — | — |
-| `google/gemini-4-neon` | fallback | not run | — | — | — | — | — |
 
 ## Representative tariffs
 

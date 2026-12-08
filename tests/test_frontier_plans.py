@@ -9,6 +9,7 @@ import json
 
 import pytest
 
+from tariff_compiler import cli
 from tariff_compiler.bench.plan import GLM, MODEL_SETTINGS
 from tariff_compiler.devrun import commands
 from tariff_compiler.devrun import frontier_plans as fp
@@ -33,6 +34,13 @@ LOW = {"effort": "low"}
 
 def _price(model: str, mandatory: bool = False) -> models.ModelPrice:
     return models.ModelPrice(model, "Vendor", "frontier", "ep", "Provider", 2.0, 10.0, reasoning_mandatory=mandatory)
+
+
+@pytest.fixture(autouse=True)
+def _on_roster(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Both frontier models on the roster, standard ids only, reasoning not mandatory."""
+    for m in (SOL, GEMINI):
+        monkeypatch.setitem(models.ROSTER, m, _price(m))
 
 
 def _entries(plan: dict, model: str) -> list[tuple]:
@@ -64,6 +72,22 @@ def test_probe_plan_entries_follow_the_temperature_settings_and_batch_rules(monk
         ("fallback", LOW, 1024, None, "runs/frontier-probes/openai-gpt-6.2-sol-batch-fallback.json")]
     assert plan["settings"][SOL]["batch_id"] == SOL + ":batch" and plan["settings"][GEMINI]["batch_id"] is None
     assert not any(e["model"] == GEMINI + ":batch" for e in plan["probes"])
+
+
+def test_the_probe_plan_is_refused_for_a_model_off_the_roster(monkeypatch: pytest.MonkeyPatch, tmp_path,
+                                                               capsys: pytest.CaptureFixture[str]) -> None:
+    monkeypatch.delitem(models.ROSTER, GEMINI)
+    with pytest.raises(RunRefused) as e:
+        fp.build_probe_plan("split-sha")
+    assert e.value.reason == f"model_not_on_roster:{GEMINI}"
+    # the command prints the refusal, exits 2 and writes nothing
+    monkeypatch.setattr(commands.paths, "ROOT", tmp_path)
+    monkeypatch.setattr(commands.wiring, "pinned_bench", lambda: type("B", (), {"split": {"sha256": "s"}})())
+    with pytest.raises(SystemExit) as ex:
+        cli.main(["plan-frontier-probes"])
+    assert ex.value.code == 2
+    assert json.loads(capsys.readouterr().err)["refused"] == f"model_not_on_roster:{GEMINI}"
+    assert not (tmp_path / fp.PROBE_PLAN).exists()
 
 
 def test_batch_latency_limit_is_a_fifth_of_the_runners_deadline() -> None:
