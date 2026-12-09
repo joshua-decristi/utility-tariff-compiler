@@ -87,6 +87,8 @@ def test_summary_hand_derived() -> None:
     assert x["sibling_match"] == {"k": 1, "n": 3} and x["compile_failed_reasons"] == {"parse:truncated": 1}
     assert (y["n"], y["correct"]["k"], y["by_region"]["ambiguous"]["k"], y["by_region"]["clear"]["k"]) == (5, 3, 1, 2)
     assert y["primary"] == {"wrong_season": 2} and y["sibling_match"] == {"k": 0, "n": 2}
+    assert x["components"] == {"energy": 2, "fixed_monthly": 1, "no_program": 1}
+    assert y["components"] == {"energy": 1, "several": 1}
     assert (z["n"], z["correct"]["k"]) == (2, 2) and z["codes_absent"] and "primary" not in z
 
     amb, clear = s["errors_by_region"]["ambiguous"], s["errors_by_region"]["clear"]
@@ -125,6 +127,11 @@ READ_CASES = [
     pytest.param(0, 0, [], "none", [], id="nothing-never-solved"),
     pytest.param(2, 1, [_out(VALUE, ("energy",), True), _out(SEASON, ("fixed_monthly",), True)],
                  "target", ["sibling_schedule"], id="sibling-schedule"),
+    pytest.param(2, 1, [_out(VALUE, ("energy",), True), _out(SEASON, ("fixed_monthly",))],
+                 "target", ["sibling_schedule"], id="sibling-wins-ties"),
+    pytest.param(3, 2, [_out(VALUE, ("fixed_monthly",)), _out(SEASON, ("fixed_monthly",)),
+                        _out("wrong_tier", ("energy",)), _out(PERIOD, ("energy",)), _out(F)],
+                 "spread", ["energy", "fixed_monthly", "compile_failed"], id="spread-ties-components-in-program-order"),
 ]
 
 
