@@ -31,6 +31,7 @@ from tariff_compiler.retrieval import oracle
 from tariff_compiler.runs.preflight import RunRefused
 
 EXPERIMENT = "reasoning_high"
+PRICED_EXPERIMENTS = (EXPERIMENT, "scoped_workers")  # experiments whose plans send at the override table
 SUB_BUDGET_USD = 0.70  # the owner's sub-budget for this work
 MODELS = (GLM, DEEPSEEK, QWEN)
 NAMES = {GLM: "GLM", DEEPSEEK: "DeepSeek", QWEN: "Qwen"}
@@ -111,10 +112,11 @@ def override_block(overrides: Mapping[str, ModelPrice] = OVERRIDES) -> dict[str,
 
 def plan_prices(plan: Mapping[str, Any]) -> dict[str, ModelPrice]:
     """The prices a plan file's calls are sent at: none for a plan without ``price_overrides``; the override table for
-    a plan of this comparison that records it unchanged; any other refused ``price_overrides_not_the_rule's``."""
+    a plan of an experiment in ``PRICED_EXPERIMENTS`` that records it unchanged; any other refused
+    ``price_overrides_not_the_rule's``."""
     if "price_overrides" not in plan:
         return {}
-    if plan.get("experiment") != EXPERIMENT or plan["price_overrides"] != override_block():
+    if plan.get("experiment") not in PRICED_EXPERIMENTS or plan["price_overrides"] != override_block():
         raise RunRefused("price_overrides_not_the_rule's", plan.get("name"))
     return dict(OVERRIDES)
 
