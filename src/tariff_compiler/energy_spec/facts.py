@@ -198,7 +198,7 @@ def _outside_round_trip(spec: EnergySpec) -> bool:
             or any(r.unit == "¢/kWh" for r in spec.rates))
 
 
-def _printed(rate: float, pages: list[str]) -> bool:
+def printed(rate: float, pages: list[str]) -> bool:
     v = lx.to_decimal(rate)
     return any(o.value == v or o.dollars() == v or o.value / 100 == v for o in lx.occurrences(pages))
 
@@ -211,7 +211,7 @@ def _label_flags(key: Facts, spec: Cells, sched_pages: list[str]) -> tuple[str, 
     if not off:
         return ()
     return ("possible_label_issue",
-            *(("key_value_off_schedule_pages",) if any(not _printed(r, sched_pages) for r in off) else ()))
+            *(("key_value_off_schedule_pages",) if any(not printed(r, sched_pages) for r in off) else ()))
 
 
 def _classify(gt: Mapping[str, Any], cand: Mapping[str, Any] | None, spec: EnergySpec, res: Resolution,

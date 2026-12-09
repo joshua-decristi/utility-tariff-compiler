@@ -31,7 +31,7 @@ Code checks the specification against the document and translates it into the pr
 `checks.problems`; `compose.compose`, `compose.Composed`, `compose.program_text`; `job.Material`, `job.SpecJob`,
 `job.run_job`; `plans.RULES`, `plans.build_representative_plan`, `plans.build_stage1_plan`, `plans.validate_spec_plan`;
 `run.run_spec_plan`, `run.summarize_run`; `facts`: `price_cells`, `spec_cells`, `facts`, `match`, `value_recall`,
-`localise`, `spec_of_canonical`, `round_trip`; `score.rows`, `score.summarize`, `commands.score`.
+`printed`, `localise`, `spec_of_canonical`, `round_trip`; `score.rows`, `score.summarize`, `commands.score`.
 
 ## What it does not do
 

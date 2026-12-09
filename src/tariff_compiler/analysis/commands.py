@@ -1,7 +1,7 @@
 """``utc dev-rehearsal``, ``utc dev-scorecard``, ``utc dev-oracle-report``, ``utc dev-frontier-report`` and
 ``utc dev-reasoning-report``: their summaries and pages (and the rehearsal's chart), written from the committed runs
-($0); and ``utc dev-long-failures`` and ``utc dev-scoped-report``, which also re-score committed outputs from the
-response cache."""
+($0); and ``utc dev-long-failures``, ``utc dev-scoped-report`` and ``utc dev-spec-report``, which also re-score
+committed outputs from the response cache."""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ from tariff_compiler.analysis import (
     scoped_report,
     scorecard,
     scorecard_page,
+    spec_report,
 )
 
 SUMMARY = Path("runs/dev-rehearsal/summary.json")
@@ -38,6 +39,8 @@ LONG_FAILURES_SUMMARY = Path("runs/dev-long-failures/summary.json")
 LONG_FAILURES_PAGE = Path("docs/dev-long-failures.md")
 SCOPED_SUMMARY = Path("runs/dev-scoped/summary.json")
 SCOPED_PAGE = Path("docs/dev-scoped.md")
+SPEC_SUMMARY = Path("runs/dev-spec/summary.json")
+SPEC_PAGE = Path("docs/dev-spec.md")
 
 
 def dev_rehearsal(root: Path | None = None, out: Path | None = None) -> dict[str, Any]:
@@ -160,3 +163,20 @@ def dev_scoped_report(root: Path | None = None, out: Path | None = None) -> dict
     return {"paired_n": s["paired_n"], "best_new": s["best_new"]["arm"], "best_arm": s["best_arm"]["arm"],
             "runs_scored": sum(r["status"] in ("completed", "started (partial)") for r in s["runs"]),
             "written": [str(w) for w in written]}
+
+
+def dev_spec_report(root: Path | None = None, out: Path | None = None) -> dict[str, Any]:
+    """Like ``dev_scoped_report``: reads the committed energy-spec plans and runs, the comparator's runs, the
+    model-defined scopes run, the answer key and the documents under ``root`` and writes the energy-spec report's
+    summary and page at the same relative paths under ``out`` (default: ``root``). Categories are recomputed from the
+    response cache. Returns counts and the written paths only."""
+    root = paths.ROOT if root is None else root
+    s = spec_report.summarize(root)
+    base = root if out is None else Path(out)
+    for rel in (SPEC_SUMMARY, SPEC_PAGE):
+        (base / rel).parent.mkdir(parents=True, exist_ok=True)
+    (base / SPEC_SUMMARY).write_text(json.dumps(s, indent=1) + "\n")
+    (base / SPEC_PAGE).write_text(spec_report.render(s))
+    written = [SPEC_SUMMARY, SPEC_PAGE] if out is None else [base / r for r in (SPEC_SUMMARY, SPEC_PAGE)]
+    return {"paired_n": s["paired_n"], "round_trip": s["feasibility"]["round_trip"]["k"],
+            "expansion": s["expansion"]["clause"], "written": [str(w) for w in written]}

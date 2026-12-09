@@ -25,16 +25,19 @@ every page and chart it writes says "DEV REHEARSAL, not a result".
   models at reasoning effort high; the scoped arms against GLM effort high B2 with errors by component and the best
   arm. `utc dev-<oracle|frontier|reasoning|scoped>-report` writes `runs/dev-<name>/summary.json` and the page in
   `docs/` (`--out DIR` as above); `long_failures.py` / `utc dev-long-failures`: what long instances every arm misses.
+- `spec_report.py` / `utc dev-spec-report`: the energy-spec arm against GLM effort high B2 and model-defined scopes on
+  the same long instances (feasibility from the answer key, stages, accuracy, spec facts, failure location, checks,
+  the expansion rule); `runs/dev-spec/summary.json` and `docs/dev-spec.md`.
 
 ## Public interface
 
 `stats.*`; `arms.ARMS`, `arms.Outcome`; `rehearsal.summarize`, `.load_all`, `.PAIRS`, `.MARK`; `chart.render`;
 `report.render`; `scorecard.load`, `.summarize`, `.cell`, `.card`; `scorecard_page.render`, `.tune_value`, `.reasons`;
-`oracle_report`/`frontier_report`/`reasoning_report`/`scoped_report` `.summarize`, `.render` (and `.decide`, `.pair`,
-`.sentence`, `.best_new`, `.best_arm`); `long_failures.load`, `.summarize`, `.render`, `.read`; `commands.dev_*`.
+`oracle_report`/`frontier_report`/`reasoning_report`/`scoped_report`/`spec_report` `.summarize`, `.render` (and `.decide`, `.pair`,
+`.sentence`, `.best_new`, `.best_arm`, `.expansion`); `long_failures.load`, `.summarize`, `.render`, `.read`; `commands.dev_*`.
 
 ## What it does not do
 
-- It sends nothing; it re-scores only in `dev-long-failures` and `dev-scoped-report`, from the cache, refusing any
+- It sends nothing; it re-scores only in `dev-long-failures`, `dev-scoped-report` and `dev-spec-report`, from the cache, refusing any
   committed status change. No holdout instance enters a rate, a test or an interval; no label reaches its outputs.
 - It decides nothing beyond rules fixed in code before any number exists (pairs, seeds, resample counts, best arm).

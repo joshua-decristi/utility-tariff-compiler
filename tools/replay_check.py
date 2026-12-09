@@ -108,6 +108,7 @@ COMMANDS: list[tuple[str, list[str], list[str]]] = [
     ("plan-scoped-subset", [], ["prereg/scoped-typed-short-plan.json", "prereg/scoped-fixed-short-plan.json", "prereg/scoped-model-short-plan.json", "prereg/scoped-control-short-plan.json", "prereg/scoped-typed-long-plan.json", "prereg/scoped-fixed-long-plan.json", "prereg/scoped-model-long-plan.json", "prereg/scoped-control-long-plan.json"]),
     ("plan-scoped-holdout", [], ["prereg/scoped-holdout-plan.json"]),
     ("dev-scoped-report", [], ["runs/dev-scoped/summary.json", "docs/dev-scoped.md"]),
+    ("dev-spec-report", [], ["runs/dev-spec/summary.json", "docs/dev-spec.md"]),
     ("inspect-audit", [], []),  # its appended audit line compared with the last committed one
 ]
 # Not re-run: ``sensitivity``. Each run of the label sensitivity test is an event counted in
