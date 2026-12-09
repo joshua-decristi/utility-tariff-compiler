@@ -14,6 +14,9 @@ builds the program from the parts. The assembled program is scored by the existi
 - `decompose.py`: sub-tasks (kinds and pages) and their dependency order (the calendar before what it prices);
   the `typed` and `fixed` splits; the planner's request and the check of its split (`read_plan`: format, schema,
   `kind_repeated`, `page_not_given`, `no_charge_kind`, `calendar_missing`, all reported).
+- `job.py`: one instance through one arm (`typed`, `fixed`, `model` with the planner and its fallback to `fixed`,
+  or `control`, B2 on the same pages): each sub-task one call and one retry on a failed check, in dependency order
+  with its context; first and final outputs assembled; the record (codes and numbers only).
 
 ## Public interface
 
@@ -21,7 +24,8 @@ builds the program from the parts. The assembled program is scored by the existi
 `parts.parse_part`, `parts.part_problems`, `parts.context_for`, `parts.subtask_messages`,
 `parts.log_instruction_hits`, `parts.assemble`, `parts.program_text`;
 `decompose.Subtask`, `decompose.typed`, `decompose.fixed`, `decompose.ordered`, `decompose.planner_messages`,
-`decompose.read_plan`, `decompose.PlanReading`, `decompose.MAX_SUBTASKS`.
+`decompose.read_plan`, `decompose.PlanReading`, `decompose.MAX_SUBTASKS`;
+`job.Material`, `job.Templates`, `job.JobRun`, `job.run_job`.
 
 ## What it does not do
 
