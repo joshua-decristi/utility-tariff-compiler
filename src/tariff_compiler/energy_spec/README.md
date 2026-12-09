@@ -16,11 +16,16 @@ Code checks the specification against the document and translates it into the pr
   "rest of the day" as the complement of the explicit windows, cumulative tier bounds, base rates summed (¢ read as
   dollars). It never stops at a refusal: every refusal code is counted in `REFUSALS` order and every fully priced cell
   is kept. Holidays are dropped; items the program cannot hold are listed as untranslatable.
+- `checks.py`: `check` gives each item its codes against the document (references, evidence located with the
+  provenance check's rules, hours and months named in their quotes, base rates inside the schedule's pages) and
+  whether the spec passes every check; `problems` gives the retry lines (format or schema errors, references, base
+  rates whose value or quote is not found, translator refusals).
 
 ## Public interface
 
 `spec.EnergySpec` and its item models, `spec.SpecReading`, `spec.parse_spec`, `spec.base_rates`;
-`translate.resolve`, `translate.Resolution`, `translate.REFUSALS`, `translate.untranslatable`.
+`translate.resolve`, `translate.Resolution`, `translate.REFUSALS`, `translate.untranslatable`; `checks.check`,
+`checks.Checked`, `checks.problems`.
 
 ## What it does not do
 
