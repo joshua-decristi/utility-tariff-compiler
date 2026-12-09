@@ -33,7 +33,7 @@ from tariff_compiler.devrun import reasoning_plans as rp
 from tariff_compiler.diagnosis.reasons import differing_components
 from tariff_compiler.energy_spec import facts as fx
 from tariff_compiler.energy_spec import plans
-from tariff_compiler.energy_spec.score import check_categories
+from tariff_compiler.energy_spec.score import check_categories, pooled
 from tariff_compiler.ir.expand import DAYTYPES
 from tariff_compiler.runs import lifecycle, records
 from tariff_compiler.runs.preflight import RunRefused
@@ -247,18 +247,6 @@ def feasibility(k: KeyInputs, cats: Mapping[str, str], docs: Mapping[str, int], 
 
 
 # --- the rules on stage 1 ---------------------------------------------------------------------------------------------
-
-def _key_facts(r: Mapping[str, Any]) -> int:
-    return int(r["facts_b2"]["key_facts"])
-
-
-def pooled(rs: Sequence[Mapping[str, Any]], key: str) -> dict[str, Any]:
-    """Pooled fact recall and precision of ``key`` (``facts_<x>``): every row's key facts count, a row without that
-    spec matching none of them."""
-    held = [r[key] for r in rs if r.get(key) is not None]
-    return {"recall": rate(sum(f["matched_key"] for f in held), sum(_key_facts(r) for r in rs)),
-            "precision": rate(sum(f["matched_cand"] for f in held), sum(f["cand_facts"] for f in held))}
-
 
 def expansion_of(status: str, rows: Sequence[Mapping[str, Any]], ns: Collection[str], always: Collection[str]
                  ) -> dict[str, Any]:

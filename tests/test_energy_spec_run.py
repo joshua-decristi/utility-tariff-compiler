@@ -341,3 +341,9 @@ def test_a_job_whose_call_its_cap_refused_scores_with_no_cache_lookup_and_no_spe
     # no spec: the arm is B2 without energy (B2 has no other charge, so no valid program); the fallback is B2 unchanged
     assert (p3["status"], p3["reason"], p3["fb_status"]) == ("compile_failed", "parse:v0_invalid", "incorrect")
     assert p3["location"] == {"class": "no_spec", "sub_kind": None, "flags": []}
+    # pooled over every row (P3 counted as sent here): P3's key fact counts, unmatched, as in the report's rule
+    assert (p3["facts_final_spec"], p3["facts_b2"]["key_facts"], items["P1"]["facts_final_spec"]["matched_key"]) == (
+        None, 1, 1)
+    rows = [items["P1"], p3 | {"sent": True}]
+    pooled = score_mod.summarize(plan, rows, holdout.Lock(frozenset(), False))["by_category"]["all"]
+    assert (pooled["facts_final_spec"]["recall"]["k"], pooled["facts_final_spec"]["recall"]["n"]) == (1, 2)

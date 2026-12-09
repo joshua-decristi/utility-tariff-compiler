@@ -246,10 +246,12 @@ def _replay(rs: Sequence[Mapping[str, Any]]) -> dict[str, int]:
             "cache_misses": sum(int(r["cache_misses"]) for r in scored)}
 
 
-def _pooled(rs: Sequence[Mapping[str, Any]], key: str) -> dict[str, Any]:
-    """Pooled fact recall and precision over the rows that hold ``key``."""
+def pooled(rs: Sequence[Mapping[str, Any]], key: str) -> dict[str, Any]:
+    """Pooled fact recall and precision of ``key`` (``facts_<x>``), the one definition the score and the report use:
+    every row's key facts (``facts_b2``, scored on every row) count, a row without that spec matching none of them;
+    precision over the candidate facts of the rows that hold it."""
     held = [r[key] for r in rs if r.get(key) is not None]
-    return {"recall": stats.rate(sum(f["matched_key"] for f in held), sum(f["key_facts"] for f in held)),
+    return {"recall": stats.rate(sum(f["matched_key"] for f in held), sum(int(r["facts_b2"]["key_facts"]) for r in rs)),
             "precision": stats.rate(sum(f["matched_cand"] for f in held), sum(f["cand_facts"] for f in held))}
 
 
@@ -261,8 +263,8 @@ def _block(sub: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             "b2_correct": sum(r["b2_status"] == "correct" for r in sub),
             "energy_correct": {k: sum(bool(r["energy_correct"][k]) for r in sub) for k in ("spec", "fb", "b2")},
             "flagged": sum(bool(r["flagged"]) for r in sub),
-            "facts_final_spec": _pooled(sub, "facts_final_spec"), "facts_arm": _pooled(sub, "facts_arm"),
-            "facts_b2": _pooled(sub, "facts_b2"),
+            "facts_final_spec": pooled(sub, "facts_final_spec"), "facts_arm": pooled(sub, "facts_arm"),
+            "facts_b2": pooled(sub, "facts_b2"),
             "own_usd": round(sum(r["own_usd"] for r in sub), 9), "b2_usd": round(sum(r["b2_usd"] for r in sub), 9)}
 
 
