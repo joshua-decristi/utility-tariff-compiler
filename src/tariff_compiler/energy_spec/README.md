@@ -20,12 +20,16 @@ Code checks the specification against the document and translates it into the pr
   provenance check's rules, hours and months named in their quotes, base rates inside the schedule's pages) and
   whether the spec passes every check; `problems` gives the retry lines (format or schema errors, references, base
   rates whose value or quote is not found, translator refusals).
+- `compose.py`: `compose` replaces the retry baseline's energy with the translation (one period per distinct per-cell
+  tier tuple, each price citing its rate's evidence, seasons rebuilt so the baseline's demand charges keep their
+  months); an untranslated spec drops energy (strict arm) or keeps the baseline's program (fallback arm).
 
 ## Public interface
 
 `spec.EnergySpec` and its item models, `spec.SpecReading`, `spec.parse_spec`, `spec.base_rates`;
 `translate.resolve`, `translate.Resolution`, `translate.REFUSALS`, `translate.untranslatable`; `checks.check`,
-`checks.Checked`, `checks.problems`.
+`checks.Checked`, `checks.problems`; `compose.compose`, `compose.Composed`,
+`compose.program_text`.
 
 ## What it does not do
 
