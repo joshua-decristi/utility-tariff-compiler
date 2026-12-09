@@ -11,10 +11,16 @@ Code checks the specification against the document and translates it into the pr
   its conditions by id, exceptions, cross-references, ambiguities; caps on every list and string; unknown fields
   refused) and the reply parser (`parse_spec`: a format code, `v0_invalid` with locations only, or `ok`; a `meta` key
   is dropped).
+- `translate.py`: `resolve` turns a spec into priced energy cells (`(daytype, month, hour)` → per tier position
+  `(upper kWh, $/kWh, rate ids summed)`) by fixed rules: seasons by months or by the month holding each 15th day,
+  "rest of the day" as the complement of the explicit windows, cumulative tier bounds, base rates summed (¢ read as
+  dollars). It never stops at a refusal: every refusal code is counted in `REFUSALS` order and every fully priced cell
+  is kept. Holidays are dropped; items the program cannot hold are listed as untranslatable.
 
 ## Public interface
 
-`spec.EnergySpec` and its item models, `spec.SpecReading`, `spec.parse_spec`, `spec.base_rates`.
+`spec.EnergySpec` and its item models, `spec.SpecReading`, `spec.parse_spec`, `spec.base_rates`;
+`translate.resolve`, `translate.Resolution`, `translate.REFUSALS`, `translate.untranslatable`.
 
 ## What it does not do
 
