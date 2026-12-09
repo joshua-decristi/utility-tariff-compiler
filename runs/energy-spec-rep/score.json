@@ -1,0 +1,186 @@
+{
+  "by_category": {
+    "all": {
+      "b2_correct": 0,
+      "b2_usd": 0.001489545,
+      "correct": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.7935
+        ]
+      },
+      "energy_correct": {
+        "b2": 0,
+        "fb": 0,
+        "spec": 0
+      },
+      "facts_arm": {
+        "precision": {
+          "k": 2,
+          "n": 3,
+          "rate": 0.6667,
+          "wilson95": [
+            0.2077,
+            0.9385
+          ]
+        },
+        "recall": {
+          "k": 2,
+          "n": 3,
+          "rate": 0.6667,
+          "wilson95": [
+            0.2077,
+            0.9385
+          ]
+        }
+      },
+      "facts_b2": {
+        "precision": {
+          "k": 2,
+          "n": 3,
+          "rate": 0.6667,
+          "wilson95": [
+            0.2077,
+            0.9385
+          ]
+        },
+        "recall": {
+          "k": 2,
+          "n": 3,
+          "rate": 0.6667,
+          "wilson95": [
+            0.2077,
+            0.9385
+          ]
+        }
+      },
+      "facts_final_spec": {
+        "precision": {
+          "k": 2,
+          "n": 3,
+          "rate": 0.6667,
+          "wilson95": [
+            0.2077,
+            0.9385
+          ]
+        },
+        "recall": {
+          "k": 2,
+          "n": 3,
+          "rate": 0.6667,
+          "wilson95": [
+            0.2077,
+            0.9385
+          ]
+        }
+      },
+      "fb_correct": 0,
+      "first_correct": 0,
+      "flagged": 1,
+      "n": 1,
+      "own_usd": 0.003348471
+    },
+    "never_solved_energy": {
+      "b2_correct": 0,
+      "b2_usd": 0.001489545,
+      "correct": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.7935
+        ]
+      },
+      "energy_correct": {
+        "b2": 0,
+        "fb": 0,
+        "spec": 0
+      },
+      "facts_arm": {
+        "precision": {
+          "k": 2,
+          "n": 3,
+          "rate": 0.6667,
+          "wilson95": [
+            0.2077,
+            0.9385
+          ]
+        },
+        "recall": {
+          "k": 2,
+          "n": 3,
+          "rate": 0.6667,
+          "wilson95": [
+            0.2077,
+            0.9385
+          ]
+        }
+      },
+      "facts_b2": {
+        "precision": {
+          "k": 2,
+          "n": 3,
+          "rate": 0.6667,
+          "wilson95": [
+            0.2077,
+            0.9385
+          ]
+        },
+        "recall": {
+          "k": 2,
+          "n": 3,
+          "rate": 0.6667,
+          "wilson95": [
+            0.2077,
+            0.9385
+          ]
+        }
+      },
+      "facts_final_spec": {
+        "precision": {
+          "k": 2,
+          "n": 3,
+          "rate": 0.6667,
+          "wilson95": [
+            0.2077,
+            0.9385
+          ]
+        },
+        "recall": {
+          "k": 2,
+          "n": 3,
+          "rate": 0.6667,
+          "wilson95": [
+            0.2077,
+            0.9385
+          ]
+        }
+      },
+      "fb_correct": 0,
+      "first_correct": 0,
+      "flagged": 1,
+      "n": 1,
+      "own_usd": 0.003348471
+    }
+  },
+  "cache_misses": 0,
+  "cut_by_stop": 0,
+  "gt_unavailable": 0,
+  "holdout_withheld": 0,
+  "kind": "representative",
+  "location": {
+    "extraction": 1
+  },
+  "not_run": 0,
+  "replay_mismatches": 0,
+  "run": {
+    "commit": "ac8cc219a60b0db2787c064462159472ade2d6d6",
+    "plan_sha256": "8a2f3ab0e5c992c9327e39ad5fe263868943f6993658c2a88c92dafef25149d1",
+    "status": "completed"
+  },
+  "unsent": 0
+}
