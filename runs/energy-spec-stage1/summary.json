@@ -1,0 +1,23 @@
+{
+  "jobs": 12,
+  "complete": true,
+  "calls": {
+    "ok": 20
+  },
+  "finish_reasons": {
+    "stop": 20
+  },
+  "cap_refused": 0,
+  "first_spec": 4,
+  "final_spec": 8,
+  "flagged": 8,
+  "prompt_tokens": 662477,
+  "completion_tokens": 81806,
+  "reasoning_tokens": 31785,
+  "charged_usd": 0.02975155,
+  "unfinished": [],
+  "unfinished_holdout_withheld": 0,
+  "run_guard_held_usd": 0.029752,
+  "commit": "d7cc8d9c940d2232b82b955233fcd1af8ce5ea87",
+  "plan_sha256": "dfd0a89f86aef11a87e8fb19e32dd265b1938a07bf3a5f81addfcb6504237ad0"
+}

@@ -250,7 +250,7 @@
  "stages": [
   {
    "stage": "stage1",
-   "source": "planned, C not run",
+   "source": "completed",
    "n": 12,
    "counts": {
     "never_solved_energy": 8,
@@ -284,29 +284,1668 @@
      "other": 0
     }
    },
-   "paired_n": 0
+   "paired_n": 12
   }
  ],
- "paired_n": 0,
+ "paired_n": 12,
  "cut_by_stop": 0,
- "empty": "C not run",
- "scorecard": null,
- "accuracy": null,
- "spec_facts": null,
- "location": null,
- "checks": null,
- "translation": null,
- "resolver": null,
+ "empty": null,
+ "scorecard": [
+  {
+   "name": "A: GLM effort high B2, whole document (primary)",
+   "status": "scored",
+   "cell": {
+    "n": 12,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "k": 4,
+     "n": 12,
+     "rate": 0.3333,
+     "wilson95": [
+      0.1381,
+      0.6094
+     ],
+     "left_out": 0
+    },
+    "final_accuracy": {
+     "k": 4,
+     "n": 12,
+     "rate": 0.3333,
+     "wilson95": [
+      0.1381,
+      0.6094
+     ],
+     "left_out": 0
+    },
+    "error_detection": {
+     "k": 2,
+     "n": 8,
+     "rate": 0.25,
+     "wilson95": [
+      0.0715,
+      0.5907
+     ],
+     "left_out": 0
+    },
+    "false_flag": {
+     "k": 0,
+     "n": 4,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.4899
+     ],
+     "left_out": 0
+    },
+    "correction": {
+     "k": 0,
+     "n": 8,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.3244
+     ],
+     "left_out": 0
+    },
+    "right_to_wrong": 0,
+    "incorrect_accepted": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "incorrect_accepted_of_all": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "runnable": {
+     "k": 12,
+     "n": 12,
+     "rate": 1.0,
+     "wilson95": [
+      0.7575,
+      1.0
+     ],
+     "left_out": 0
+    },
+    "accepted": {
+     "absent": "B2 does not abstain: every output is returned"
+    },
+    "usd_per_instance": {
+     "usd": 0.0015734,
+     "left_out": 0
+    },
+    "usd_per_correct": {
+     "usd": 0.0047203,
+     "left_out": 0
+    }
+   },
+   "own_usd_per_instance": 0.001573423,
+   "billed_usd_per_correct": 0.0045072,
+   "billed_missing": 0,
+   "stopped_at_max_tokens": 0,
+   "reasoning_tokens_per_instance": 903.166666667
+  },
+  {
+   "name": "B: Model-defined scopes (segmented; the existing workers' pages)",
+   "status": "scored",
+   "cell": {
+    "n": 12,
+    "left_out": {
+     "first_output": 1,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "k": 3,
+     "n": 11,
+     "rate": 0.2727,
+     "wilson95": [
+      0.0975,
+      0.5656
+     ],
+     "left_out": 1,
+     "left_out_because": [
+      "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+     ]
+    },
+    "final_accuracy": {
+     "k": 4,
+     "n": 12,
+     "rate": 0.3333,
+     "wilson95": [
+      0.1381,
+      0.6094
+     ],
+     "left_out": 0
+    },
+    "error_detection": {
+     "k": 1,
+     "n": 8,
+     "rate": 0.125,
+     "wilson95": [
+      0.0224,
+      0.4709
+     ],
+     "left_out": 1,
+     "left_out_because": [
+      "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+     ]
+    },
+    "false_flag": {
+     "k": 3,
+     "n": 3,
+     "rate": 1.0,
+     "wilson95": [
+      0.4385,
+      1.0
+     ],
+     "left_out": 1,
+     "left_out_because": [
+      "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+     ]
+    },
+    "correction": {
+     "k": 0,
+     "n": 8,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.3244
+     ],
+     "left_out": 1,
+     "left_out_because": [
+      "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+     ]
+    },
+    "right_to_wrong": 0,
+    "incorrect_accepted": {
+     "absent": "the scoped arms do not abstain: every assembled output is scored"
+    },
+    "incorrect_accepted_of_all": {
+     "absent": "the scoped arms do not abstain: every assembled output is scored"
+    },
+    "runnable": {
+     "k": 11,
+     "n": 12,
+     "rate": 0.9167,
+     "wilson95": [
+      0.6461,
+      0.9851
+     ],
+     "left_out": 0
+    },
+    "accepted": {
+     "absent": "the scoped arms do not abstain: every assembled output is scored"
+    },
+    "usd_per_instance": {
+     "usd": 0.0015324,
+     "left_out": 0
+    },
+    "usd_per_correct": {
+     "usd": 0.0045972,
+     "left_out": 0
+    }
+   },
+   "own_usd_per_instance": 0.000635398,
+   "billed_usd_per_correct": 0.001782,
+   "billed_missing": 0,
+   "stopped_at_max_tokens": 0,
+   "reasoning_tokens_per_instance": 1906.333333333
+  },
+  {
+   "name": "C: Energy spec, whole document",
+   "status": "scored",
+   "cell": {
+    "n": 12,
+    "left_out": {
+     "first_output": 0,
+     "flagged": 0,
+     "accepted": 0
+    },
+    "first_accuracy": {
+     "k": 4,
+     "n": 12,
+     "rate": 0.3333,
+     "wilson95": [
+      0.1381,
+      0.6094
+     ],
+     "left_out": 0
+    },
+    "final_accuracy": {
+     "k": 4,
+     "n": 12,
+     "rate": 0.3333,
+     "wilson95": [
+      0.1381,
+      0.6094
+     ],
+     "left_out": 0
+    },
+    "error_detection": {
+     "k": 8,
+     "n": 8,
+     "rate": 1.0,
+     "wilson95": [
+      0.6756,
+      1.0
+     ],
+     "left_out": 0
+    },
+    "false_flag": {
+     "k": 0,
+     "n": 4,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.4899
+     ],
+     "left_out": 0
+    },
+    "correction": {
+     "k": 0,
+     "n": 8,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.3244
+     ],
+     "left_out": 0
+    },
+    "right_to_wrong": 0,
+    "incorrect_accepted": {
+     "absent": "the energy-spec arm does not abstain: every composed output is scored"
+    },
+    "incorrect_accepted_of_all": {
+     "absent": "the energy-spec arm does not abstain: every composed output is scored"
+    },
+    "runnable": {
+     "k": 12,
+     "n": 12,
+     "rate": 1.0,
+     "wilson95": [
+      0.7575,
+      1.0
+     ],
+     "left_out": 0
+    },
+    "accepted": {
+     "absent": "the energy-spec arm does not abstain: every composed output is scored"
+    },
+    "usd_per_instance": {
+     "usd": 0.0043318,
+     "left_out": 0
+    },
+    "usd_per_correct": {
+     "usd": 0.0129953,
+     "left_out": 0
+    }
+   },
+   "own_usd_per_instance": 0.002758335,
+   "billed_usd_per_correct": 0.0120117,
+   "billed_missing": 0,
+   "stopped_at_max_tokens": 0,
+   "reasoning_tokens_per_instance": 2648.75
+  }
+ ],
+ "accuracy": {
+  "all": [
+   {
+    "name": "A: GLM effort high B2, whole document (primary)",
+    "status": "scored",
+    "n": 12,
+    "correct": {
+     "k": 4,
+     "n": 12,
+     "rate": 0.3333,
+     "wilson95": [
+      0.1381,
+      0.6094
+     ]
+    },
+    "energy_correct": {
+     "k": 4,
+     "n": 12,
+     "rate": 0.3333,
+     "wilson95": [
+      0.1381,
+      0.6094
+     ]
+    },
+    "output_tokens_per_instance": 1814.75,
+    "usd_per_instance": 0.001573423,
+    "usd_per_correct": 0.004720268
+   },
+   {
+    "name": "B: Model-defined scopes (segmented; the existing workers' pages)",
+    "status": "scored",
+    "n": 12,
+    "correct": {
+     "k": 4,
+     "n": 12,
+     "rate": 0.3333,
+     "wilson95": [
+      0.1381,
+      0.6094
+     ]
+    },
+    "energy_correct": {
+     "k": 4,
+     "n": 12,
+     "rate": 0.3333,
+     "wilson95": [
+      0.1381,
+      0.6094
+     ]
+    },
+    "output_tokens_per_instance": 2793.5,
+    "usd_per_instance": 0.001532413,
+    "usd_per_correct": 0.00459724,
+    "regressions": 0,
+    "gains": 0,
+    "mcnemar_one_sided_p": 1.0
+   },
+   {
+    "name": "C: Energy spec, whole document",
+    "status": "scored",
+    "n": 12,
+    "correct": {
+     "k": 4,
+     "n": 12,
+     "rate": 0.3333,
+     "wilson95": [
+      0.1381,
+      0.6094
+     ]
+    },
+    "energy_correct": {
+     "k": 4,
+     "n": 12,
+     "rate": 0.3333,
+     "wilson95": [
+      0.1381,
+      0.6094
+     ]
+    },
+    "output_tokens_per_instance": 6817.166666667,
+    "usd_per_instance": 0.004331758,
+    "usd_per_correct": 0.012995273,
+    "regressions": 0,
+    "gains": 0,
+    "mcnemar_one_sided_p": 1.0
+   },
+   {
+    "name": "C/fb: Energy spec, B2 energy kept when untranslated",
+    "status": "scored",
+    "n": 12,
+    "correct": {
+     "k": 4,
+     "n": 12,
+     "rate": 0.3333,
+     "wilson95": [
+      0.1381,
+      0.6094
+     ]
+    },
+    "energy_correct": {
+     "k": 4,
+     "n": 12,
+     "rate": 0.3333,
+     "wilson95": [
+      0.1381,
+      0.6094
+     ]
+    },
+    "output_tokens_per_instance": 6817.166666667,
+    "usd_per_instance": 0.004331758,
+    "usd_per_correct": 0.012995273,
+    "regressions": 0,
+    "gains": 0,
+    "mcnemar_one_sided_p": 1.0
+   }
+  ],
+  "never_solved": [
+   {
+    "name": "A: GLM effort high B2, whole document (primary)",
+    "status": "scored",
+    "n": 8,
+    "correct": {
+     "k": 0,
+     "n": 8,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.3244
+     ]
+    },
+    "energy_correct": {
+     "k": 0,
+     "n": 8,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.3244
+     ]
+    },
+    "output_tokens_per_instance": 2295.125,
+    "usd_per_instance": 0.001864459,
+    "usd_per_correct": null
+   },
+   {
+    "name": "B: Model-defined scopes (segmented; the existing workers' pages)",
+    "status": "scored",
+    "n": 8,
+    "correct": {
+     "k": 0,
+     "n": 8,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.3244
+     ]
+    },
+    "energy_correct": {
+     "k": 0,
+     "n": 8,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.3244
+     ]
+    },
+    "output_tokens_per_instance": 3662.0,
+    "usd_per_instance": 0.001742111,
+    "usd_per_correct": null,
+    "regressions": 0,
+    "gains": 0,
+    "mcnemar_one_sided_p": 1.0
+   },
+   {
+    "name": "C: Energy spec, whole document",
+    "status": "scored",
+    "n": 8,
+    "correct": {
+     "k": 0,
+     "n": 8,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.3244
+     ]
+    },
+    "energy_correct": {
+     "k": 0,
+     "n": 8,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.3244
+     ]
+    },
+    "output_tokens_per_instance": 9690.125,
+    "usd_per_instance": 0.005487677,
+    "usd_per_correct": null,
+    "regressions": 0,
+    "gains": 0,
+    "mcnemar_one_sided_p": 1.0
+   },
+   {
+    "name": "C/fb: Energy spec, B2 energy kept when untranslated",
+    "status": "scored",
+    "n": 8,
+    "correct": {
+     "k": 0,
+     "n": 8,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.3244
+     ]
+    },
+    "energy_correct": {
+     "k": 0,
+     "n": 8,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.3244
+     ]
+    },
+    "output_tokens_per_instance": 9690.125,
+    "usd_per_instance": 0.005487677,
+    "usd_per_correct": null,
+    "regressions": 0,
+    "gains": 0,
+    "mcnemar_one_sided_p": 1.0
+   }
+  ],
+  "always_solved": [
+   {
+    "name": "A: GLM effort high B2, whole document (primary)",
+    "status": "scored",
+    "n": 4,
+    "correct": {
+     "k": 4,
+     "n": 4,
+     "rate": 1.0,
+     "wilson95": [
+      0.5101,
+      1.0
+     ]
+    },
+    "energy_correct": {
+     "k": 4,
+     "n": 4,
+     "rate": 1.0,
+     "wilson95": [
+      0.5101,
+      1.0
+     ]
+    },
+    "output_tokens_per_instance": 854.0,
+    "usd_per_instance": 0.000991351,
+    "usd_per_correct": 0.000991351
+   },
+   {
+    "name": "B: Model-defined scopes (segmented; the existing workers' pages)",
+    "status": "scored",
+    "n": 4,
+    "correct": {
+     "k": 4,
+     "n": 4,
+     "rate": 1.0,
+     "wilson95": [
+      0.5101,
+      1.0
+     ]
+    },
+    "energy_correct": {
+     "k": 4,
+     "n": 4,
+     "rate": 1.0,
+     "wilson95": [
+      0.5101,
+      1.0
+     ]
+    },
+    "output_tokens_per_instance": 1056.5,
+    "usd_per_instance": 0.001113019,
+    "usd_per_correct": 0.001113019,
+    "regressions": 0,
+    "gains": 0,
+    "mcnemar_one_sided_p": 1.0
+   },
+   {
+    "name": "C: Energy spec, whole document",
+    "status": "scored",
+    "n": 4,
+    "correct": {
+     "k": 4,
+     "n": 4,
+     "rate": 1.0,
+     "wilson95": [
+      0.5101,
+      1.0
+     ]
+    },
+    "energy_correct": {
+     "k": 4,
+     "n": 4,
+     "rate": 1.0,
+     "wilson95": [
+      0.5101,
+      1.0
+     ]
+    },
+    "output_tokens_per_instance": 1071.25,
+    "usd_per_instance": 0.002019919,
+    "usd_per_correct": 0.002019919,
+    "regressions": 0,
+    "gains": 0,
+    "mcnemar_one_sided_p": 1.0
+   },
+   {
+    "name": "C/fb: Energy spec, B2 energy kept when untranslated",
+    "status": "scored",
+    "n": 4,
+    "correct": {
+     "k": 4,
+     "n": 4,
+     "rate": 1.0,
+     "wilson95": [
+      0.5101,
+      1.0
+     ]
+    },
+    "energy_correct": {
+     "k": 4,
+     "n": 4,
+     "rate": 1.0,
+     "wilson95": [
+      0.5101,
+      1.0
+     ]
+    },
+    "output_tokens_per_instance": 1071.25,
+    "usd_per_instance": 0.002019919,
+    "usd_per_correct": 0.002019919,
+    "regressions": 0,
+    "gains": 0,
+    "mcnemar_one_sided_p": 1.0
+   }
+  ],
+  "other": [
+   {
+    "name": "A: GLM effort high B2, whole document (primary)",
+    "status": "scored",
+    "n": 0,
+    "correct": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "wilson95": null
+    },
+    "energy_correct": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "wilson95": null
+    },
+    "output_tokens_per_instance": null,
+    "usd_per_instance": null,
+    "usd_per_correct": null
+   },
+   {
+    "name": "B: Model-defined scopes (segmented; the existing workers' pages)",
+    "status": "scored",
+    "n": 0,
+    "correct": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "wilson95": null
+    },
+    "energy_correct": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "wilson95": null
+    },
+    "output_tokens_per_instance": null,
+    "usd_per_instance": null,
+    "usd_per_correct": null,
+    "regressions": 0,
+    "gains": 0,
+    "mcnemar_one_sided_p": 1.0
+   },
+   {
+    "name": "C: Energy spec, whole document",
+    "status": "scored",
+    "n": 0,
+    "correct": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "wilson95": null
+    },
+    "energy_correct": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "wilson95": null
+    },
+    "output_tokens_per_instance": null,
+    "usd_per_instance": null,
+    "usd_per_correct": null,
+    "regressions": 0,
+    "gains": 0,
+    "mcnemar_one_sided_p": 1.0
+   },
+   {
+    "name": "C/fb: Energy spec, B2 energy kept when untranslated",
+    "status": "scored",
+    "n": 0,
+    "correct": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "wilson95": null
+    },
+    "energy_correct": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "wilson95": null
+    },
+    "output_tokens_per_instance": null,
+    "usd_per_instance": null,
+    "usd_per_correct": null,
+    "regressions": 0,
+    "gains": 0,
+    "mcnemar_one_sided_p": 1.0
+   }
+  ]
+ },
+ "spec_facts": {
+  "all": {
+   "n": 12,
+   "first_spec": {
+    "recall": {
+     "k": 4,
+     "n": 26,
+     "rate": 0.1538,
+     "wilson95": [
+      0.0615,
+      0.3353
+     ]
+    },
+    "precision": {
+     "k": 4,
+     "n": 4,
+     "rate": 1.0,
+     "wilson95": [
+      0.5101,
+      1.0
+     ]
+    }
+   },
+   "final_spec": {
+    "recall": {
+     "k": 7,
+     "n": 26,
+     "rate": 0.2692,
+     "wilson95": [
+      0.137,
+      0.4608
+     ]
+    },
+    "precision": {
+     "k": 7,
+     "n": 13,
+     "rate": 0.5385,
+     "wilson95": [
+      0.2914,
+      0.7679
+     ]
+    }
+   },
+   "b2_recall": {
+    "k": 7,
+    "n": 26,
+    "rate": 0.2692,
+    "wilson95": [
+     0.137,
+     0.4608
+    ]
+   },
+   "arm_recall": {
+    "k": 7,
+    "n": 26,
+    "rate": 0.2692,
+    "wilson95": [
+     0.137,
+     0.4608
+    ]
+   },
+   "value_recall": {
+    "spec": {
+     "k": 8,
+     "n": 26,
+     "rate": 0.3077,
+     "wilson95": [
+      0.165,
+      0.4999
+     ]
+    },
+    "b2": {
+     "k": 13,
+     "n": 26,
+     "rate": 0.5,
+     "wilson95": [
+      0.3206,
+      0.6794
+     ]
+    },
+    "arm": {
+     "k": 8,
+     "n": 26,
+     "rate": 0.3077,
+     "wilson95": [
+      0.165,
+      0.4999
+     ]
+    }
+   }
+  },
+  "by_document": {
+   "1": {
+    "n": 4,
+    "first_spec": {
+     "recall": {
+      "k": 0,
+      "n": 10,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.2775
+      ]
+     },
+     "precision": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "wilson95": null
+     }
+    },
+    "final_spec": {
+     "recall": {
+      "k": 3,
+      "n": 10,
+      "rate": 0.3,
+      "wilson95": [
+       0.1078,
+       0.6032
+      ]
+     },
+     "precision": {
+      "k": 3,
+      "n": 7,
+      "rate": 0.4286,
+      "wilson95": [
+       0.1582,
+       0.7495
+      ]
+     }
+    },
+    "b2_recall": {
+     "k": 3,
+     "n": 10,
+     "rate": 0.3,
+     "wilson95": [
+      0.1078,
+      0.6032
+     ]
+    },
+    "arm_recall": {
+     "k": 3,
+     "n": 10,
+     "rate": 0.3,
+     "wilson95": [
+      0.1078,
+      0.6032
+     ]
+    },
+    "value_recall": {
+     "spec": {
+      "k": 3,
+      "n": 10,
+      "rate": 0.3,
+      "wilson95": [
+       0.1078,
+       0.6032
+      ]
+     },
+     "b2": {
+      "k": 4,
+      "n": 10,
+      "rate": 0.4,
+      "wilson95": [
+       0.1682,
+       0.6873
+      ]
+     },
+     "arm": {
+      "k": 3,
+      "n": 10,
+      "rate": 0.3,
+      "wilson95": [
+       0.1078,
+       0.6032
+      ]
+     }
+    }
+   },
+   "5": {
+    "n": 4,
+    "first_spec": {
+     "recall": {
+      "k": 0,
+      "n": 12,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.2425
+      ]
+     },
+     "precision": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "wilson95": null
+     }
+    },
+    "final_spec": {
+     "recall": {
+      "k": 0,
+      "n": 12,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.2425
+      ]
+     },
+     "precision": {
+      "k": 0,
+      "n": 2,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.6576
+      ]
+     }
+    },
+    "b2_recall": {
+     "k": 0,
+     "n": 12,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.2425
+     ]
+    },
+    "arm_recall": {
+     "k": 0,
+     "n": 12,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.2425
+     ]
+    },
+    "value_recall": {
+     "spec": {
+      "k": 1,
+      "n": 12,
+      "rate": 0.0833,
+      "wilson95": [
+       0.0149,
+       0.3539
+      ]
+     },
+     "b2": {
+      "k": 5,
+      "n": 12,
+      "rate": 0.4167,
+      "wilson95": [
+       0.1933,
+       0.6805
+      ]
+     },
+     "arm": {
+      "k": 1,
+      "n": 12,
+      "rate": 0.0833,
+      "wilson95": [
+       0.0149,
+       0.3539
+      ]
+     }
+    }
+   },
+   "6": {
+    "n": 2,
+    "first_spec": {
+     "recall": {
+      "k": 2,
+      "n": 2,
+      "rate": 1.0,
+      "wilson95": [
+       0.3424,
+       1.0
+      ]
+     },
+     "precision": {
+      "k": 2,
+      "n": 2,
+      "rate": 1.0,
+      "wilson95": [
+       0.3424,
+       1.0
+      ]
+     }
+    },
+    "final_spec": {
+     "recall": {
+      "k": 2,
+      "n": 2,
+      "rate": 1.0,
+      "wilson95": [
+       0.3424,
+       1.0
+      ]
+     },
+     "precision": {
+      "k": 2,
+      "n": 2,
+      "rate": 1.0,
+      "wilson95": [
+       0.3424,
+       1.0
+      ]
+     }
+    },
+    "b2_recall": {
+     "k": 2,
+     "n": 2,
+     "rate": 1.0,
+     "wilson95": [
+      0.3424,
+      1.0
+     ]
+    },
+    "arm_recall": {
+     "k": 2,
+     "n": 2,
+     "rate": 1.0,
+     "wilson95": [
+      0.3424,
+      1.0
+     ]
+    },
+    "value_recall": {
+     "spec": {
+      "k": 2,
+      "n": 2,
+      "rate": 1.0,
+      "wilson95": [
+       0.3424,
+       1.0
+      ]
+     },
+     "b2": {
+      "k": 2,
+      "n": 2,
+      "rate": 1.0,
+      "wilson95": [
+       0.3424,
+       1.0
+      ]
+     },
+     "arm": {
+      "k": 2,
+      "n": 2,
+      "rate": 1.0,
+      "wilson95": [
+       0.3424,
+       1.0
+      ]
+     }
+    }
+   },
+   "7": {
+    "n": 2,
+    "first_spec": {
+     "recall": {
+      "k": 2,
+      "n": 2,
+      "rate": 1.0,
+      "wilson95": [
+       0.3424,
+       1.0
+      ]
+     },
+     "precision": {
+      "k": 2,
+      "n": 2,
+      "rate": 1.0,
+      "wilson95": [
+       0.3424,
+       1.0
+      ]
+     }
+    },
+    "final_spec": {
+     "recall": {
+      "k": 2,
+      "n": 2,
+      "rate": 1.0,
+      "wilson95": [
+       0.3424,
+       1.0
+      ]
+     },
+     "precision": {
+      "k": 2,
+      "n": 2,
+      "rate": 1.0,
+      "wilson95": [
+       0.3424,
+       1.0
+      ]
+     }
+    },
+    "b2_recall": {
+     "k": 2,
+     "n": 2,
+     "rate": 1.0,
+     "wilson95": [
+      0.3424,
+      1.0
+     ]
+    },
+    "arm_recall": {
+     "k": 2,
+     "n": 2,
+     "rate": 1.0,
+     "wilson95": [
+      0.3424,
+      1.0
+     ]
+    },
+    "value_recall": {
+     "spec": {
+      "k": 2,
+      "n": 2,
+      "rate": 1.0,
+      "wilson95": [
+       0.3424,
+       1.0
+      ]
+     },
+     "b2": {
+      "k": 2,
+      "n": 2,
+      "rate": 1.0,
+      "wilson95": [
+       0.3424,
+       1.0
+      ]
+     },
+     "arm": {
+      "k": 2,
+      "n": 2,
+      "rate": 1.0,
+      "wilson95": [
+       0.3424,
+       1.0
+      ]
+     }
+    }
+   }
+  }
+ },
+ "location": {
+  "wrong": 8,
+  "classes": {
+   "no_spec": {
+    "n": 4,
+    "outside_round_trip": {
+     "with": 0,
+     "without": 4
+    },
+    "translator_refused": {
+     "with": 0,
+     "without": 4
+    }
+   },
+   "composition_execution": {
+    "n": 0,
+    "outside_round_trip": {
+     "with": 0,
+     "without": 0
+    },
+    "translator_refused": {
+     "with": 0,
+     "without": 0
+    }
+   },
+   "translation": {
+    "n": 0,
+    "outside_round_trip": {
+     "with": 0,
+     "without": 0
+    },
+    "translator_refused": {
+     "with": 0,
+     "without": 0
+    }
+   },
+   "extraction": {
+    "n": 4,
+    "outside_round_trip": {
+     "with": 2,
+     "without": 2
+    },
+    "translator_refused": {
+     "with": 0,
+     "without": 4
+    }
+   },
+   "missing_provision": {
+    "n": 0,
+    "outside_round_trip": {
+     "with": 0,
+     "without": 0
+    },
+    "translator_refused": {
+     "with": 0,
+     "without": 0
+    }
+   },
+   "association": {
+    "n": 0,
+    "outside_round_trip": {
+     "with": 0,
+     "without": 0
+    },
+    "translator_refused": {
+     "with": 0,
+     "without": 0
+    }
+   }
+  },
+  "composition_sub_kinds": {},
+  "association_sub_kinds": {},
+  "label_flags": {
+   "possible_label_issue": 2,
+   "key_value_off_schedule_pages": 0
+  }
+ },
+ "checks": {
+  "first": {
+   "specs": 4,
+   "by_kind": {
+    "schedule": {
+     "items": 4,
+     "codes": {
+      "ok": {
+       "k": 4,
+       "n": 4,
+       "rate": 1.0,
+       "wilson95": [
+        0.5101,
+        1.0
+       ]
+      }
+     }
+    },
+    "rates": {
+     "items": 4,
+     "codes": {
+      "ok": {
+       "k": 4,
+       "n": 4,
+       "rate": 1.0,
+       "wilson95": [
+        0.5101,
+        1.0
+       ]
+      }
+     }
+    },
+    "exceptions": {
+     "items": 9,
+     "codes": {
+      "ok": {
+       "k": 8,
+       "n": 9,
+       "rate": 0.8889,
+       "wilson95": [
+        0.565,
+        0.9801
+       ]
+      },
+      "quote_not_on_page": {
+       "k": 1,
+       "n": 9,
+       "rate": 0.1111,
+       "wilson95": [
+        0.0199,
+        0.435
+       ]
+      }
+     }
+    },
+    "ambiguities": {
+     "items": 2,
+     "codes": {
+      "ok": {
+       "k": 2,
+       "n": 2,
+       "rate": 1.0,
+       "wilson95": [
+        0.3424,
+        1.0
+       ]
+      }
+     }
+    }
+   },
+   "passes": {
+    "k": 3,
+    "n": 12,
+    "rate": 0.25,
+    "wilson95": [
+     0.0889,
+     0.5323
+    ]
+   }
+  },
+  "final": {
+   "specs": 8,
+   "by_kind": {
+    "schedule": {
+     "items": 8,
+     "codes": {
+      "ok": {
+       "k": 7,
+       "n": 8,
+       "rate": 0.875,
+       "wilson95": [
+        0.5291,
+        0.9776
+       ]
+      },
+      "quote_not_on_page": {
+       "k": 1,
+       "n": 8,
+       "rate": 0.125,
+       "wilson95": [
+        0.0224,
+        0.4709
+       ]
+      }
+     }
+    },
+    "seasons": {
+     "items": 6,
+     "codes": {
+      "ok": {
+       "k": 6,
+       "n": 6,
+       "rate": 1.0,
+       "wilson95": [
+        0.6097,
+        1.0
+       ]
+      }
+     }
+    },
+    "periods": {
+     "items": 6,
+     "codes": {
+      "quote_not_on_page": {
+       "k": 6,
+       "n": 6,
+       "rate": 1.0,
+       "wilson95": [
+        0.6097,
+        1.0
+       ]
+      }
+     }
+    },
+    "tiers": {
+     "items": 2,
+     "codes": {
+      "ok": {
+       "k": 2,
+       "n": 2,
+       "rate": 1.0,
+       "wilson95": [
+        0.3424,
+        1.0
+       ]
+      }
+     }
+    },
+    "rates": {
+     "items": 70,
+     "codes": {
+      "keyword_class_missing": {
+       "k": 1,
+       "n": 70,
+       "rate": 0.0143,
+       "wilson95": [
+        0.0025,
+        0.0766
+       ]
+      },
+      "ok": {
+       "k": 50,
+       "n": 70,
+       "rate": 0.7143,
+       "wilson95": [
+        0.5995,
+        0.8068
+       ]
+      },
+      "quote_not_on_page": {
+       "k": 11,
+       "n": 70,
+       "rate": 0.1571,
+       "wilson95": [
+        0.0901,
+        0.2599
+       ]
+      },
+      "value_not_in_quote": {
+       "k": 1,
+       "n": 70,
+       "rate": 0.0143,
+       "wilson95": [
+        0.0025,
+        0.0766
+       ]
+      },
+      "zero_exempt": {
+       "k": 7,
+       "n": 70,
+       "rate": 0.1,
+       "wilson95": [
+        0.0493,
+        0.1923
+       ]
+      }
+     }
+    },
+    "exceptions": {
+     "items": 16,
+     "codes": {
+      "ok": {
+       "k": 15,
+       "n": 16,
+       "rate": 0.9375,
+       "wilson95": [
+        0.7167,
+        0.9889
+       ]
+      },
+      "quote_not_on_page": {
+       "k": 1,
+       "n": 16,
+       "rate": 0.0625,
+       "wilson95": [
+        0.0111,
+        0.2833
+       ]
+      }
+     }
+    },
+    "cross_references": {
+     "items": 1,
+     "codes": {
+      "ok": {
+       "k": 1,
+       "n": 1,
+       "rate": 1.0,
+       "wilson95": [
+        0.2065,
+        1.0
+       ]
+      }
+     }
+    },
+    "ambiguities": {
+     "items": 6,
+     "codes": {
+      "ok": {
+       "k": 6,
+       "n": 6,
+       "rate": 1.0,
+       "wilson95": [
+        0.6097,
+        1.0
+       ]
+      }
+     }
+    }
+   },
+   "passes": {
+    "k": 5,
+    "n": 12,
+    "rate": 0.4167,
+    "wilson95": [
+     0.1933,
+     0.6805
+    ]
+   }
+  },
+  "signals": {
+   "wrong": {
+    "first": {
+     "k": 8,
+     "n": 8,
+     "rate": 1.0,
+     "wilson95": [
+      0.6756,
+      1.0
+     ]
+    },
+    "final": {
+     "k": 6,
+     "n": 8,
+     "rate": 0.75,
+     "wilson95": [
+      0.4093,
+      0.9285
+     ]
+    }
+   },
+   "correct": {
+    "first": {
+     "k": 0,
+     "n": 4,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.4899
+     ]
+    },
+    "final": {
+     "k": 1,
+     "n": 4,
+     "rate": 0.25,
+     "wilson95": [
+      0.0456,
+      0.6994
+     ]
+    }
+   }
+  },
+  "by_code": {
+   "keyword_class_missing": {
+    "wrong": {
+     "k": 1,
+     "n": 8,
+     "rate": 0.125,
+     "wilson95": [
+      0.0224,
+      0.4709
+     ]
+    },
+    "correct": {
+     "k": 0,
+     "n": 4,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.4899
+     ]
+    }
+   },
+   "quote_not_on_page": {
+    "wrong": {
+     "k": 2,
+     "n": 8,
+     "rate": 0.25,
+     "wilson95": [
+      0.0715,
+      0.5907
+     ]
+    },
+    "correct": {
+     "k": 1,
+     "n": 4,
+     "rate": 0.25,
+     "wilson95": [
+      0.0456,
+      0.6994
+     ]
+    }
+   },
+   "value_not_in_quote": {
+    "wrong": {
+     "k": 1,
+     "n": 8,
+     "rate": 0.125,
+     "wilson95": [
+      0.0224,
+      0.4709
+     ]
+    },
+    "correct": {
+     "k": 0,
+     "n": 4,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.4899
+     ]
+    }
+   }
+  }
+ },
+ "translation": {
+  "specs": 8,
+  "refusals": {},
+  "counts": {
+   "mid_month_rule": 0,
+   "holiday_dropped": 2,
+   "duplicate_rate": 0
+  },
+  "prices_summed": 0,
+  "too_many_periods": 0,
+  "untranslatable": 9,
+  "specs_untranslatable": 6
+ },
+ "resolver": {
+  "n": 12,
+  "holding_untranslatable": 6,
+  "refused": 0,
+  "fired": true
+ },
  "expansion": {
-  "stage1_status": "not run",
-  "ns_correct": null,
+  "stage1_status": "completed",
+  "ns_correct": 0,
   "ns_by_document": {},
-  "ns_documents": null,
-  "as_wrong": null,
-  "recall_k": null,
-  "recall_n": null,
+  "ns_documents": 0,
+  "as_wrong": 0,
+  "recall_k": 7,
+  "recall_n": 26,
   "expand": false,
-  "clause": "not evaluated (stage 1 not run)",
+  "clause": "rule not met",
   "control_queued": false
  },
  "money": {
@@ -316,6 +1955,13 @@
     "list_usd": 0.003348,
     "charged_usd": 0.003348,
     "billed_usd": 0.003003,
+    "billed_missing": 0
+   },
+   {
+    "name": "energy-spec-stage1",
+    "list_usd": 0.029752,
+    "charged_usd": 0.029752,
+    "billed_usd": 0.027015,
     "billed_missing": 0
    }
   ],
@@ -342,8 +1988,11 @@
   {
    "name": "energy-spec-stage1",
    "plan": "prereg/energy-spec-stage1-plan.json",
-   "status": "not run",
-   "rows": null
+   "status": "completed",
+   "rows": 12,
+   "replay_mismatches": 0,
+   "cache_misses": 0,
+   "cut_by_stop": 0
   },
   {
    "name": "energy-spec-stage2",

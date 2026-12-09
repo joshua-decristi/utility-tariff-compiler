@@ -41,44 +41,133 @@ Rules:
 
 ## 3. Stages
 
-P (paired instances): 0; jobs cut by the run's stop: 0.
+P (paired instances): 12; jobs cut by the run's stop: 0.
 
 | Stage | Source | Document | Never-solved, energy only | Never-solved, other | Always-solved | Other | Paired |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| stage1 | planned, C not run | 1 | 4 | 0 | 0 | 0 | — |
-| stage1 | planned, C not run | 5 | 4 | 0 | 0 | 0 | — |
-| stage1 | planned, C not run | 6 | 0 | 0 | 2 | 0 | — |
-| stage1 | planned, C not run | 7 | 0 | 0 | 2 | 0 | — |
-| stage1 | planned, C not run | all | 8 | 0 | 4 | 0 | 0 |
+| stage1 | completed | 1 | 4 | 0 | 0 | 0 | — |
+| stage1 | completed | 5 | 4 | 0 | 0 | 0 | — |
+| stage1 | completed | 6 | 0 | 0 | 2 | 0 | — |
+| stage1 | completed | 7 | 0 | 0 | 2 | 0 | — |
+| stage1 | completed | all | 8 | 0 | 4 | 0 | 12 |
 
 ## 4. Scorecard
 
-— (C not run)
+C: first output is the retry baseline's final output with its energy from the spec's attempt 0; final output is the retry baseline's final output with its energy from the latest spec that passed its schema; flagged when the spec's attempt 0 failed its format, schema, reference, evidence or translation checks, or got no reply. C's $ includes A's calls on the instance (C needs A's output).
+
+| Row | n | First-attempt accuracy | Final accuracy | Error detection | False flags | Correction (right→wrong) | Incorrect accepted (of all) | Runnable | Accepted | $ / compilation | $ / correct | Own $ / instance | Billed $ / correct | Calls stopped at max_tokens | Reasoning tokens / instance |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A: GLM effort high B2, whole document (primary) | 12 | 33.3% (4/12; 13.8–60.9%) | 33.3% (4/12; 13.8–60.9%) | 25.0% (2/8; 7.1–59.1%) | 0.0% (0/4; 0.0–49.0%) | 0.0% (0/8; 0.0–32.4%) · r→w 0 | — | 100.0% (12/12; 75.8–100.0%) | — | $0.001573 | $0.004720 | $0.001573 | $0.004507 | 0 | 903.166666667 |
+| B: Model-defined scopes (segmented; the existing workers' pages) | 12 | 27.3% (3/11; 9.7–56.6%) · 1 left out | 33.3% (4/12; 13.8–60.9%) | 12.5% (1/8; 2.2–47.1%) · 1 left out | 100.0% (3/3; 43.9–100.0%) · 1 left out | 0.0% (0/8; 0.0–32.4%) · r→w 0 · 1 left out | — | 91.7% (11/12; 64.6–98.5%) | — | $0.001532 | $0.004597 | $0.000635 | $0.001782 | 0 | 1906.333333333 |
+| C: Energy spec, whole document | 12 | 33.3% (4/12; 13.8–60.9%) | 33.3% (4/12; 13.8–60.9%) | 100.0% (8/8; 67.6–100.0%) | 0.0% (0/4; 0.0–49.0%) | 0.0% (0/8; 0.0–32.4%) · r→w 0 | — | 100.0% (12/12; 75.8–100.0%) | — | $0.004332 | $0.012995 | $0.002758 | $0.012012 | 0 | 2648.75 |
+
+Dashes and left-out instances:
+
+- B2 does not abstain: every output is returned: A: GLM effort high B2, whole document (primary) (Incorrect accepted as valid, Incorrect accepted, of all, Coverage: accepted)
+- a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together: B: Model-defined scopes (segmented; the existing workers' pages) (First-attempt accuracy, Error detection, False flags, Correction)
+- the scoped arms do not abstain: every assembled output is scored: B: Model-defined scopes (segmented; the existing workers' pages) (Incorrect accepted as valid, Incorrect accepted, of all, Coverage: accepted)
+- the energy-spec arm does not abstain: every composed output is scored: C: Energy spec, whole document (Incorrect accepted as valid, Incorrect accepted, of all, Coverage: accepted)
 
 ## 5. Accuracy
 
-— (C not run)
+### All
+
+| Row | n | Correct | Energy correct | Regressions | Gains | McNemar one-sided p | Output tokens / instance | $ / compilation | $ / correct |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A: GLM effort high B2, whole document (primary) | 12 | 33.3% (4/12; 13.8–60.9%) | 33.3% (4/12; 13.8–60.9%) | — | — | — | 1814.75 | $0.001573 | $0.004720 |
+| B: Model-defined scopes (segmented; the existing workers' pages) | 12 | 33.3% (4/12; 13.8–60.9%) | 33.3% (4/12; 13.8–60.9%) | 0 | 0 | 1.0000 | 2793.5 | $0.001532 | $0.004597 |
+| C: Energy spec, whole document | 12 | 33.3% (4/12; 13.8–60.9%) | 33.3% (4/12; 13.8–60.9%) | 0 | 0 | 1.0000 | 6817.166666667 | $0.004332 | $0.012995 |
+| C/fb: Energy spec, B2 energy kept when untranslated | 12 | 33.3% (4/12; 13.8–60.9%) | 33.3% (4/12; 13.8–60.9%) | 0 | 0 | 1.0000 | 6817.166666667 | $0.004332 | $0.012995 |
+
+### Never solved
+
+| Row | n | Correct | Energy correct | Regressions | Gains | McNemar one-sided p | Output tokens / instance | $ / compilation | $ / correct |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A: GLM effort high B2, whole document (primary) | 8 | 0.0% (0/8; 0.0–32.4%) | 0.0% (0/8; 0.0–32.4%) | — | — | — | 2295.125 | $0.001864 | — |
+| B: Model-defined scopes (segmented; the existing workers' pages) | 8 | 0.0% (0/8; 0.0–32.4%) | 0.0% (0/8; 0.0–32.4%) | 0 | 0 | 1.0000 | 3662.0 | $0.001742 | — |
+| C: Energy spec, whole document | 8 | 0.0% (0/8; 0.0–32.4%) | 0.0% (0/8; 0.0–32.4%) | 0 | 0 | 1.0000 | 9690.125 | $0.005488 | — |
+| C/fb: Energy spec, B2 energy kept when untranslated | 8 | 0.0% (0/8; 0.0–32.4%) | 0.0% (0/8; 0.0–32.4%) | 0 | 0 | 1.0000 | 9690.125 | $0.005488 | — |
+
+### Always solved
+
+| Row | n | Correct | Energy correct | Regressions | Gains | McNemar one-sided p | Output tokens / instance | $ / compilation | $ / correct |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A: GLM effort high B2, whole document (primary) | 4 | 100.0% (4/4; 51.0–100.0%) | 100.0% (4/4; 51.0–100.0%) | — | — | — | 854.0 | $0.000991 | $0.000991 |
+| B: Model-defined scopes (segmented; the existing workers' pages) | 4 | 100.0% (4/4; 51.0–100.0%) | 100.0% (4/4; 51.0–100.0%) | 0 | 0 | 1.0000 | 1056.5 | $0.001113 | $0.001113 |
+| C: Energy spec, whole document | 4 | 100.0% (4/4; 51.0–100.0%) | 100.0% (4/4; 51.0–100.0%) | 0 | 0 | 1.0000 | 1071.25 | $0.002020 | $0.002020 |
+| C/fb: Energy spec, B2 energy kept when untranslated | 4 | 100.0% (4/4; 51.0–100.0%) | 100.0% (4/4; 51.0–100.0%) | 0 | 0 | 1.0000 | 1071.25 | $0.002020 | $0.002020 |
+
+### Other
+
+| Row | n | Correct | Energy correct | Regressions | Gains | McNemar one-sided p | Output tokens / instance | $ / compilation | $ / correct |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A: GLM effort high B2, whole document (primary) | 0 | 0/0 | 0/0 | — | — | — | — | — | — |
+| B: Model-defined scopes (segmented; the existing workers' pages) | 0 | 0/0 | 0/0 | 0 | 0 | 1.0000 | — | — | — |
+| C: Energy spec, whole document | 0 | 0/0 | 0/0 | 0 | 0 | 1.0000 | — | — | — |
+| C/fb: Energy spec, B2 energy kept when untranslated | 0 | 0/0 | 0/0 | 0 | 0 | 1.0000 | — | — | — |
 
 ## 6. Spec facts
 
-— (C not run)
+| Document | n | First spec recall | First spec precision | Final spec recall | Final spec precision | A fact recall | C fact recall | Spec value recall | A value recall | C value recall |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| all | 12 | 15.4% (4/26; 6.2–33.5%) | 100.0% (4/4; 51.0–100.0%) | 26.9% (7/26; 13.7–46.1%) | 53.8% (7/13; 29.1–76.8%) | 26.9% (7/26; 13.7–46.1%) | 26.9% (7/26; 13.7–46.1%) | 30.8% (8/26; 16.5–50.0%) | 50.0% (13/26; 32.1–67.9%) | 30.8% (8/26; 16.5–50.0%) |
+| 1 | 4 | 0.0% (0/10; 0.0–27.8%) | 0/0 | 30.0% (3/10; 10.8–60.3%) | 42.9% (3/7; 15.8–75.0%) | 30.0% (3/10; 10.8–60.3%) | 30.0% (3/10; 10.8–60.3%) | 30.0% (3/10; 10.8–60.3%) | 40.0% (4/10; 16.8–68.7%) | 30.0% (3/10; 10.8–60.3%) |
+| 5 | 4 | 0.0% (0/12; 0.0–24.2%) | 0/0 | 0.0% (0/12; 0.0–24.2%) | 0.0% (0/2; 0.0–65.8%) | 0.0% (0/12; 0.0–24.2%) | 0.0% (0/12; 0.0–24.2%) | 8.3% (1/12; 1.5–35.4%) | 41.7% (5/12; 19.3–68.0%) | 8.3% (1/12; 1.5–35.4%) |
+| 6 | 2 | 100.0% (2/2; 34.2–100.0%) | 100.0% (2/2; 34.2–100.0%) | 100.0% (2/2; 34.2–100.0%) | 100.0% (2/2; 34.2–100.0%) | 100.0% (2/2; 34.2–100.0%) | 100.0% (2/2; 34.2–100.0%) | 100.0% (2/2; 34.2–100.0%) | 100.0% (2/2; 34.2–100.0%) | 100.0% (2/2; 34.2–100.0%) |
+| 7 | 2 | 100.0% (2/2; 34.2–100.0%) | 100.0% (2/2; 34.2–100.0%) | 100.0% (2/2; 34.2–100.0%) | 100.0% (2/2; 34.2–100.0%) | 100.0% (2/2; 34.2–100.0%) | 100.0% (2/2; 34.2–100.0%) | 100.0% (2/2; 34.2–100.0%) | 100.0% (2/2; 34.2–100.0%) | 100.0% (2/2; 34.2–100.0%) |
 
 ## 7. Failure location
 
-— (C not run)
+Wrong C final outputs: 8. Facts come from the resolved spec, so a translator fault on a construct the round trip does not exercise (dated seasons, rest_of_day, size_kwh, cents, holidays) shows as extraction, missing provision or association, not translation; the outside-round-trip flag marks those outputs.
+
+| Class | n | Outside round trip (with / without) | Translator refused (with / without) |
+| --- | --- | --- | --- |
+| no_spec | 4 | 0 / 4 | 0 / 4 |
+| composition_execution | 0 | 0 / 0 | 0 / 0 |
+| translation | 0 | 0 / 0 | 0 / 0 |
+| extraction | 4 | 2 / 2 | 0 / 4 |
+| missing_provision | 0 | 0 / 0 | 0 / 0 |
+| association | 0 | 0 / 0 | 0 / 0 |
+
+- Composition sub-kinds: —.
+- Association sub-kinds: —.
+- Possible label issue: 2; of them, key value off the schedule pages: 0.
 
 ## 8. Checks
 
-— (C not run)
+Attempt 0: 4 specs; passes every check 25.0% (3/12; 8.9–53.2%).
+- schedule (4 items): ok 100.0% (4/4; 51.0–100.0%)
+- rates (4 items): ok 100.0% (4/4; 51.0–100.0%)
+- exceptions (9 items): ok 88.9% (8/9; 56.5–98.0%), quote_not_on_page 11.1% (1/9; 2.0–43.5%)
+- ambiguities (2 items): ok 100.0% (2/2; 34.2–100.0%)
+
+Final: 8 specs; passes every check 41.7% (5/12; 19.3–68.0%).
+- schedule (8 items): ok 87.5% (7/8; 52.9–97.8%), quote_not_on_page 12.5% (1/8; 2.2–47.1%)
+- seasons (6 items): ok 100.0% (6/6; 61.0–100.0%)
+- periods (6 items): quote_not_on_page 100.0% (6/6; 61.0–100.0%)
+- tiers (2 items): ok 100.0% (2/2; 34.2–100.0%)
+- rates (70 items): keyword_class_missing 1.4% (1/70; 0.3–7.7%), ok 71.4% (50/70; 59.9–80.7%), quote_not_on_page 15.7% (11/70; 9.0–26.0%), value_not_in_quote 1.4% (1/70; 0.3–7.7%), zero_exempt 10.0% (7/70; 4.9–19.2%)
+- exceptions (16 items): ok 93.8% (15/16; 71.7–98.9%), quote_not_on_page 6.2% (1/16; 1.1–28.3%)
+- cross_references (1 items): ok 100.0% (1/1; 20.7–100.0%)
+- ambiguities (6 items): ok 100.0% (6/6; 61.0–100.0%)
+
+As signals: of wrong C outputs, flagged on attempt 0 100.0% (8/8; 67.6–100.0%), final spec failing a check or missing 75.0% (6/8; 40.9–92.9%); of correct ones, 0.0% (0/4; 0.0–49.0%) and 25.0% (1/4; 4.6–69.9%).
+
+| Code (final spec) | Among wrong | Among correct |
+| --- | --- | --- |
+| keyword_class_missing | 12.5% (1/8; 2.2–47.1%) | 0.0% (0/4; 0.0–49.0%) |
+| quote_not_on_page | 25.0% (2/8; 7.1–59.1%) | 25.0% (1/4; 4.6–69.9%) |
+| value_not_in_quote | 12.5% (1/8; 2.2–47.1%) | 0.0% (0/4; 0.0–49.0%) |
 
 ## 9. Translation
 
-— (C not run)
-- Resolver trigger: not evaluated (stage 1 not run).
+- Final specs 8; translator refusals: —.
+- Counts: mid_month_rule 0, holiday_dropped 2, duplicate_rate 0; prices summed 0; too many periods 0; untranslatable items 9 in 6 final specs.
+- Resolver trigger (stage 1): 6 of 12 final specs hold an untranslatable item (fires at 3): fired; final specs refused by the translator or the composition, not in the trigger: 0.
 
 ## 10. Expansion, money and runs
 
-- Expansion: not evaluated (stage 1 not run).
+- Expansion: no (rule not met). Never-solved correct 0 in 0 documents (by document: —); always-solved wrong 0; final spec pooled fact recall 7/26.
 
 Sub-budget $1.50.
 - stage1 sizing: rep_usd $0.003348, representative_spend_usd $0.003348, available_usd $1.496652, sized_usd $0.060637
@@ -86,9 +175,10 @@ Sub-budget $1.50.
 | Run | List $ | Ledger charge $ | Provider billed $ |
 | --- | --- | --- | --- |
 | `energy-spec-rep` | $0.003348 | $0.003348 | $0.003003 |
+| `energy-spec-stage1` | $0.029752 | $0.029752 | $0.027015 |
 
 | Plan | Status | Rows | Replay mismatches | Cache misses | Cut by the run's stop |
 | --- | --- | --- | --- | --- | --- |
 | `prereg/energy-spec-rep-plan.json` | completed | 1 | 0 | 0 | 0 |
-| `prereg/energy-spec-stage1-plan.json` | not run | — | — | — | — |
+| `prereg/energy-spec-stage1-plan.json` | completed | 12 | 0 | 0 | 0 |
 | `prereg/energy-spec-stage2-plan.json` | not written | — | — | — | — |

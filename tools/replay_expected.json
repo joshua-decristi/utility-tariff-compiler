@@ -1,5 +1,5 @@
 {
- "about": "The response cache's key count and the number of saved call keys when the paid replies were last backed up (backup/spec-rep-paid-replies.tar, sha256 1940af18b980fb880914c248efef16bbe65b9225fca71c6138dcc8082cadcfd6, after the energy-specification representative run added 2 keys to the 5767 of backup/scoped-holdout-paid-replies.tar). tools/replay_check.py requires both to be equal now.",
- "cache_keys": 5769,
+ "about": "The response cache's key count and the number of saved call keys when the paid replies were last backed up (backup/spec-stage1-paid-replies.tar, sha256 8d3536c1d8ed0f779c7b96be99f9e3b30dd10ca53b9426aebada275372c03f18, after the energy-specification stage-1 run added 18 keys to the 5769 of backup/spec-rep-paid-replies.tar). tools/replay_check.py requires both to be equal now.",
+ "cache_keys": 5787,
  "saved_keys": 715
 }
