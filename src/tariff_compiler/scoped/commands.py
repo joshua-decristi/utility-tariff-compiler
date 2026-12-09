@@ -1,5 +1,6 @@
 """The scoped arms' commands, wired to the pinned bench, the extracted pages and the committed plans. Plans ($0, each
-written once to ``prereg/``, or under ``--out``): ``utc plan-scoped-representative``. A scoped plan runs through ``utc
+written once to ``prereg/``, or under ``--out``): ``utc plan-scoped-representative``, then, once the representative
+runs are in, ``utc plan-scoped-subset``. A scoped plan runs through ``utc
 dev-run --plan`` (``run``) and is scored at $0 through ``utc dev-score --plan`` (``score``). Outputs are names, counts
 and money only.
 """
@@ -35,8 +36,10 @@ def sources(root: Path | None = None) -> plans.Sources:
     """The committed files under ``root`` (default the project root) on the pinned bench."""
     root = paths.ROOT if root is None else root
     bench = wiring.pinned_bench()
+    utilities = holdout.holdout_utilities(root)
+    held = [r["label"] for r in preflight.dev_checked(bench)[0] if str(r["eiaid"]) in utilities]
     return plans.load_sources(root, bench.split["sha256"], {r["label"]: r for r in bench.rows},
-                              spike_wiring.pages_loader(), lambda row: wiring.row_descriptor(dict(row)))
+                              spike_wiring.pages_loader(), lambda row: wiring.row_descriptor(dict(row)), held)
 
 
 def clean_prompt(src: plans.Sources) -> None:
@@ -63,6 +66,7 @@ def _write(written: dict[str, dict[str, Any]], src: plans.Sources, out_root: Pat
         out[name] = {"path": str(target), "n": len(plan["instances"]), "worst_case_usd": plan["worst_case_usd"],
                      "per_instance_cap_usd": plan["per_instance_cap_usd"], "slice_usd": plan["slice_usd"],
                      "page_source": plan["page_source"],
+                     **({"sized_usd": plan["sizing"]["sized_usd"]} if "sizing" in plan else {}),
                      "problems": plans.validate_scoped_plan(plan, src.root, src.split_sha256)}
     return out
 
@@ -73,6 +77,20 @@ def plan_representative(out_root: Path | None = None, src: plans.Sources | None 
     src = sources() if src is None else src
     clean_prompt(src)
     return {"plans": _write(plans.build_representative_plans(src), src, out_root)}
+
+
+def plan_subset(out_root: Path | None = None, src: plans.Sources | None = None) -> dict[str, Any]:
+    """$0, once the representative runs are in: the subset plans the sizing rule keeps, in sequence order, sized from
+    the representative runs' measured cost. Refuses as ``plans.measure`` and ``plans.size`` do, and a prompt holding
+    document text."""
+    src = sources() if src is None else src
+    measured = plans.measure(src)
+    clean_prompt(src)
+    written = plans.build_subset_plans(src, measured)
+    sizing = next(iter(written.values()))["sizing"]
+    totals = {k: sizing[k] for k in ("representative_spend_usd", "holdout_reserve_usd", "n_holdout", "available_usd",
+                                     "shrink_steps", "n", "cost_usd", "measured_at_worst")}
+    return {"sizing": totals, "plans": _write(written, src, out_root)}
 
 
 def run(deps: dev_run.RunDeps, *, resume: bool, workers: int) -> dict[str, Any]:

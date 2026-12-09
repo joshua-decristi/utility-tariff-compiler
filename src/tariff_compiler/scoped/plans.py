@@ -9,12 +9,17 @@ An instance entry holds its IDs, its group, its pages and page source, the exist
 request-size estimates its worst cases come from, whether its control job is free (its request is the comparator's,
 replayed from the cache) and its job worst case under every arm. Entries are the same in every arm's plan.
 
-This module reads call records of the existing workers' runs (their page lists and Locate $), documents and plans;
-never the answer key.
+Subset plans are sized from the representative runs' measured cost (``measure``, ``size``): a cell (arm, group) is its
+representative job's $ scaled to the group's mean request size; the cells kept and the short N are what fits the
+sub-budget less the representative spend and the holdout reserve, shrinking long cells first.
+
+This module reads call records of the existing workers' runs (their page lists and Locate $) and of the representative
+runs (statuses, tokens and charges), documents and plans; never the answer key nor a reply.
 """
 
 from __future__ import annotations
 
+import copy
 import json
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
@@ -31,9 +36,9 @@ from tariff_compiler.devrun import reasoning_plans
 from tariff_compiler.llm.client import estimate_prompt_tokens
 from tariff_compiler.llm.template import Descriptor
 from tariff_compiler.retrieval import oracle
-from tariff_compiler.runs import preflight
+from tariff_compiler.runs import lifecycle, preflight, records
 from tariff_compiler.runs.preflight import RunRefused
-from tariff_compiler.scoped import decompose, parts
+from tariff_compiler.scoped import decompose, job, parts
 
 EXPERIMENT = "scoped_workers"
 SUB_BUDGET_USD = 1.50
@@ -48,13 +53,13 @@ MARGIN = 1.5
 N_CAP = 39
 N_FLOOR = 10
 PROMPT = "prereg/scoped-prompt-v0.md"
-PLAN_KINDS = ("representative",)
+PLAN_KINDS = ("representative", "subset")
 COMPARATOR = {g: reasoning_plans.plan_file(reasoning_plans.subset_name(GLM, g)) for g in GROUPS}
 WORKERS_RUN = {"tune": "runs/workers-tune", "holdout": "runs/workers-holdout"}
 WORKERS_RECORD = "deepseek.json"  # the existing workers' record file name under calls/<label>/
 PAGE_SOURCES = ("whole_document", "located", "bm25_fallback")
 IDS = ("label", "eiaid", "doc_sha256", "complexity", "approx_tokens", "n_pages")
-SHRINK_STEPS = (("model", "long"), ("fixed", "long"), ("typed", "long"), ("control", "long"))
+SHRINK_STEPS = ((("model", "long"),), (("fixed", "long"),), (("typed", "long"), ("control", "long")))  # cells dropped
 SEQUENCE = (("typed", "short"), ("fixed", "short"), ("model", "short"), ("control", "short"), ("typed", "long"),
             ("control", "long"), ("fixed", "long"), ("model", "long"))
 
@@ -236,6 +241,7 @@ class Sources:
     rows: Mapping[str, Mapping[str, Any]]
     pages_of: Callable[[str], list[str]]
     descriptor_of: Callable[[Mapping[str, Any]], Descriptor]
+    holdout_labels: tuple[str, ...] = ()  # the dev holdout instances passing the dev check, sha256(label) order
 
     def labels(self, group: str) -> list[str]:
         """The group's population in sha256(label) order."""
@@ -256,13 +262,14 @@ def read_record(root: Path, run: str, label: str) -> dict[str, Any] | None:
     return _json(path) if path.is_file() else None
 
 
-def load_sources(root: Path, split_sha256: str, rows: Mapping[str, Mapping[str, Any]],
-                 pages_of: Callable[[str], list[str]], descriptor_of: Callable[[Mapping[str, Any]], Descriptor]
-                 ) -> Sources:
+def load_sources(root: Path, split_sha256: str, rows: Mapping[str, Mapping[str, Any]],  # noqa: PLR0913
+                 pages_of: Callable[[str], list[str]], descriptor_of: Callable[[Mapping[str, Any]], Descriptor],
+                 holdout_labels: Sequence[str] = ()) -> Sources:
     baselines = _json(root / plan_mod.PLAN_FILE)
     return Sources(root, split_sha256, {g: _json(root / COMPARATOR[g]) for g in GROUPS}, baselines,
                    holdout.holdout_utilities(root), parts.load(root / PROMPT),
-                   ir_prompt.load_template(root / baselines["prompt"]["path"]), rows, pages_of, descriptor_of)
+                   ir_prompt.load_template(root / baselines["prompt"]["path"]), rows, pages_of, descriptor_of,
+                   tuple(sorted(holdout_labels, key=plan_mod.sha_order)))
 
 
 # --- page source and entries ----------------------------------------------------------------------------------------
@@ -412,6 +419,193 @@ def build_representative_plans(src: Sources) -> dict[str, dict[str, Any]]:
     return {rep_name(arm): _plan(src, arm, "representative", None, instances) for arm in ARMS}
 
 
+# --- measured cost, sizing and the subset plans ---------------------------------------------------------------------
+
+Cells = Mapping[tuple[str, str], float]  # (arm, group) -> $ of one job
+
+
+@dataclass(frozen=True)
+class Measured:
+    """What the representative runs give the sizing rule: the cells, the spend those runs made, the holdout reserve
+    and the $ left for the subsets, the jobs measured at their worst case (per arm), each group's entries in
+    sha256(label) order, and the representative plans' sha256 and run states."""
+
+    cells: dict[tuple[str, str], float]
+    representative_spend_usd: float
+    holdout_reserve_usd: float
+    available_usd: float
+    n_holdout: int
+    at_worst: dict[str, dict[str, int]]
+    entries: dict[str, list[dict[str, Any]]]
+    representative_plans: dict[str, str]
+    representative_runs: dict[str, dict[str, Any]]
+
+
+def _list_usd(attempt: Mapping[str, Any]) -> float:
+    return reasoning_plans.price_of(MODEL).usage_usd(attempt.get("prompt_tokens") or 0,
+                                                     attempt.get("completion_tokens") or 0)
+
+
+def _paid_usd(attempt: Mapping[str, Any]) -> float:
+    return max(float(attempt.get("charged_usd") or 0.0), _list_usd(attempt))
+
+
+def cell_usd(job_usd: float, rep_est: int, mean_est: float) -> float:
+    """A cell: its representative job's $ scaled up (never down) by the group's mean request size over the
+    representative's."""
+    return round(job_usd * max(1.0, mean_est / rep_est), 9)
+
+
+def holdout_reserve(cells: Cells, n_holdout: int) -> float:
+    """1.5 x the holdout count x the dearest new arm's short cell."""
+    return round(MARGIN * n_holdout * max(cells[arm, "short"] for arm in NEW_ARMS), 6)
+
+
+Job = tuple[str, Mapping[str, Any], Mapping[str, Any]]  # (arm, plan instance, its job record)
+
+
+def _representative_jobs(root: Path) -> tuple[list[Job], dict[str, str], dict[str, dict[str, Any]]]:
+    """Every representative job with its record, the plans' sha256 and the runs' states. Refuses
+    ``representative_plans_missing``, ``representative_run_missing`` and ``representative_incomplete`` (a plan
+    instance with no record, or a record holding a call cut by the run's stop)."""
+    names = {arm: rep_name(arm) for arm in ARMS}
+    if missing := [n for n in names.values() if not (root / plan_file(n)).is_file()]:
+        raise RunRefused("representative_plans_missing", missing)
+    jobs: list[Job] = []
+    shas, runs = {}, {}
+    for arm, name in names.items():
+        path = root / plan_file(name)
+        plan = _json(path)
+        shas[name] = sha256_file(path)
+        marker = lifecycle.read_marker(root / plan["run_dir"])
+        if marker is None:
+            raise RunRefused("representative_run_missing", name)
+        runs[name] = {"status": marker.get("status"), "plan_sha256": marker.get("plan_sha256")}
+        recs = {r["label"]: r for r in records.load(root / plan["run_dir"]) if r.get("arm") == arm}
+        for inst in plan["instances"]:
+            rec = recs.get(inst["label"])
+            if rec is None or any(job.stopped(c) for c in rec["calls"]):
+                raise RunRefused("representative_incomplete", {"plan": name, "has_record": rec is not None})
+            jobs.append((arm, inst, rec))
+    return jobs, shas, runs
+
+
+def _charged_over_list(jobs: Sequence[Job]) -> list[str]:
+    """The arms whose live ok attempts were charged more than 1.01 times their list $ in total."""
+    totals: dict[str, list[float]] = {}
+    for arm, _, rec in jobs:
+        for a in job.saved_attempts(rec):
+            if a["status"] == "ok" and not a.get("cached"):
+                t = totals.setdefault(arm, [0.0, 0.0])
+                t[0] += float(a.get("charged_usd") or 0.0)
+                t[1] += _list_usd(a)
+    return [arm for arm in ARMS if arm in totals and totals[arm][0] > 1.01 * totals[arm][1]]
+
+
+def measure(src: Sources) -> Measured:
+    """The representative runs measured for the sizing rule (records read in batch; nothing per item returned).
+    A job's $ is its ok attempts' $ (each at the larger of charge and list price, cached ones counted); a job with a
+    failed call is measured at its job worst case, one with a call refused by its own cap at its ok $ plus its job
+    worst case. The spend is every ok attempt's $ plus each job with a failed call at its worst case (its
+    reservation stays held). Refuses as ``_representative_jobs`` does, then ``charged_over_list_price``."""
+    jobs, shas, runs = _representative_jobs(src.root)
+    if over := _charged_over_list(jobs):
+        raise RunRefused("charged_over_list_price", over)
+    spend = 0.0
+    measured: dict[tuple[str, str], float] = {}
+    at_worst = {arm: {"measured_at_worst_failed": 0, "measured_with_worst_cap_refused": 0} for arm in ARMS}
+    for arm, inst, rec in jobs:
+        worst = float(inst["worst_usd"][arm])
+        ok = sum(_paid_usd(a) for a in job.saved_attempts(rec) if a["status"] == "ok")
+        failed = any(c["status"] == "failed" for c in rec["calls"])
+        capped = any(c["status"] == "refused" for c in rec["calls"])  # only its own cap: a stop was refused above
+        spend += ok + (worst if failed else 0.0)
+        if capped:
+            at_worst[arm]["measured_with_worst_cap_refused"] += 1
+        elif failed:
+            at_worst[arm]["measured_at_worst_failed"] += 1
+        measured[arm, inst["group"]] = round(ok + worst if capped else worst if failed else ok, 9)
+    by_group = {g: entries(src, src.labels(g), WORKERS_RUN["tune"]) for g in GROUPS}
+    reps = src.representatives()
+    cells: dict[tuple[str, str], float] = {}
+    for g in GROUPS:
+        rep_est = next(e["prompt_tokens_est"] for e in by_group[g] if e["label"] == reps[g])
+        mean_est = sum(e["prompt_tokens_est"] for e in by_group[g]) / len(by_group[g])
+        for arm in ARMS:
+            cells[arm, g] = cell_usd(measured[arm, g], rep_est, mean_est)
+    reserve = holdout_reserve(cells, len(src.holdout_labels))
+    rep_spend = round(spend, 9)
+    return Measured(cells, rep_spend, reserve, round(SUB_BUDGET_USD - rep_spend - reserve, 6),
+                    len(src.holdout_labels), at_worst, by_group, shas, runs)
+
+
+def _paid_jobs(cell: tuple[str, str], n: int, free: Mapping[str, Sequence[bool]]) -> int:
+    """Jobs of the cell's first N that are paid: all of them, but for the control its non-free ones."""
+    arm, g = cell
+    return n if arm != "control" else sum(not f for f in free[g][:n])
+
+
+def _cost(cells: Cells, kept: Sequence[tuple[str, str]], n: Mapping[str, int],
+          free: Mapping[str, Sequence[bool]]) -> float:
+    return round(sum(MARGIN * cells[c] * _paid_jobs(c, n[c[1]], free) for c in kept), 6)
+
+
+def size(cells: Cells, free: Mapping[str, Sequence[bool]], available_usd: float) -> dict[str, Any]:
+    """The sizing rule. ``free``: per group, whether each of its population's control jobs is free, in sha256(label)
+    order. Starts with every cell at its group's whole population (at most 39); while the cost passes the available
+    $, applies the next shrink step (drop model long; fixed long; typed and control long; then the largest short N
+    from 10 that fits). Returns the inputs, the steps applied, N per group kept, the cost and the kept cells in
+    sequence order with their N and sized $. Refuses ``subset_unaffordable`` when no short N from 10 fits."""
+    kept = [c for c in SEQUENCE if c in cells]
+    n = {g: min(N_CAP, len(free[g])) for g in GROUPS}
+    steps: list[str] = []
+    for drop in SHRINK_STEPS:
+        if _cost(cells, kept, n, free) <= available_usd:
+            break
+        kept = [c for c in kept if c not in drop]
+        steps.append("+".join(f"{arm}-{g}" for arm, g in drop))
+    if _cost(cells, kept, n, free) > available_usd:
+        fits = [k for k in range(N_FLOOR, n["short"] + 1) if _cost(cells, kept, n | {"short": k}, free)
+                <= available_usd]
+        if not fits:
+            raise RunRefused("subset_unaffordable", {"available_usd": available_usd, "shrink_steps": steps})
+        n["short"] = max(fits)
+        steps.append("n_short")
+    groups = {g for _, g in kept}
+    return {"cells": {arm: {g: cells[arm, g] for g in GROUPS if (arm, g) in cells} for arm in ARMS
+                      if any((arm, g) in cells for g in GROUPS)},
+            "free": {g: list(free[g]) for g in GROUPS}, "available_usd": available_usd, "margin": MARGIN,
+            "shrink_steps": steps, "n": {g: n[g] for g in GROUPS if g in groups},
+            "cost_usd": _cost(cells, kept, n, free),
+            "sequence": [{"name": subset_name(arm, g), "arm": arm, "group": g, "n": n[g],
+                          "sized_usd": _cost(cells, [(arm, g)], n, free)} for arm, g in kept]}
+
+
+def cells_of_json(cells: Mapping[str, Mapping[str, float]]) -> dict[tuple[str, str], float]:
+    """A plan's ``sizing.cells`` (arm -> group -> $) as ``size`` takes them."""
+    return {(arm, g): usd for arm, by in cells.items() for g, usd in by.items()}
+
+
+def build_subset_plans(src: Sources, measured: Measured) -> dict[str, dict[str, Any]]:
+    """One plan per kept cell, in sequence order, by name: the first N of its group in sha256(label) order, its sized
+    $, the available $ as its slice and the holdout reserve held back. Refuses as ``size`` does."""
+    free = {g: [e["free"] for e in measured.entries[g]] for g in GROUPS}
+    sized = size(measured.cells, free, measured.available_usd)
+    block = sized | {"representative_spend_usd": measured.representative_spend_usd,
+                     "holdout_reserve_usd": measured.holdout_reserve_usd, "n_holdout": measured.n_holdout,
+                     "measured_at_worst": measured.at_worst, "representative_plans": measured.representative_plans,
+                     "representative_runs": measured.representative_runs}
+    out = {}
+    for item in sized["sequence"]:
+        plan = _plan(src, item["arm"], "subset", item["group"],
+                     copy.deepcopy(measured.entries[item["group"]][:item["n"]]))
+        plan["slice_usd"] = measured.available_usd
+        plan["holdout_reserve_usd"] = measured.holdout_reserve_usd
+        plan["sizing"] = copy.deepcopy(block) | {"sized_usd": item["sized_usd"]}
+        out[item["name"]] = plan
+    return out
+
+
 # --- the validator --------------------------------------------------------------------------------------------------
 
 def _scoped(plan: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -431,14 +625,45 @@ def _prompt_problems(plan: Mapping[str, Any], root: Path) -> list[str]:
     return problems
 
 
+def _population(comparators: Mapping[str, Mapping[str, Any]], group: str) -> list[str]:
+    return sorted((i["label"] for i in comparators[group]["instances"]), key=plan_mod.sha_order)
+
+
+def _sizing(plan: Mapping[str, Any]) -> Mapping[str, Any]:
+    block = plan.get("sizing")
+    return block if isinstance(block, Mapping) else {}
+
+
+def _sized(plan: Mapping[str, Any]) -> dict[str, Any] | None:
+    """The sizing rule re-run on a subset plan's own cells, free jobs and available $ (None when it cannot be)."""
+    s: Any = plan.get("sizing")
+    try:
+        return size(cells_of_json(s["cells"]), s["free"], s["available_usd"])
+    except (RunRefused, KeyError, TypeError, AttributeError, ValueError):
+        return None
+
+
+def _rule_labels(plan: Mapping[str, Any], comparators: Mapping[str, Mapping[str, Any]]) -> list[str] | None:
+    """The labels the plan's kind gives, in order: the long then the short representative; for a subset, the first N
+    of its group's population, N from its sizing re-run."""
+    if plan.get("kind") == "representative":
+        rep = comparators["long"]["reasoning_effort"]["representative"]
+        return [rep["long"]["label"], rep["short"]["label"]]
+    group = _scoped(plan).get("group")
+    sized = _sized(plan)
+    if group not in GROUPS or sized is None or group not in sized["n"]:
+        return None
+    return _population(comparators, str(group))[:sized["n"][group]]
+
+
 def _entry_problems(plan: Mapping[str, Any], root: Path, comparators: Mapping[str, Mapping[str, Any]]) -> list[str]:
-    """The instances' IDs and groups the comparator's, their pages the records', their money recomputed."""
+    """The instances the plan's kind gives, with the comparator's IDs and groups; their pages the records', their
+    money recomputed."""
     problems = []
     instances = plan.get("instances") or []
     expected = {i["label"]: (g, {k: i.get(k) for k in IDS}) for g in GROUPS for i in comparators[g]["instances"]}
-    rep = comparators["long"]["reasoning_effort"]["representative"]
     labels = [i.get("label") for i in instances]
-    if labels != [rep["long"]["label"], rep["short"]["label"]] or any(
+    if labels != _rule_labels(plan, comparators) or any(
             (i.get("group"), {k: i.get(k) for k in IDS}) != expected.get(str(i.get("label"))) for i in instances):
         problems.append("instances_not_the_rule's")
     run = WORKERS_RUN["tune"]
@@ -471,10 +696,47 @@ def _money_problems(plan: Mapping[str, Any], arm: str, comparators: Mapping[str,
     return []
 
 
+def _free(root: Path, comparators: Mapping[str, Mapping[str, Any]]) -> dict[str, list[bool]] | None:
+    """Per group, whether each population instance's control job is free, in sha256(label) order (None when a
+    record is missing)."""
+    run = WORKERS_RUN["tune"]
+    out = {}
+    try:
+        for g in GROUPS:
+            n_pages = {i["label"]: int(i["n_pages"]) for i in comparators[g]["instances"]}
+            out[g] = [is_free(page_source(read_record(root, run, label), n_pages[label])[0], n_pages[label], label,
+                              set(n_pages)) for label in _population(comparators, g)]
+    except (RunRefused, KeyError, TypeError, ValueError, OSError):
+        return None
+    return out
+
+
+def _sizing_problems(plan: Mapping[str, Any], root: Path, comparators: Mapping[str, Mapping[str, Any]]
+                     ) -> list[str]:
+    """A subset plan's sizing block is the rule re-run on its own cells and available $, its free jobs the
+    records', its cell one the rule keeps, and its sized $ that cell's."""
+    s = _sizing(plan)
+    sized = _sized(plan)
+    cell = (_scoped(plan).get("arm"), _scoped(plan).get("group"))
+    item = next((i for i in sized["sequence"] if (i["arm"], i["group"]) == cell), None) if sized else None
+    if sized is None or item is None or any(s.get(k) != v for k, v in sized.items()) \
+            or s.get("sized_usd") != item["sized_usd"] or s.get("free") != _free(root, comparators):
+        return ["sizing_mismatch"]
+    return []
+
+
 def _slice_problems(plan: Mapping[str, Any]) -> list[str]:
+    """Representative: the slice is the worst case rounded up to the cent (at most the sub-budget), nothing held
+    back. Subset: the slice is the available $, the sized $ within it, the holdout reserve the sizing's."""
     slice_usd = plan.get("slice_usd")
     if not isinstance(slice_usd, int | float) or not 0 < slice_usd <= SUB_BUDGET_USD:
         return ["slice_over_limit"]
+    if plan.get("kind") == "subset":
+        s = _sizing(plan)
+        sized_usd = s.get("sized_usd")
+        ok = slice_usd == s.get("available_usd") and isinstance(sized_usd, int | float) and sized_usd <= slice_usd \
+            and plan.get("holdout_reserve_usd") == s.get("holdout_reserve_usd")
+        return [] if ok else ["slice_not_the_rule's"]
     total = (plan.get("worst_case_usd") or {}).get("total")
     if not isinstance(total, int | float) or slice_usd != min(plan_mod.ceil_cents(total), SUB_BUDGET_USD) \
             or plan.get("holdout_reserve_usd") != 0:
@@ -491,7 +753,8 @@ def _identity_problems(plan: Mapping[str, Any]) -> list[str]:
         problems.append("arm_invalid")
     if kind not in PLAN_KINDS:
         problems.append("kind_invalid")
-    name = plan_name(str(kind), str(arm), scoped.get("group")) if kind in PLAN_KINDS else None
+    group_ok = scoped.get("group") is None if kind == "representative" else scoped.get("group") in GROUPS
+    name = plan_name(str(kind), str(arm), scoped.get("group")) if kind in PLAN_KINDS and group_ok else None
     if name is None or plan.get("name") != name or plan.get("run_dir") != run_dir(name):
         problems.append("run_dir_invalid")
     if plan.get("calls_per_instance") != [{"model": MODEL, "sample_index": 0, "temperature": TEMPERATURE}] \
@@ -504,7 +767,7 @@ def validate_scoped_plan(plan: dict[str, Any], root: Path, split_sha256: str) ->
     """Problems that make a scoped plan unrunnable (codes only): its experiment and split; not an oracle plan; its
     arm, kind, name and run directory; the model, settings and route the rule pins (and the comparators' settings
     equal to them); the pre-stated rules; both prompts; its instances and their pages, from the records; its worst
-    cases, cap and slice; no holdout instance in a tune plan."""
+    cases, cap and slice; for a subset plan, its sizing re-run; no holdout instance in a tune plan."""
     problems = preflight.identity_problems(plan, EXPERIMENT, split_sha256) + _identity_problems(plan)
     scoped = _scoped(plan)
     arm, kind = scoped.get("arm"), plan.get("kind")
@@ -526,6 +789,8 @@ def validate_scoped_plan(plan: dict[str, Any], root: Path, split_sha256: str) ->
     if kind in PLAN_KINDS and arm in ARMS:
         problems += _entry_problems(plan, root, comparators)
         problems += _money_problems(plan, str(arm), comparators)
+    if kind == "subset":
+        problems += _sizing_problems(plan, root, comparators)
     problems += _slice_problems(plan)
     if any(str(i.get("eiaid")) in held for i in plan.get("instances") or []):
         problems.append("holdout_side_wrong")

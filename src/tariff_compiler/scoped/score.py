@@ -35,7 +35,6 @@ from tariff_compiler.llm.cache import ResponseCache
 from tariff_compiler.runs import stats
 from tariff_compiler.runs.preflight import GROUPS
 from tariff_compiler.scoped import job, plans
-from tariff_compiler.scoped.run import saved_attempts
 
 SCORED = ("correct", "incorrect", "compile_failed")
 WRONG = ("incorrect", "compile_failed")
@@ -84,8 +83,7 @@ def sent_state(calls: Iterable[Mapping[str, Any]]) -> tuple[bool, bool]:
     stop (not sent, or refused by anything but the job's own cap); cut when it has both."""
     calls = list(calls)
     answered = any(c["status"] in ("ok", "failed") for c in calls)
-    cut = any(c["status"] == "not_sent" or (c["status"] == "refused" and not c["error"].startswith(job.CAP_REFUSAL))
-              for c in calls)
+    cut = any(job.stopped(c) for c in calls)
     return answered and not cut, answered and cut
 
 
@@ -190,7 +188,7 @@ def rows(plan: Mapping[str, Any], records: Iterable[Mapping[str, Any]], c: Conte
         row = base | final.to_json() | {
             "first_status": first_status, "first_left_out": FIRST_UNKNOWN if unknown else None,
             "flagged": jr.flagged, **_usage(jr), "locator_usd": inst["locator_usd"],
-            "charged_usd": round(sum(a["charged_usd"] for a in saved_attempts(saved)), 9), **_scopes(jr),
+            "charged_usd": round(sum(a["charged_usd"] for a in job.saved_attempts(saved)), 9), **_scopes(jr),
             "sent": sent, "cut_by_stop": cut, "replay_matches": replay_matches(jr.calls, saved["calls"]),
             "cache_misses": send.misses}
         if final.status in WRONG:

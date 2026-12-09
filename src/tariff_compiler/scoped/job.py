@@ -20,7 +20,7 @@ A job's record holds ids, codes and numbers only: never a reply, a page, the app
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -192,6 +192,18 @@ class JobRun:
                 "coverage_retries_outside_calendar": self.coverage_retries_outside_calendar,
                 "complete": self.complete,
                 "calls": [{"status": a.status, "cache_key": a.cache_key, "error": a.error[:120]} for a in self.calls]}
+
+
+def saved_attempts(rec: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    """A saved job record's attempts: the planner's, each sub-task's, the control's."""
+    planner = (rec.get("planner") or {}).get("attempts") or []
+    return [*planner, *(a for s in rec["subtasks"] for a in s["attempts"]), *rec["control"]]
+
+
+def stopped(call: Mapping[str, Any]) -> bool:
+    """A saved call cut by the run's stop: not sent, or refused by anything but its own job's cap."""
+    return call["status"] == "not_sent" or (call["status"] == "refused"
+                                            and not str(call.get("error", "")).startswith(CAP_REFUSAL))
 
 
 def _sent(m: Material, pages: Sequence[int]) -> dict[int, str]:

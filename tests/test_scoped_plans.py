@@ -1,9 +1,10 @@
 """Scoped-worker plans: the price table their calls are sent and reserved at, the page source, job worst cases,
-the free control job and the plan validator."""
+the free control job, the plan validator, and sizing the subset plans from the representative runs."""
 
 from __future__ import annotations
 
 import copy
+import dataclasses
 import json
 import shutil
 
@@ -17,6 +18,7 @@ from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.devrun import reasoning_plans as rp
 from tariff_compiler.llm.client import CHAT_URL, request_material
 from tariff_compiler.retrieval import oracle
+from tariff_compiler.runs import lifecycle
 from tariff_compiler.scoped import job, plans
 
 
@@ -200,3 +202,155 @@ def test_the_representative_plans_pass_their_validator_and_it_refuses_a_hand_edi
         edit(p, src)
         got = plans.validate_scoped_plan(p, src.root, SPLIT_SHA)
         assert code in got and set(got) - {code} <= also, (name, got)
+
+
+# --- sizing: hand cases -------------------------------------------------------------------------------------------
+
+LONG_CELLS = {"typed": 0.002, "fixed": 0.004, "model": 0.006, "control": 0.002}
+CELLS = {(a, "long"): usd for a, usd in LONG_CELLS.items()} | {(a, "short"): 0.001 for a in plans.ARMS}
+SOME_FREE = {"short": [i % 3 == 0 for i in range(39)], "long": [False] * 39}  # 13 free short control jobs
+NONE_FREE = {"short": [False] * 39, "long": [False] * 39}
+
+
+def test_sizing_keeps_every_cell_when_it_fits_and_shrinks_long_cells_first_then_the_short_n() -> None:
+    # at 39: 1.5 x 39 x (0.002 + 0.004 + 0.006 + 0.002) + 1.5 x (3 x 39 + 26) x 0.001 = 0.819 + 0.2145
+    full = plans.size(CELLS, SOME_FREE, 1.10)
+    assert (full["shrink_steps"], full["n"], full["cost_usd"]) == ([], {"short": 39, "long": 39}, 1.0335)
+    assert [(i["arm"], i["group"]) for i in full["sequence"]] == list(plans.SEQUENCE)
+    sized = {i["name"]: i["sized_usd"] for i in full["sequence"]}
+    assert sized["scoped-control-short"] == 0.039 and sized["scoped-typed-short"] == 0.0585  # 1.5 x 26 / 39 x 0.001
+    one = plans.size(CELLS, SOME_FREE, 1.00)  # without model long: 1.0335 - 1.5 x 39 x 0.006
+    assert (one["shrink_steps"], one["cost_usd"]) == (["model-long"], 0.6825)
+    assert "scoped-model-long" not in [i["name"] for i in one["sequence"]]
+    short = plans.size(CELLS, NONE_FREE, 0.15)  # long gone; 4 x 1.5 x 0.001 x N <= 0.15 at N = 25
+    assert short["shrink_steps"] == ["model-long", "fixed-long", "typed-long+control-long", "n_short"]
+    assert short["n"] == {"short": 25} and [i["name"] for i in short["sequence"]] == [
+        "scoped-typed-short", "scoped-fixed-short", "scoped-model-short", "scoped-control-short"]
+    with pytest.raises(rp.RunRefused) as e:
+        plans.size(CELLS, NONE_FREE, 0.05)  # N = 10 already costs 0.06
+    assert e.value.reason == "subset_unaffordable"
+
+
+def test_a_cell_is_scaled_up_to_the_groups_mean_size_and_the_reserve_by_the_dearest_new_arm() -> None:
+    assert plans.cell_usd(0.002, 5000, 7500) == 0.003
+    assert plans.cell_usd(0.002, 5000, 4000) == 0.002  # never scaled down
+    cells = {("typed", "short"): 0.001, ("fixed", "short"): 0.002, ("model", "short"): 0.003,
+             ("control", "short"): 0.004}  # the control is never held out for
+    assert plans.holdout_reserve(cells, 15) == 0.0675
+
+
+# --- measuring the representative runs, and the subset plans ---------------------------------------------------------
+
+OK = (10_000 * 0.0399 + 20_000 * 0.0815) / 1e6  # 0.002029: an ok attempt's list $ at 10000 in, 20000 out
+WORST = 0.01
+
+
+def _att(status: str, *, charged: float = OK, cached: bool = False, error: str = "") -> dict:
+    return {"status": status, "prompt_tokens": 10_000 if status == "ok" else 0,
+            "completion_tokens": 20_000 if status == "ok" else 0, "charged_usd": charged if status == "ok" else 0.0,
+            "cached": cached, "error": error}
+
+
+def _write_job(src: plans.Sources, arm: str, label: str, attempts: list[dict]) -> None:
+    rec = {"label": label, "arm": arm, "planner": None, "subtasks": [{"attempts": attempts}], "control": [],
+           "calls": [{"status": a["status"], "cache_key": None, "error": a["error"]} for a in attempts]}
+    d = src.root / plans.run_dir(plans.rep_name(arm)) / "calls" / label
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"{arm}.json").write_text(json.dumps(rec))
+
+
+JOBS = {  # (arm, label) -> attempts; G1 is the long representative, S1 the short one
+    ("typed", "G1"): [_att("ok")], ("typed", "S1"): [_att("ok")],
+    ("fixed", "G1"): [_att("ok"), _att("failed", error="transport:timeout")], ("fixed", "S1"): [_att("ok")],
+    ("model", "G1"): [_att("ok"), _att("refused", error="InstanceCapExceeded: over")], ("model", "S1"): [_att("ok")],
+    ("control", "G1"): [_att("ok")], ("control", "S1"): [_att("ok", charged=0.0, cached=True)],
+}
+
+
+def _measured_world(tmp_path) -> plans.Sources:
+    src = dataclasses.replace(_world(tmp_path), holdout_labels=("K1", "K2"))
+    for name, plan in plans.build_representative_plans(src).items():
+        for i in plan["instances"]:
+            i["worst_usd"] = dict.fromkeys(plans.ARMS, WORST)
+        (src.root / plans.plan_file(name)).write_text(json.dumps(plan))
+        out = src.root / plan["run_dir"]
+        out.mkdir(parents=True)
+        status = "started" if name == "scoped-rep-fixed" else "completed"
+        (out / lifecycle.MARKER).write_text(json.dumps({"status": status, "plan_sha256": "p"}))
+    for (arm, label), attempts in JOBS.items():
+        _write_job(src, arm, label, attempts)
+    return src
+
+
+def test_the_representative_runs_are_measured_failed_and_cap_refused_jobs_at_their_worst_case(tmp_path) -> None:
+    src = _measured_world(tmp_path)
+    m = plans.measure(src)
+    # the short representative outweighs the short mean and the long group is the representative alone: no scaling
+    assert m.cells == pytest.approx({
+        ("typed", "long"): OK, ("typed", "short"): OK, ("fixed", "long"): WORST, ("fixed", "short"): OK,
+        ("model", "long"): OK + WORST, ("model", "short"): OK, ("control", "long"): OK,
+        ("control", "short"): OK}, abs=1e-12)  # a cached attempt counts at its list $
+    assert m.at_worst["fixed"] == {"measured_at_worst_failed": 1, "measured_with_worst_cap_refused": 0}
+    assert m.at_worst["model"] == {"measured_at_worst_failed": 0, "measured_with_worst_cap_refused": 1}
+    # spend: 8 ok attempts plus the failed job's held worst case; reserve 1.5 x 2 x 0.002029
+    assert (m.representative_spend_usd, m.holdout_reserve_usd, m.available_usd) == pytest.approx(
+        (8 * OK + WORST, 0.006087, 1.467681), abs=1e-9)
+    assert m.representative_runs["scoped-rep-fixed"]["status"] == "started"  # measured, not refused
+
+
+def _refusal(tmp_path, edit) -> str:
+    src = _measured_world(tmp_path)
+    edit(src)
+    with pytest.raises(rp.RunRefused) as e:
+        plans.measure(src)
+    return e.value.reason
+
+
+def _over_list(src: plans.Sources) -> None:  # the arm's live charges total 1.02 x their list $
+    for label in ("G1", "S1"):
+        _write_job(src, "typed", label, [_att("ok", charged=1.02 * OK)])
+
+
+@pytest.mark.parametrize(("edit", "code"), [
+    (lambda s: _write_job(s, "typed", "S1", [_att("ok"), _att("refused", error="SliceExhausted: x")]),
+     "representative_incomplete"),
+    (lambda s: _write_job(s, "control", "S1", [_att("ok"), _att("not_sent")]), "representative_incomplete"),
+    (lambda s: (s.root / plans.run_dir("scoped-rep-model") / "calls" / "S1" / "model.json").unlink(),
+     "representative_incomplete"),
+    (lambda s: (s.root / plans.run_dir("scoped-rep-control") / lifecycle.MARKER).unlink(),
+     "representative_run_missing"),
+    (lambda s: (s.root / plans.plan_file("scoped-rep-typed")).unlink(), "representative_plans_missing"),
+    (_over_list, "charged_over_list_price"),
+])
+def test_sizing_refuses_a_representative_run_that_stopped_short_is_missing_or_was_overcharged(tmp_path, edit,
+                                                                                           code) -> None:
+    assert _refusal(tmp_path, edit) == code
+
+
+SUBSET_EDITS = {  # edit -> its code
+    "slice": (lambda p: p.update(slice_usd=p["slice_usd"] - 0.01), "slice_not_the_rule's"),
+    "reserve": (lambda p: p.update(holdout_reserve_usd=0.0), "slice_not_the_rule's"),
+    "cells": (lambda p: p["sizing"]["cells"]["typed"].update(short=0.5), "sizing_mismatch"),
+    "free": (lambda p: p["sizing"]["free"]["short"].reverse(), "sizing_mismatch"),
+    "sized": (lambda p: p["sizing"].update(sized_usd=p["sizing"]["sized_usd"] / 2), "sizing_mismatch"),
+    "order": (lambda p: p["instances"].reverse(), "instances_not_the_rule's"),
+}
+
+
+def test_the_subset_plans_take_the_first_n_of_each_group_and_their_validator_reruns_the_sizing(tmp_path) -> None:
+    src = _measured_world(tmp_path)
+    m = plans.measure(src)
+    written = plans.build_subset_plans(src, m)
+    assert list(written) == [plans.subset_name(a, g) for a, g in plans.SEQUENCE]  # all fit: nothing dropped
+    for name, plan in written.items():
+        assert plans.validate_scoped_plan(plan, src.root, SPLIT_SHA) == [], name
+        assert (plan["slice_usd"], plan["holdout_reserve_usd"]) == (m.available_usd, m.holdout_reserve_usd)
+    short = written["scoped-control-short"]
+    assert [i["label"] for i in short["instances"]] == sorted(["S1", "S2"], key=plan_mod.sha_order)
+    assert short["sizing"]["free"] == {"short": [lab == "S1" for lab in sorted(["S1", "S2"], key=plan_mod.sha_order)],
+                                       "long": [False]}
+    for edit_name, (edit, code) in SUBSET_EDITS.items():
+        p = copy.deepcopy(short)
+        edit(p)
+        got = plans.validate_scoped_plan(p, src.root, SPLIT_SHA)
+        assert code in got, (edit_name, got)

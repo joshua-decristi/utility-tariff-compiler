@@ -112,12 +112,6 @@ def run_scoped_plan(deps: RunDeps, *, resume: bool = False, workers: int = 4) ->
     return lifecycle.execute(deps, opened, calls, workers=workers, now=deps.now)
 
 
-def saved_attempts(rec: Mapping[str, Any]) -> list[Mapping[str, Any]]:
-    """A saved job record's attempts: the planner's, each sub-task's, the control's."""
-    planner = (rec.get("planner") or {}).get("attempts") or []
-    return [*planner, *(a for s in rec["subtasks"] for a in s["attempts"]), *rec["control"]]
-
-
 def summarize_run(recs: Sequence[Mapping[str, Any]], run_guard_held_usd: float = 0.0, *,
                   lock: holdout.Lock) -> dict[str, Any]:
     """Aggregates: jobs, calls by status, finish reasons, cap refusals, the planner's fallbacks, parts missing by
@@ -135,7 +129,7 @@ def summarize_run(recs: Sequence[Mapping[str, Any]], run_guard_held_usd: float =
         if (fb := (r.get("planner") or {}).get("fallback")) is not None:
             fallbacks[fb] += 1
         missing.update(k for s in r["subtasks"] if not s["final_ok"] for k in s["kinds"])
-        for a in saved_attempts(r):
+        for a in job.saved_attempts(r):
             if a["status"] != "ok":
                 continue
             finish[str(a["finish_reason"])] += 1
