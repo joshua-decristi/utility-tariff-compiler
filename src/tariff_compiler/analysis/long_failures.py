@@ -289,6 +289,11 @@ def _category(s: int, c: int) -> str:
     return "one" if c == 1 else "several"
 
 
+def unsolved(labels: Iterable[str], arm_rows: Sequence[Mapping[str, bool]]) -> list[str]:
+    """The labels some arm scored and no arm got correct, in the order given."""
+    return [x for x in labels if (s := _solve(arm_rows, x))[0] > 0 and s[1] == 0]
+
+
 def _error_block(errors: Sequence[Output]) -> dict[str, Any]:
     n = len(errors)
     return {"outputs": n, "primary": _rates((o.primary for o in errors), PRIMARY_ORDER, n),
@@ -325,6 +330,7 @@ def summarize(facts: Facts) -> dict[str, Any]:
     solve = {x: _solve(arm_rows, x) for x in labels}
     scored = [x for x in labels if solve[x][0] > 0]
     cat = {x: _category(*solve[x]) for x in scored}
+    never = unsolved(labels, arm_rows)
     hist: dict[int, int] = {}
     for x in scored:
         hist[solve[x][1]] = hist.get(solve[x][1], 0) + 1
@@ -332,7 +338,6 @@ def summarize(facts: Facts) -> dict[str, Any]:
     categories = {c: {g: rate(sum(cat.get(x) == c for x in xs), len(xs)) for g, xs in by_reg.items()}
                   for c in CATEGORIES}
     errors = [(x, o) for (_k, x), o in sorted(facts.outputs.items())]
-    never = [x for x in scored if cat[x] == "none"]
     never_amb = sum(pop[x] for x in never)
     never_errors = [o for x, o in errors if x in set(never)]
     never_block = _error_block(never_errors)
@@ -576,14 +581,29 @@ def _pair_facts(root: Path, runs: list[dict[str, Any]]) -> dict[str, Any]:
     return short_pair(merged[0], merged[1], eiaid.get, holdout.load(root), partial=partial)
 
 
-def load(root: Path, rescore: Rescore, regions: Regions) -> Facts:
-    """Every fact the summary needs, from the committed plans and runs; ``rescore`` re-derives the wrong outputs from
-    the response cache and ``regions`` gives each instance's answer-key region flag (both injected by the command).
-    Refuses before re-scoring when the population, a source or the region flags differ from the committed plans."""
+@dataclass
+class _Sources:
+    """The checked population and the merged rows of every arm, before region flags and re-scoring."""
+
+    pop_file: str
+    pop_plan: dict[str, Any]
+    eiaid: dict[str, Any]
+    withheld: int
+    population: set[str]
+    plans: dict[str, list[dict[str, Any]]]
+    merged: dict[str, Merged]
+    status_rows: dict[str, dict[str, str]]
+
+    def arm_rows(self) -> list[dict[str, bool]]:
+        """One row per arm, in report order (re-scored arms, then status-only arms): label -> correct."""
+        return [*({x: st.status == "correct" for x, st in self.merged[a.key].rows.items()} for a in B2_ARMS),
+                *({x: s == "correct" for x, s in self.status_rows[k].items()} for k in STATUS_ARMS)]
+
+
+def _sources(root: Path) -> _Sources:
     pop_file = oracle.plan_file(oracle.STEPS[0][0])
     pop_plan: dict[str, Any] = json.loads((root / pop_file).read_text())
-    expected = pop_plan["population"]["long"]
-    if len(pop_plan["instances"]) != expected["n"]:
+    if len(pop_plan["instances"]) != pop_plan["population"]["long"]["n"]:
         raise RunRefused("population_differs_from_plan", len(pop_plan["instances"]))
     eiaid = {i["label"]: i.get("eiaid") for i in pop_plan["instances"]}
     kept, withheld = holdout.load(root).tune_only(sorted(eiaid), eiaid.__getitem__)
@@ -593,8 +613,29 @@ def load(root: Path, rescore: Rescore, regions: Regions) -> Facts:
               for a in B2_ARMS}
     status_rows = {k: {o.label: o.status for o in arms.BY_KEY[k].load(root) if o.label in population}
                    for k in STATUS_ARMS}
+    return _Sources(pop_file, pop_plan, eiaid, withheld, population, plans, merged, status_rows)
+
+
+def solve_rows(root: Path) -> tuple[set[str], list[dict[str, bool]]]:
+    """The checked long population and every arm's committed rows (label -> correct), as the report reads them."""
+    src = _sources(root)
+    return src.population, src.arm_rows()
+
+
+def never_solved(root: Path) -> set[str]:
+    """The long instances some arm scored and no arm solved, from the committed runs ($0, no re-scoring)."""
+    population, rows = solve_rows(root)
+    return set(unsolved(sorted(population), rows))
+
+
+def load(root: Path, rescore: Rescore, regions: Regions) -> Facts:
+    """Every fact the summary needs, from the committed plans and runs; ``rescore`` re-derives the wrong outputs from
+    the response cache and ``regions`` gives each instance's answer-key region flag (both injected by the command).
+    Refuses before re-scoring when the population, a source or the region flags differ from the committed plans."""
+    src = _sources(root)
+    population, merged, pop_plan, eiaid = src.population, src.merged, src.pop_plan, src.eiaid
     flags = dict(regions(sorted(population)))
-    if flags.keys() != population or sum(flags.values()) != expected["region_ambiguous"]:
+    if flags.keys() != population or sum(flags.values()) != pop_plan["population"]["long"]["region_ambiguous"]:
         raise RunRefused("region_flags_differ_from_plan", sum(flags.values()))
     rescored = rescore(pop_plan, [(run, a.model, merged[a.key].supplied[run]) for a in B2_ARMS for run in a.sources
                                   if merged[a.key].supplied[run]])
@@ -604,14 +645,14 @@ def load(root: Path, rescore: Rescore, regions: Regions) -> Facts:
         raise RunRefused("differs_from_committed_score", bad)
     outputs = {k: o for a in B2_ARMS for k, o in _outputs(a, merged[a.key], rescored).items()}
     runs: list[dict[str, Any]] = []
-    arm_facts = [_b2_facts(root, a, plans[a.key][0], merged[a.key], runs) for a in B2_ARMS]
-    arm_facts += [_status_facts(root, k, status_rows[k], runs) for k in STATUS_ARMS]
+    arm_facts = [_b2_facts(root, a, src.plans[a.key][0], merged[a.key], runs) for a in B2_ARMS]
+    arm_facts += [_status_facts(root, k, src.status_rows[k], runs) for k in STATUS_ARMS]
     pair_out = _pair_facts(root, runs)
     docs = {i["doc_sha256"] for i in pop_plan["instances"] if i["label"] in population}
-    info = {"source": pop_file, "docs": len(docs), "utilities": len({eiaid[x] for x in population}),
-            "holdout_withheld": withheld}
+    info = {"source": src.pop_file, "docs": len(docs), "utilities": len({eiaid[x] for x in population}),
+            "holdout_withheld": src.withheld}
     return Facts({x: bool(flags[x]) for x in population}, info, arm_facts, outputs, pair_out, runs)
 
-
 __all__ = ["B2_ARMS", "EXCLUDED", "READING_RULES", "SHORT_PAIR", "STATUS_ARMS", "Facts", "Merged", "Output", "Stored",
-           "differing_runs", "load", "merge", "read", "render", "short_pair", "summarize"]
+           "differing_runs", "load", "merge", "never_solved", "read", "render", "short_pair", "solve_rows", "summarize",
+           "unsolved"]
