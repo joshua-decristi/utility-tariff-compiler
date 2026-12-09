@@ -258,16 +258,19 @@ def plan_validator(plan: Mapping[str, Any]) -> lifecycle.Validator:
     plan's (it names its retrieval) or a further baseline plan's. An agent or code-mode run validates its plan itself
     (``agent.run.run_agent_plan``); this serves the scorer. An oracle plan's is the oracle validator, before any
     other, except a frontier plan's (value pages or BM25), which is the frontier validator. A reasoning-effort plan's
-    is its own, before any other but a scoped plan's, which is checked first."""
+    is its own, before any other but a scoped or energy-spec plan's, which are checked first."""
     from tariff_compiler.agent.code_plans import validate_code_plan
     from tariff_compiler.agent.plans import EQUAL_SPEND_PLAN, validate_agent_plan, validate_equal_spend_plan
+    from tariff_compiler.energy_spec.plans import validate_spec_plan
     from tariff_compiler.retrieval.oracle import validate_oracle_plan
     from tariff_compiler.retrieval.plans import validate_retrieval_plan
     from tariff_compiler.scoped.plans import validate_scoped_plan
     from tariff_compiler.workers.plans import validate_workers_plan
 
-    if "scoped" in plan or "reasoning_effort" in plan or "frontier" in plan or preflight.is_oracle(plan):
+    if "scoped" in plan or "energy_spec" in plan or "reasoning_effort" in plan or "frontier" in plan \
+            or preflight.is_oracle(plan):
         return (validate_scoped_plan if "scoped" in plan
+                else validate_spec_plan if "energy_spec" in plan
                 else reasoning_plans.validate_reasoning_plan if "reasoning_effort" in plan
                 else frontier_plans.validate_frontier_plan if "frontier" in plan else validate_oracle_plan)
     if "workers" in plan:
@@ -312,16 +315,19 @@ def dev_run(resume: bool = False, workers: int = 4, plan_path: Path | None = Non
     does not fit. ``env``: what a test-split plan is checked against (None: nothing, so the lifecycle refuses such a
     plan). ``loop_part``: which of a loop plan's two runs (``loop``, then ``b2n``). An oracle plan runs on the oracle
     path of ``run_dev`` under its validator (the oracle diagnostic's, or the frontier one), and nowhere else; a scoped
-    plan goes to its own runner before that branch, so that runner's refusal of an oracle plan applies."""
+    or energy-spec plan goes to its own runner before that branch, so that runner's refusal of an oracle plan
+    applies."""
     if plan_path is None:
         return run_mod.run_dev(dev_deps(), resume=resume, workers=workers)
     plan = json.loads(plan_path.read_text())
     deps = _run_deps(plan_path, paths.ROOT / plan["run_dir"], None, paths.SPANS_DIR / f"{Path(plan['run_dir']).name}.jsonl")
     deps.env = dict(env or {})
-    if "scoped" in plan:
+    if "scoped" in plan or "energy_spec" in plan:
+        from tariff_compiler.energy_spec import commands as spec_commands
         from tariff_compiler.scoped import commands as scoped_commands
 
-        return scoped_commands.run(deps, resume=resume, workers=workers)
+        runner = scoped_commands.run if "scoped" in plan else spec_commands.run
+        return runner(deps, resume=resume, workers=workers)
     if preflight.is_oracle(plan):
         return run_mod.run_dev(deps, resume=resume, workers=workers, validate=plan_validator(plan), shrink=shrink,
                                oracle=True)

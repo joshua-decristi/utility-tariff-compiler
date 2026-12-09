@@ -27,6 +27,7 @@ from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.devrun.commands import target_run
 from tariff_compiler.devrun.m4score import build_insts
 from tariff_compiler.devrun.run import RunDeps, run_b2n, run_dev, run_loop
+from tariff_compiler.energy_spec.run import run_spec_plan
 from tariff_compiler.ir.model import Meta
 from tariff_compiler.llm.client import estimate_prompt_tokens
 from tariff_compiler.llm.ledger import Ledger
@@ -129,6 +130,7 @@ RUNNERS = [
     pytest.param({"agent": {}, "sandbox": {}}, lambda d: run_agent_plan(d, _Untouchable()), id="code_mode"),
     pytest.param({"workers": {}}, lambda d: run_workers_plan(d, _Untouchable()), id="run_workers_plan"),
     pytest.param({"scoped": {}}, lambda d: run_scoped_plan(d), id="run_scoped_plan"),
+    pytest.param({"energy_spec": {}}, lambda d: run_spec_plan(d), id="run_spec_plan"),
     pytest.param({}, run_spike, id="run_spike"),
 ]
 

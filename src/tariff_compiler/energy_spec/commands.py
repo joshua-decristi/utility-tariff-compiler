@@ -1,6 +1,7 @@
 """The energy-spec arm's commands, wired to the pinned bench, the extracted pages and the committed plans. Plans ($0,
 each written once to ``prereg/``, or under ``--out``): ``utc plan-spec-representative``, then, once the
-representative run is in, ``utc plan-spec-stage1``. Outputs are names, counts and money only.
+representative run is in, ``utc plan-spec-stage1``. Outputs are names, counts and money only. A plan's run goes
+through ``run`` (``utc dev-run --plan``).
 """
 
 from __future__ import annotations
@@ -13,7 +14,9 @@ from typing import Any
 from tariff_compiler import paths, pipeline
 from tariff_compiler.agent import prompt as agent_prompt
 from tariff_compiler.devrun import wiring
+from tariff_compiler.devrun.run import RunDeps
 from tariff_compiler.energy_spec import plans
+from tariff_compiler.energy_spec import run as run_mod
 from tariff_compiler.runs import preflight
 from tariff_compiler.runs.preflight import RunRefused
 from tariff_compiler.spike import wiring as spike_wiring
@@ -85,3 +88,7 @@ def plan_stage1(out_root: Path | None = None, src: plans.Sources | None = None) 
     plans.measure(src.root, plans.NAMES["representative"])  # refuses before the categories are recomputed
     clean_prompt(src)
     return {"plans": _write(plans.build_stage1_plan(src), src, out_root)}
+
+
+def run(deps: RunDeps, *, resume: bool, workers: int) -> dict[str, Any]:
+    return run_mod.run_spec_plan(deps, resume=resume, workers=workers)

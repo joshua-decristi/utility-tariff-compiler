@@ -20,6 +20,7 @@ Code checks the specification against the document and translates it into the pr
   months); an untranslated spec drops energy (strict arm) or keeps the baseline's program (fallback arm).
 - `job.py`: `run_job` sends the whole document, then one retry shown the problem lines if any; it keeps the first
   spec (attempt 0's, when it parsed) and the final (the latest that parsed). Records hold ids, codes and numbers.
+- `run.py`: `run_spec_plan` runs a plan through the run lifecycle (`utc dev-run --plan`); resume keeps complete jobs.
 - `plans.py`, `commands.py`: the pre-stated rules, the stage-1 selection (categories recomputed from the committed
   runs; plan files hold counts only), worst cases, sizing from the representative run, the label-free validator,
   and `utc plan-spec-representative` / `utc plan-spec-stage1`.
@@ -30,7 +31,7 @@ Code checks the specification against the document and translates it into the pr
 `translate.resolve`, `translate.Resolution`, `translate.REFUSALS`, `translate.untranslatable`; `checks.check`,
 `checks.Checked`, `checks.problems`; `compose.compose`, `compose.Composed`, `compose.program_text`; `job.Material`,
 `job.SpecJob`, `job.run_job`; `plans.RULES`, `plans.build_representative_plan`, `plans.build_stage1_plan`,
-`plans.validate_spec_plan`.
+`plans.validate_spec_plan`; `run.run_spec_plan`, `run.summarize_run`.
 
 ## What it does not do
 
