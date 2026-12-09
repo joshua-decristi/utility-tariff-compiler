@@ -327,6 +327,13 @@ def cmd_plan_scoped_subset(args: argparse.Namespace) -> None:
     print(json.dumps(plan_subset(out_root=args.out), indent=2, default=str))
 
 
+@_refusable
+def cmd_plan_scoped_holdout(args: argparse.Namespace) -> None:
+    from tariff_compiler.scoped.commands import plan_holdout
+
+    print(json.dumps(plan_holdout(out_root=args.out), indent=2, default=str))
+
+
 def cmd_dev_workers_report(args: argparse.Namespace) -> None:
     from tariff_compiler.workers.commands import workers_report
 
@@ -813,6 +820,13 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--out", type=Path, default=None, help="write the plans under this directory instead of the "
                    "project root (same relative paths)")
     s.set_defaults(fn=cmd_plan_scoped_subset)
+    s = sub.add_parser("plan-scoped-holdout", help="($0, once every subset run with a run marker is scored) write "
+                       "prereg/scoped-holdout-plan.json: the best new scoped arm, chosen from completed subset runs "
+                       "only, run once on the dev holdout instances at the holdout reserve (counts only); prints the "
+                       "choice, the runs left out, its worst case and slice")
+    s.add_argument("--out", type=Path, default=None, help="write the plan under this directory instead of the "
+                   "project root (same relative path)")
+    s.set_defaults(fn=cmd_plan_scoped_holdout)
     s = sub.add_parser("dev-workers-report", help="($0) docs/dev-workers.md from the committed workers plans and "
                        "scores ('not run yet' where a run is missing)")
     s.add_argument("--out", type=Path, default=None, help="write the page here instead (default: docs/dev-workers.md)")

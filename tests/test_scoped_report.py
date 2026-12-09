@@ -1,8 +1,9 @@
 """The scoped arms' report on invented roots: paired instances, the choice rules, errors by component and the
-never-solved check, worked by hand."""
+never-solved check, worked by hand; and the holdout plan the choice gives."""
 
 from __future__ import annotations
 
+import copy
 import json
 from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
@@ -10,12 +11,18 @@ from typing import Any
 
 import pytest
 
+from tariff_compiler import holdout, paths
 from tariff_compiler.analysis import scoped_report
 from tariff_compiler.bench.plan import GLM
+from tariff_compiler.compiler import prompt as prompt_mod
+from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.devrun import reasoning_plans as rp
 from tariff_compiler.runs.preflight import RunRefused
+from tariff_compiler.scoped import commands as scoped_commands
+from tariff_compiler.scoped import plans
 from test_frontier_report import _edit_items, _run
 from test_oracle_report import _jsonl, _write
+from test_scoped_plans import SPLIT_SHA, _desc
 
 S = [f"lbl{i:02d}x" for i in range(32)]  # short: 0-29 paired; 30 unsent by the comparator; 31 cut in typed
 L = [f"lng{i:02d}x" for i in range(4)]  # long: comparator only; 0 and 1 never solved
@@ -188,3 +195,89 @@ def test_never_solved_must_match_the_diagnosis(tmp_path: Path) -> None:
     with pytest.raises(RunRefused) as e:
         _summary(tmp_path)
     assert e.value.reason == "never_solved_differs"
+
+
+# --- the holdout plan: the best new arm from the scored subset runs ---------------------------------------------------
+#
+# The choice world above, plus 15 invented holdout instances (utility 2), each three pages; the existing workers'
+# holdout records locate page 2 on the first eight and skip the locator (whole document) on the rest. No tune record
+# exists for them, so their pages can only come from the holdout run.
+
+K = [f"hold{i:02d}" for i in range(15)]
+K_ROWS = {x: {"label": x, "eiaid": 2, "doc_sha256": f"dk{i}", "complexity": "flat", "approx_tokens": 300,
+              "n_pages": 3, "utility": "Synthetic Power", "sector": "Residential", "name": f"Schedule {i}"}
+          for i, x in enumerate(K)}
+RESERVE = 0.0675
+
+
+def _holdout_world(root: Path, **world: Any) -> plans.Sources:
+    _world(root, **world)
+    for rel in (plan_mod.PROMPT_PATH, plans.PROMPT):
+        (root / rel).write_text((paths.ROOT / rel).read_text())
+    template = prompt_mod.load_template(root / plan_mod.PROMPT_PATH)
+    prompt = {"path": plan_mod.PROMPT_PATH, "sha256": plan_mod.sha256_file(root / plan_mod.PROMPT_PATH),
+              "retry_overhead_tokens_est": prompt_mod.retry_overhead_tokens(template)}
+    _write(root, plan_mod.PLAN_FILE, {"prompt": prompt, "versions": {"ir": "v0"}, "v5_source": {"table": "t"}})
+    _write(root, holdout.HOLDOUT_FILE, {"version": holdout.VERSION, "holdout_utilities": ["2"]})
+    rep = {"short": {"label": S[0]}, "long": {"label": L[0]}}
+    for g in plans.GROUPS:
+        p = json.loads((root / plans.COMPARATOR[g]).read_text())
+        _write(root, plans.COMPARATOR[g], p | {"models": {GLM: rp.high(GLM)}, "price_overrides": rp.override_block(),
+                                                "reasoning_effort": {"representative": rep}})
+    for name in map(plans.rep_name, plans.ARMS):
+        _write(root, plans.plan_file(name), {})
+    for arm in plans.ARMS:
+        p = json.loads((root / plans.plan_file(plans.subset_name(arm, "short"))).read_text())
+        _write(root, plans.plan_file(plans.subset_name(arm, "short")), p | {"sizing": {"holdout_reserve_usd": RESERVE}})
+    for i, x in enumerate(K):
+        located = {"reason": "located", "pages": [2]} if i < 8 else {"reason": "locate_skipped:short_document"}
+        _write(root, f"{plans.WORKERS_RUN['holdout']}/calls/{x}/{plans.WORKERS_RECORD}",
+               {"outcome": {"located": located, "attempts": []}})
+    docs = {r["doc_sha256"]: [f"Synthetic rate book {x} page {n}" for n in (1, 2, 3)] for x, r in K_ROWS.items()}
+    return plans.load_sources(root, SPLIT_SHA, K_ROWS, docs.__getitem__, _desc, K)
+
+
+def _plan_holdout(root: Path, src: plans.Sources) -> tuple[dict[str, Any], dict[str, Any]]:
+    out = scoped_commands.plan_holdout(root / "out", src)
+    return out, json.loads((root / "out" / plans.plan_file(plans.HOLDOUT_NAME)).read_text())
+
+
+def _refused(root: Path, src: plans.Sources) -> str:
+    with pytest.raises(RunRefused) as e:
+        scoped_commands.plan_holdout(root / "out", src)
+    return e.value.reason
+
+
+def test_the_holdout_plan_runs_the_best_new_arm_from_completed_subset_runs_only(tmp_path: Path) -> None:
+    src = _holdout_world(root := tmp_path / "best")
+    out, plan = _plan_holdout(root, src)
+    assert (out["best_new"], plan["scoped"]["arm"], plan["kind"]) == ("model", "model", "holdout")  # 22/30, cheaper
+    assert [i["label"] for i in plan["instances"]] == sorted(K, key=plan_mod.sha_order)
+    assert {i["label"]: (i["pages"], i["page_source"]) for i in plan["instances"]} == {
+        x: ([2], "located") if i < 8 else ([1, 2, 3], "whole_document") for i, x in enumerate(K)}
+    assert plan["slice_usd"] == min(plan_mod.ceil_cents(plan["worst_case_usd"]["total"]), 1.50)
+    assert (plan["holdout_reserve_usd"], plan["sizing"]["sized_usd"]) == (0, RESERVE)
+    assert plans.validate_scoped_plan(plan, root, SPLIT_SHA) == []
+    tune = copy.deepcopy(plan)
+    tune["instances"][0]["eiaid"] = 1
+    assert "holdout_side_wrong" in plans.validate_scoped_plan(tune, root, SPLIT_SHA)
+
+    # model's short plan written but never started (the sequence ended): not run, left out; fixed beats typed
+    src = _holdout_world(root := tmp_path / "unstarted")
+    for f in ("run_marker.json", "score.json"):
+        (root / "runs/scoped-model-short" / f).unlink()
+    assert _plan_holdout(root, src)[0]["best_new"] == "fixed"
+    # model's short run scored but left partial, with the most correct on its sent jobs: printed as left out
+    src = _holdout_world(root := tmp_path / "partial", status={"model": "started"})
+    out, plan = _plan_holdout(root, src)
+    assert (out["best_new"], plan["scoped"]["arm"]) == ("fixed", "fixed")
+    assert out["left_out"] == [{"name": "scoped-model-short", "status": "started (partial)"}]
+    # a run with a marker and no score
+    src = _holdout_world(root := tmp_path / "unscored")
+    (root / "runs/scoped-control-short/score.json").unlink()
+    assert _refused(root, src) == "subset_not_scored"
+    # no new arm's short run completed
+    src = _holdout_world(root := tmp_path / "none", status={"model": "started"})
+    for arm in ("typed", "fixed"):
+        _write(root, f"runs/scoped-{arm}-short/run_marker.json", {"status": "started"})
+    assert _refused(root, src) == "no_best_new"

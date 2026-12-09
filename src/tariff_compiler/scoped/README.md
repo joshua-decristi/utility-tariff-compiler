@@ -15,9 +15,8 @@ builds the program from the parts. The assembled program is scored by the existi
 - `job.py`: one instance through one arm (`typed`, `fixed`, `model` with the planner and its fallback to `fixed`, or
   `control`, B2 on the same pages): each sub-task one call and one retry on a failed check, in dependency order with its
   context; first and final outputs assembled; the record (codes and numbers only).
-- `plans.py`: the rules, each instance's pages (the existing workers' compiler's), job worst cases and cap, the
-  representative plans, subset plans sized from those runs' measured cost (`measure`, `size`) and the validator;
-  `commands.py`: `utc plan-scoped-representative` (refused on document text in the prompt), `utc plan-scoped-subset`.
+- `plans.py`: the rules, pages (the existing workers' compiler's), worst cases, caps, the representative, subset (sized
+  from measured cost) and holdout plans, the validator; `commands.py`: `utc plan-scoped-representative|subset|holdout`.
 - `run.py`: a plan's run (`utc dev-run --plan`), each call held on its job's cap and on a run guard that keeps the
   holdout reserve out of reach. `score.py`: the $0 score (`utc dev-score --plan`), each job replayed as its record
   says (the cache answers its ok calls) and scored by the existing scorer, with a wrong output's reason codes.
@@ -30,8 +29,9 @@ builds the program from the parts. The assembled program is scored by the existi
 `decompose.planner_messages`, `decompose.read_plan`, `decompose.PlanReading`, `decompose.MAX_SUBTASKS`; `job.Material`,
 `job.Templates`, `job.JobRun`, `job.run_job`; `plans.page_source`, `plans.entries`, `plans.job_worst`,
 `plans.build_representative_plans`, `plans.estimates`, `plans.measure`, `plans.size`, `plans.build_subset_plans`,
-`plans.validate_scoped_plan`; `job.saved_attempts`; `run.run_scoped_plan`, `run.summarize_run`; `score.RecordSender`, `score.replay_matches`, `score.rows`,
-`score.summarize`; `commands.run`, `commands.score`, `commands.plan_representative`, `commands.plan_subset`.
+`plans.build_holdout_plan`, `plans.validate_scoped_plan`; `job.saved_attempts`; `run.run_scoped_plan`,
+`run.summarize_run`; `score.RecordSender`, `score.replay_matches`, `score.rows`, `score.summarize`; `commands.run`,
+`commands.score`, `commands.plan_representative`, `commands.plan_subset`, `commands.plan_holdout`.
 
 ## What it does not do
 

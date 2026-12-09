@@ -11,7 +11,8 @@ replayed from the cache) and its job worst case under every arm. Entries are the
 
 Subset plans are sized from the representative runs' measured cost (``measure``, ``size``): a cell (arm, group) is its
 representative job's $ scaled to the group's mean request size; the cells kept and the short N are what fits the
-sub-budget less the representative spend and the holdout reserve, shrinking long cells first.
+sub-budget less the representative spend and the holdout reserve, shrinking long cells first. The holdout plan runs
+the best new arm once on the dev holdout instances, sized at that reserve (``build_holdout_plan``).
 
 This module reads call records of the existing workers' runs (their page lists and Locate $) and of the representative
 runs (statuses, tokens and charges), documents and plans; never the answer key nor a reply.
@@ -53,7 +54,7 @@ MARGIN = 1.5
 N_CAP = 39
 N_FLOOR = 10
 PROMPT = "prereg/scoped-prompt-v0.md"
-PLAN_KINDS = ("representative", "subset")
+PLAN_KINDS = ("representative", "subset", "holdout")
 COMPARATOR = {g: reasoning_plans.plan_file(reasoning_plans.subset_name(GLM, g)) for g in GROUPS}
 WORKERS_RUN = {"tune": "runs/workers-tune", "holdout": "runs/workers-holdout"}
 WORKERS_RECORD = "deepseek.json"  # the existing workers' record file name under calls/<label>/
@@ -606,6 +607,19 @@ def build_subset_plans(src: Sources, measured: Measured) -> dict[str, dict[str, 
     return out
 
 
+def build_holdout_plan(src: Sources, arm: str, facts: Mapping[str, Any]) -> dict[str, Any]:
+    """The best new arm on the dev holdout instances (sha256(label) order), each on the pages the existing workers'
+    compiler was given there. ``facts``: ``holdout_reserve_usd`` (the subset plans' reserve, its sized $) and
+    ``best_new`` (how the arm was chosen: counts and names only). Its slice is its worst case rounded up to the cent
+    (at most the sub-budget) and nothing is held back after it."""
+    instances = entries(src, src.holdout_labels, WORKERS_RUN["holdout"])
+    plan = _plan(src, arm, "holdout", "short", instances)
+    reserve = float(facts["holdout_reserve_usd"])
+    plan["sizing"] = {"sized_usd": reserve, "holdout_reserve_usd": reserve, "best_new": copy.deepcopy(
+        dict(facts["best_new"]))}
+    return plan
+
+
 # --- the validator --------------------------------------------------------------------------------------------------
 
 def _scoped(plan: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -645,10 +659,14 @@ def _sized(plan: Mapping[str, Any]) -> dict[str, Any] | None:
 
 def _rule_labels(plan: Mapping[str, Any], comparators: Mapping[str, Mapping[str, Any]]) -> list[str] | None:
     """The labels the plan's kind gives, in order: the long then the short representative; for a subset, the first N
-    of its group's population, N from its sizing re-run."""
+    of its group's population, N from its sizing re-run; for the holdout, its own labels, once each, in sha256(label)
+    order."""
     if plan.get("kind") == "representative":
         rep = comparators["long"]["reasoning_effort"]["representative"]
         return [rep["long"]["label"], rep["short"]["label"]]
+    if plan.get("kind") == "holdout":  # the holdout set itself is the bench's, checked when the run opens
+        labels = [str(i.get("label")) for i in plan.get("instances") or []]
+        return sorted(set(labels), key=plan_mod.sha_order) or None
     group = _scoped(plan).get("group")
     sized = _sized(plan)
     if group not in GROUPS or sized is None or group not in sized["n"]:
@@ -657,16 +675,21 @@ def _rule_labels(plan: Mapping[str, Any], comparators: Mapping[str, Mapping[str,
 
 
 def _entry_problems(plan: Mapping[str, Any], root: Path, comparators: Mapping[str, Mapping[str, Any]]) -> list[str]:
-    """The instances the plan's kind gives, with the comparator's IDs and groups; their pages the records', their
-    money recomputed."""
+    """The instances the plan's kind gives, with the comparator's IDs and groups (holdout: every one short); their
+    pages the records', their money recomputed."""
     problems = []
     instances = plan.get("instances") or []
+    holdout_plan = plan.get("kind") == "holdout"
     expected = {i["label"]: (g, {k: i.get(k) for k in IDS}) for g in GROUPS for i in comparators[g]["instances"]}
     labels = [i.get("label") for i in instances]
-    if labels != _rule_labels(plan, comparators) or any(
-            (i.get("group"), {k: i.get(k) for k in IDS}) != expected.get(str(i.get("label"))) for i in instances):
+    if holdout_plan:
+        ids_ok = all(i.get("group") == "short" for i in instances)
+    else:
+        ids_ok = all((i.get("group"), {k: i.get(k) for k in IDS}) == expected.get(str(i.get("label")))
+                     for i in instances)
+    if labels != _rule_labels(plan, comparators) or not ids_ok:
         problems.append("instances_not_the_rule's")
-    run = WORKERS_RUN["tune"]
+    run = WORKERS_RUN["holdout" if holdout_plan else "tune"]
     try:
         sources = [page_source(read_record(root, run, str(i.get("label"))), int(i["n_pages"])) for i in instances]
         locate = [locator_usd(read_record(root, run, str(i.get("label"))) or {}) for i in instances]
@@ -714,8 +737,13 @@ def _free(root: Path, comparators: Mapping[str, Mapping[str, Any]]) -> dict[str,
 def _sizing_problems(plan: Mapping[str, Any], root: Path, comparators: Mapping[str, Mapping[str, Any]]
                      ) -> list[str]:
     """A subset plan's sizing block is the rule re-run on its own cells and available $, its free jobs the
-    records', its cell one the rule keeps, and its sized $ that cell's."""
+    records', its cell one the rule keeps, and its sized $ that cell's. The holdout plan's sized $ is the holdout
+    reserve it records."""
     s = _sizing(plan)
+    if plan.get("kind") == "holdout":
+        sized_usd = s.get("sized_usd")
+        ok = isinstance(sized_usd, int | float) and sized_usd > 0 and sized_usd == s.get("holdout_reserve_usd")
+        return [] if ok else ["sizing_mismatch"]
     sized = _sized(plan)
     cell = (_scoped(plan).get("arm"), _scoped(plan).get("group"))
     item = next((i for i in sized["sequence"] if (i["arm"], i["group"]) == cell), None) if sized else None
@@ -726,8 +754,8 @@ def _sizing_problems(plan: Mapping[str, Any], root: Path, comparators: Mapping[s
 
 
 def _slice_problems(plan: Mapping[str, Any]) -> list[str]:
-    """Representative: the slice is the worst case rounded up to the cent (at most the sub-budget), nothing held
-    back. Subset: the slice is the available $, the sized $ within it, the holdout reserve the sizing's."""
+    """Representative and holdout: the slice is the worst case rounded up to the cent (at most the sub-budget),
+    nothing held back. Subset: the slice is the available $, the sized $ within it, the holdout reserve the sizing's."""
     slice_usd = plan.get("slice_usd")
     if not isinstance(slice_usd, int | float) or not 0 < slice_usd <= SUB_BUDGET_USD:
         return ["slice_over_limit"]
@@ -749,11 +777,12 @@ def _identity_problems(plan: Mapping[str, Any]) -> list[str]:
     problems = ["oracle_plan"] if "oracle" in plan else []
     scoped = _scoped(plan)
     arm, kind = scoped.get("arm"), plan.get("kind")
-    if arm not in ARMS:
+    if arm not in (NEW_ARMS if kind == "holdout" else ARMS):  # the control is never the holdout's arm
         problems.append("arm_invalid")
     if kind not in PLAN_KINDS:
         problems.append("kind_invalid")
-    group_ok = scoped.get("group") is None if kind == "representative" else scoped.get("group") in GROUPS
+    group_ok = scoped.get("group") is None if kind == "representative" else \
+        scoped.get("group") == "short" if kind == "holdout" else scoped.get("group") in GROUPS
     name = plan_name(str(kind), str(arm), scoped.get("group")) if kind in PLAN_KINDS and group_ok else None
     if name is None or plan.get("name") != name or plan.get("run_dir") != run_dir(name):
         problems.append("run_dir_invalid")
@@ -767,7 +796,8 @@ def validate_scoped_plan(plan: dict[str, Any], root: Path, split_sha256: str) ->
     """Problems that make a scoped plan unrunnable (codes only): its experiment and split; not an oracle plan; its
     arm, kind, name and run directory; the model, settings and route the rule pins (and the comparators' settings
     equal to them); the pre-stated rules; both prompts; its instances and their pages, from the records; its worst
-    cases, cap and slice; for a subset plan, its sizing re-run; no holdout instance in a tune plan."""
+    cases, cap and slice; for a subset plan, its sizing re-run; no holdout instance in a tune plan and only holdout
+    instances in the holdout plan."""
     problems = preflight.identity_problems(plan, EXPERIMENT, split_sha256) + _identity_problems(plan)
     scoped = _scoped(plan)
     arm, kind = scoped.get("arm"), plan.get("kind")
@@ -789,9 +819,9 @@ def validate_scoped_plan(plan: dict[str, Any], root: Path, split_sha256: str) ->
     if kind in PLAN_KINDS and arm in ARMS:
         problems += _entry_problems(plan, root, comparators)
         problems += _money_problems(plan, str(arm), comparators)
-    if kind == "subset":
+    if kind in ("subset", "holdout"):
         problems += _sizing_problems(plan, root, comparators)
     problems += _slice_problems(plan)
-    if any(str(i.get("eiaid")) in held for i in plan.get("instances") or []):
+    if any((str(i.get("eiaid")) in held) != (kind == "holdout") for i in plan.get("instances") or []):
         problems.append("holdout_side_wrong")
     return problems

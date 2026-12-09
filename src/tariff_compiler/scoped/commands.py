@@ -1,8 +1,8 @@
 """The scoped arms' commands, wired to the pinned bench, the extracted pages and the committed plans. Plans ($0, each
 written once to ``prereg/``, or under ``--out``): ``utc plan-scoped-representative``, then, once the representative
-runs are in, ``utc plan-scoped-subset``. A scoped plan runs through ``utc
-dev-run --plan`` (``run``) and is scored at $0 through ``utc dev-score --plan`` (``score``). Outputs are names, counts
-and money only.
+runs are in, ``utc plan-scoped-subset``, and once those are scored, ``utc plan-scoped-holdout``. A scoped plan
+runs through ``utc dev-run --plan`` (``run``) and is scored at $0 through ``utc dev-score --plan`` (``score``).
+Outputs are names, counts and money only.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 from tariff_compiler import holdout, paths, pipeline
 from tariff_compiler.agent import prompt as agent_prompt
 from tariff_compiler.agent import score as agent_score
+from tariff_compiler.analysis import scoped_report
 from tariff_compiler.compiler import prompt as ir_prompt
 from tariff_compiler.data import urdb
 from tariff_compiler.devrun import run as dev_run
@@ -91,6 +92,25 @@ def plan_subset(out_root: Path | None = None, src: plans.Sources | None = None) 
     totals = {k: sizing[k] for k in ("representative_spend_usd", "holdout_reserve_usd", "n_holdout", "available_usd",
                                      "shrink_steps", "n", "cost_usd", "measured_at_worst")}
     return {"sizing": totals, "plans": _write(written, src, out_root)}
+
+
+def plan_holdout(out_root: Path | None = None, src: plans.Sources | None = None) -> dict[str, Any]:
+    """$0, once every subset run with a run marker is scored: the best new arm on the dev holdout instances, sized at
+    the subset plans' holdout reserve. Only a completed run is chosen from; a scored partial run is printed as left
+    out. Refuses ``representative_plans_missing``, ``subset_not_scored``, ``no_best_new`` and a prompt holding
+    document text."""
+    src = sources() if src is None else src
+    if missing := [n for n in map(plans.rep_name, plans.ARMS) if not (src.root / plans.plan_file(n)).is_file()]:
+        raise RunRefused("representative_plans_missing", missing)
+    new = scoped_report.holdout_choice(src.root)
+    clean_prompt(src)
+    arm = new["arm"]
+    subset = json.loads((src.root / plans.plan_file(plans.subset_name(arm, "short"))).read_text())
+    best = {k: v for k, v in new.items() if k != "q"}  # q holds labels
+    written = {plans.HOLDOUT_NAME: plans.build_holdout_plan(
+        src, arm, {"holdout_reserve_usd": subset["sizing"]["holdout_reserve_usd"], "best_new": best})}
+    return {"best_new": arm, "candidates": best["candidates"], "q_n": best["q_n"], "left_out": best["left_out"],
+            "plans": _write(written, src, out_root)}
 
 
 def run(deps: dev_run.RunDeps, *, resume: bool, workers: int) -> dict[str, Any]:

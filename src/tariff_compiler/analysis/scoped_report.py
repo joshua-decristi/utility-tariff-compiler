@@ -286,6 +286,20 @@ def best_new(comps: Mapping[str, Comparator], runs: Runs) -> dict[str, Any]:
     return out | {"arm": best["arm"], "reason": None, "candidates": scored}
 
 
+def holdout_choice(root: Path) -> dict[str, Any]:
+    """The best new arm as the holdout plan takes it, from every scoped subset run under ``root``. A written plan
+    with no run marker is not run and left out. Refuses ``subset_not_scored`` (the plan names) for a subset run with a
+    marker and no score, and ``no_best_new`` when there is no candidate or no paired instance."""
+    runs = {(a, g): scoped_run(root, a, g) for a in plans.ARMS for g in GROUPS}
+    if unscored := [plans.subset_name(a, g) for (a, g), r in runs.items() if r.status == NOT_SCORED]:
+        raise RunRefused("subset_not_scored", unscored)
+    rd = Reader(root, {})
+    new = best_new({g: comparator(root, rd, g) for g in GROUPS}, runs)
+    if new["arm"] is None:
+        raise RunRefused(NO_BEST_NEW, {k: new[k] for k in ("groups", "q_n", "left_out")})
+    return new
+
+
 def best_arm(new: Mapping[str, Any], comps: Mapping[str, Comparator], runs: Runs,
              workers: Mapping[str, scorecard.Card] | None, workers_status: str) -> dict[str, Any]:
     """The best arm on the best new arm's Q: the best new arm, the comparator and the existing workers; most correct,
