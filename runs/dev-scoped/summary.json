@@ -227,19 +227,19 @@
    },
    {
     "name": "Typed parts, one call",
-    "status": "not run (shrink)"
+    "status": "not run (sequence ended)"
    },
    {
     "name": "Fixed scopes",
-    "status": "not run (shrink)"
+    "status": "not run (sequence ended)"
    },
    {
     "name": "Model-defined scopes",
-    "status": "not run (shrink)"
+    "status": "not run (sequence ended)"
    },
    {
     "name": "B2 on the same pages (control)",
-    "status": "not run (shrink)"
+    "status": "not run (sequence ended)"
    },
    {
     "name": "Existing workers, DeepSeek \u2014 model differs",
@@ -644,19 +644,19 @@
    },
    {
     "name": "Typed parts, one call",
-    "status": "not run (shrink)"
+    "status": "not run (sequence ended)"
    },
    {
     "name": "Fixed scopes",
-    "status": "not run (shrink)"
+    "status": "not run (sequence ended)"
    },
    {
     "name": "Model-defined scopes",
-    "status": "not run (shrink)"
+    "status": "not run (sequence ended)"
    },
    {
     "name": "B2 on the same pages (control)",
-    "status": "not run (shrink)"
+    "status": "not run (sequence ended)"
    },
    {
     "name": "Existing workers, DeepSeek \u2014 model differs",
@@ -1061,19 +1061,19 @@
    },
    {
     "name": "Typed parts, one call",
-    "status": "not run (shrink)"
+    "status": "not run (sequence ended)"
    },
    {
     "name": "Fixed scopes",
-    "status": "not run (shrink)"
+    "status": "not run (sequence ended)"
    },
    {
     "name": "Model-defined scopes",
-    "status": "not run (shrink)"
+    "status": "not run (sequence ended)"
    },
    {
     "name": "B2 on the same pages (control)",
-    "status": "not run (shrink)"
+    "status": "not run (sequence ended)"
    },
    {
     "name": "Existing workers, DeepSeek \u2014 model differs",
@@ -1492,7 +1492,113 @@
   "left_out": []
  },
  "money": {
-  "sizing": null,
+  "sizing": {
+   "representative_spend_usd": 0.005242915,
+   "holdout_reserve_usd": 0.013256,
+   "n_holdout": 15,
+   "available_usd": 1.481501,
+   "margin": 1.5,
+   "cells": {
+    "typed": {
+     "short": 0.000238862,
+     "long": 0.000811365
+    },
+    "fixed": {
+     "short": 0.00057527,
+     "long": 0.001192794
+    },
+    "model": {
+     "short": 0.000589174,
+     "long": 0.000820423
+    },
+    "control": {
+     "short": 0.000213002,
+     "long": 0.000802024
+    }
+   },
+   "shrink_steps": [],
+   "n": {
+    "short": 39,
+    "long": 39
+   },
+   "cost_usd": 0.302557,
+   "measured_at_worst": {
+    "typed": {
+     "measured_at_worst_failed": 0,
+     "measured_with_worst_cap_refused": 0
+    },
+    "fixed": {
+     "measured_at_worst_failed": 0,
+     "measured_with_worst_cap_refused": 0
+    },
+    "model": {
+     "measured_at_worst_failed": 0,
+     "measured_with_worst_cap_refused": 0
+    },
+    "control": {
+     "measured_at_worst_failed": 0,
+     "measured_with_worst_cap_refused": 0
+    }
+   },
+   "sequence": [
+    {
+     "name": "scoped-typed-short",
+     "arm": "typed",
+     "group": "short",
+     "n": 39,
+     "sized_usd": 0.013973
+    },
+    {
+     "name": "scoped-fixed-short",
+     "arm": "fixed",
+     "group": "short",
+     "n": 39,
+     "sized_usd": 0.033653
+    },
+    {
+     "name": "scoped-model-short",
+     "arm": "model",
+     "group": "short",
+     "n": 39,
+     "sized_usd": 0.034467
+    },
+    {
+     "name": "scoped-control-short",
+     "arm": "control",
+     "group": "short",
+     "n": 39,
+     "sized_usd": 0.008307
+    },
+    {
+     "name": "scoped-typed-long",
+     "arm": "typed",
+     "group": "long",
+     "n": 39,
+     "sized_usd": 0.047465
+    },
+    {
+     "name": "scoped-control-long",
+     "arm": "control",
+     "group": "long",
+     "n": 39,
+     "sized_usd": 0.046918
+    },
+    {
+     "name": "scoped-fixed-long",
+     "arm": "fixed",
+     "group": "long",
+     "n": 39,
+     "sized_usd": 0.069778
+    },
+    {
+     "name": "scoped-model-long",
+     "arm": "model",
+     "group": "long",
+     "n": 39,
+     "sized_usd": 0.047995
+    }
+   ]
+  },
   "spend": [
    {
     "name": "scoped-rep-typed",
@@ -1567,49 +1673,57 @@
    "name": "scoped-typed-short",
    "plan": "prereg/scoped-typed-short-plan.json",
    "kind": "subset",
-   "status": "not written"
+   "status": "not run (sequence ended)",
+   "rows_used": null
   },
   {
    "name": "scoped-fixed-short",
    "plan": "prereg/scoped-fixed-short-plan.json",
    "kind": "subset",
-   "status": "not written"
+   "status": "not run (sequence ended)",
+   "rows_used": null
   },
   {
    "name": "scoped-model-short",
    "plan": "prereg/scoped-model-short-plan.json",
    "kind": "subset",
-   "status": "not written"
+   "status": "not run (sequence ended)",
+   "rows_used": null
   },
   {
    "name": "scoped-control-short",
    "plan": "prereg/scoped-control-short-plan.json",
    "kind": "subset",
-   "status": "not written"
+   "status": "not run (sequence ended)",
+   "rows_used": null
   },
   {
    "name": "scoped-typed-long",
    "plan": "prereg/scoped-typed-long-plan.json",
    "kind": "subset",
-   "status": "not written"
+   "status": "not run (sequence ended)",
+   "rows_used": null
   },
   {
    "name": "scoped-control-long",
    "plan": "prereg/scoped-control-long-plan.json",
    "kind": "subset",
-   "status": "not written"
+   "status": "not run (sequence ended)",
+   "rows_used": null
   },
   {
    "name": "scoped-fixed-long",
    "plan": "prereg/scoped-fixed-long-plan.json",
    "kind": "subset",
-   "status": "not written"
+   "status": "not run (sequence ended)",
+   "rows_used": null
   },
   {
    "name": "scoped-model-long",
    "plan": "prereg/scoped-model-long-plan.json",
    "kind": "subset",
-   "status": "not written"
+   "status": "not run (sequence ended)",
+   "rows_used": null
   },
   {
    "name": "scoped-holdout",

@@ -1,0 +1,1409 @@
+{
+  "plan": "Scoped workers, model arm, subset: GLM at reasoning effort high on the existing workers' pages",
+  "name": "scoped-model-long",
+  "run_dir": "runs/scoped-model-long",
+  "kind": "subset",
+  "experiment": "scoped_workers",
+  "split_sha256": "f255263759c0d4c3007684e85d558d89c12c223ae7f5972b51755fcd2e85a35c",
+  "order": "sha256(label)",
+  "instances": [
+    {
+      "label": "67cefc044fc6ec6f680f363e",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "group": "long",
+      "pages": [
+        2,
+        3,
+        4,
+        5,
+        21
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.001052763,
+      "prompt_tokens_est": 10997,
+      "est_bound": 27912,
+      "planner_est": 10148,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0102272981,
+        "fixed": 0.0409091924,
+        "model": 0.0804008176,
+        "control": 0.0088775609
+      }
+    },
+    {
+      "label": "68c303da071fbce7f505bbd8",
+      "eiaid": 24889,
+      "doc_sha256": "651ca2e8bbdb41eafbe2e63875d0874498a9442b5f23da8850ead0a3babe319d",
+      "complexity": "TOU",
+      "approx_tokens": 23605,
+      "n_pages": 43,
+      "group": "long",
+      "pages": [
+        3,
+        4
+      ],
+      "page_source": "located",
+      "locator_usd": 0.000486084,
+      "prompt_tokens_est": 4330,
+      "est_bound": 21245,
+      "planner_est": 3476,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0096952715,
+        "fixed": 0.038781086,
+        "model": 0.0761442058,
+        "control": 0.0083455343
+      }
+    },
+    {
+      "label": "69392d5e0b0bb3768e0b5588",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "demand",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "group": "long",
+      "pages": [
+        21,
+        22
+      ],
+      "page_source": "located",
+      "locator_usd": 0.000718575,
+      "prompt_tokens_est": 5433,
+      "est_bound": 22348,
+      "planner_est": 4581,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0097832909,
+        "fixed": 0.0391331636,
+        "model": 0.0768485206,
+        "control": 0.0084335537
+      }
+    },
+    {
+      "label": "69392659e9e91cb48b093acc",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "TOU",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "group": "long",
+      "pages": [
+        8,
+        11,
+        17,
+        21,
+        132
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.000823641,
+      "prompt_tokens_est": 8562,
+      "est_bound": 25477,
+      "planner_est": 7715,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0100329851,
+        "fixed": 0.0401319404,
+        "model": 0.0788464732,
+        "control": 0.0086832479
+      }
+    },
+    {
+      "label": "67cf26e7da3a7a657708aa8b",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "group": "long",
+      "pages": [
+        2,
+        3,
+        5,
+        13,
+        16
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.000981012,
+      "prompt_tokens_est": 10864,
+      "est_bound": 27779,
+      "planner_est": 10016,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0102166847,
+        "fixed": 0.0408667388,
+        "model": 0.0803159902,
+        "control": 0.0088669475
+      }
+    },
+    {
+      "label": "689b0b3b6646d62458061528",
+      "eiaid": 9726,
+      "doc_sha256": "2ddc5d1144982adfb9390a6d8abd6dae799b8d0e54bd26cb064170e93bea248f",
+      "complexity": "TOU",
+      "approx_tokens": 55490,
+      "n_pages": 73,
+      "group": "long",
+      "pages": [
+        9,
+        10
+      ],
+      "page_source": "located",
+      "locator_usd": 0.000635217,
+      "prompt_tokens_est": 6201,
+      "est_bound": 23116,
+      "planner_est": 5348,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0098445773,
+        "fixed": 0.0393783092,
+        "model": 0.077338732,
+        "control": 0.0084948401
+      }
+    },
+    {
+      "label": "67cf1bc7035ffa4f310631cf",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "group": "long",
+      "pages": [
+        2,
+        3,
+        4,
+        5,
+        21
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.001154982,
+      "prompt_tokens_est": 10996,
+      "est_bound": 27911,
+      "planner_est": 10148,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0102272183,
+        "fixed": 0.0409088732,
+        "model": 0.080400259,
+        "control": 0.0088774811
+      }
+    },
+    {
+      "label": "69392d900b0bb3768e0b5589",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "demand",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "group": "long",
+      "pages": [
+        21,
+        27,
+        33,
+        122,
+        132
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.000960573,
+      "prompt_tokens_est": 9408,
+      "est_bound": 26323,
+      "planner_est": 8562,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0101004959,
+        "fixed": 0.0404019836,
+        "model": 0.0793866394,
+        "control": 0.0087507587
+      }
+    },
+    {
+      "label": "67cef953035ffa4f310631ce",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "tiered",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "group": "long",
+      "pages": [
+        2,
+        3,
+        4,
+        5,
+        13
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.000962658,
+      "prompt_tokens_est": 10381,
+      "est_bound": 27296,
+      "planner_est": 9533,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0101781413,
+        "fixed": 0.0407125652,
+        "model": 0.080007643,
+        "control": 0.0088284041
+      }
+    },
+    {
+      "label": "67cefb4bd924c9ab0001b77d",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "tiered",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "group": "long",
+      "pages": [
+        2,
+        3,
+        4,
+        5,
+        13
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.000915483,
+      "prompt_tokens_est": 10381,
+      "est_bound": 27296,
+      "planner_est": 9532,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0101781413,
+        "fixed": 0.0407125652,
+        "model": 0.0800075632,
+        "control": 0.0088284041
+      }
+    },
+    {
+      "label": "693922d1934ab414e30871cb",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "flat",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "group": "long",
+      "pages": [
+        7,
+        10,
+        11,
+        21,
+        132
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.000840522,
+      "prompt_tokens_est": 9012,
+      "est_bound": 25927,
+      "planner_est": 8166,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0100688951,
+        "fixed": 0.0402755804,
+        "model": 0.079133833,
+        "control": 0.0087191579
+      }
+    },
+    {
+      "label": "69ef9bb3cbf94a26ea0fddfa",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "group": "long",
+      "pages": [
+        2,
+        3,
+        4,
+        8,
+        12
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.000999525,
+      "prompt_tokens_est": 11332,
+      "est_bound": 28247,
+      "planner_est": 10483,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0102540311,
+        "fixed": 0.0410161244,
+        "model": 0.0806146816,
+        "control": 0.0089042939
+      }
+    },
+    {
+      "label": "69ef9bbdb6ac982d0805bcb9",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "group": "long",
+      "pages": [
+        2,
+        3,
+        4,
+        8,
+        12
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.001007565,
+      "prompt_tokens_est": 11331,
+      "est_bound": 28246,
+      "planner_est": 10483,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0102539513,
+        "fixed": 0.0410158052,
+        "model": 0.080614123,
+        "control": 0.0089042141
+      }
+    },
+    {
+      "label": "69af0aa087487464bd09786c",
+      "eiaid": 18429,
+      "doc_sha256": "35adcb56b2e754afd4fa903394a087a7442e500f83123ca118c41849921958d3",
+      "complexity": "demand",
+      "approx_tokens": 21825,
+      "n_pages": 57,
+      "group": "long",
+      "pages": [
+        14,
+        15,
+        21,
+        23,
+        57
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.000737859,
+      "prompt_tokens_est": 5798,
+      "est_bound": 22713,
+      "planner_est": 4951,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0098124179,
+        "fixed": 0.0392496716,
+        "model": 0.0770819356,
+        "control": 0.0084626807
+      }
+    },
+    {
+      "label": "66a7d0902b9349479d03c238",
+      "eiaid": 18429,
+      "doc_sha256": "103440e415bb13e1865f4236a1c9f30bdb3085d48dff25a0d59a41a27d0f925b",
+      "complexity": "demand",
+      "approx_tokens": 21162,
+      "n_pages": 57,
+      "group": "long",
+      "pages": [
+        14,
+        15,
+        21,
+        23,
+        57
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.000736929,
+      "prompt_tokens_est": 5794,
+      "est_bound": 22709,
+      "planner_est": 4947,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0098120987,
+        "fixed": 0.0392483948,
+        "model": 0.077079382,
+        "control": 0.0084623615
+      }
+    },
+    {
+      "label": "69efca55e4a94db8a80bfc3a",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "group": "long",
+      "pages": [
+        2,
+        3,
+        4,
+        21,
+        31
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.00099897,
+      "prompt_tokens_est": 11294,
+      "est_bound": 28209,
+      "planner_est": 10446,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0102509987,
+        "fixed": 0.0410039948,
+        "model": 0.0805905022,
+        "control": 0.0089012615
+      }
+    },
+    {
+      "label": "66a7d0f5ad5e5f4d84062c73",
+      "eiaid": 18429,
+      "doc_sha256": "103440e415bb13e1865f4236a1c9f30bdb3085d48dff25a0d59a41a27d0f925b",
+      "complexity": "demand",
+      "approx_tokens": 21162,
+      "n_pages": 57,
+      "group": "long",
+      "pages": [
+        14,
+        15,
+        21,
+        38,
+        57
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.000766953,
+      "prompt_tokens_est": 5531,
+      "est_bound": 22446,
+      "planner_est": 4684,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0097911113,
+        "fixed": 0.0391644452,
+        "model": 0.0769114828,
+        "control": 0.0084413741
+      }
+    },
+    {
+      "label": "69ef9ad6ca9e815b0e0a185a",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "tiered",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "group": "long",
+      "pages": [
+        2,
+        3,
+        4,
+        12,
+        30
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.000794682,
+      "prompt_tokens_est": 10046,
+      "est_bound": 26961,
+      "planner_est": 9198,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0101514083,
+        "fixed": 0.0406056332,
+        "model": 0.079793779,
+        "control": 0.0088016711
+      }
+    },
+    {
+      "label": "69af0ab4cdc3e6e8f607286f",
+      "eiaid": 18429,
+      "doc_sha256": "35adcb56b2e754afd4fa903394a087a7442e500f83123ca118c41849921958d3",
+      "complexity": "demand",
+      "approx_tokens": 21825,
+      "n_pages": 57,
+      "group": "long",
+      "pages": [
+        14,
+        15,
+        21,
+        38,
+        57
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.000687609,
+      "prompt_tokens_est": 5534,
+      "est_bound": 22449,
+      "planner_est": 4687,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0097913507,
+        "fixed": 0.0391654028,
+        "model": 0.076913398,
+        "control": 0.0084416135
+      }
+    },
+    {
+      "label": "67cf2b674fc6ec6f680f3641",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "group": "long",
+      "pages": [
+        2,
+        3,
+        4,
+        5,
+        9
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.000973605,
+      "prompt_tokens_est": 10398,
+      "est_bound": 27313,
+      "planner_est": 9549,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0101794979,
+        "fixed": 0.0407179916,
+        "model": 0.080018416,
+        "control": 0.0088297607
+      }
+    },
+    {
+      "label": "693927c9e9e91cb48b093acd",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "flat",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "group": "long",
+      "pages": [
+        15,
+        16
+      ],
+      "page_source": "located",
+      "locator_usd": 0.000865722,
+      "prompt_tokens_est": 5274,
+      "est_bound": 22189,
+      "planner_est": 4422,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0097706027,
+        "fixed": 0.0390824108,
+        "model": 0.076747015,
+        "control": 0.0084208655
+      }
+    },
+    {
+      "label": "67cf1ff3dcb3eeba2900c08c",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "group": "long",
+      "pages": [
+        2,
+        3,
+        4,
+        5,
+        24
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.000905139,
+      "prompt_tokens_est": 11075,
+      "est_bound": 27990,
+      "planner_est": 10226,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0102335225,
+        "fixed": 0.04093409,
+        "model": 0.0804506128,
+        "control": 0.0088837853
+      }
+    },
+    {
+      "label": "69ef9bae99dfb306b503f3a8",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "group": "long",
+      "pages": [
+        2,
+        3,
+        4,
+        8,
+        30
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.000961482,
+      "prompt_tokens_est": 10198,
+      "est_bound": 27113,
+      "planner_est": 9350,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0101635379,
+        "fixed": 0.0406541516,
+        "model": 0.0798908158,
+        "control": 0.0088138007
+      }
+    },
+    {
+      "label": "69efc9719c8c5a071f0e879c",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "group": "long",
+      "pages": [
+        2,
+        3,
+        4,
+        20,
+        31
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.000798882,
+      "prompt_tokens_est": 11117,
+      "est_bound": 28032,
+      "planner_est": 10269,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0102368741,
+        "fixed": 0.0409474964,
+        "model": 0.0804775054,
+        "control": 0.0088871369
+      }
+    },
+    {
+      "label": "67cefc0b1bc9ccd1460a70f8",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "group": "long",
+      "pages": [
+        2,
+        3,
+        4,
+        5,
+        24
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.000906738,
+      "prompt_tokens_est": 11075,
+      "est_bound": 27990,
+      "planner_est": 10227,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0102335225,
+        "fixed": 0.04093409,
+        "model": 0.0804506926,
+        "control": 0.0088837853
+      }
+    },
+    {
+      "label": "69af0a8db1d9b6a59b04abb8",
+      "eiaid": 18429,
+      "doc_sha256": "35adcb56b2e754afd4fa903394a087a7442e500f83123ca118c41849921958d3",
+      "complexity": "demand",
+      "approx_tokens": 21825,
+      "n_pages": 57,
+      "group": "long",
+      "pages": [
+        14,
+        15,
+        20,
+        23,
+        57
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.000787773,
+      "prompt_tokens_est": 5955,
+      "est_bound": 22870,
+      "planner_est": 5108,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0098249465,
+        "fixed": 0.039299786,
+        "model": 0.0771821644,
+        "control": 0.0084752093
+      }
+    },
+    {
+      "label": "69af0a6897631c243109929b",
+      "eiaid": 18429,
+      "doc_sha256": "35adcb56b2e754afd4fa903394a087a7442e500f83123ca118c41849921958d3",
+      "complexity": "demand",
+      "approx_tokens": 21825,
+      "n_pages": 57,
+      "group": "long",
+      "pages": [
+        14,
+        15,
+        20,
+        23,
+        57
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.000764544,
+      "prompt_tokens_est": 5953,
+      "est_bound": 22868,
+      "planner_est": 5106,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0098247869,
+        "fixed": 0.0392991476,
+        "model": 0.0771808876,
+        "control": 0.0084750497
+      }
+    },
+    {
+      "label": "69efca50cbf94a26ea0fddfb",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "group": "long",
+      "pages": [
+        2,
+        3,
+        4,
+        21,
+        31
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.001037301,
+      "prompt_tokens_est": 11295,
+      "est_bound": 28210,
+      "planner_est": 10447,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0102510785,
+        "fixed": 0.041004314,
+        "model": 0.0805911406,
+        "control": 0.0089013413
+      }
+    },
+    {
+      "label": "66a7d083ad5e5f4d84062c72",
+      "eiaid": 18429,
+      "doc_sha256": "103440e415bb13e1865f4236a1c9f30bdb3085d48dff25a0d59a41a27d0f925b",
+      "complexity": "demand",
+      "approx_tokens": 21162,
+      "n_pages": 57,
+      "group": "long",
+      "pages": [
+        14,
+        15,
+        20,
+        23,
+        57
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.000738684,
+      "prompt_tokens_est": 5949,
+      "est_bound": 22864,
+      "planner_est": 5102,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0098244677,
+        "fixed": 0.0392978708,
+        "model": 0.077178334,
+        "control": 0.0084747305
+      }
+    },
+    {
+      "label": "693926c9609159984e05d579",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "demand",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "group": "long",
+      "pages": [
+        8,
+        11,
+        17,
+        21,
+        132
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.000655146,
+      "prompt_tokens_est": 8562,
+      "est_bound": 25477,
+      "planner_est": 7715,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0100329851,
+        "fixed": 0.0401319404,
+        "model": 0.0788464732,
+        "control": 0.0086832479
+      }
+    },
+    {
+      "label": "69ef9adf3d69ffb8fd0df10a",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "tiered",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "group": "long",
+      "pages": [
+        2,
+        3,
+        4,
+        12,
+        30
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.000797262,
+      "prompt_tokens_est": 10045,
+      "est_bound": 26960,
+      "planner_est": 9197,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0101513285,
+        "fixed": 0.040605314,
+        "model": 0.0797931406,
+        "control": 0.0088015913
+      }
+    },
+    {
+      "label": "66a7d087b1fd9c6dc702d3e1",
+      "eiaid": 18429,
+      "doc_sha256": "103440e415bb13e1865f4236a1c9f30bdb3085d48dff25a0d59a41a27d0f925b",
+      "complexity": "demand",
+      "approx_tokens": 21162,
+      "n_pages": 57,
+      "group": "long",
+      "pages": [
+        14,
+        15,
+        20,
+        23,
+        57
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.000785268,
+      "prompt_tokens_est": 5951,
+      "est_bound": 22866,
+      "planner_est": 5104,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0098246273,
+        "fixed": 0.0392985092,
+        "model": 0.0771796108,
+        "control": 0.0084748901
+      }
+    },
+    {
+      "label": "69ef9bb753db1c57090774aa",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "group": "long",
+      "pages": [
+        2,
+        3,
+        4,
+        8,
+        30
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.00107493,
+      "prompt_tokens_est": 10198,
+      "est_bound": 27113,
+      "planner_est": 9349,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0101635379,
+        "fixed": 0.0406541516,
+        "model": 0.079890736,
+        "control": 0.0088138007
+      }
+    },
+    {
+      "label": "69af0a7d2c306a42be03652b",
+      "eiaid": 18429,
+      "doc_sha256": "35adcb56b2e754afd4fa903394a087a7442e500f83123ca118c41849921958d3",
+      "complexity": "demand",
+      "approx_tokens": 21825,
+      "n_pages": 57,
+      "group": "long",
+      "pages": [
+        14,
+        15,
+        20,
+        23,
+        57
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.000760416,
+      "prompt_tokens_est": 5955,
+      "est_bound": 22870,
+      "planner_est": 5108,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0098249465,
+        "fixed": 0.039299786,
+        "model": 0.0771821644,
+        "control": 0.0084752093
+      }
+    },
+    {
+      "label": "66a7d08cb1fd9c6dc702d3e2",
+      "eiaid": 18429,
+      "doc_sha256": "103440e415bb13e1865f4236a1c9f30bdb3085d48dff25a0d59a41a27d0f925b",
+      "complexity": "demand",
+      "approx_tokens": 21162,
+      "n_pages": 57,
+      "group": "long",
+      "pages": [
+        14,
+        15,
+        20,
+        23,
+        57
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.000763446,
+      "prompt_tokens_est": 5951,
+      "est_bound": 22866,
+      "planner_est": 5104,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0098246273,
+        "fixed": 0.0392985092,
+        "model": 0.0771796108,
+        "control": 0.0084748901
+      }
+    },
+    {
+      "label": "67cf26e2da3a7a657708aa8a",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "group": "long",
+      "pages": [
+        2,
+        3,
+        5,
+        13,
+        16
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.001056744,
+      "prompt_tokens_est": 10865,
+      "est_bound": 27780,
+      "planner_est": 10017,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0102167645,
+        "fixed": 0.040867058,
+        "model": 0.0803166286,
+        "control": 0.0088670273
+      }
+    },
+    {
+      "label": "693927fe76958f400409465b",
+      "eiaid": 11249,
+      "doc_sha256": "d6cd7f1c2fdc04ed25fbd47e30777586ee1818758690f2225a800011be599dab",
+      "complexity": "flat",
+      "approx_tokens": 131799,
+      "n_pages": 193,
+      "group": "long",
+      "pages": [
+        15,
+        16
+      ],
+      "page_source": "located",
+      "locator_usd": 0.000807495,
+      "prompt_tokens_est": 5274,
+      "est_bound": 22189,
+      "planner_est": 4421,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0097706027,
+        "fixed": 0.0390824108,
+        "model": 0.0767469352,
+        "control": 0.0084208655
+      }
+    },
+    {
+      "label": "69efc96c99dfb306b503f3aa",
+      "eiaid": 15500,
+      "doc_sha256": "be872109af0050ad80343c7f68c36708ca379d9ef4ff65cd95e6153f6129f1ef",
+      "complexity": "TOU",
+      "approx_tokens": 31135,
+      "n_pages": 31,
+      "group": "long",
+      "pages": [
+        2,
+        3,
+        4,
+        20,
+        31
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.00119211,
+      "prompt_tokens_est": 11117,
+      "est_bound": 28032,
+      "planner_est": 10269,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0102368741,
+        "fixed": 0.0409474964,
+        "model": 0.0804775054,
+        "control": 0.0088871369
+      }
+    },
+    {
+      "label": "67cf2b5f4fc6ec6f680f3640",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "group": "long",
+      "pages": [
+        2,
+        3,
+        4,
+        5,
+        9
+      ],
+      "page_source": "bm25_fallback",
+      "locator_usd": 0.001091898,
+      "prompt_tokens_est": 10399,
+      "est_bound": 27314,
+      "planner_est": 9550,
+      "free": false,
+      "worst_usd": {
+        "typed": 0.0101795777,
+        "fixed": 0.0407183108,
+        "model": 0.0800190544,
+        "control": 0.0088298405
+      }
+    }
+  ],
+  "calls_per_instance": [
+    {
+      "model": "z-ai/glm-5.3-flash",
+      "sample_index": 0,
+      "temperature": 0.0
+    }
+  ],
+  "models": {
+    "z-ai/glm-5.3-flash": {
+      "reasoning": {
+        "effort": "high"
+      },
+      "max_tokens": 32768
+    }
+  },
+  "price_overrides": {
+    "z-ai/glm-5.3-flash": {
+      "endpoint": "relace/fp4",
+      "provider_name": "Relace",
+      "route": {
+        "order": [
+          "relace/fp4"
+        ],
+        "allow_fallbacks": false
+      },
+      "usd_per_m_in": 0.0399,
+      "usd_per_m_prompt": 0.0399,
+      "usd_per_m_out": 0.0815
+    },
+    "qwen/qwen3.8-flash": {
+      "endpoint": "alibaba",
+      "provider_name": "Alibaba",
+      "route": {
+        "order": [
+          "alibaba"
+        ],
+        "allow_fallbacks": false
+      },
+      "usd_per_m_in": 0.177,
+      "usd_per_m_prompt": 0.113,
+      "usd_per_m_out": 0.47
+    }
+  },
+  "prompt": {
+    "path": "prereg/m3-ir-prompt.md",
+    "sha256": "eb69d5dd03b8b0c5a941df9703130bc74885c39759a50212b878cff19ce36655",
+    "retry_overhead_tokens_est": 1101
+  },
+  "scoped": {
+    "arm": "model",
+    "group": "long",
+    "prompt": {
+      "path": "prereg/scoped-prompt-v0.md",
+      "sha256": "4d8cab2af35340116da5a1a8dd1b745570c0b61fb17f2ca93bee75ceed9985cb",
+      "retry_overhead_tokens_est": 1099
+    },
+    "max_schema_retries": 1,
+    "max_subtasks": 7,
+    "context_est": 16000
+  },
+  "page_source": {
+    "whole_document": 0,
+    "located": 5,
+    "bm25_fallback": 34
+  },
+  "comparator": {
+    "short": "prereg/reasoning-high-glm-short-plan.json",
+    "long": "prereg/reasoning-high-glm-long-plan.json"
+  },
+  "versions": {
+    "ir_version": "0.1",
+    "importer_version": "urdb-ir-0.1",
+    "scoring_version": "urdbjson-contract-1",
+    "engine_version": "pysam-7.1.1/rates-1/timed"
+  },
+  "v5_source": {
+    "eia861_zip_sha256": "f59f6c732bf685fe0a1591b32227f5ce572dc0dfd26bb5caaeed128ac4e3a396"
+  },
+  "sub_budget_usd": 1.5,
+  "worst_case_usd": {
+    "total": 3.076229405
+  },
+  "per_instance_cap_usd": 0.0807,
+  "slice_usd": 1.481501,
+  "holdout_reserve_usd": 0.013256,
+  "rules": {
+    "settings_rule": "Amendment 29 (owner, 2026-12-08). Every arm runs on z-ai/glm-5.3-flash with the effort-high comparison's request settings exactly: reasoning {\"effort\": \"high\"}, max_tokens 32768, temperature 0, sample index 0, on relace/fp4 without fallbacks, priced at that comparison's table (amendment 28: 0.0399 input, 0.0815 output per 1M tokens). A plan is refused when these settings differ from the comparator plans'. max_tokens is never raised: a reply stopped at max_tokens is parsed as it is (a truncated part fails its check and starts its one retry; a final truncated part is missing), counted per row. Every call is charged to the scoped_workers sub-budget ($1.50).",
+    "population_rule": "Short: the 39 instances of the effort-high comparison's GLM short plan (the first 39 of the 59 short dev tune instances in sha256(label) order). Long: the 39 instances of its GLM long plan (every long dev tune instance). Order within each group: sha256(label). Representatives: the comparator's own (its long plan's representative block). Holdout: every dev holdout instance passing the dev check, sha256(label) order, reported as counts only.",
+    "page_source_rule": "Each instance's pages are the pages the existing workers' compiler was given: the located pages of that instance's record in runs/workers-tune (runs/workers-holdout for the holdout), whatever the locator's reason. Reason located: the locator's submitted pages (page source located; whole_document when they are every page). Reason locate_skipped:short_document: every page (whole_document). Reason locate_failed: the page index's top 5 for the descriptor's query that the record holds (bm25_fallback). The same pages serve every arm; a plan whose pages differ from the records is refused (page_source_changed), and a missing record or page list refuses the writer (page_source_missing). Each entry also records the list $ of the existing workers' Locate step on it (locator_usd; 0 when skipped), reported as the cost a system would add to locate and never used to route. Nothing here reads the answer key.",
+    "scope_rule": "Kinds, in canonical order: identity (applicability, a sentence of at most 300 characters that is context only), calendar (seasons, periods), energy, demand_tou, demand_flat, fixed (fixed_charges), minimum (minimum_charges); any part may carry assumptions and unsupported. A sub-task is a set of kinds and the pages it is sent: one call and at most one retry whose reply is one JSON object holding only its kinds' fields. Sub-tasks run one after another in dependency order: by the lowest canonical index among their kinds other than identity (an identity-only sub-task first). Typed parts: one sub-task with all seven kinds and every given page. Fixed scopes: identity; calendar; energy; demand_tou, demand_flat, fixed and minimum together, each with every given page. Model-defined scopes: the planner's split, else the fixed scopes. Control: the retry baseline B2 on the pinned IR prompt with the given pages and one schema retry.",
+    "part_rule": "A part is read as JSON (the format codes as everywhere; a top-level meta key is dropped) and validated by its sub-task's part schema, built from the IR types with unknown fields refused (a field of a kind the sub-task does not hold is v0_invalid). Its checks: V1 on a program built from the earlier sub-tasks' final parts and this one, keeping only the findings on this sub-task's fields; and, for a sub-task holding calendar with periods, every (daytype, month, hour) cell covered by some period (else calendar_cell_uncovered). A part failing its format, schema or checks is retried once with the failed lines. The first part is attempt 0's when it passed its schema; the final part the latest attempt's that did. A call with no reply is never retried within the job; the next sub-tasks still run. A retry of a sub-task without calendar started by a coverage finding after the calendar ran is counted (coverage_retries_outside_calendar), not acted on.",
+    "context_rule": "A later sub-task is given, as one JSON object built by code from earlier sub-tasks' final parts (never from the answer key): the applicability; the seasons (name, months) and period rules (no provenance) when it holds energy or demand_tou; the seasons alone when it holds demand_flat; none of what it fills itself; the text none when empty. Every {{ and }} in it is broken up so model text is never read as a placeholder. The context and the pages sent are scanned for instruction-like passages, which are logged and ignored.",
+    "planner_rule": "Model-defined scopes: one planner call given the descriptor, the given pages and their numbers, returning at most 7 sub-tasks, each its kinds and pages. Checked in this order, every problem reported: format; schema (kinds from the closed list, 1 to 7 sub-tasks, 1 to 7 kinds and 1 to 50 pages each); kind_repeated; page_not_given; no_charge_kind; calendar_missing. One retry with the problem lines; then the fixed scopes (plan_failed). A planner call with no reply is not retried: the fixed scopes at once (plan_not_answered). The two are counted apart.",
+    "assembly_rule": "The program is assembled by code from the parts: each field a part gave, in RateProgram's field order; assumptions and unsupported concatenated in sub-task order and capped; applicability never in the program. The final output assembles the final parts. The first output assembles the first parts, and is known only when every sub-task's attempt 0 saw the context the first parts give; otherwise it is left out of the first-output measures with the reason context_from_retried_part. Both outputs are scored by the existing scorer, unchanged. Flagged: the planner's attempt 0 failed or got no reply, or a sub-task's attempt 0 failed its format, schema or checks or got no reply; the control: B2's retry condition. No arm abstains.",
+    "record_rule": "Each job's record (git-ignored) holds IDs, the arm, the pages and page source, the planner's attempts and fallback, each sub-task's kinds, pages, context size, attempts, problem codes and outcome, the control's attempts, whether the first output is known, cap refusals, completeness and every call in the order made (status, cache key, error): codes and numbers only, never a reply, a page, the applicability or a program. A job is complete when every call answered or was refused by its own job's cap.",
+    "cost_rule": "List $ of an ok attempt: its reported tokens at the table's prices, cached attempts counted. A row's own $ is its jobs' ok attempts' $; the scorecard's $ per compilation for a scoped arm or the control adds the existing workers' Locate $; the comparator's $ is its B2 attempts at the same table. Billed $: each ok attempt's cached reply's reported cost, missing ones counted.",
+    "worst_case_rule": "A call's worst case is its estimated prompt at the input price plus 32768 output tokens. cw(e) is one call and one retry at max_tokens on a first request of estimate e (the retry carrying that request, a reply at max_tokens and the scoped prompt's retry section). est_bound: the estimate of a sub-task request holding all seven kinds, every given page and an empty context, plus 16000 for a context. Job worst case: typed cw(est_bound); fixed 4 cw(est_bound); model cw(planner estimate) + 7 cw(est_bound); control B2's worst case on its first request with the IR prompt's retry overhead, and 0 when the job is free: its pages are the whole document and its label is in the comparator plan of its group (the request is then the comparator's, byte for byte, and replays from the cache). The per-instance cap is the largest job worst case rounded up to $0.0001, a free job counted at its B2 worst case (its calls are still held against the cap before the cache answers); a call over its job's cap is refused alone. The plan's worst case is the sum of its job worst cases. A representative plan's slice is that sum rounded up to the cent, at most $1.50.",
+    "sizing_rule": "Representative step: four plans, typed, fixed, model, control, each with the long then the short representative. Sizing refuses when a representative plan or run is missing or stopped short, or live charges pass 1.01 times their list $. A representative job's measured $ is its ok attempts' $ at the larger of charge and list price; a job with a failed attempt is measured at its job worst case; one with a call refused by its own cap at its ok attempts' $ plus its job worst case. cell(arm, group) = that $ times max(1, the group's mean B2 prompt estimate over the representative's). Holdout reserve = 1.5 x the holdout count x the largest short cell of the new arms. Available = $1.50 - the representative spend - the holdout reserve. The cost of a choice is the sum over kept cells of 1.5 x cell x paid jobs (the control's free jobs not paid). Start with all eight cells at N = 39 per group; while the cost passes the available $: drop model long; then fixed long; then typed long with the control long; then N short = the largest N from 10 to 39 that fits; none: subset_unaffordable. Each kept cell runs the first N of its group in sha256(label) order. Sizing reads no correctness.",
+    "sequence_rule": "Representative plans run typed, fixed, model, control; subset plans, those written, typed short, fixed short, model short, control short, typed long, control long, fixed long, model long. The holdout reserve is held out of the headroom at start and during the run. Each plan starts only if its worst case (representative) or the smaller of its sized $ and its unfinished jobs' worst case (subset, holdout) fits min(its slice, the scoped_workers headroom less the reserve); otherwise nothing is sent and it and every later plan are not run. A run stopped by the slice or the ledger is a fair prefix, reported as partial, not resumed, and ends the sequence. A run left partial only by its own job caps or by calls still failed after the failure rule's one resume lets the next plan run. A credit error or the ledger at its soft cap stops all paid work.",
+    "holdout_rule": "Once every subset run with a run marker is scored, the best new arm runs once on the dev holdout instances with its own pages from runs/workers-holdout; its sized $ is the holdout reserve, its slice its worst case rounded up to the cent (at most $1.50), and nothing is held back after it. Reported as counts only.",
+    "report_rule": "Dev tune only, exploratory, no multiplicity correction. Per group, on the instances scored and sent in the comparator (GLM effort high B2 on the whole document) and in every scoped row that ran the group (a job holding a call cut by the run's stop is left out and counted): the scorecard with Wilson 95% intervals; paired counts and the one-sided exact McNemar test of each arm against the comparator and of each new arm against the control, deciding nothing; errors by component; the long-document diagnosis' never-solved instances; the decompositions the planner chose; money. The existing workers and the committed retry baselines are labelled rows (model or setting differs). No label on any page.",
+    "best_arm_rule": "Only a run that completed informs a choice. Best new arm: among typed, fixed and model whose short subset run completed, the most correct on the paired instances of the groups in which every candidate's run completed; ties to the lower mean own list $ per instance, then typed, fixed, model; none or no paired instance: no best new arm and no holdout run. Best arm: among the best new arm, GLM effort high B2 and the existing workers, on the same instances, the most correct; ties to the lower mean $ per instance, then GLM effort high B2, then the existing workers; a row read from a run that did not complete is left out of the choice. The control is never a candidate.",
+    "failure_rule": "Never retried shorter. A reply cut off at max_tokens (finish_reason length) is scored as it parses (a hard fail if it does not, after B2's one schema retry). A call that fails for time (the client's deadline) or any error other than a provider outage leaves its output missing: compile_failed, a hard fail. A provider outage (an HTTP 5xx or no-endpoint error) is retried later, as for the existing arms: the run is resumed once with --resume (finished calls replay at $0) only if every failed call in its summary is an outage, since a resume re-sends every failed call. Whatever is still failed is scored with --allow-incomplete and counted in the summary."
+  },
+  "run_once": true,
+  "sizing": {
+    "cells": {
+      "typed": {
+        "short": 0.000238862,
+        "long": 0.000811365
+      },
+      "fixed": {
+        "short": 0.00057527,
+        "long": 0.001192794
+      },
+      "model": {
+        "short": 0.000589174,
+        "long": 0.000820423
+      },
+      "control": {
+        "short": 0.000213002,
+        "long": 0.000802024
+      }
+    },
+    "free": {
+      "short": [
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false,
+        true,
+        true,
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false,
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      "long": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    "available_usd": 1.481501,
+    "margin": 1.5,
+    "shrink_steps": [],
+    "n": {
+      "short": 39,
+      "long": 39
+    },
+    "cost_usd": 0.302557,
+    "sequence": [
+      {
+        "name": "scoped-typed-short",
+        "arm": "typed",
+        "group": "short",
+        "n": 39,
+        "sized_usd": 0.013973
+      },
+      {
+        "name": "scoped-fixed-short",
+        "arm": "fixed",
+        "group": "short",
+        "n": 39,
+        "sized_usd": 0.033653
+      },
+      {
+        "name": "scoped-model-short",
+        "arm": "model",
+        "group": "short",
+        "n": 39,
+        "sized_usd": 0.034467
+      },
+      {
+        "name": "scoped-control-short",
+        "arm": "control",
+        "group": "short",
+        "n": 39,
+        "sized_usd": 0.008307
+      },
+      {
+        "name": "scoped-typed-long",
+        "arm": "typed",
+        "group": "long",
+        "n": 39,
+        "sized_usd": 0.047465
+      },
+      {
+        "name": "scoped-control-long",
+        "arm": "control",
+        "group": "long",
+        "n": 39,
+        "sized_usd": 0.046918
+      },
+      {
+        "name": "scoped-fixed-long",
+        "arm": "fixed",
+        "group": "long",
+        "n": 39,
+        "sized_usd": 0.069778
+      },
+      {
+        "name": "scoped-model-long",
+        "arm": "model",
+        "group": "long",
+        "n": 39,
+        "sized_usd": 0.047995
+      }
+    ],
+    "representative_spend_usd": 0.005242915,
+    "holdout_reserve_usd": 0.013256,
+    "n_holdout": 15,
+    "measured_at_worst": {
+      "typed": {
+        "measured_at_worst_failed": 0,
+        "measured_with_worst_cap_refused": 0
+      },
+      "fixed": {
+        "measured_at_worst_failed": 0,
+        "measured_with_worst_cap_refused": 0
+      },
+      "model": {
+        "measured_at_worst_failed": 0,
+        "measured_with_worst_cap_refused": 0
+      },
+      "control": {
+        "measured_at_worst_failed": 0,
+        "measured_with_worst_cap_refused": 0
+      }
+    },
+    "representative_plans": {
+      "scoped-rep-typed": "fdb28b78a19912225aa4ee00892ed7d6173a5cc508c4e90d447e0d0ce2f3bbef",
+      "scoped-rep-fixed": "8f77a0c8f61692b41ff0656bcfd4f6a4e5d4e40e12f6aaeec8c002945bb08e47",
+      "scoped-rep-model": "b63b0cbc4410428ec713f384ece7d8fa1abaf1fae128ba3ed2458e7ec5940f33",
+      "scoped-rep-control": "db6342a11e0ee6bc8443c1e98a67cd6026933292059a3fff6dc334f0d0b87d84"
+    },
+    "representative_runs": {
+      "scoped-rep-typed": {
+        "status": "completed",
+        "plan_sha256": "8f5134dcdb0d9c075150df6e003ab08eaf80c36ac9c774ce5a7f7133b197e3c8"
+      },
+      "scoped-rep-fixed": {
+        "status": "completed",
+        "plan_sha256": "eb855e3c5958c9a56586f81c9dc4f7307e803e2ab5ca3200760308af12a457af"
+      },
+      "scoped-rep-model": {
+        "status": "completed",
+        "plan_sha256": "6062d0bfc8815d7463ea7efea20e425498b5c595f6ce3896ff8cc76e2ecadaa4"
+      },
+      "scoped-rep-control": {
+        "status": "completed",
+        "plan_sha256": "62321d5bc1900fa14de94a1a8fac1be21003ff882d87abf11f8e5e8976ac2638"
+      }
+    },
+    "sized_usd": 0.047995
+  }
+}
