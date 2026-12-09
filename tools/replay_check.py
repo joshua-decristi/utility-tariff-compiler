@@ -104,6 +104,7 @@ COMMANDS: list[tuple[str, list[str], list[str]]] = [
     ("dev-frontier-report", [], ["runs/dev-frontier/summary.json", "docs/dev-frontier.md"]),
     ("dev-reasoning-report", [], ["runs/dev-reasoning/summary.json", "docs/dev-reasoning.md"]),
     ("dev-long-failures", [], ["runs/dev-long-failures/summary.json", "docs/dev-long-failures.md"]),
+    ("plan-scoped-representative", [], ["prereg/scoped-rep-typed-plan.json", "prereg/scoped-rep-fixed-plan.json", "prereg/scoped-rep-model-plan.json", "prereg/scoped-rep-control-plan.json"]),
     ("dev-scoped-report", [], ["runs/dev-scoped/summary.json", "docs/dev-scoped.md"]),
     ("inspect-audit", [], []),  # its appended audit line compared with the last committed one
 ]
@@ -112,7 +113,8 @@ COMMANDS: list[tuple[str, list[str], list[str]]] = [
 # (bench-v0/sensitivity.json) or read as inputs here (runs/p06/sensitivity-dev.json, so spike-score does not re-run it).
 # The plan commands refuse to overwrite a committed plan with different content: their exit code is the check, and the
 # compared file is the scratch copy. The removal below makes them write it afresh, so the comparison means something.
-REWRITE_FRESH = {"prereg/reasoning-high-glm-long-plan.json", "prereg/reasoning-high-deepseek-long-plan.json", "prereg/reasoning-high-glm-short-plan.json", "prereg/reasoning-high-deepseek-short-plan.json",
+REWRITE_FRESH = {"prereg/scoped-rep-typed-plan.json", "prereg/scoped-rep-fixed-plan.json", "prereg/scoped-rep-model-plan.json", "prereg/scoped-rep-control-plan.json",
+                 "prereg/reasoning-high-glm-long-plan.json", "prereg/reasoning-high-deepseek-long-plan.json", "prereg/reasoning-high-glm-short-plan.json", "prereg/reasoning-high-deepseek-short-plan.json",
                  "prereg/reasoning-high-rep-glm-long-plan.json", "prereg/reasoning-high-rep-deepseek-long-plan.json", "prereg/reasoning-high-rep-glm-short-plan.json", "prereg/reasoning-high-rep-deepseek-short-plan.json",
                  "prereg/frontier-bm25-gpt-plan.json", "prereg/frontier-bm25-gemini-plan.json",
                  "prereg/frontier-oracle-gpt-plan.json",

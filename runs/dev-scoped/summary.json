@@ -1502,25 +1502,25 @@
    "name": "scoped-rep-typed",
    "plan": "prereg/scoped-rep-typed-plan.json",
    "kind": "representative",
-   "status": "not written"
+   "status": "not run"
   },
   {
    "name": "scoped-rep-fixed",
    "plan": "prereg/scoped-rep-fixed-plan.json",
    "kind": "representative",
-   "status": "not written"
+   "status": "not run"
   },
   {
    "name": "scoped-rep-model",
    "plan": "prereg/scoped-rep-model-plan.json",
    "kind": "representative",
-   "status": "not written"
+   "status": "not run"
   },
   {
    "name": "scoped-rep-control",
    "plan": "prereg/scoped-rep-control-plan.json",
    "kind": "representative",
-   "status": "not written"
+   "status": "not run"
   },
   {
    "name": "scoped-typed-short",

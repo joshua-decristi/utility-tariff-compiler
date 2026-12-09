@@ -163,10 +163,10 @@ Holdout (counts only): not run.
 
 | Plan | Status | Rows used | Replay mismatches | Cache misses | Cut by the run's stop |
 | --- | --- | --- | --- | --- | --- |
-| `prereg/scoped-rep-typed-plan.json` | not written | — | — | — | — |
-| `prereg/scoped-rep-fixed-plan.json` | not written | — | — | — | — |
-| `prereg/scoped-rep-model-plan.json` | not written | — | — | — | — |
-| `prereg/scoped-rep-control-plan.json` | not written | — | — | — | — |
+| `prereg/scoped-rep-typed-plan.json` | not run | — | — | — | — |
+| `prereg/scoped-rep-fixed-plan.json` | not run | — | — | — | — |
+| `prereg/scoped-rep-model-plan.json` | not run | — | — | — | — |
+| `prereg/scoped-rep-control-plan.json` | not run | — | — | — | — |
 | `prereg/scoped-typed-short-plan.json` | not written | — | — | — | — |
 | `prereg/scoped-fixed-short-plan.json` | not written | — | — | — | — |
 | `prereg/scoped-model-short-plan.json` | not written | — | — | — | — |
