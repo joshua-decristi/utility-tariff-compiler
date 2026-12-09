@@ -315,3 +315,22 @@ def test_a_wrong_price_gets_its_codes_and_siblings_come_from_the_population_plan
     assert (row["status"], row["components"], row["primary"], row["sibling_match"]) == (
         "incorrect", ["energy"], "wrong_value", True)
     assert _rows(subset, [rec], c, _material(docs), cache, {"short": subset})["A"]["sibling_match"] is None
+
+
+def test_a_retried_calendar_that_renames_its_periods_is_scored_with_its_first_output_left_out(tmp_path,
+                                                                                               engine) -> None:
+    cache = ResponseCache(tmp_path / "cache.sqlite")
+    docs = {"dr": scripted_job.PAGE_TEXT}
+    inst = _inst("R1", "dr", scripted_job.GIVEN)
+    gap = {"seasons": scripted_job.SEASONS, "periods": scripted_job.rules(off_summer_weekday=(0, 14))}
+    renamed = {"seasons": scripted_job.SEASONS, "periods": scripted_job.rules("peak", "base")}
+    s = scripted_job.Script(identity=[scripted_job.IDENTITY], calendar=[gap, renamed],
+                            energy=[{"energy": scripted_job.energy("peak", "base")}],
+                            **{scripted_job.OTHER: [scripted_job.REST]})
+    rec = _record("fixed", inst, docs, _caching(s, cache))
+    plan = {"scoped": {"arm": "fixed"}, "instances": [inst], "kind": "subset"}
+    c = _context(tmp_path, engine, {"R1": _gt("R1", 0.10)}, docs)
+    row = _rows(plan, [rec], c, _material(docs), cache, {"short": plan})["R1"]
+    assert (row["first_status"], row["first_left_out"], row["flagged"]) == (None, "context_from_retried_part", True)
+    assert (row["calendar_hour_retries"], row["retries_by_kind"], row["coverage_retries_outside_calendar"]) == (
+        1, {"calendar": 1}, 0)
