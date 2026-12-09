@@ -155,7 +155,10 @@ Not run: no subset plan is written.
 
 | Run | List $ | Ledger charge $ | Provider billed $ |
 | --- | --- | --- | --- |
-| none run | — | — | — |
+| `scoped-rep-typed` | $0.001050 | $0.001050 | $0.000972 |
+| `scoped-rep-fixed` | $0.001768 | $0.001768 | $0.001718 |
+| `scoped-rep-model` | $0.001410 | $0.001410 | $0.001314 |
+| `scoped-rep-control` | $0.000802 | $0.000802 | $0.000730 |
 
 Holdout (counts only): not run.
 
@@ -163,10 +166,10 @@ Holdout (counts only): not run.
 
 | Plan | Status | Rows used | Replay mismatches | Cache misses | Cut by the run's stop |
 | --- | --- | --- | --- | --- | --- |
-| `prereg/scoped-rep-typed-plan.json` | not run | — | — | — | — |
-| `prereg/scoped-rep-fixed-plan.json` | not run | — | — | — | — |
-| `prereg/scoped-rep-model-plan.json` | not run | — | — | — | — |
-| `prereg/scoped-rep-control-plan.json` | not run | — | — | — | — |
+| `prereg/scoped-rep-typed-plan.json` | completed | — | 0 | 0 | 0 |
+| `prereg/scoped-rep-fixed-plan.json` | completed | — | 0 | 0 | 0 |
+| `prereg/scoped-rep-model-plan.json` | completed | — | 0 | 0 | 0 |
+| `prereg/scoped-rep-control-plan.json` | completed | — | 0 | 0 | 0 |
 | `prereg/scoped-typed-short-plan.json` | not written | — | — | — | — |
 | `prereg/scoped-fixed-short-plan.json` | not written | — | — | — | — |
 | `prereg/scoped-model-short-plan.json` | not written | — | — | — | — |
