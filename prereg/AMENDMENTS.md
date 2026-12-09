@@ -678,3 +678,38 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
   `prereg/openrouter_prices.json` are unchanged.
 - **When.** Before any call at effort high: no reasoning-effort probe or run has been made.
 - **Admitted counts: unchanged** (no benchmark definition, split, label, scoring code or filter changed).
+
+## Amendment 29 (2026-12-08, owner; written by the implementer): scoped workers on GLM at reasoning effort high
+
+- **What.** Plan v14's scoped-workers step changes before any of its calls. The cheap model is GLM at reasoning
+  effort high (D41, owner 2026-12-08), replacing DeepSeek: the effort-high setting, route `relace/fp4` with no
+  fallbacks, `max_tokens` 32768, temperature 0. The primary comparator is GLM effort high B2 on the whole document,
+  on the same tune instances (`runs/reasoning-high-glm-short`, `runs/reasoning-high-glm-long`); the existing workers
+  (locator, compiler, critic on DeepSeek) and the committed retry baselines are labelled rows (model or setting
+  differs).
+- **Page source.** Every scoped arm is given the pages the existing workers' compiler was given (`runs/workers-tune`,
+  `runs/workers-holdout`): the locator's pages, the whole document when locating was skipped, or the page index's
+  top 5 when the locator failed. On long documents that is BM25 k = 5 for 34 of 39 instances (5 located), not the
+  comparator's whole document.
+- **Control row.** B2 (pinned IR prompt, unchanged) on GLM effort high with that page source, so the page source and
+  the task boundaries are measured apart. Never a best-arm candidate.
+- **Long-document priority.** The energy-charges and seasons-and-periods scopes come first on long documents: the
+  long-document diagnosis found 19 of 39 long instances never solved by any arm, with energy 73% of their errors. The
+  report breaks each arm's errors down by component.
+- **Money.** Sub-budget `scoped_workers` $1.50. Subset plans are sized from the measured cost of one short and one
+  long representative job per arm, scaled by the group's mean prompt estimate over the representative's (never
+  below 1), with a 1.5 margin. Shrink order: model-defined scopes on long documents; then fixed scopes on long
+  documents; then typed parts and the control on long documents; then fewer short instances (at least 10). A holdout
+  reserve (1.5 x 15 x the most expensive new arm's short cell) is set aside before sizing and held out of every
+  subset run's slice.
+- **Prices.** The effort-high route and price table of amendment 28 (GLM 0.0399 in, 0.0815 out per 1M) is honoured
+  for experiment `scoped_workers` as for `reasoning_high`, and only when a plan's table equals the code's.
+- **Best arm, as applied.** A choice is made only from completed runs. The best new arm is the one with the most
+  correct on the paired tune instances (those the comparator and every candidate scored and sent) of the groups in
+  which every candidate's subset run completed; ties to the cheaper per instance, then typed, fixed, model. The best
+  arm, among the best new arm, GLM effort high B2 and the existing workers, is chosen on the same instances; ties to
+  the cheaper per instance, then to the existing arm (GLM effort high B2, then the existing workers). When a long
+  cell is dropped, partial or not run, the choice rests on short instances alone, and the report says so.
+- `prereg/hashes.json` `untracked[".agent/project/plan.md"]` `07910f31…86c3a1e4` -> `a2bfdc6b…d91cddb3`.
+- **When.** Before any scoped-workers call: no scoped plan has been written or run.
+- **Admitted counts: unchanged** (no benchmark definition, split, label, scoring code or filter changed).
