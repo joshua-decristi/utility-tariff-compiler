@@ -1,0 +1,119 @@
+{
+  "plan": "Energy specification, representative: GLM at reasoning effort high on the whole document; its energy replaces GLM effort high B2's",
+  "name": "energy-spec-rep",
+  "run_dir": "runs/energy-spec-rep",
+  "kind": "representative",
+  "experiment": "spec_refinement",
+  "split_sha256": "f255263759c0d4c3007684e85d558d89c12c223ae7f5972b51755fcd2e85a35c",
+  "order": "the comparator's long representative",
+  "instances": [
+    {
+      "label": "67cefc044fc6ec6f680f363e",
+      "eiaid": 15500,
+      "doc_sha256": "8daa2c1e8c41c0c46964570bbcbde4da9e9a6808808af6a528d94559aadf8c44",
+      "complexity": "TOU",
+      "approx_tokens": 26092,
+      "n_pages": 32,
+      "group": "long",
+      "stage": "representative",
+      "document": 1,
+      "prompt_tokens_est": 55937,
+      "worst_usd": 0.0124637729
+    }
+  ],
+  "calls_per_instance": [
+    {
+      "model": "z-ai/glm-5.3-flash",
+      "sample_index": 0,
+      "temperature": 0.0
+    }
+  ],
+  "models": {
+    "z-ai/glm-5.3-flash": {
+      "reasoning": {
+        "effort": "high"
+      },
+      "max_tokens": 32768
+    }
+  },
+  "price_overrides": {
+    "z-ai/glm-5.3-flash": {
+      "endpoint": "relace/fp4",
+      "provider_name": "Relace",
+      "route": {
+        "order": [
+          "relace/fp4"
+        ],
+        "allow_fallbacks": false
+      },
+      "usd_per_m_in": 0.0399,
+      "usd_per_m_prompt": 0.0399,
+      "usd_per_m_out": 0.0815
+    },
+    "qwen/qwen3.8-flash": {
+      "endpoint": "alibaba",
+      "provider_name": "Alibaba",
+      "route": {
+        "order": [
+          "alibaba"
+        ],
+        "allow_fallbacks": false
+      },
+      "usd_per_m_in": 0.177,
+      "usd_per_m_prompt": 0.113,
+      "usd_per_m_out": 0.47
+    }
+  },
+  "prompt": {
+    "path": "prereg/m3-ir-prompt.md",
+    "sha256": "eb69d5dd03b8b0c5a941df9703130bc74885c39759a50212b878cff19ce36655",
+    "retry_overhead_tokens_est": 1101
+  },
+  "energy_spec": {
+    "stage": "representative",
+    "prompt": {
+      "path": "prereg/energy-spec-prompt-v0.md",
+      "sha256": "9cb95392b5ed211ef07d75e4578cfe2c61b8029cbebf7be9be53f5af28bfa23b",
+      "retry_overhead_tokens_est": 1101
+    },
+    "max_schema_retries": 1
+  },
+  "comparator": "prereg/reasoning-high-glm-long-plan.json",
+  "segmented": "prereg/scoped-model-long-plan.json",
+  "versions": {
+    "ir_version": "0.1",
+    "importer_version": "urdb-ir-0.1",
+    "scoring_version": "urdbjson-contract-1",
+    "engine_version": "pysam-7.1.1/rates-1/timed"
+  },
+  "v5_source": {
+    "eia861_zip_sha256": "f59f6c732bf685fe0a1591b32227f5ce572dc0dfd26bb5caaeed128ac4e3a396"
+  },
+  "sub_budget_usd": 1.5,
+  "worst_case_usd": {
+    "total": 0.012463773
+  },
+  "per_instance_cap_usd": 0.0125,
+  "slice_usd": 0.02,
+  "rules": {
+    "settings_rule": "Amendment 30. Every call runs on z-ai/glm-5.3-flash with the effort-high comparison's request settings exactly: reasoning {\"effort\": \"high\"}, max_tokens 32768, temperature 0, sample index 0, on relace/fp4 without fallbacks, priced at that comparison's table (amendment 28: 0.0399 input, 0.0815 output per 1M tokens). A plan is refused when these settings differ from the comparator plan's (prereg/reasoning-high-glm-long-plan.json). No new probe is run. max_tokens is never raised: a reply stopped at max_tokens is parsed as it is (a truncated spec fails its format and starts the retry; a final truncated spec is missing), counted. Every call is charged to the spec_refinement sub-budget ($1.50, formerly routing).",
+    "spec_rule": "One JSON object per instance stating the document's own structure, by reference and with evidence; it does not mirror RateProgram. A top-level meta key is dropped; unknown fields are refused; numbers are finite JSON numbers; ids are 1 to 32 characters of letters, digits, underscore, dot and hyphen. Evidence is {page >= 1, quote of at most 400 characters}. schedule: {name <= 120, first_page, last_page, evidence}. seasons (at most 12): {id, months 1..12} or {id, dates {start {month, day}, end {month, day}}}, exactly one, with evidence. periods (at most 48): {id, seasons (empty = all), daytypes from weekday, weekend, holiday (at least one), hours: 1 to 6 half-open 24-hour intervals [start, end] with 0 <= start <= 23, 1 <= end <= 24, start != end, start > end wrapping past midnight, or rest_of_day true (exactly one of the two), evidence}. tiers (at most 20): {id, order >= 1, to_kwh or size_kwh (at most one; neither = the last, unbounded tier), seasons (empty = all), basis month, day, per_kw or other, evidence}. rates (at most 100): {id, value >= 0, unit $/kWh or \u00a2/kWh, charge_class base, rider, adjustment, supply or unknown, seasons (empty = all), period id or null (all hours), tier id or null (every tier), label <= 80, evidence}. exceptions (at most 20): {id, text <= 300, rates, evidence}, not translated. cross_references (at most 20): {id, target <= 120, page or null, rates, evidence}, not translated. ambiguities (at most 20): {id, question <= 300, 2 to 4 readings <= 200 each, rates, evidence or null}; rates are translated as written and the ambiguity is counted.",
+    "check_rule": "Checks on a parsed spec and the document's pages, none reading the answer key. References: duplicate_id (an id used twice in one list); ref_unresolved (a season, period, tier or rate id that does not exist, or a rate naming seasons when none are defined); xref_page_out_of_range; schedule_pages_invalid (first_page after last_page, or outside the document). Evidence: a rate is checked as an energy_price constant and a tier's to_kwh or size_kwh as an energy_max constant by the provenance check (ok, zero_exempt, keyword_class_missing, value_not_in_quote, quote_not_on_page, no_quote, bad_page); every other item's quote, an unbounded tier's included, is located on its cited page (bad_page, else no_quote, else quote_not_on_page, else ok). hours_not_in_quote: an interval end point (24 read as 0) not named in its quote; months_not_in_quote: the first or last month of a maximal cyclic run of a season's months (or a dated season's start or end month) not named in its quote. rate_outside_schedule_pages: a base rate cited outside the schedule's pages. A spec passes every check when it has no reference code, every evidence code ok or zero_exempt, no hours, months or schedule-page code, and its translation is not refused. Checks are reported as rates (attempt 0 and final) and as signals; the model sees them only as retry lines.",
+    "translation_rule": "Code resolves a spec to energy cells (daytype weekday or weekend, month, hour), deterministically, and never stops at a refusal: an item with a dangling reference is skipped and every refusal is counted, in this order: ref_unresolved, season_months_overlap, season_months_missing, rest_of_day_conflict, period_overlap, tier_order_repeated, tier_bounds_inconsistent, tier_basis_unsupported, tier_season_mismatch, no_base_rate, cells_uncovered. Seasons: none defined is one season of all months; a dated season holds each month whose 15th day lies in its cyclic range (counted mid_month_rule when it starts or ends mid-month); seasons must partition the year. Periods: their seasons' months x daytypes x hours; holidays are dropped (counted); rest_of_day is the hours no explicit period of that season and daytype covers. Tiers: per season by order, upper bounds accumulating (to_kwh, else the previous bound plus size_kwh, else unbounded); a basis other than month is refused and listed as untranslatable. Prices: the sum of the base rates applying to each cell and tier position, cents read as dollars; equal duplicate base rates are both summed and counted, never refused. Every fully priced cell is kept, also when refused. Untranslatable items: a base rate named by an ambiguity, a non-month tier basis in a used tier list, a holiday-only period priced by a base rate. Non-base rates, exceptions, cross-references and ambiguities never change a price.",
+    "composition_rule": "The program the arm outputs is GLM effort high B2's final output with its energy component replaced. Translated: one energy period per distinct per-cell tuple of (upper bound, price, rate ids) over the cell's tier positions, each price a constant per summed base rate citing that rate's evidence (cents written in dollars when a tier mixes units); a tier summing more than 5 base rates gets one summed constant citing the first 5 rates (counted prices_summed); more than 48 distinct tuples refuses the composition (too_many_periods). Seasons are rebuilt from the month signature (B2's season of the month, the energy weekday and weekend rows) so B2's demand charges keep their months; B2's time-of-use demand rules are copied into the new seasons; fixed, minimum and demand charges, assumptions, unsupported and meta are kept. Not translated (refused, or too_many_periods): the strict arm has no energy component; the fallback row (descriptive only) keeps B2's program. B2 output not valid: the energy-only program when translated, else no program (compile_failed, no_output). Scored by the existing scorer, unchanged.",
+    "retry_rule": "The request is the spec prompt's system and open_book sections with the whole document behind [page N] markers; pages are scanned for instruction-like passages, logged and ignored. An attempt's problem lines, in order: format; schema; reference codes; evidence codes of base rates (value_not_in_quote, quote_not_on_page, no_quote, bad_page); translator refusals, a dangling id reported once as its reference line. Hour, month and schedule-page codes, keyword_class_missing, non-base items' evidence codes, the translator's counts and the composition's codes are reported only. Attempt 0 with any problem gets one retry shown the lines; a call with no reply is never retried within the job. The first spec is attempt 0's when it passed the schema; the final spec the latest attempt's that passed it.",
+    "record_rule": "Each job's record (runs/<run>/calls/<label>/energy_spec.json, git-ignored) holds ids, the stage, each attempt's status, cache key, cached flag, tokens, finish reason, charged and reserved $, route, error, parse reason and problem codes with counts, the calls in order, whether the first and final specs exist, cap refusals and completeness (every call ok or refused by the job's own cap): codes and numbers only, never a reply, a quote, page text or a value.",
+    "population_rule": "Population: the 39 instances of the effort-high comparison's GLM long plan (every long dev tune instance), in sha256(label) order. Never-solved: the long-document diagnosis' never-solved instances recomputed from the committed runs, refused unless their count is its summary's (19). Always-solved: the instances some arm scored and every arm that scored solved, refused unless their count is the summary's (9). The never-solved and always-solved sets include the oracle arms' rows, as the long-document diagnosis does: this is instance selection, not a system decision. Energy-only never-solved (the arm's ceiling): the never-solved instances where GLM effort high B2's output, re-scored from the response cache (refused when a status differs from the committed one), is incorrect in the energy component alone (expected 16). Categories are recomputed by code wherever used; plan files hold labels, order, stage, document numbers and only the category counts. No key of a committed plan file names a category, but the categories are readable from it in effect: stage-1 membership plus the document number gives each of its 12 labels' category exactly. So the committed stage-1 plan says, for 12 dev tune labels, whether every earlier arm was right on them. Accepted: dev tune only (never holdout), label ids and counts only (no document text, quote or answer-key value), and the same facts are already recomputable at $0 from the committed runs. The runner's validator never re-scores; the scorer and the report refuse a plan whose recorded category counts differ from the recomputed ones. Documents are numbered 1 to 7 by their first population label. Stage 1 (12): 8 never-solved, drawn from the energy-only set first, then 4 always-solved; within each set, documents in order of their first label of the set, one label per document per round, each document's labels in sha256(label) order. Representative: the comparator's long representative. Stage 2 (at most 27): the population labels not in stage 1, sha256(label) order, written only when the expansion rule says expand.",
+    "sequence_rule": "Representative run, then the stage-1 plan, the stage-1 run, its score and report, then the stage-2 plan (only on expand) and its run. Each plan starts only if its worst case (representative) or the smaller of its sized $ and its unfinished jobs' worst case (stage plans) fits min(its slice, the spec_refinement headroom); otherwise nothing is sent, no marker is written, and it and every later plan are not run. A run stopped by the slice or the ledger is a fair prefix (sha256(label) order), reported as partial, never resumed, and ends the sequence. If the representative's final spec is missing, paid work stops for the owner; no prompt revision is made from a paid reply.",
+    "facts_rule": "Analysis time only. A fact is (rate, tier upper bound) with the set of (daytype, month, hour) cells where it applies, from the answer key's canonical energy (equal consecutive tiers merged) or from the spec's resolved cells (partial when refused). A key fact matches a candidate fact when the rates agree within the contract's 4%, the bounds are equal (both unbounded, or within 1e-6 relative) and the cell sets are equal. Recall = matched key facts / key facts; precision = matched candidate facts / candidate facts; pooled, Wilson intervals. A nonzero key rate is present in a spec when it agrees with some spec rate value of any class (cents read as dollars) or with some summed price of the spec's resolved cells; value recall of the arm and of B2 uses their canonical energy rates. The round trip (answer key to spec by code, translated back) is reported on every population instance.",
+    "localisation_rule": "Analysis time only. Each wrong final output of the arm gets the first class that holds: no_spec; composition_execution (other_components: energy right, the bill differs elsewhere; refused: too_many_periods); translation (the spec's facts equal the key's, yet the composed energy differs or nothing runs); extraction (a nonzero key value not present in the spec); missing_provision (every value present, and the key varies between months, within a month or across tiers where the spec's covered cells are constant, with a witness pair among the covered cells); association (otherwise; sub-kind charge_class, season, period, tier or other from the first unmatched key fact). Limit of translation: facts come from the resolved spec, so a translator fault on a construct the round trip does not exercise (dated seasons, rest_of_day, size_kwh, cents, holidays) shows as extraction, missing_provision or association; each located output whose spec uses one is flagged outside round trip, and each whose translation was refused is flagged translator refused; classes are reported with and without each flag. Possible label issue (a flag): the final spec passes every check and prices a key cell at another value; sub-flag when the key value is printed on no schedule page. Counts only.",
+    "cost_rule": "List $ of an ok attempt: its reported tokens at the table's prices, cached attempts counted. The arm's own $ is its job's ok attempts; its $ per compilation adds GLM effort high B2's attempts on the instance at the same table (the arm needs B2's output); the fallback row has the arm's cost. Billed $: each cached reply's reported cost.",
+    "worst_case_rule": "A job's worst case is one call and one retry at max_tokens 32768 on the spec request's estimated prompt, the retry carrying the request, a reply at max_tokens and the spec prompt's retry section, at the table's prices. The per-instance cap is the largest job worst case rounded up to $0.0001; the plan's worst case is their sum. The representative plan's slice is its worst case rounded up to the cent, at most $1.50.",
+    "sizing_rule": "A job's measured $ is its ok attempts' $ at the larger of charge and list price; a job with a failed attempt is measured at its worst case, one with a call refused by its own cap at its ok $ plus its worst case. Sizing refuses when the representative plan or run is missing or stopped short, or live charges pass 1.01 times their list $. Stage 1: projected = 1.5 x the representative's measured $ x the stage-1 request estimates summed / the representative's estimate; available = $1.50 - the representative spend; refused stage1_unaffordable when projected passes available; its sized $ is projected, its slice available. Stage 2: projected(N) = 1.5 x the mean measured $ of the sent stage-1 jobs x the first N stage-2 estimates summed / their mean estimate; available = $1.50 - the representative and stage-1 spend; N = 27 if it fits, else the largest N >= 10 that fits, else refused stage2_unaffordable. Shrink order: stage-2 N down to 10, then no stage 2; stage 1 is never shrunk. Sizing reads no correctness.",
+    "resolver_rule": "A resolver (one isolated call per ambiguity, its own row) is built only in a later step, and only if at least 3 of the 12 stage-1 instances have a final spec holding an untranslatable item (a base rate named by an ambiguity, a tier basis the program cannot hold, a holiday-only period priced by a base rate). Translator refusals and too_many_periods are not in the trigger; their count (final specs refused) is reported beside it.",
+    "report_rule": "Dev tune only, exploratory, no multiplicity correction, Wilson 95% on every rate. P: the arm's stage instances scored and sent in the arm (cut jobs counted), in GLM effort high B2 and in model-defined scopes; the representative enters money and runs only. The arm differs from B2 in four ways at once (an extra call, an energy-only task, checks fed into the retry, and the specification format with code translation), so the arm against B2 tests the arm, not the representation; first against final spec separates only the retry; no sentence credits the format with a gain. Before a stage plan is scored, P is empty and nothing replaces it: the planned stage-1 counts are shown, labelled planned, the arm not run. Contents: settings and rules; feasibility (round trip, facts, the arm's ceiling); stages by document number; the scorecard; accuracy, energy correct, regressions and gains, one-sided exact McNemar against B2 deciding nothing; spec fact precision and recall and the fact recall of B2 and the arm; failure location with and without each flag; checks as rates and signals; translation counts and the resolver trigger; the expansion rule and money. No label, document hash or quote on any page.",
+    "expansion_rule": "Evaluated on stage 1 only, and only when the stage-1 run's marker is completed (otherwise no expansion: stage 1 did not complete). Expand to the remaining 27 long tune instances when (a) the arm is correct on at least 2 of the 8 never-solved instances, in at least 2 different documents, and wrong on none of the 4 always-solved; or (b) the final spec's pooled fact recall over the 12 instances is at least 80%. Why: every stage-1 never-solved instance is inside the arm's ceiling; solves are not independent within a document, so (a) needs two documents (at most about 3.5% by luck at a 5% per-instance rate); an always-solved regression is a real warning. (b) is the localisation clause: at 80% recall the remaining failures sit in translation or composition. For scale, GLM effort high B2's own fact recall on the planned stage 1 is 7/26 (3/22 on its never-solved instances, 4/4 on its always-solved), so 80% means 21 of those 26 key facts. A no closes the work on stage 1. When (a) fires, an energy-only typed-part call on the whole document (the scoped prompt's calendar and energy kinds, its energy composed as the arm's) is queued for the owner before any sentence credits the representation; on attempt 0 only the format and the code translation then differ.",
+    "failure_rule": "Never retried shorter. A reply cut off at max_tokens (finish_reason length) is scored as it parses (a hard fail if it does not, after B2's one schema retry). A call that fails for time (the client's deadline) or any error other than a provider outage leaves its output missing: compile_failed, a hard fail. A provider outage (an HTTP 5xx or no-endpoint error) is retried later, as for the existing arms: the run is resumed once with --resume (finished calls replay at $0) only if every failed call in its summary is an outage, since a resume re-sends every failed call. Whatever is still failed is scored with --allow-incomplete and counted in the summary."
+  },
+  "run_once": true
+}

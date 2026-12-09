@@ -88,6 +88,6 @@ Sub-budget $1.50.
 
 | Plan | Status | Rows | Replay mismatches | Cache misses | Cut by the run's stop |
 | --- | --- | --- | --- | --- | --- |
-| `prereg/energy-spec-rep-plan.json` | not written | — | — | — | — |
+| `prereg/energy-spec-rep-plan.json` | not run | — | — | — | — |
 | `prereg/energy-spec-stage1-plan.json` | not written | — | — | — | — |
 | `prereg/energy-spec-stage2-plan.json` | not written | — | — | — | — |

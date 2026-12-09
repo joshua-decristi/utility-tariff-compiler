@@ -791,3 +791,4 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
 - `prereg/hashes.json` `untracked[".agent/project/plan.md"]` `a2bfdc6b…d91cddb3` -> `d4de8aa4…c5cb682c`.
 - **When.** Before any energy-specification call: no such plan has been written or run.
 - **Admitted counts: unchanged** (no benchmark definition, split, label, scoring code or filter changed).
+- **Live values** (appended by the orchestrator after running the `utc ledger` commands, 2026-12-09): `routing` cap $1.50 → $0 (unspent), `spec_refinement` cap $0 → $1.50; ceiling $10.00 and stored soft cap $9.75 unchanged. Caps (or spend where higher) sum to $9.715359, under the soft cap. Committed spend at the time: $4.905871, held $0.012899.

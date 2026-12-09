@@ -318,7 +318,7 @@
   {
    "name": "energy-spec-rep",
    "plan": "prereg/energy-spec-rep-plan.json",
-   "status": "not written",
+   "status": "not run",
    "rows": null
   },
   {
