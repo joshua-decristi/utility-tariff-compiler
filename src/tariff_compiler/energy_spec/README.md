@@ -20,18 +20,18 @@ Code checks the specification against the document and translates it into the pr
 - `facts.py`, `score.py` (analysis only; they read the answer key): energy facts, fact and value recall, each wrong
   output's class and flags, the round trip; `utc dev-score --plan` replays each job and scores its composed outputs.
 - `run.py`: `run_spec_plan` runs a plan through the run lifecycle (`utc dev-run --plan`); resume keeps complete jobs.
-- `plans.py`, `commands.py`: the pre-stated rules, the stage-1 selection (categories recomputed from the committed
-  runs; plan files hold counts only), worst cases, sizing from the representative run, the label-free validator,
-  and `utc plan-spec-representative` / `utc plan-spec-stage1`.
+- `plans.py`, `commands.py`: the pre-stated rules, the stage selection (categories recomputed from the committed
+  runs; plan files hold counts only), worst cases, sizing from measured runs, the label-free validator, and
+  `utc plan-spec-representative` / `plan-spec-stage1` / `plan-spec-stage2` (stage 2 only on expand).
 
 ## Public interface
 
 `spec.EnergySpec` and item models, `spec.SpecReading`, `spec.parse_spec`, `spec.base_rates`; `translate.resolve`,
 `translate.Resolution`, `translate.REFUSALS`, `translate.untranslatable`; `checks.check`, `checks.Checked`,
 `checks.problems`; `compose.compose`, `compose.Composed`, `compose.program_text`; `job.Material`, `job.SpecJob`,
-`job.run_job`; `plans.RULES`, `plans.build_representative_plan`, `plans.build_stage1_plan`, `plans.validate_spec_plan`;
-`run.run_spec_plan`, `run.summarize_run`; `facts`: `price_cells`, `spec_cells`, `facts`, `match`, `value_recall`,
-`printed`, `localise`, `spec_of_canonical`, `round_trip`; `score.rows`, `score.summarize`, `commands.score`.
+`job.run_job`; `plans.RULES`, `build_representative_plan`, `build_stage1_plan`, `build_stage2_plan`,
+`validate_spec_plan`; `run.run_spec_plan`, `summarize_run`; `facts`: `price_cells`, `spec_cells`, `facts`, `match`,
+`value_recall`, `printed`, `localise`, `spec_of_canonical`, `round_trip`; `score.rows`, `summarize`; `commands.score`.
 
 ## What it does not do
 

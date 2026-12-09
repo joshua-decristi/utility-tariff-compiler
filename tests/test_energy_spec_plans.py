@@ -15,7 +15,7 @@ from tariff_compiler.bench.plan import GLM
 from tariff_compiler.compiler import prompt as prompt_mod
 from tariff_compiler.devrun import plan as plan_mod
 from tariff_compiler.devrun import reasoning_plans as rp
-from tariff_compiler.energy_spec import plans
+from tariff_compiler.energy_spec import commands, plans
 from tariff_compiler.retrieval import oracle
 from tariff_compiler.runs import lifecycle
 
@@ -89,6 +89,13 @@ def test_stage_one_is_sized_at_one_and_a_half_times_the_representatives_cost_sca
     with pytest.raises(rp.RunRefused) as e:
         plans.size_stage1(0.004, 50_000, 600_000, 0.05)
     assert e.value.reason == "stage1_unaffordable"
+    # stage 2: mean $ 0.003, every estimate the mean, so projected(N) = 1.5 x 0.003 x N = 0.0045 N
+    ests = [40_000] * 27
+    assert plans.size_stage2(0.003, 40_000, ests, 0.10) == (22, pytest.approx(0.099, abs=1e-12))  # 23: 0.1035
+    assert plans.size_stage2(0.003, 40_000, ests, 0.13)[0] == 27  # 0.1215
+    with pytest.raises(rp.RunRefused) as e:
+        plans.size_stage2(0.003, 40_000, ests, 0.04)  # 9 would fit: under the floor of 10
+    assert e.value.reason == "stage2_unaffordable"
 
 
 # --- the plans and their validator on an invented root ----------------------------------------------------------------
@@ -239,3 +246,87 @@ def test_stage_one_sizing_refuses_a_representative_run_that_stopped_short_or_was
     with pytest.raises(rp.RunRefused) as e:
         plans.measure(src.root, "energy-spec-rep")
     assert e.value.reason == code
+
+
+def _ran_stage1(src: plans.Sources, plan: dict, matched: int | None) -> None:
+    """Stage 1 (P1 never-solved, P3 always-solved) run to completion: P1 one ok attempt, P3's one call refused by
+    its own cap (not sent); scored unless
+    ``matched`` is None: P1 wrong, P3 right, each with 5 key facts, P1's final spec matching ``matched`` and P3's 0
+    (pooled fact recall matched/10, so 8 meets the 80% clause and 7 does not)."""
+    (src.root / plans.plan_file(plan["name"])).write_text(json.dumps(plan))
+    out = src.root / plan["run_dir"]
+    for x, a in (("P1", _att("ok")), ("P3", _att("refused", error="InstanceCapExceeded: x"))):
+        (out / "calls" / x).mkdir(parents=True)
+        (out / "calls" / x / plans.RECORD).write_text(json.dumps(
+            {"label": x, "attempts": [a], "calls": [{"status": a["status"], "cache_key": None, "error": a["error"]}]}))
+    (out / lifecycle.MARKER).write_text(json.dumps({"status": "completed", "plan_sha256": "p"}))
+    if matched is None:
+        return
+    (out / "score.json").write_text("{}")
+    rows = [{"label": x, "document": d, "status": st, "facts_b2": {"key_facts": 5},
+             "facts_final_spec": {"key_facts": 5, "matched_key": m, "cand_facts": 5, "matched_cand": m}}
+            for x, d, st, m in (("P1", 1, "incorrect", matched), ("P3", 2, "correct", 0))]
+    (out / "items.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+
+
+def _shrunk_estimates(p: dict) -> None:
+    """The sizing's stage-2 estimates cut and its derived fields re-derived from them: N would grow."""
+    p["sizing"]["stage2_ests"] = [1, 1]
+    p["sizing"].update(plans._stage2_sizing(p["sizing"]))
+
+
+def test_stage_two_is_written_only_when_the_scored_stage_one_expands_and_holds_the_rest_in_sha256_order(
+        tmp_path, monkeypatch) -> None:
+    src, stage1 = _stage1(tmp_path, monkeypatch)
+    (src.root / plans.SEGMENTED).write_text("{}")
+    monkeypatch.setattr(long_failures, "never_solved", lambda root: {"P1"})
+    monkeypatch.setattr(long_failures, "always_solved", lambda root: {"P3"})
+    out = tmp_path / "out"
+
+    def refused() -> str:
+        with pytest.raises(rp.RunRefused) as e:
+            commands.plan_stage2(out_root=out, src=src)
+        return e.value.reason
+
+    assert refused() == "stage1_not_scored"  # no stage-1 plan
+    _ran_stage1(src, stage1, matched=None)
+    assert refused() == "stage1_not_scored"  # run, not scored
+    shutil.rmtree(src.root / stage1["run_dir"])
+    _ran_stage1(src, stage1, matched=7)
+    assert refused() == "expansion_rule_not_met"  # 7/10 < 80%; one never-solved instance, wrong
+    assert not out.exists()
+
+    shutil.rmtree(src.root / stage1["run_dir"])
+    _ran_stage1(src, stage1, matched=8)
+    monkeypatch.setattr(plans, "categories", lambda root, rescore: dict(CATS))
+    written = commands.plan_stage2(out_root=out, src=src)["plans"]["energy-spec-stage2"]
+    assert written["problems"] == []
+    plan = json.loads((out / plans.plan_file("energy-spec-stage2")).read_text())
+    assert [i["label"] for i in plan["instances"]] == sorted(["P2", "P4"], key=plan_mod.sha_order)
+    assert {i["stage"] for i in plan["instances"]} == {"stage2"}
+    assert plan["category_counts"]["stage"] == {"never_solved_energy": 0, "never_solved_other": 0,
+                                                "always_solved": 0, "other": 2}
+    s = plan["sizing"]
+    # one ok attempt at OK in the representative and in P1's job; P3's job was not sent, so the mean is P1's alone
+    assert (s["mean_usd"], s["representative_spend_usd"], s["stage1_spend_usd"], s["n"]) == pytest.approx(
+        (OK, OK, OK, 2), abs=1e-9)
+    assert plan["slice_usd"] == s["available_usd"] == pytest.approx(1.50 - 2 * OK, abs=1e-9)
+
+    monkeypatch.setattr(plans, "categories", _no_categories)
+    for edit, code in ((lambda p: p["instances"].pop(), "instances_not_the_rule's"),
+                       (lambda p: p["sizing"].update(n=1), "sizing_mismatch"),
+                       (_shrunk_estimates, "sizing_mismatch"),
+                       (lambda p: p.update(slice_usd=p["slice_usd"] - 0.01), "slice_not_the_rule's")):
+        p = copy.deepcopy(plan)
+        edit(p)
+        assert code in plans.validate_spec_plan(p, src.root, SPLIT_SHA)
+
+    # fewer by the N rule (floor lowered to 1): the sub-budget leaves room for the first stage-2 job's projection
+    # (1.5 x the mean $ x its estimate / the mean estimate) and not for both
+    first, second = (1.5 * OK * e / s["mean_est"] for e in s["stage2_ests"])
+    monkeypatch.setattr(plans, "N2_FLOOR", 1)
+    monkeypatch.setattr(plans, "SUB_BUDGET_USD", 2 * OK + first + second / 2)
+    monkeypatch.setattr(plans, "categories", lambda root, rescore: dict(CATS))
+    assert commands.plan_stage2(out_root=tmp_path / "cut", src=src)["plans"]["energy-spec-stage2"]["problems"] == []
+    cut = json.loads((tmp_path / "cut" / plans.plan_file("energy-spec-stage2")).read_text())
+    assert ([i["label"] for i in cut["instances"]], cut["sizing"]["n"]) == ([plan["instances"][0]["label"]], 1)

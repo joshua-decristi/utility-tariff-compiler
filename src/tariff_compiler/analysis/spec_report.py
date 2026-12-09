@@ -531,7 +531,7 @@ def _money(rd: Reader, root: Path, stages: Mapping[str, Stage]) -> dict[str, Any
         f = facts(rd, rp.price_of(plans.MODEL), list(s.recs.values()), live_only=True)
         spend.append({"name": plans.NAMES[kind], "list_usd": f.list_usd, "charged_usd": f.charged,
                       "billed_usd": None if f.billed_missing else f.billed, "billed_missing": f.billed_missing})
-    keep = ("rep_usd", "representative_spend_usd", "available_usd", "sized_usd", "n", "mean_usd")
+    keep = ("rep_usd", "representative_spend_usd", "stage1_spend_usd", "available_usd", "sized_usd", "n", "mean_usd")
     sizing = {}
     for kind in STAGES:
         if "sizing" in (plan := stages[kind].plan or {}):

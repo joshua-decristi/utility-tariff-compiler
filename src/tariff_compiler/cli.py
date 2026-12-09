@@ -348,6 +348,13 @@ def cmd_plan_spec_stage1(args: argparse.Namespace) -> None:
     print(json.dumps(plan_stage1(out_root=args.out), indent=2, default=str))
 
 
+@_refusable
+def cmd_plan_spec_stage2(args: argparse.Namespace) -> None:
+    from tariff_compiler.energy_spec.commands import plan_stage2
+
+    print(json.dumps(plan_stage2(out_root=args.out), indent=2, default=str))
+
+
 def cmd_dev_workers_report(args: argparse.Namespace) -> None:
     from tariff_compiler.workers.commands import workers_report
 
@@ -862,6 +869,14 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--out", type=Path, default=None, help="write the plan under this directory instead of the "
                    "project root (same relative path)")
     s.set_defaults(fn=cmd_plan_spec_stage1)
+    s = sub.add_parser("plan-spec-stage2", help="($0, only when the expansion rule on the scored stage-1 run says "
+                       "expand) write prereg/energy-spec-stage2-plan.json: the long tune instances not in stage 1, "
+                       "sha256(label) order, cut to the largest N that the measured $ of the earlier runs affords "
+                       "(at least 10); prints category and document counts, the sizing totals, worst case, cap and "
+                       "slice")
+    s.add_argument("--out", type=Path, default=None, help="write the plan under this directory instead of the "
+                   "project root (same relative path)")
+    s.set_defaults(fn=cmd_plan_spec_stage2)
     s = sub.add_parser("dev-workers-report", help="($0) docs/dev-workers.md from the committed workers plans and "
                        "scores ('not run yet' where a run is missing)")
     s.add_argument("--out", type=Path, default=None, help="write the page here instead (default: docs/dev-workers.md)")

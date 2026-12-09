@@ -1,6 +1,7 @@
 """The energy-spec arm's commands, wired to the pinned bench, the extracted pages and the committed plans. Plans ($0,
 each written once to ``prereg/``, or under ``--out``): ``utc plan-spec-representative``, then, once the
-representative run is in, ``utc plan-spec-stage1``. Outputs are names, counts and money only. A plan's run goes
+representative run is in, ``utc plan-spec-stage1``, and, only when the expansion rule on the scored stage 1 says
+expand, ``utc plan-spec-stage2``. Outputs are names, counts and money only. A plan's run goes
 through ``run`` (``utc dev-run --plan``) and is scored at $0 through ``score`` (``utc dev-score --plan``).
 """
 
@@ -67,8 +68,7 @@ def _write(plan: dict[str, Any], src: plans.Sources, out_root: Path | None) -> d
     out = {"path": str(target), "n": len(plan["instances"]), "worst_case_usd": plan["worst_case_usd"],
            "per_instance_cap_usd": plan["per_instance_cap_usd"], "slice_usd": plan["slice_usd"]}
     if "sizing" in plan:
-        out["sizing"] = {k: plan["sizing"][k] for k in ("rep_usd", "representative_spend_usd", "available_usd",
-                                                         "sized_usd", "measured_at_worst")}
+        out["sizing"] = {k: v for k, v in plan["sizing"].items() if k in SIZING_SHOWN}
     if "category_counts" in plan:
         out["category_counts"] = plan["category_counts"]
         docs: dict[int, int] = {}
@@ -76,6 +76,10 @@ def _write(plan: dict[str, Any], src: plans.Sources, out_root: Path | None) -> d
             docs[i["document"]] = docs.get(i["document"], 0) + 1
         out["documents"] = {str(d): n for d, n in sorted(docs.items())}
     return {plan["name"]: out | {"problems": plans.validate_spec_plan(plan, src.root, src.split_sha256)}}
+
+
+SIZING_SHOWN = ("rep_usd", "mean_usd", "representative_spend_usd", "stage1_spend_usd", "available_usd", "n",
+                "sized_usd", "measured_at_worst")
 
 
 def plan_representative(out_root: Path | None = None, src: plans.Sources | None = None) -> dict[str, Any]:
@@ -96,6 +100,20 @@ def plan_stage1(out_root: Path | None = None, src: plans.Sources | None = None) 
     plans.measure(src.root, plans.NAMES["representative"])  # refuses before the categories are recomputed
     clean_prompt(src)
     return {"plans": _write(plans.build_stage1_plan(src), src, out_root)}
+
+
+def plan_stage2(out_root: Path | None = None, src: plans.Sources | None = None) -> dict[str, Any]:
+    """$0, only when the expansion rule on the committed, scored stage-1 run says expand: the stage-2 plan, sized from
+    the representative and stage-1 runs' measured cost. Refuses ``stage1_not_scored``, ``expansion_rule_not_met``
+    (its counts, no labels), as ``plans.build_stage2_plan`` does, an oracle comparator or segmented plan and a prompt
+    holding document text."""
+    from tariff_compiler.analysis import spec_report
+
+    src = sources() if src is None else src
+    not_oracle(src)
+    plan = plans.build_stage2_plan(src, spec_report.expansion(src.root))
+    clean_prompt(src)
+    return {"plans": _write(plan, src, out_root)}
 
 
 def run(deps: RunDeps, *, resume: bool, workers: int) -> dict[str, Any]:

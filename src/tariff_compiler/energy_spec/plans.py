@@ -447,14 +447,16 @@ def _stopped(call: Mapping[str, Any]) -> bool:
 
 
 def measure(root: Path, name: str) -> Measured:
-    """The run of plan ``name`` measured for sizing (records read in batch; nothing per item returned). Refuses
-    ``representative_run_missing`` (no plan or no run marker), ``representative_incomplete`` (a plan instance with no
-    record, or a record holding a call cut by the run's stop) and ``charged_over_list_price`` (live ok attempts
-    charged more than 1.01 times their list $ in total)."""
+    """The run of plan ``name`` measured for sizing (records read in batch; nothing per item returned); each job
+    says whether it was sent (it holds an ok or failed call). Refuses ``<kind>_run_missing`` (no plan or no run
+    marker), ``<kind>_incomplete`` (a plan instance with no record, or a record holding a call cut by the run's stop)
+    and ``charged_over_list_price`` (live ok attempts charged more than 1.01 times their list $ in total), where
+    ``<kind>`` is the plan's: ``representative`` or ``stage1``."""
+    kind = next(k for k, v in NAMES.items() if v == name)
     path = root / plan_file(name)
     marker = lifecycle.read_marker(root / run_dir(name)) if path.is_file() else None
     if marker is None:
-        raise RunRefused("representative_run_missing", {"plan": path.is_file()})
+        raise RunRefused(f"{kind}_run_missing", {"plan": path.is_file()})
     plan = _json(path)
     jobs, spend, charged, listed = [], 0.0, 0.0, 0.0
     at_worst = {"measured_at_worst_failed": 0, "measured_with_worst_cap_refused": 0}
@@ -462,7 +464,7 @@ def measure(root: Path, name: str) -> Measured:
         rec_path = root / plan["run_dir"] / "calls" / inst["label"] / RECORD
         rec = _json(rec_path) if rec_path.is_file() else None
         if rec is None or any(_stopped(c) for c in rec["calls"]):
-            raise RunRefused("representative_incomplete", {"has_record": rec is not None})
+            raise RunRefused(f"{kind}_incomplete", {"has_record": rec is not None})
         ok = [a for a in rec["attempts"] if a["status"] == "ok"]
         for a in ok:
             if not a.get("cached"):
@@ -478,7 +480,8 @@ def measure(root: Path, name: str) -> Measured:
         elif failed:
             at_worst["measured_at_worst_failed"] += 1
         usd = ok_usd + worst if capped else worst if failed else ok_usd
-        jobs.append({"label": inst["label"], "est": int(inst["prompt_tokens_est"]), "usd": round(usd, 9)})
+        jobs.append({"label": inst["label"], "est": int(inst["prompt_tokens_est"]), "usd": round(usd, 9),
+                     "sent": bool(ok) or failed})
     if charged > 1.01 * listed:
         raise RunRefused("charged_over_list_price", name)
     return Measured(jobs, round(spend, 9), at_worst, sha256_file(path),
@@ -522,6 +525,72 @@ def build_stage1_plan(src: Sources) -> dict[str, Any]:
     return plan
 
 
+# --- the stage-2 plan -----------------------------------------------------------------------------------------------
+
+def size_stage2(mean_usd: float, mean_est: float, ests: Sequence[int], available_usd: float) -> tuple[int, float]:
+    """Stage 2's N and sized $: projected(N) = 1.5 x the mean measured $ of stage 1's sent jobs x the first N
+    estimates summed / their mean estimate; N is all of them if that fits, else the largest N >= ``N2_FLOOR`` that
+    fits. Refuses ``stage2_unaffordable`` when none does."""
+    for n in range(len(ests), min(N2_FLOOR, len(ests)) - 1, -1):
+        projected = round(MARGIN * mean_usd * sum(ests[:n]) / mean_est, 9)
+        if projected <= available_usd:
+            return n, projected
+    raise RunRefused("stage2_unaffordable", {"available_usd": available_usd, "floor": N2_FLOOR})
+
+
+def _stage2_sizing(sizing: Mapping[str, Any]) -> dict[str, Any]:
+    """The sizing block's derived fields from its measured inputs."""
+    spent = float(sizing["representative_spend_usd"]) + float(sizing["stage1_spend_usd"])
+    available = round(SUB_BUDGET_USD - spent, 9)
+    n, sized = size_stage2(float(sizing["mean_usd"]), float(sizing["mean_est"]),
+                           [int(e) for e in sizing["stage2_ests"]], available)
+    return {"margin": MARGIN, "available_usd": available, "n": n, "sized_usd": sized}
+
+
+def expansion_gate(expansion: Mapping[str, Any]) -> None:
+    """Refuses ``stage1_not_scored`` (no stage-1 plan, run or score) and ``expansion_rule_not_met`` (the rule's
+    counts, no labels) unless the expansion rule on the scored stage 1 says expand."""
+    from tariff_compiler.analysis import spec_report
+
+    if expansion["stage1_status"] not in (spec_report.COMPLETED, spec_report.PARTIAL):
+        raise RunRefused("stage1_not_scored", {"stage1_status": expansion["stage1_status"]})
+    if not expansion["expand"]:
+        raise RunRefused("expansion_rule_not_met", {k: expansion[k] for k in (
+            "stage1_status", "clause", "ns_correct", "ns_by_document", "as_wrong", "recall_k", "recall_n")})
+
+
+def build_stage2_plan(src: Sources, expansion: Mapping[str, Any]) -> dict[str, Any]:
+    """Stage 2, only when the expansion rule on the scored stage 1 says expand: the population labels not in the
+    committed stage-1 plan, sha256(label) order, cut to N by the measured cost of the representative and stage-1
+    runs. Refuses as ``expansion_gate``, ``measure``, ``categories`` and ``size_stage2`` do."""
+    expansion_gate(expansion)
+    rep = measure(src.root, NAMES["representative"])
+    s1 = measure(src.root, NAMES["stage1"])
+    sent = [j for j in s1.jobs if j["sent"]]
+    if not sent:
+        raise RunRefused("stage1_nothing_sent", {"jobs": len(s1.jobs)})
+    cats = categories(src.root, src.rescorer())
+    labels = src.labels()
+    docs = doc_numbers(labels, {i["label"]: i for i in src.comparator["instances"]})
+    rest = [x for x in labels if x not in {j["label"] for j in s1.jobs}]
+    candidates = entries(src, rest, "stage2", docs)
+    measured = {"mean_usd": round(sum(j["usd"] for j in sent) / len(sent), 9),
+                "mean_est": round(sum(j["est"] for j in sent) / len(sent), 9),
+                "representative_spend_usd": rep.spend_usd, "stage1_spend_usd": s1.spend_usd,
+                "stage2_ests": [i["prompt_tokens_est"] for i in candidates],
+                "measured_at_worst": s1.at_worst,
+                "earlier_plans": {NAMES["representative"]: rep.plan_sha256, NAMES["stage1"]: s1.plan_sha256},
+                "earlier_runs": {NAMES["representative"]: rep.run, NAMES["stage1"]: s1.run}}
+    sizing = measured | _stage2_sizing(measured)
+    instances = candidates[:sizing["n"]]
+    plan = _plan(src, "stage2", instances)
+    plan["category_counts"] = {"population": category_counts(cats, labels),
+                               "stage": category_counts(cats, [i["label"] for i in instances])}
+    plan["slice_usd"] = sizing["available_usd"]
+    plan["sizing"] = sizing
+    return plan
+
+
 # --- the validator --------------------------------------------------------------------------------------------------
 
 def _block(plan: Mapping[str, Any], key: str) -> Mapping[str, Any]:
@@ -556,15 +625,28 @@ def _prompt_problems(plan: Mapping[str, Any], root: Path) -> list[str]:
     return problems
 
 
-def _rule_size(plan: Mapping[str, Any]) -> int | None:
+def _stage2_labels(plan: Mapping[str, Any], pop: Sequence[str], root: Path) -> list[str] | None:
+    """The population labels not in the committed stage-1 plan, sha256(label) order, cut to the sizing's N."""
+    try:
+        done = {i["label"] for i in _json(root / plan_file(NAMES["stage1"]))["instances"]}
+        n = _block(plan, "sizing")["n"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return [x for x in pop if x not in done][:n] if type(n) is int else None
+
+
+def _rule_labels_ok(plan: Mapping[str, Any], labels: Sequence[Any], pop: Sequence[str], root: Path) -> bool:
     kind = plan.get("kind")
-    return 1 if kind == "representative" else sum(N_STAGE1.values()) if kind == "stage1" else None
+    if kind == "stage2":
+        return labels == _stage2_labels(plan, pop, root)
+    return len(labels) == (1 if kind == "representative" else sum(N_STAGE1.values()) if kind == "stage1" else -1)
 
 
-def _instance_problems(plan: Mapping[str, Any], comparator: Mapping[str, Any]) -> list[str]:
+def _instance_problems(plan: Mapping[str, Any], comparator: Mapping[str, Any], root: Path) -> list[str]:
     """Label-free: labels in the population, in sha256(label) order, the kind's count (the comparator's
-    representative for the representative), exact keys, the comparator's IDs, the plan's stage and the document
-    number the population gives."""
+    representative for the representative; for stage 2 the population less the committed stage-1 plan's labels, cut
+    to the sizing's N), exact keys, the comparator's IDs, the plan's stage and the document number the population
+    gives."""
     instances = plan.get("instances") or []
     pop = population(comparator)
     by_label = {i["label"]: i for i in comparator["instances"]}
@@ -572,7 +654,7 @@ def _instance_problems(plan: Mapping[str, Any], comparator: Mapping[str, Any]) -
     problems = ["not_long"] if any(x not in by_label for x in labels) else []
     docs = doc_numbers(pop, by_label)
     ok = labels == sorted(labels, key=lambda x: plan_mod.sha_order(str(x))) and len(set(labels)) == len(labels) \
-        and len(labels) == _rule_size(plan) and all(
+        and _rule_labels_ok(plan, labels, pop, root) and all(
             set(i) == ENTRY_KEYS and i["label"] in by_label and i["group"] == "long" and i["stage"] == plan.get("kind")
             and i["document"] == docs[i["label"]] and {k: i[k] for k in IDS} == {k: by_label[i["label"]].get(k)
                                                                                 for k in IDS} for i in instances)
@@ -611,19 +693,32 @@ def _money_problems(plan: Mapping[str, Any]) -> list[str]:
     return []
 
 
+def _sized(plan: Mapping[str, Any]) -> dict[str, Any] | None:
+    """A stage plan's sizing re-run on its own measured inputs and the plan's estimates (stage 2: the plan's
+    estimates must be the first N of its sizing's); None when it differs from the recorded block or cannot run."""
+    s = _block(plan, "sizing")
+    try:
+        ests = [int(i["prompt_tokens_est"]) for i in plan.get("instances") or []]
+        if plan.get("kind") == "stage1":
+            derived = _stage1_sizing(s, sum(ests))
+        else:
+            derived = _stage2_sizing(s)
+            if ests != list(s["stage2_ests"])[:derived["n"]]:
+                return None
+    except (RunRefused, KeyError, TypeError, ValueError, ZeroDivisionError):
+        return None
+    return derived if all(s.get(k) == v for k, v in derived.items()) else None
+
+
 def _slice_problems(plan: Mapping[str, Any]) -> list[str]:
-    """Representative: the slice is the worst case rounded up to the cent (at most the sub-budget). Stage 1: the
-    sizing re-run on its own measured inputs and the plan's estimates, the slice its available $."""
+    """Representative: the slice is the worst case rounded up to the cent (at most the sub-budget). Stage plans: the
+    sizing re-run (``_sized``), the slice its available $."""
     slice_usd = plan.get("slice_usd")
     if not isinstance(slice_usd, int | float) or not 0 < slice_usd <= SUB_BUDGET_USD:
         return ["slice_over_limit"]
-    if plan.get("kind") == "stage1":
-        s = _block(plan, "sizing")
-        try:
-            derived = _stage1_sizing(s, sum(int(i["prompt_tokens_est"]) for i in plan.get("instances") or []))
-        except (RunRefused, KeyError, TypeError, ValueError, ZeroDivisionError):
-            return ["sizing_mismatch"]
-        if any(s.get(k) != v for k, v in derived.items()):
+    if plan.get("kind") in ("stage1", "stage2"):
+        derived = _sized(plan)
+        if derived is None:
             return ["sizing_mismatch"]
         return [] if slice_usd == derived["available_usd"] else ["slice_not_the_rule's"]
     total = _block(plan, "worst_case_usd").get("total")
@@ -654,7 +749,7 @@ def validate_spec_plan(plan: dict[str, Any], root: Path, split_sha256: str) -> l
             or _block(spec, "prompt").get("path") != PROMPT or spec.get("max_schema_retries") != MAX_SCHEMA_RETRIES:
         problems.append("rules_changed")
     problems += _prompt_problems(plan, root)
-    problems += _instance_problems(plan, comparator)
+    problems += _instance_problems(plan, comparator, root)
     problems += _counts_problems(plan, len(comparator["instances"]))
     problems += _money_problems(plan)
     problems += _slice_problems(plan)
