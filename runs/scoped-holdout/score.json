@@ -1,0 +1,19 @@
+{
+  "cache_misses": 0,
+  "cut_by_stop": 0,
+  "gt_unavailable": 0,
+  "holdout_totals": {
+    "correct": 9,
+    "hard_fail": 0,
+    "n": 15,
+    "own_usd": 0.010244
+  },
+  "not_run": 0,
+  "replay_mismatches": 0,
+  "run": {
+    "commit": "9a4d3770c527bdafb1b3dabd1d3d5047356106ab",
+    "plan_sha256": "4f0ff49f02d2b3440a85e51407e538cedc73a3f1e95947f36d3e8e047b8805ff",
+    "status": "completed"
+  },
+  "unsent": 0
+}

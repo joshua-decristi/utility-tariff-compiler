@@ -222,8 +222,9 @@ Model-defined scopes: 78 instances; sub-tasks per instance 2.192307692; pages gi
 | `scoped-control-long` | $0.016180 | $0.016180 | $0.014923 |
 | `scoped-fixed-long` | $0.039515 | $0.039515 | $0.037620 |
 | `scoped-model-long` | $0.024945 | $0.024945 | $0.023248 |
+| `scoped-holdout` | $0.010244 | $0.010244 | $0.009458 |
 
-Holdout (counts only): not run.
+Holdout (counts only): n 15, correct 9, hard fail 0, own list $ 0.010244.
 
 ## Runs
 
@@ -241,4 +242,4 @@ Holdout (counts only): not run.
 | `prereg/scoped-control-long-plan.json` | completed | 39 | 0 | 0 | 0 |
 | `prereg/scoped-fixed-long-plan.json` | completed | 39 | 0 | 0 | 0 |
 | `prereg/scoped-model-long-plan.json` | completed | 39 | 0 | 0 | 0 |
-| `prereg/scoped-holdout-plan.json` | not run | — | — | — | — |
+| `prereg/scoped-holdout-plan.json` | completed | — | 0 | 0 | 0 |
