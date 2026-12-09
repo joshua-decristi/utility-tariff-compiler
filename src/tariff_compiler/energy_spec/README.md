@@ -23,13 +23,15 @@ Code checks the specification against the document and translates it into the pr
 - `compose.py`: `compose` replaces the retry baseline's energy with the translation (one period per distinct per-cell
   tier tuple, each price citing its rate's evidence, seasons rebuilt so the baseline's demand charges keep their
   months); an untranslated spec drops energy (strict arm) or keeps the baseline's program (fallback arm).
+- `job.py`: `run_job` sends the whole document, then one retry shown the problem lines if any; it keeps the first
+  spec (attempt 0's, when it parsed) and the final (the latest that parsed). Records hold ids, codes and numbers.
 
 ## Public interface
 
 `spec.EnergySpec` and its item models, `spec.SpecReading`, `spec.parse_spec`, `spec.base_rates`;
 `translate.resolve`, `translate.Resolution`, `translate.REFUSALS`, `translate.untranslatable`; `checks.check`,
-`checks.Checked`, `checks.problems`; `compose.compose`, `compose.Composed`,
-`compose.program_text`.
+`checks.Checked`, `checks.problems`; `compose.compose`, `compose.Composed`, `compose.program_text`; `job.Material`,
+`job.SpecJob`, `job.run_job`.
 
 ## What it does not do
 
