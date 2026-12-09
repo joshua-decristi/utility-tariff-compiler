@@ -109,6 +109,18 @@ SPEC_COUNTS = {"items": dict.fromkeys(("seasons", "periods", "tiers", "rates", "
 FACTS = {"key_facts": 1, "matched_key": 1, "cand_facts": 1, "matched_cand": 1}
 
 
+def _f(key: int, mk: int, cand: int, mc: int) -> dict[str, int]:
+    return {"key_facts": key, "matched_key": mk, "cand_facts": cand, "matched_cand": mc}
+
+
+# P's fact counts (key facts 4, 3, 2, 5 = 14): first spec, final spec, A, C, then value recall of the spec, A and C.
+# lab1 has no first spec and lab2 no final spec: their key facts count, unmatched.
+P_FACTS = {"lab0": (_f(4, 2, 3, 2), _f(4, 4, 5, 4), _f(4, 1, 2, 1), _f(4, 3, 4, 3), [3, 4], [1, 4], [2, 4]),
+           "lab1": (None, _f(3, 1, 4, 2), _f(3, 3, 3, 3), _f(3, 2, 3, 2), [2, 3], [3, 3], [1, 3]),
+           "lab2": (_f(2, 1, 1, 1), None, _f(2, 0, 1, 0), _f(2, 2, 2, 2), None, [0, 2], [2, 2]),
+           "lab4": (_f(5, 5, 6, 5), _f(5, 4, 7, 6), _f(5, 5, 5, 5), _f(5, 4, 5, 4), [5, 5], [4, 5], [4, 5])}
+
+
 def _plan_run(root: Path, kind: str, labels: list[str], **extra: Any) -> str:
     name = plans.NAMES[kind]
     run = plans.run_dir(name)
@@ -130,9 +142,10 @@ def _c_row(x: str) -> dict[str, Any]:
            "energy_correct": {"spec": C_ENERGY[x], "fb": True, "b2": A_RIGHT[x]},
            "own_usd": 0.001, "b2_usd": 0.0005, "completion_tokens": 100, "sent": x not in ("lab3", "lab5"),
            "cut_by_stop": x == "lab3", "spec_first": SPEC_COUNTS, "spec_final": SPEC_COUNTS, "untranslatable": 0,
-           "compose_refused": None, "prices_summed": 0, "facts_first_spec": FACTS, "facts_final_spec": FACTS,
-           "facts_b2": FACTS, "facts_arm": FACTS, "value_recall_spec": [1, 1], "value_recall_b2": [1, 1],
-           "value_recall_arm": [1, 1]}
+           "compose_refused": None, "prices_summed": 0}
+    keys = ("facts_first_spec", "facts_final_spec", "facts_b2", "facts_arm", "value_recall_spec", "value_recall_b2",
+            "value_recall_arm")
+    row |= dict(zip(keys, P_FACTS.get(x, (FACTS, FACTS, FACTS, FACTS, [1, 1], [1, 1], [1, 1])), strict=True))
     if x in LOCATION:
         row["location"] = LOCATION[x]
     return row
@@ -184,6 +197,22 @@ def test_paired_rows_energy_correct_regressions_and_gains_with_no_label_on_the_p
     assert classes["extraction"]["translator_refused"] == {"with": 1, "without": 0}
     assert classes["composition_execution"]["translator_refused"] == {"with": 0, "without": 1}
     assert classes["no_spec"]["n"] == 0  # lab3 is not paired
+
+    def kn(r: dict[str, Any]) -> tuple[int, int]:
+        return r["k"], r["n"]
+
+    def block(b: dict[str, Any]) -> list[tuple[int, int]]:
+        v = b["value_recall"]
+        return [kn(b["first_spec"]["recall"]), kn(b["first_spec"]["precision"]), kn(b["final_spec"]["recall"]),
+                kn(b["final_spec"]["precision"]), kn(b["b2_recall"]), kn(b["arm_recall"]), kn(v["spec"]),
+                kn(v["b2"]), kn(v["arm"])]
+
+    # all of P (key facts 14): first 2+1+5 / 14, precision 2+1+5 / 3+1+6; final 4+1+4 / 14, precision 4+2+6 / 5+4+7;
+    # A 1+3+0+5, C 3+2+2+4; value recall over A's key values 4+3+2+5: spec 3+2+5, A 1+3+0+4, C 2+1+2+4
+    f = s["spec_facts"]
+    assert block(f["all"]) == [(8, 14), (8, 10), (9, 14), (12, 16), (9, 14), (11, 14), (10, 14), (8, 14), (9, 14)]
+    # d-one (lab0-2, key facts 9) is document 2: documents are numbered by their first label in sha256 order
+    assert block(f["by_document"]["2"]) == [(3, 9), (3, 4), (5, 9), (6, 9), (4, 9), (7, 9), (5, 9), (4, 9), (5, 9)]
     text = json.dumps(s) + spec_report.render(s)
     assert not [x for x in [*X, "d-one", "d-two"] if x in text]
 
