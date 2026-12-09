@@ -106,6 +106,7 @@ COMMANDS: list[tuple[str, list[str], list[str]]] = [
     ("dev-long-failures", [], ["runs/dev-long-failures/summary.json", "docs/dev-long-failures.md"]),
     ("plan-scoped-representative", [], ["prereg/scoped-rep-typed-plan.json", "prereg/scoped-rep-fixed-plan.json", "prereg/scoped-rep-model-plan.json", "prereg/scoped-rep-control-plan.json"]),
     ("plan-scoped-subset", [], ["prereg/scoped-typed-short-plan.json", "prereg/scoped-fixed-short-plan.json", "prereg/scoped-model-short-plan.json", "prereg/scoped-control-short-plan.json", "prereg/scoped-typed-long-plan.json", "prereg/scoped-fixed-long-plan.json", "prereg/scoped-model-long-plan.json", "prereg/scoped-control-long-plan.json"]),
+    ("plan-scoped-holdout", [], ["prereg/scoped-holdout-plan.json"]),
     ("dev-scoped-report", [], ["runs/dev-scoped/summary.json", "docs/dev-scoped.md"]),
     ("inspect-audit", [], []),  # its appended audit line compared with the last committed one
 ]
@@ -114,7 +115,8 @@ COMMANDS: list[tuple[str, list[str], list[str]]] = [
 # (bench-v0/sensitivity.json) or read as inputs here (runs/p06/sensitivity-dev.json, so spike-score does not re-run it).
 # The plan commands refuse to overwrite a committed plan with different content: their exit code is the check, and the
 # compared file is the scratch copy. The removal below makes them write it afresh, so the comparison means something.
-REWRITE_FRESH = {"prereg/scoped-typed-short-plan.json", "prereg/scoped-fixed-short-plan.json", "prereg/scoped-model-short-plan.json", "prereg/scoped-control-short-plan.json", "prereg/scoped-typed-long-plan.json", "prereg/scoped-fixed-long-plan.json", "prereg/scoped-model-long-plan.json", "prereg/scoped-control-long-plan.json",
+REWRITE_FRESH = {"prereg/scoped-holdout-plan.json",
+                 "prereg/scoped-typed-short-plan.json", "prereg/scoped-fixed-short-plan.json", "prereg/scoped-model-short-plan.json", "prereg/scoped-control-short-plan.json", "prereg/scoped-typed-long-plan.json", "prereg/scoped-fixed-long-plan.json", "prereg/scoped-model-long-plan.json", "prereg/scoped-control-long-plan.json",
                  "prereg/scoped-rep-typed-plan.json", "prereg/scoped-rep-fixed-plan.json", "prereg/scoped-rep-model-plan.json", "prereg/scoped-rep-control-plan.json",
                  "prereg/reasoning-high-glm-long-plan.json", "prereg/reasoning-high-deepseek-long-plan.json", "prereg/reasoning-high-glm-short-plan.json", "prereg/reasoning-high-deepseek-short-plan.json",
                  "prereg/reasoning-high-rep-glm-long-plan.json", "prereg/reasoning-high-rep-deepseek-long-plan.json", "prereg/reasoning-high-rep-glm-short-plan.json", "prereg/reasoning-high-rep-deepseek-short-plan.json",

@@ -3638,7 +3638,7 @@
    "name": "scoped-holdout",
    "plan": "prereg/scoped-holdout-plan.json",
    "kind": "holdout",
-   "status": "not written"
+   "status": "not run"
   }
  ]
 }

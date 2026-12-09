@@ -241,4 +241,4 @@ Holdout (counts only): not run.
 | `prereg/scoped-control-long-plan.json` | completed | 39 | 0 | 0 | 0 |
 | `prereg/scoped-fixed-long-plan.json` | completed | 39 | 0 | 0 | 0 |
 | `prereg/scoped-model-long-plan.json` | completed | 39 | 0 | 0 | 0 |
-| `prereg/scoped-holdout-plan.json` | not written | — | — | — | — |
+| `prereg/scoped-holdout-plan.json` | not run | — | — | — | — |
