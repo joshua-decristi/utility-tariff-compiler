@@ -313,6 +313,13 @@ def cmd_plan_workers(args: argparse.Namespace) -> None:
     print(json.dumps(step(out=args.out), indent=2, default=str))
 
 
+@_refusable
+def cmd_plan_scoped_representative(args: argparse.Namespace) -> None:
+    from tariff_compiler.scoped.commands import plan_representative
+
+    print(json.dumps(plan_representative(out_root=args.out), indent=2, default=str))
+
+
 def cmd_dev_workers_report(args: argparse.Namespace) -> None:
     from tariff_compiler.workers.commands import workers_report
 
@@ -778,6 +785,13 @@ def main(argv: list[str] | None = None) -> None:
         a = sub.add_parser(name, help=text)
         a.add_argument("--out", type=Path, default=None, help="write the plan here instead (default: prereg/)")
         a.set_defaults(fn=cmd_plan_workers, step=name)
+    s = sub.add_parser("plan-scoped-representative", help="($0) write the scoped arms' representative plans "
+                       "prereg/scoped-rep-<typed|fixed|model|control>-plan.json: GLM at reasoning effort high on the "
+                       "long and the short representative, each on the pages the existing workers' compiler was given "
+                       "(refused if the scoped prompt holds document text); prints worst cases, caps and slices")
+    s.add_argument("--out", type=Path, default=None, help="write the plans under this directory instead of the "
+                   "project root (same relative paths)")
+    s.set_defaults(fn=cmd_plan_scoped_representative)
     s = sub.add_parser("dev-workers-report", help="($0) docs/dev-workers.md from the committed workers plans and "
                        "scores ('not run yet' where a run is missing)")
     s.add_argument("--out", type=Path, default=None, help="write the page here instead (default: docs/dev-workers.md)")

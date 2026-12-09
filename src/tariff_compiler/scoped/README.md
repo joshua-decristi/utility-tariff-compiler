@@ -17,6 +17,9 @@ builds the program from the parts. The assembled program is scored by the existi
 - `job.py`: one instance through one arm (`typed`, `fixed`, `model` with the planner and its fallback to `fixed`,
   or `control`, B2 on the same pages): each sub-task one call and one retry on a failed check, in dependency order
   with its context; first and final outputs assembled; the record (codes and numbers only).
+- `plans.py`: the pre-stated rules, each instance's pages (as the existing workers' compiler was given them), job
+  worst cases and per-instance cap, the representative plans and the plan validator; `commands.py`: the plan writer
+  `utc plan-scoped-representative` (refused if the prompt holds document text).
 
 ## Public interface
 
@@ -25,7 +28,9 @@ builds the program from the parts. The assembled program is scored by the existi
 `parts.log_instruction_hits`, `parts.assemble`, `parts.program_text`;
 `decompose.Subtask`, `decompose.typed`, `decompose.fixed`, `decompose.ordered`, `decompose.planner_messages`,
 `decompose.read_plan`, `decompose.PlanReading`, `decompose.MAX_SUBTASKS`;
-`job.Material`, `job.Templates`, `job.JobRun`, `job.run_job`.
+`job.Material`, `job.Templates`, `job.JobRun`, `job.run_job`;
+`plans.page_source`, `plans.entries`, `plans.job_worst`, `plans.build_representative_plans`,
+`plans.validate_scoped_plan`; `commands.plan_representative`.
 
 ## What it does not do
 
