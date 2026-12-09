@@ -1,7 +1,7 @@
 """The energy-spec arm's commands, wired to the pinned bench, the extracted pages and the committed plans. Plans ($0,
 each written once to ``prereg/``, or under ``--out``): ``utc plan-spec-representative``, then, once the
 representative run is in, ``utc plan-spec-stage1``. Outputs are names, counts and money only. A plan's run goes
-through ``run`` (``utc dev-run --plan``).
+through ``run`` (``utc dev-run --plan``) and is scored at $0 through ``score`` (``utc dev-score --plan``).
 """
 
 from __future__ import annotations
@@ -9,17 +9,25 @@ from __future__ import annotations
 import json
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from tariff_compiler import paths, pipeline
+from tariff_compiler import holdout, paths, pipeline
 from tariff_compiler.agent import prompt as agent_prompt
+from tariff_compiler.agent import score as agent_score
+from tariff_compiler.compiler import prompt as ir_prompt
 from tariff_compiler.devrun import wiring
 from tariff_compiler.devrun.run import RunDeps
-from tariff_compiler.energy_spec import plans
+from tariff_compiler.energy_spec import job, plans
 from tariff_compiler.energy_spec import run as run_mod
-from tariff_compiler.runs import preflight
+from tariff_compiler.energy_spec import score as score_mod
+from tariff_compiler.engine.engine import BillEngine
+from tariff_compiler.llm.cache import ResponseCache
+from tariff_compiler.runs import preflight, records
 from tariff_compiler.runs.preflight import RunRefused
 from tariff_compiler.spike import wiring as spike_wiring
+
+if TYPE_CHECKING:
+    from tariff_compiler.devrun.commands import ScoreOutputs, _Scoring
 
 
 def sources(root: Path | None = None) -> plans.Sources:
@@ -92,3 +100,39 @@ def plan_stage1(out_root: Path | None = None, src: plans.Sources | None = None) 
 
 def run(deps: RunDeps, *, resume: bool, workers: int) -> dict[str, Any]:
     return run_mod.run_spec_plan(deps, resume=resume, workers=workers)
+
+
+def score(plan: dict[str, Any], marker: Mapping[str, Any], ctx: _Scoring, outputs: ScoreOutputs,
+          rescore: plans.Rescore | None = None) -> dict[str, Any]:
+    """An energy-spec plan's score at $0, written to ``outputs``: the categories recomputed first (``rescore``
+    defaults to the long-document diagnosis' re-scorer) and a stage plan whose recorded counts differ refused
+    ``category_counts_differ`` before anything is scored or written; then each job replayed from its record and the
+    response cache, composed with GLM effort high B2's final output and scored by the existing scorer."""
+    root = paths.ROOT
+    if rescore is None:
+        from tariff_compiler.devrun.commands import long_failure_outputs
+        rescore = long_failure_outputs
+    cats = plans.categories(root, rescore)
+    score_mod.check_categories(plan, cats)
+    template = ir_prompt.load_template(root / plan["energy_spec"]["prompt"]["path"])
+    cache = ResponseCache(paths.RESPONSE_CACHE_DB)
+
+    def material_for(inst: Mapping[str, Any]) -> job.Material:
+        label = inst["label"]
+        return job.Material(label, ctx.docs[inst["doc_sha256"]], ctx.rows.descriptor(label), ctx.rows.meta(label))
+
+    with BillEngine(cache_path=paths.BILL_CACHE_DB) as engine:
+        c = agent_score.Context(ctx.gt.__getitem__, ctx.docs.__getitem__, ctx.panels.__getitem__, ctx.rows.meta,
+                                ctx.table.price, engine)
+        rows = score_mod.rows(plan, records.load(root / plan["run_dir"]), score_mod.Inputs(
+            c, material_for, cache, template, score_mod.b2_final(root, cache), cats))
+    summary = score_mod.summarize(plan, rows, holdout.load(root))
+    summary["run"] = {"commit": marker.get("commit"), "status": marker["status"],
+                      "plan_sha256": marker.get("plan_sha256")}
+    outputs.score.parent.mkdir(parents=True, exist_ok=True)
+    outputs.score.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
+    with open(outputs.items, "w") as f:
+        for r in rows:
+            f.write(json.dumps(r, sort_keys=True) + "\n")
+    outputs.results.write_text(score_mod.render(plan, summary))
+    return summary

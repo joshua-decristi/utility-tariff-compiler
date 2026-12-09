@@ -17,8 +17,8 @@ Code checks the specification against the document and translates it into the pr
   untranslated spec drops energy (strict arm) or keeps the baseline's program (fallback arm).
 - `job.py`: `run_job` sends the whole document, then one retry shown the problem lines if any; it keeps the first
   and the final spec that parsed. Records hold ids, codes and numbers.
-- `facts.py` (analysis only; reads the answer key): energy facts, fact and value recall, the class of each wrong
-  output with its flags, and the round trip (key → spec by code → translation → the same cells).
+- `facts.py`, `score.py` (analysis only; they read the answer key): energy facts, fact and value recall, each wrong
+  output's class and flags, the round trip; `utc dev-score --plan` replays each job and scores its composed outputs.
 - `run.py`: `run_spec_plan` runs a plan through the run lifecycle (`utc dev-run --plan`); resume keeps complete jobs.
 - `plans.py`, `commands.py`: the pre-stated rules, the stage-1 selection (categories recomputed from the committed
   runs; plan files hold counts only), worst cases, sizing from the representative run, the label-free validator,
@@ -26,15 +26,15 @@ Code checks the specification against the document and translates it into the pr
 
 ## Public interface
 
-`spec.EnergySpec` and its item models, `spec.SpecReading`, `spec.parse_spec`, `spec.base_rates`;
-`translate.resolve`, `translate.Resolution`, `translate.REFUSALS`, `translate.untranslatable`; `checks.check`,
-`checks.Checked`, `checks.problems`; `compose.compose`, `compose.Composed`, `compose.program_text`; `job.Material`,
-`job.SpecJob`, `job.run_job`; `plans.RULES`, `plans.build_representative_plan`, `plans.build_stage1_plan`,
-`plans.validate_spec_plan`; `run.run_spec_plan`, `run.summarize_run`; `facts.price_cells`, `facts.spec_cells`,
-`facts.facts`, `facts.match`, `facts.value_recall`, `facts.localise`, `facts.spec_of_canonical`, `facts.round_trip`.
+`spec.EnergySpec` and item models, `spec.SpecReading`, `spec.parse_spec`, `spec.base_rates`; `translate.resolve`,
+`translate.Resolution`, `translate.REFUSALS`, `translate.untranslatable`; `checks.check`, `checks.Checked`,
+`checks.problems`; `compose.compose`, `compose.Composed`, `compose.program_text`; `job.Material`, `job.SpecJob`,
+`job.run_job`; `plans.RULES`, `plans.build_representative_plan`, `plans.build_stage1_plan`, `plans.validate_spec_plan`;
+`run.run_spec_plan`, `run.summarize_run`; `facts`: `price_cells`, `spec_cells`, `facts`, `match`, `value_recall`,
+`localise`, `spec_of_canonical`, `round_trip`; `score.rows`, `score.summarize`, `commands.score`.
 
 ## What it does not do
 
-- No model input, check or translation reads the answer key or another document (only `facts.py` does).
+- No model input, check or translation reads the answer key or another document (only `facts.py` and `score.py` do).
 - It never changes how a candidate is scored: the composed program goes to the existing scorer unchanged.
 - An instruction found in the document is logged, never obeyed.

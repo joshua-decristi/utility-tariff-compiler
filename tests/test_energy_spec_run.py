@@ -1,28 +1,38 @@
 """An energy-spec plan's run on the invented root of ``tests/test_energy_spec_plans.py`` with a fake transport: its
 dispatch from ``dev_run`` and refusal of an oracle plan, the runtime modules' imports, a two-instance stage-1 run
 with every answer-key loader made to raise, a slice stop and its resume, and a changed document refused before
-anything is sent. No network, no key, no spend."""
+anything is sent; its $0 score through ``dev-score``'s own-scorer dispatch: a key-for-key replay composed with an
+invented GLM effort high B2 output, category drift refused, a missing cache row and a cap-refused call. No network, no
+key, no spend."""
 
 from __future__ import annotations
 
 import ast
+import contextlib
 import json
+import sqlite3
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import numpy as np
 import pytest
 
+from scripted_world import FLAT, ir_reply, write_bench
 from scripted_world import client as make_client
-from scripted_world import write_bench
-from tariff_compiler import holdout
+from tariff_compiler import holdout, paths
 from tariff_compiler.analysis import long_failures
 from tariff_compiler.bench.plan import GLM
+from tariff_compiler.compiler.baselines import Attempt
 from tariff_compiler.devrun import commands
 from tariff_compiler.devrun import reasoning_plans as rp
 from tariff_compiler.devrun.run import RunDeps
+from tariff_compiler.energy_spec import commands as spec_commands
 from tariff_compiler.energy_spec import plans
+from tariff_compiler.energy_spec import score as score_mod
 from tariff_compiler.energy_spec.run import run_spec_plan
+from tariff_compiler.engine.contract import Profile
+from tariff_compiler.engine.engine import BillEngine
 from tariff_compiler.runs import lifecycle, records
 from tariff_compiler.runs.preflight import RunRefused, load_bench
 from test_energy_spec_plans import DOCS, ROWS, SPLIT_SHA, _desc, _ran_representative, _world
@@ -111,6 +121,7 @@ def test_a_spec_plan_is_sent_to_its_own_runner_which_refuses_an_oracle_plan(tmp_
         commands.dev_run(plan_path=path)
     assert e.value.reason == "oracle_not_a_system" and t.docs == [] and not out.exists()
     assert commands.plan_validator({"energy_spec": {}, "oracle": True}) is plans.validate_spec_plan
+    assert commands._own_scorer({"energy_spec": {}}) is spec_commands.score
 
 
 # --- the runtime modules import nothing that reads the answer key ----------------------------------------------------
@@ -220,3 +231,113 @@ def test_a_document_that_changed_since_the_plan_is_refused_before_anything_is_se
         run_spec_plan(deps)
     assert (e.value.reason, e.value.detail, t.docs) == ("estimate_changed", ["P3"], [])
     assert lifecycle.read_marker(deps.out_dir) is None
+
+
+# --- the $0 score -----------------------------------------------------------------------------------------------------
+#
+# Answer keys price energy flat (URDB form): P1 at 0.09 $/kWh (its document prints 9.0 cents), P3 at 0.12. GLM effort
+# high B2's invented output prices energy at 0.20 on both, so B2 is wrong in energy only and the arm, which replaces
+# B2's energy with the spec's, is correct.
+
+CATS_ = {"P1": "never_solved_energy", "P2": "other", "P3": "always_solved", "P4": "other"}  # the plan's counts
+
+
+@pytest.fixture(scope="module")
+def engine():
+    with BillEngine(cache_path=None, workers=1) as e:
+        yield e
+
+
+def _urdb(label: str, rate: float) -> dict[str, Any]:
+    return {"label": label, "eiaid": 1, "sector": "Residential", "name": "Schedule",
+            "energyratestructure": [[{"rate": rate}]], "energyweekdayschedule": FLAT, "energyweekendschedule": FLAT}
+
+
+def _b2_records(root: Path) -> None:
+    """B2's sample-0 GLM job for P1 and P3 in the comparison's first run: one ok attempt pricing energy at 0.20."""
+    for label in ("P1", "P3"):
+        a = Attempt(0, "ok", content=ir_reply(0.20, "$/kWh", ("energy", 2), fixed=False), finish_reason="stop",
+                    cache_key=f"absent-{label}", prompt_tokens=1000, completion_tokens=1000)
+        d = root / score_mod.B2_RUNS[0] / "calls" / label
+        d.mkdir(parents=True)
+        (d / "b2.json").write_text(json.dumps({"label": label, "eiaid": 1, "model": GLM, "sample_index": 0,
+                                               "attempts": [a.as_dict()]}))
+
+
+def _scored_run(src: plans.Sources, tmp: Path, plan: dict[str, Any]) -> RunDeps:
+    """The stage-1 run in the plan's own run directory under the invented root, and B2's records beside it."""
+    deps = _deps(src, tmp, plan, Transport(), 1.50)
+    deps.out_dir = src.root / plan["run_dir"]
+    run_spec_plan(deps, workers=1)
+    _b2_records(src.root)
+    return deps
+
+
+def _score(src: plans.Sources, plan: dict[str, Any], engine: BillEngine, monkeypatch: pytest.MonkeyPatch,
+           cats: dict[str, str]) -> tuple[dict[str, Any], dict[str, dict[str, Any]], commands.ScoreOutputs]:
+    tmp = src.root.parent  # the test's tmp_path
+    monkeypatch.setattr(paths, "ROOT", src.root)
+    monkeypatch.setattr(paths, "RESPONSE_CACHE_DB", tmp / "cache.sqlite")
+    monkeypatch.setattr(spec_commands, "BillEngine", lambda cache_path: contextlib.nullcontext(engine))
+    monkeypatch.setattr(plans, "categories", lambda root, rescore: cats)
+    np.save(tmp / "flat.npy", np.full(8760, 1.0))
+    flat = [Profile("flat", str(tmp / "flat.npy"), np.full(8760, 1.0))]
+    ctx = SimpleNamespace(gt={"P1": _urdb("P1", 0.09), "P3": _urdb("P3", 0.12)}, docs=DOCS,
+                          rows=SimpleNamespace(descriptor=lambda lab: _desc(ROWS[lab]), meta=lambda lab: None),
+                          panels={"Residential": flat}, table=SimpleNamespace(price=lambda u, s: None))
+    out = commands.ScoreOutputs(tmp / "score" / "score.json", tmp / "score" / "items.jsonl",
+                                tmp / "score" / "results.md")
+    summary = spec_commands.score(plan, {"status": "completed"}, ctx, out)
+    items = {r["label"]: r for r in map(json.loads, out.items.read_text().splitlines())}
+    return summary, items, out
+
+
+def test_the_score_replays_each_job_composes_it_with_b2_and_refuses_category_drift(tmp_path, monkeypatch,
+                                                                                   engine) -> None:
+    src, plan = _stage1(tmp_path, monkeypatch)
+    deps = _scored_run(src, tmp_path, plan)
+
+    with pytest.raises(RunRefused) as e:  # one population count differs from the plan's: nothing is scored
+        _score(src, plan, engine, monkeypatch, CATS_ | {"P2": "never_solved_other"})
+    assert e.value.reason == "category_counts_differ" and not (tmp_path / "score").exists()
+
+    summary, items, out = _score(src, plan, engine, monkeypatch, CATS_)
+    assert (summary["replay_mismatches"], summary["cache_misses"]) == (0, 0)
+    assert {lab: (r["status"], r["b2_status"], r["energy_correct"], r["replay_matches"], r["cache_misses"],
+                  r["sent"], r["category"]) for lab, r in items.items()} == {
+        "P1": ("correct", "incorrect", {"spec": True, "fb": True, "b2": False}, True, 0, True, "never_solved_energy"),
+        "P3": ("correct", "incorrect", {"spec": True, "fb": True, "b2": False}, True, 0, True, "always_solved")}
+    p1 = items["P1"]
+    assert p1["facts_final_spec"] == {"key_facts": 1, "matched_key": 1, "cand_facts": 1, "matched_cand": 1}
+    assert (p1["value_recall_spec"], p1["value_recall_b2"], p1["value_recall_arm"]) == ([1, 1], [0, 1], [1, 1])
+    assert p1["b2_usd"] == pytest.approx(rp.price_of(GLM).usage_usd(1000, 1000), abs=1e-12)
+    assert summary["by_category"]["all"]["correct"]["k"] == 2 and summary["by_category"]["all"]["b2_correct"] == 0
+    text = out.score.read_text() + out.results.read_text()
+    assert "P1" not in text and "P3" not in text  # totals only
+
+    rec = records.load(deps.out_dir)
+    p3 = next(r for r in rec if r["label"] == "P3")
+    with sqlite3.connect(deps.client.cache.path) as con:
+        con.execute("DELETE FROM responses WHERE key=?", (p3["calls"][0]["cache_key"],))
+    summary, items, _ = _score(src, plan, engine, monkeypatch, CATS_)
+    assert (items["P3"]["cache_misses"], items["P3"]["replay_matches"]) == (1, False)
+    assert (items["P1"]["cache_misses"], items["P1"]["replay_matches"]) == (0, True)
+    assert (summary["replay_mismatches"], summary["cache_misses"]) == (1, 1)
+
+
+def test_a_job_whose_call_its_cap_refused_scores_with_no_cache_lookup_and_no_spec(tmp_path, monkeypatch,
+                                                                                  engine) -> None:
+    src, plan = _stage1(tmp_path, monkeypatch)
+    deps = _scored_run(src, tmp_path, plan)
+    refused = {"status": "refused", "cache_key": None, "error": "InstanceCapExceeded: worst case over the cap"}
+    path = deps.out_dir / "calls" / "P3" / plans.RECORD
+    rec = json.loads(path.read_text())
+    rec |= {"attempts": [rec["attempts"][0] | refused | {"charged_usd": 0.0}], "calls": [refused],
+            "first_ok": False, "final_ok": False, "flagged": True, "cap_refused": 1}
+    path.write_text(json.dumps(rec))
+    _, items, _ = _score(src, plan, engine, monkeypatch, CATS_)
+    p3 = items["P3"]
+    assert (p3["cache_misses"], p3["replay_matches"], p3["cap_refused"], p3["sent"]) == (0, True, 1, False)
+    # no spec: the arm is B2 without energy (B2 has no other charge, so no valid program); the fallback is B2 unchanged
+    assert (p3["status"], p3["reason"], p3["fb_status"]) == ("compile_failed", "parse:v0_invalid", "incorrect")
+    assert p3["location"] == {"class": "no_spec", "sub_kind": None, "flags": []}

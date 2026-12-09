@@ -292,7 +292,11 @@ def _agent_scored(plan: Mapping[str, Any]) -> bool:
 
 
 def _own_scorer(plan: Mapping[str, Any]) -> Callable[..., dict[str, Any]] | None:
-    """The scorer of a plan scored by its own package (scoped, workers, agent), else None."""
+    """The scorer of a plan scored by its own package (energy spec, scoped, workers, agent), else None."""
+    if "energy_spec" in plan:
+        from tariff_compiler.energy_spec import commands as spec_commands
+
+        return spec_commands.score
     if "scoped" in plan:
         from tariff_compiler.scoped import commands as scoped_commands
 
@@ -424,8 +428,8 @@ def dev_score(allow_incomplete: bool = False, outputs: ScoreOutputs | None = Non
     further baseline or retrieval plan's, from its run directory (default ``baseline_outputs``), checked by its own
     validator and without the models its run dropped. A further plan's score adds ``by_length``
     (``score.by_length``: its B2 rows by document length, compared across arms on the same instances). An oracle
-    plan's score carries ``oracle_label``, which its results page prints under the title. A workers, agent or scoped
-    plan is scored by its own package's ``score`` after the same checks."""
+    plan's score carries ``oracle_label``, which its results page prints under the title. A workers, agent, scoped
+    or energy-spec plan is scored by its own package's ``score`` after the same checks."""
     run_dir, validate = run_mod.DEV_DIR, None
     plan = json.loads((plan_mod.PLAN_PATH if plan_path is None else plan_path).read_text())
     if plan_path is not None:

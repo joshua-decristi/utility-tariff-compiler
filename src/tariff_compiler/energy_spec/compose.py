@@ -18,7 +18,8 @@ dropped.
 
 Not translated: the strict arm (``fallback=False``) is the same composition without an energy component; the fallback
 arm keeps the baseline's program unchanged. With no valid baseline program, a translated spec gives the energy-only
-program to both, and an untranslated one gives no program (scored as no output). Nothing here reads the answer key.
+program to both, and an untranslated one (or none) gives no program (scored as no output). Nothing here reads the
+answer key.
 """
 
 from __future__ import annotations
@@ -143,11 +144,13 @@ def _program(b2: RateProgram | None, energy: _Energy | None) -> dict[str, Any]:
     return {k: out[k] for k in FIELDS if k in out}
 
 
-def compose(b2: RateProgram | None, spec: EnergySpec, res: Resolution, *, fallback: bool) -> Composed:
+def compose(b2: RateProgram | None, spec: EnergySpec | None, res: Resolution | None, *, fallback: bool) -> Composed:
     """The program the arm outputs from the baseline's final program (None when it failed the schema) and the spec's
-    resolution; ``fallback`` keeps the baseline's program when the spec is not translated."""
-    energy = _energy(spec, res) if res.translated else None
-    refused = "too_many_periods" if res.translated and energy is None else None
+    resolution (both None when the job has no spec, which is composed as not translated); ``fallback`` keeps the
+    baseline's program when the spec is not translated."""
+    translated = spec is not None and res is not None and res.translated
+    energy = _energy(spec, res) if spec is not None and res is not None and translated else None
+    refused = "too_many_periods" if translated and energy is None else None
     counts = {"prices_summed": 0 if energy is None else energy.prices_summed}
     if energy is None and b2 is None:
         return Composed(None, refused, counts)
