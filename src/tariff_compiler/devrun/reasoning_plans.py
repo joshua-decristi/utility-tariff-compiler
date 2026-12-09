@@ -31,7 +31,8 @@ from tariff_compiler.retrieval import oracle
 from tariff_compiler.runs.preflight import RunRefused
 
 EXPERIMENT = "reasoning_high"
-PRICED_EXPERIMENTS = (EXPERIMENT, "scoped_workers")  # experiments whose plans send at the override table
+# experiments whose plans send at the override table
+PRICED_EXPERIMENTS = (EXPERIMENT, "scoped_workers", "spec_refinement")
 SUB_BUDGET_USD = 0.70  # the owner's sub-budget for this work
 MODELS = (GLM, DEEPSEEK, QWEN)
 NAMES = {GLM: "GLM", DEEPSEEK: "DeepSeek", QWEN: "Qwen"}
