@@ -538,6 +538,13 @@ def cmd_dev_reasoning_report(args: argparse.Namespace) -> None:
 
 
 @_refusable
+def cmd_dev_scoped_report(args: argparse.Namespace) -> None:
+    from tariff_compiler.analysis.commands import dev_scoped_report
+
+    print(json.dumps(dev_scoped_report(out=args.out), indent=2))
+
+
+@_refusable
 def cmd_dev_long_failures(args: argparse.Namespace) -> None:
     from tariff_compiler.analysis.commands import dev_long_failures
 
@@ -854,6 +861,14 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--out", type=Path, default=None, help="write the two files under this directory instead of the "
                    "project root (same relative paths); the committed copies are left as they are")
     s.set_defaults(fn=cmd_dev_long_failures)
+    s = sub.add_parser("dev-scoped-report", help="($0) the scoped arms (typed parts, fixed scopes, model-defined "
+                       "scopes) and the control on GLM at reasoning effort high against GLM effort high B2 on the "
+                       "whole document, paired on the same instances, with errors by component, the best new arm "
+                       "and the best arm, from the committed plans and runs; writes runs/dev-scoped/summary.json and "
+                       "docs/dev-scoped.md")
+    s.add_argument("--out", type=Path, default=None, help="write the two files under this directory instead of the "
+                   "project root (same relative paths); the committed copies are left as they are")
+    s.set_defaults(fn=cmd_dev_scoped_report)
     s = sub.add_parser("target-run", help="run a test-split plan once through its runner; refuses (exit 2) unless "
                        "UTC_ALLOW_TEST=1 and prereg/analysis-plan.md is committed, then refuses any plan or instance "
                        "not on the test split and every check a dev run has (needs UTC_ALLOW_PAID=1 to send)")

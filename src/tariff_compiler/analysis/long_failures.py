@@ -520,7 +520,8 @@ def _status(root: Path, run: str) -> str:
     return "completed" if lifecycle.completed(lifecycle.read_marker(root / run)) else "started (partial)"
 
 
-def _stored(root: Path, run: str, model: str, population: Collection[str]) -> dict[str, Stored]:
+def stored(root: Path, run: str, model: str, population: Collection[str]) -> dict[str, Stored]:
+    """The run's scored B2 rows of ``model`` in the population: status, and whether the first attempt was sent."""
     left = unsent(root, run, model)
     return {r["label"]: Stored(r["status"], r["label"] not in left) for r in arms.items(root, run)
             if r.get("baseline") == "B2" and r.get("model") == model and r["status"] in arms.SCORED
@@ -573,7 +574,7 @@ def _pair_facts(root: Path, runs: list[dict[str, Any]]) -> dict[str, Any]:
         src_plans = [_plan(root, run) for run in srcs]
         labels = {i["label"] for p in src_plans for i in p["instances"]}
         eiaid |= {i["label"]: i.get("eiaid") for p in src_plans for i in p["instances"]}
-        m = merge(labels, [(run, _stored(root, run, model, labels)) for run in srcs])
+        m = merge(labels, [(run, stored(root, run, model, labels)) for run in srcs])
         merged.append(m)
         runs += [{"run": run, "model": model, "status": _status(root, run), "rows_used": len(m.supplied[run])}
                  for run in srcs]
@@ -609,7 +610,7 @@ def _sources(root: Path) -> _Sources:
     kept, withheld = holdout.load(root).tune_only(sorted(eiaid), eiaid.__getitem__)
     population = set(kept)
     plans = _check_sources(root)
-    merged = {a.key: merge(population, [(run, _stored(root, run, a.model, population)) for run in a.sources])
+    merged = {a.key: merge(population, [(run, stored(root, run, a.model, population)) for run in a.sources])
               for a in B2_ARMS}
     status_rows = {k: {o.label: o.status for o in arms.BY_KEY[k].load(root) if o.label in population}
                    for k in STATUS_ARMS}
@@ -654,5 +655,5 @@ def load(root: Path, rescore: Rescore, regions: Regions) -> Facts:
     return Facts({x: bool(flags[x]) for x in population}, info, arm_facts, outputs, pair_out, runs)
 
 __all__ = ["B2_ARMS", "EXCLUDED", "READING_RULES", "SHORT_PAIR", "STATUS_ARMS", "Facts", "Merged", "Output", "Stored",
-           "differing_runs", "load", "merge", "never_solved", "read", "render", "short_pair", "solve_rows", "summarize",
-           "unsolved"]
+           "differing_runs", "load", "merge", "never_solved", "read", "render", "short_pair", "solve_rows", "stored",
+           "summarize", "unsolved"]

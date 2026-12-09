@@ -20,21 +20,21 @@ every page and chart it writes says "DEV REHEARSAL, not a result".
   false flags, correction, incorrect outputs accepted, coverage and $, from fields the scorers already stored; a
   measure an arm has no notion of is a dash with its reason, an unknown fact is left out and counted. Written by
   `utc dev-scorecard` to `runs/dev-scorecard/summary.json` and `docs/dev-scorecard.md` (`--out DIR` as above).
-- `oracle_report.py`, `frontier_report.py`, `reasoning_report.py`: the oracle diagnostic (answer key's pages; not a
-  system) with its decision rule and BM25's recall; the frontier models beside GLM and DeepSeek; the cheap models at
-  reasoning effort high against their committed settings. `utc dev-<oracle|frontier|reasoning>-report` writes
-  `runs/dev-<name>/summary.json` and `docs/dev-<name>.md` (`--out DIR` as above); none reads a page list. Likewise
-  `long_failures.py` / `utc dev-long-failures`: which long instances every arm misses, by region, code, component.
+- `oracle_report.py`, `frontier_report.py`, `reasoning_report.py`, `scoped_report.py`: the oracle diagnostic (answer
+  key's pages; not a system) with its rule and BM25's recall; the frontier models beside GLM and DeepSeek; the cheap
+  models at reasoning effort high; the scoped arms against GLM effort high B2 with errors by component and the best
+  arm. `utc dev-<oracle|frontier|reasoning|scoped>-report` writes `runs/dev-<name>/summary.json` and the page in
+  `docs/` (`--out DIR` as above); `long_failures.py` / `utc dev-long-failures`: what long instances every arm misses.
 
 ## Public interface
 
 `stats.*`; `arms.ARMS`, `arms.Outcome`; `rehearsal.summarize`, `.load_all`, `.PAIRS`, `.MARK`; `chart.render`;
 `report.render`; `scorecard.load`, `.summarize`, `.cell`, `.card`; `scorecard_page.render`, `.tune_value`, `.reasons`;
-`oracle_report.summarize`, `.render`, `.decide`, `.pair`; `frontier_report.summarize`, `.render`, `.sentence`;
-`reasoning_report.summarize`, `.render`; `long_failures.load`, `.summarize`, `.render`, `.read`; `commands.dev_*`.
+`oracle_report`/`frontier_report`/`reasoning_report`/`scoped_report` `.summarize`, `.render` (and `.decide`, `.pair`,
+`.sentence`, `.best_new`, `.best_arm`); `long_failures.load`, `.summarize`, `.render`, `.read`; `commands.dev_*`.
 
 ## What it does not do
 
-- It sends nothing; it re-scores only in `dev-long-failures`, from the cache, refusing any committed status change.
-- No holdout instance enters a rate, a test or an interval; no instance label is written to its outputs.
-- It does not decide anything: the pairs, seeds and resample counts are fixed in code before any number exists.
+- It sends nothing; it re-scores only in `dev-long-failures` and `dev-scoped-report`, from the cache, refusing any
+  committed status change. No holdout instance enters a rate, a test or an interval; no label reaches its outputs.
+- It decides nothing beyond rules fixed in code before any number exists (pairs, seeds, resample counts, best arm).

@@ -1,6 +1,7 @@
 """``utc dev-rehearsal``, ``utc dev-scorecard``, ``utc dev-oracle-report``, ``utc dev-frontier-report`` and
 ``utc dev-reasoning-report``: their summaries and pages (and the rehearsal's chart), written from the committed runs
-($0); and ``utc dev-long-failures``, which also re-scores the committed runs' outputs from the response cache."""
+($0); and ``utc dev-long-failures`` and ``utc dev-scoped-report``, which also re-score committed outputs from the
+response cache."""
 
 from __future__ import annotations
 
@@ -17,6 +18,7 @@ from tariff_compiler.analysis import (
     reasoning_report,
     rehearsal,
     report,
+    scoped_report,
     scorecard,
     scorecard_page,
 )
@@ -34,6 +36,8 @@ REASONING_SUMMARY = Path("runs/dev-reasoning/summary.json")
 REASONING_PAGE = Path("docs/dev-reasoning.md")
 LONG_FAILURES_SUMMARY = Path("runs/dev-long-failures/summary.json")
 LONG_FAILURES_PAGE = Path("docs/dev-long-failures.md")
+SCOPED_SUMMARY = Path("runs/dev-scoped/summary.json")
+SCOPED_PAGE = Path("docs/dev-scoped.md")
 
 
 def dev_rehearsal(root: Path | None = None, out: Path | None = None) -> dict[str, Any]:
@@ -138,3 +142,21 @@ def dev_long_failures(out: Path | None = None) -> dict[str, Any]:
         [base / r for r in (LONG_FAILURES_SUMMARY, LONG_FAILURES_PAGE)]
     return {"never_solved": s["never_solved"]["n"], "reading": s["reading"]["rule"], "named": s["reading"]["named"],
             "arms": len(s["arms"]), "written": [str(w) for w in written]}
+
+
+def dev_scoped_report(root: Path | None = None, out: Path | None = None) -> dict[str, Any]:
+    """Like ``dev_reasoning_report``: reads the committed scoped plans and runs, the comparator's runs and the labelled
+    arms under ``root`` and writes the scoped report's summary and page at the same relative paths under ``out``
+    (default: ``root``). The comparator's wrong outputs are re-scored from the response cache. Returns counts, the
+    chosen arms (names, never labels) and the written paths only."""
+    root = paths.ROOT if root is None else root
+    s = scoped_report.summarize(root)
+    base = root if out is None else Path(out)
+    for rel in (SCOPED_SUMMARY, SCOPED_PAGE):
+        (base / rel).parent.mkdir(parents=True, exist_ok=True)
+    (base / SCOPED_SUMMARY).write_text(json.dumps(s, indent=1) + "\n")
+    (base / SCOPED_PAGE).write_text(scoped_report.render(s))
+    written = [SCOPED_SUMMARY, SCOPED_PAGE] if out is None else [base / r for r in (SCOPED_SUMMARY, SCOPED_PAGE)]
+    return {"paired_n": s["paired_n"], "best_new": s["best_new"]["arm"], "best_arm": s["best_arm"]["arm"],
+            "runs_scored": sum(r["status"] in ("completed", "started (partial)") for r in s["runs"]),
+            "written": [str(w) for w in written]}
