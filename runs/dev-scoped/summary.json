@@ -227,19 +227,419 @@
    },
    {
     "name": "Typed parts, one call",
-    "status": "not run (sequence ended)"
+    "status": "scored",
+    "cell": {
+     "n": 39,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 24,
+      "n": 39,
+      "rate": 0.6154,
+      "wilson95": [
+       0.459,
+       0.7511
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 34,
+      "n": 39,
+      "rate": 0.8718,
+      "wilson95": [
+       0.7329,
+       0.944
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 12,
+      "n": 15,
+      "rate": 0.8,
+      "wilson95": [
+       0.5481,
+       0.9295
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 24,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.138
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 10,
+      "n": 15,
+      "rate": 0.6667,
+      "wilson95": [
+       0.4171,
+       0.8482
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "runnable": {
+      "k": 36,
+      "n": 39,
+      "rate": 0.9231,
+      "wilson95": [
+       0.7968,
+       0.9735
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "usd_per_instance": {
+      "usd": 0.0007587,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0008703,
+      "left_out": 0
+     }
+    },
+    "own_usd_per_instance": 0.000324557,
+    "with_locator_usd_per_instance": 0.000758744,
+    "billed_usd_per_correct": 0.0003494,
+    "billed_missing": 0,
+    "stopped_at_max_tokens": 0,
+    "transport_errors": 0,
+    "reasoning_tokens_per_instance": 560.36,
+    "cut_by_stop": 0
    },
    {
     "name": "Fixed scopes",
-    "status": "not run (sequence ended)"
+    "status": "scored",
+    "cell": {
+     "n": 39,
+     "left_out": {
+      "first_output": 13,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 18,
+      "n": 26,
+      "rate": 0.6923,
+      "wilson95": [
+       0.5001,
+       0.835
+      ],
+      "left_out": 13,
+      "left_out_because": [
+       "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+      ]
+     },
+     "final_accuracy": {
+      "k": 34,
+      "n": 39,
+      "rate": 0.8718,
+      "wilson95": [
+       0.7329,
+       0.944
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 6,
+      "n": 8,
+      "rate": 0.75,
+      "wilson95": [
+       0.4093,
+       0.9285
+      ],
+      "left_out": 13,
+      "left_out_because": [
+       "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+      ]
+     },
+     "false_flag": {
+      "k": 1,
+      "n": 18,
+      "rate": 0.0556,
+      "wilson95": [
+       0.0099,
+       0.2576
+      ],
+      "left_out": 13,
+      "left_out_because": [
+       "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+      ]
+     },
+     "correction": {
+      "k": 4,
+      "n": 8,
+      "rate": 0.5,
+      "wilson95": [
+       0.2152,
+       0.7848
+      ],
+      "left_out": 13,
+      "left_out_because": [
+       "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+      ]
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "runnable": {
+      "k": 39,
+      "n": 39,
+      "rate": 1.0,
+      "wilson95": [
+       0.9103,
+       1.0
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "usd_per_instance": {
+      "usd": 0.0011408,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0013086,
+      "left_out": 0
+     }
+    },
+    "own_usd_per_instance": 0.00070663,
+    "with_locator_usd_per_instance": 0.001140817,
+    "billed_usd_per_correct": 0.0007511,
+    "billed_missing": 0,
+    "stopped_at_max_tokens": 0,
+    "transport_errors": 0,
+    "reasoning_tokens_per_instance": 1286.28,
+    "cut_by_stop": 0
    },
    {
     "name": "Model-defined scopes",
-    "status": "not run (sequence ended)"
+    "status": "scored",
+    "cell": {
+     "n": 39,
+     "left_out": {
+      "first_output": 8,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 22,
+      "n": 31,
+      "rate": 0.7097,
+      "wilson95": [
+       0.5341,
+       0.839
+      ],
+      "left_out": 8,
+      "left_out_because": [
+       "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+      ]
+     },
+     "final_accuracy": {
+      "k": 36,
+      "n": 39,
+      "rate": 0.9231,
+      "wilson95": [
+       0.7968,
+       0.9735
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 9,
+      "n": 9,
+      "rate": 1.0,
+      "wilson95": [
+       0.7009,
+       1.0
+      ],
+      "left_out": 8,
+      "left_out_because": [
+       "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+      ]
+     },
+     "false_flag": {
+      "k": 14,
+      "n": 22,
+      "rate": 0.6364,
+      "wilson95": [
+       0.4295,
+       0.8027
+      ],
+      "left_out": 8,
+      "left_out_because": [
+       "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+      ]
+     },
+     "correction": {
+      "k": 8,
+      "n": 9,
+      "rate": 0.8889,
+      "wilson95": [
+       0.565,
+       0.9801
+      ],
+      "left_out": 8,
+      "left_out_because": [
+       "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+      ]
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "runnable": {
+      "k": 38,
+      "n": 39,
+      "rate": 0.9744,
+      "wilson95": [
+       0.8682,
+       0.9955
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "usd_per_instance": {
+      "usd": 0.0010061,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.00109,
+      "left_out": 0
+     }
+    },
+    "own_usd_per_instance": 0.000571925,
+    "with_locator_usd_per_instance": 0.001006112,
+    "billed_usd_per_correct": 0.0005624,
+    "billed_missing": 0,
+    "stopped_at_max_tokens": 0,
+    "transport_errors": 0,
+    "reasoning_tokens_per_instance": 898.54,
+    "cut_by_stop": 0
    },
    {
     "name": "B2 on the same pages (control)",
-    "status": "not run (sequence ended)"
+    "status": "scored",
+    "cell": {
+     "n": 39,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 23,
+      "n": 39,
+      "rate": 0.5897,
+      "wilson95": [
+       0.4342,
+       0.7292
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 35,
+      "n": 39,
+      "rate": 0.8974,
+      "wilson95": [
+       0.7642,
+       0.9594
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 13,
+      "n": 16,
+      "rate": 0.8125,
+      "wilson95": [
+       0.5699,
+       0.9341
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1431
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 12,
+      "n": 16,
+      "rate": 0.75,
+      "wilson95": [
+       0.505,
+       0.8982
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 38,
+      "n": 39,
+      "rate": 0.9744,
+      "wilson95": [
+       0.8682,
+       0.9955
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0007184,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0008005,
+      "left_out": 0
+     }
+    },
+    "own_usd_per_instance": 0.00028425,
+    "with_locator_usd_per_instance": 0.000718437,
+    "billed_usd_per_correct": 0.000285,
+    "billed_missing": 0,
+    "stopped_at_max_tokens": 0,
+    "transport_errors": 0,
+    "reasoning_tokens_per_instance": 445.1,
+    "cut_by_stop": 0
    },
    {
     "name": "Existing workers, DeepSeek \u2014 model differs",
@@ -644,19 +1044,419 @@
    },
    {
     "name": "Typed parts, one call",
-    "status": "not run (sequence ended)"
+    "status": "scored",
+    "cell": {
+     "n": 39,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 12,
+      "n": 39,
+      "rate": 0.3077,
+      "wilson95": [
+       0.1857,
+       0.4642
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 12,
+      "n": 39,
+      "rate": 0.3077,
+      "wilson95": [
+       0.1857,
+       0.4642
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 8,
+      "n": 27,
+      "rate": 0.2963,
+      "wilson95": [
+       0.1585,
+       0.4848
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 12,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.2425
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 0,
+      "n": 27,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1246
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "runnable": {
+      "k": 29,
+      "n": 39,
+      "rate": 0.7436,
+      "wilson95": [
+       0.5892,
+       0.8543
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "usd_per_instance": {
+      "usd": 0.0012854,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0041776,
+      "left_out": 0
+     }
+    },
+    "own_usd_per_instance": 0.000413974,
+    "with_locator_usd_per_instance": 0.001285414,
+    "billed_usd_per_correct": 0.0012705,
+    "billed_missing": 0,
+    "stopped_at_max_tokens": 0,
+    "transport_errors": 0,
+    "reasoning_tokens_per_instance": 1101.41,
+    "cut_by_stop": 0
    },
    {
     "name": "Fixed scopes",
-    "status": "not run (sequence ended)"
+    "status": "scored",
+    "cell": {
+     "n": 39,
+     "left_out": {
+      "first_output": 6,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 11,
+      "n": 33,
+      "rate": 0.3333,
+      "wilson95": [
+       0.1975,
+       0.5039
+      ],
+      "left_out": 6,
+      "left_out_because": [
+       "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+      ]
+     },
+     "final_accuracy": {
+      "k": 12,
+      "n": 39,
+      "rate": 0.3077,
+      "wilson95": [
+       0.1857,
+       0.4642
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 2,
+      "n": 22,
+      "rate": 0.0909,
+      "wilson95": [
+       0.0253,
+       0.2781
+      ],
+      "left_out": 6,
+      "left_out_because": [
+       "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+      ]
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 11,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.2588
+      ],
+      "left_out": 6,
+      "left_out_because": [
+       "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+      ]
+     },
+     "correction": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1487
+      ],
+      "left_out": 6,
+      "left_out_because": [
+       "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+      ]
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "runnable": {
+      "k": 33,
+      "n": 39,
+      "rate": 0.8462,
+      "wilson95": [
+       0.7027,
+       0.9275
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "usd_per_instance": {
+      "usd": 0.0019152,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0062245,
+      "left_out": 0
+     }
+    },
+    "own_usd_per_instance": 0.001043787,
+    "with_locator_usd_per_instance": 0.001915228,
+    "billed_usd_per_correct": 0.0032318,
+    "billed_missing": 0,
+    "stopped_at_max_tokens": 0,
+    "transport_errors": 0,
+    "reasoning_tokens_per_instance": 2570.97,
+    "cut_by_stop": 0
    },
    {
     "name": "Model-defined scopes",
-    "status": "not run (sequence ended)"
+    "status": "scored",
+    "cell": {
+     "n": 39,
+     "left_out": {
+      "first_output": 2,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 12,
+      "n": 37,
+      "rate": 0.3243,
+      "wilson95": [
+       0.1963,
+       0.4854
+      ],
+      "left_out": 2,
+      "left_out_because": [
+       "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+      ]
+     },
+     "final_accuracy": {
+      "k": 14,
+      "n": 39,
+      "rate": 0.359,
+      "wilson95": [
+       0.2274,
+       0.5158
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 6,
+      "n": 25,
+      "rate": 0.24,
+      "wilson95": [
+       0.115,
+       0.4343
+      ],
+      "left_out": 2,
+      "left_out_because": [
+       "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+      ]
+     },
+     "false_flag": {
+      "k": 6,
+      "n": 12,
+      "rate": 0.5,
+      "wilson95": [
+       0.2538,
+       0.7462
+      ],
+      "left_out": 2,
+      "left_out_because": [
+       "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+      ]
+     },
+     "correction": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1332
+      ],
+      "left_out": 2,
+      "left_out_because": [
+       "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+      ]
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "runnable": {
+      "k": 35,
+      "n": 39,
+      "rate": 0.8974,
+      "wilson95": [
+       0.7642,
+       0.9594
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "usd_per_instance": {
+      "usd": 0.0015321,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.004268,
+      "left_out": 0
+     }
+    },
+    "own_usd_per_instance": 0.00066065,
+    "with_locator_usd_per_instance": 0.001532091,
+    "billed_usd_per_correct": 0.0017163,
+    "billed_missing": 0,
+    "stopped_at_max_tokens": 0,
+    "transport_errors": 0,
+    "reasoning_tokens_per_instance": 2157.87,
+    "cut_by_stop": 0
    },
    {
     "name": "B2 on the same pages (control)",
-    "status": "not run (sequence ended)"
+    "status": "scored",
+    "cell": {
+     "n": 39,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 14,
+      "n": 39,
+      "rate": 0.359,
+      "wilson95": [
+       0.2274,
+       0.5158
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 14,
+      "n": 39,
+      "rate": 0.359,
+      "wilson95": [
+       0.2274,
+       0.5158
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 9,
+      "n": 25,
+      "rate": 0.36,
+      "wilson95": [
+       0.2025,
+       0.5548
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 14,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.2153
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.1332
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 36,
+      "n": 39,
+      "rate": 0.9231,
+      "wilson95": [
+       0.7968,
+       0.9735
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0013069,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0036406,
+      "left_out": 0
+     }
+    },
+    "own_usd_per_instance": 0.000435439,
+    "with_locator_usd_per_instance": 0.00130688,
+    "billed_usd_per_correct": 0.0011181,
+    "billed_missing": 0,
+    "stopped_at_max_tokens": 0,
+    "transport_errors": 0,
+    "reasoning_tokens_per_instance": 1589.13,
+    "cut_by_stop": 0
    },
    {
     "name": "Existing workers, DeepSeek \u2014 model differs",
@@ -1061,19 +1861,419 @@
    },
    {
     "name": "Typed parts, one call",
-    "status": "not run (sequence ended)"
+    "status": "scored",
+    "cell": {
+     "n": 78,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 36,
+      "n": 78,
+      "rate": 0.4615,
+      "wilson95": [
+       0.3553,
+       0.5714
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 46,
+      "n": 78,
+      "rate": 0.5897,
+      "wilson95": [
+       0.4789,
+       0.6922
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 20,
+      "n": 42,
+      "rate": 0.4762,
+      "wilson95": [
+       0.3336,
+       0.6228
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 36,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.0964
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 10,
+      "n": 42,
+      "rate": 0.2381,
+      "wilson95": [
+       0.1348,
+       0.3853
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "runnable": {
+      "k": 65,
+      "n": 78,
+      "rate": 0.8333,
+      "wilson95": [
+       0.7354,
+       0.8999
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "usd_per_instance": {
+      "usd": 0.0010221,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0017331,
+      "left_out": 0
+     }
+    },
+    "own_usd_per_instance": 0.000369265,
+    "with_locator_usd_per_instance": 0.001022079,
+    "billed_usd_per_correct": 0.0005897,
+    "billed_missing": 0,
+    "stopped_at_max_tokens": 0,
+    "transport_errors": 0,
+    "reasoning_tokens_per_instance": 830.88,
+    "cut_by_stop": 0
    },
    {
     "name": "Fixed scopes",
-    "status": "not run (sequence ended)"
+    "status": "scored",
+    "cell": {
+     "n": 78,
+     "left_out": {
+      "first_output": 19,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 29,
+      "n": 59,
+      "rate": 0.4915,
+      "wilson95": [
+       0.3684,
+       0.6156
+      ],
+      "left_out": 19,
+      "left_out_because": [
+       "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+      ]
+     },
+     "final_accuracy": {
+      "k": 46,
+      "n": 78,
+      "rate": 0.5897,
+      "wilson95": [
+       0.4789,
+       0.6922
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 8,
+      "n": 30,
+      "rate": 0.2667,
+      "wilson95": [
+       0.1418,
+       0.4445
+      ],
+      "left_out": 19,
+      "left_out_because": [
+       "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+      ]
+     },
+     "false_flag": {
+      "k": 1,
+      "n": 29,
+      "rate": 0.0345,
+      "wilson95": [
+       0.0061,
+       0.1718
+      ],
+      "left_out": 19,
+      "left_out_because": [
+       "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+      ]
+     },
+     "correction": {
+      "k": 4,
+      "n": 30,
+      "rate": 0.1333,
+      "wilson95": [
+       0.0531,
+       0.2968
+      ],
+      "left_out": 19,
+      "left_out_because": [
+       "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+      ]
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "runnable": {
+      "k": 72,
+      "n": 78,
+      "rate": 0.9231,
+      "wilson95": [
+       0.8422,
+       0.9643
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "usd_per_instance": {
+      "usd": 0.001528,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.002591,
+      "left_out": 0
+     }
+    },
+    "own_usd_per_instance": 0.000875209,
+    "with_locator_usd_per_instance": 0.001528022,
+    "billed_usd_per_correct": 0.0013982,
+    "billed_missing": 0,
+    "stopped_at_max_tokens": 0,
+    "transport_errors": 0,
+    "reasoning_tokens_per_instance": 1928.63,
+    "cut_by_stop": 0
    },
    {
     "name": "Model-defined scopes",
-    "status": "not run (sequence ended)"
+    "status": "scored",
+    "cell": {
+     "n": 78,
+     "left_out": {
+      "first_output": 10,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 34,
+      "n": 68,
+      "rate": 0.5,
+      "wilson95": [
+       0.3844,
+       0.6156
+      ],
+      "left_out": 10,
+      "left_out_because": [
+       "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+      ]
+     },
+     "final_accuracy": {
+      "k": 50,
+      "n": 78,
+      "rate": 0.641,
+      "wilson95": [
+       0.5303,
+       0.7385
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 15,
+      "n": 34,
+      "rate": 0.4412,
+      "wilson95": [
+       0.2888,
+       0.6055
+      ],
+      "left_out": 10,
+      "left_out_because": [
+       "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+      ]
+     },
+     "false_flag": {
+      "k": 20,
+      "n": 34,
+      "rate": 0.5882,
+      "wilson95": [
+       0.4222,
+       0.7363
+      ],
+      "left_out": 10,
+      "left_out_because": [
+       "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+      ]
+     },
+     "correction": {
+      "k": 8,
+      "n": 34,
+      "rate": 0.2353,
+      "wilson95": [
+       0.1244,
+       0.4
+      ],
+      "left_out": 10,
+      "left_out_because": [
+       "a sub-task that feeds a later sub-task's context was retried and its part changed, so no sub-task's attempt 0 saw the first parts together"
+      ]
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "runnable": {
+      "k": 73,
+      "n": 78,
+      "rate": 0.9359,
+      "wilson95": [
+       0.8586,
+       0.9723
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "the scoped arms do not abstain: every assembled output is scored"
+     },
+     "usd_per_instance": {
+      "usd": 0.0012691,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.0019798,
+      "left_out": 0
+     }
+    },
+    "own_usd_per_instance": 0.000616288,
+    "with_locator_usd_per_instance": 0.001269101,
+    "billed_usd_per_correct": 0.0008855,
+    "billed_missing": 0,
+    "stopped_at_max_tokens": 0,
+    "transport_errors": 0,
+    "reasoning_tokens_per_instance": 1528.21,
+    "cut_by_stop": 0
    },
    {
     "name": "B2 on the same pages (control)",
-    "status": "not run (sequence ended)"
+    "status": "scored",
+    "cell": {
+     "n": 78,
+     "left_out": {
+      "first_output": 0,
+      "flagged": 0,
+      "accepted": 0
+     },
+     "first_accuracy": {
+      "k": 37,
+      "n": 78,
+      "rate": 0.4744,
+      "wilson95": [
+       0.3674,
+       0.5838
+      ],
+      "left_out": 0
+     },
+     "final_accuracy": {
+      "k": 49,
+      "n": 78,
+      "rate": 0.6282,
+      "wilson95": [
+       0.5173,
+       0.7271
+      ],
+      "left_out": 0
+     },
+     "error_detection": {
+      "k": 22,
+      "n": 41,
+      "rate": 0.5366,
+      "wilson95": [
+       0.3875,
+       0.6794
+      ],
+      "left_out": 0
+     },
+     "false_flag": {
+      "k": 0,
+      "n": 37,
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.0941
+      ],
+      "left_out": 0
+     },
+     "correction": {
+      "k": 12,
+      "n": 41,
+      "rate": 0.2927,
+      "wilson95": [
+       0.1761,
+       0.4448
+      ],
+      "left_out": 0
+     },
+     "right_to_wrong": 0,
+     "incorrect_accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "incorrect_accepted_of_all": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "runnable": {
+      "k": 74,
+      "n": 78,
+      "rate": 0.9487,
+      "wilson95": [
+       0.8754,
+       0.9799
+      ],
+      "left_out": 0
+     },
+     "accepted": {
+      "absent": "B2 does not abstain: every output is returned"
+     },
+     "usd_per_instance": {
+      "usd": 0.0010127,
+      "left_out": 0
+     },
+     "usd_per_correct": {
+      "usd": 0.001612,
+      "left_out": 0
+     }
+    },
+    "own_usd_per_instance": 0.000359844,
+    "with_locator_usd_per_instance": 0.001012658,
+    "billed_usd_per_correct": 0.000523,
+    "billed_missing": 0,
+    "stopped_at_max_tokens": 0,
+    "transport_errors": 0,
+    "reasoning_tokens_per_instance": 1017.12,
+    "cut_by_stop": 0
    },
    {
     "name": "Existing workers, DeepSeek \u2014 model differs",
@@ -1287,7 +2487,162 @@
    }
   ]
  },
- "pairs": [],
+ "pairs": [
+  {
+   "a": "Typed parts, one call",
+   "b": "GLM effort high B2, whole document (primary)",
+   "group": "short",
+   "n": 39,
+   "both_correct": 32,
+   "a_only": 2,
+   "b_only": 4,
+   "difference_points": -5.1282,
+   "mcnemar_one_sided_p": 0.890625
+  },
+  {
+   "a": "Fixed scopes",
+   "b": "GLM effort high B2, whole document (primary)",
+   "group": "short",
+   "n": 39,
+   "both_correct": 32,
+   "a_only": 2,
+   "b_only": 4,
+   "difference_points": -5.1282,
+   "mcnemar_one_sided_p": 0.890625
+  },
+  {
+   "a": "Model-defined scopes",
+   "b": "GLM effort high B2, whole document (primary)",
+   "group": "short",
+   "n": 39,
+   "both_correct": 34,
+   "a_only": 2,
+   "b_only": 2,
+   "difference_points": 0.0,
+   "mcnemar_one_sided_p": 0.6875
+  },
+  {
+   "a": "B2 on the same pages (control)",
+   "b": "GLM effort high B2, whole document (primary)",
+   "group": "short",
+   "n": 39,
+   "both_correct": 34,
+   "a_only": 1,
+   "b_only": 2,
+   "difference_points": -2.5641,
+   "mcnemar_one_sided_p": 0.875
+  },
+  {
+   "a": "Typed parts, one call",
+   "b": "B2 on the same pages (control)",
+   "group": "short",
+   "n": 39,
+   "both_correct": 31,
+   "a_only": 3,
+   "b_only": 4,
+   "difference_points": -2.5641,
+   "mcnemar_one_sided_p": 0.7734375
+  },
+  {
+   "a": "Fixed scopes",
+   "b": "B2 on the same pages (control)",
+   "group": "short",
+   "n": 39,
+   "both_correct": 31,
+   "a_only": 3,
+   "b_only": 4,
+   "difference_points": -2.5641,
+   "mcnemar_one_sided_p": 0.7734375
+  },
+  {
+   "a": "Model-defined scopes",
+   "b": "B2 on the same pages (control)",
+   "group": "short",
+   "n": 39,
+   "both_correct": 33,
+   "a_only": 3,
+   "b_only": 2,
+   "difference_points": 2.5641,
+   "mcnemar_one_sided_p": 0.5
+  },
+  {
+   "a": "Typed parts, one call",
+   "b": "GLM effort high B2, whole document (primary)",
+   "group": "long",
+   "n": 39,
+   "both_correct": 12,
+   "a_only": 0,
+   "b_only": 5,
+   "difference_points": -12.8205,
+   "mcnemar_one_sided_p": 1.0
+  },
+  {
+   "a": "Fixed scopes",
+   "b": "GLM effort high B2, whole document (primary)",
+   "group": "long",
+   "n": 39,
+   "both_correct": 12,
+   "a_only": 0,
+   "b_only": 5,
+   "difference_points": -12.8205,
+   "mcnemar_one_sided_p": 1.0
+  },
+  {
+   "a": "Model-defined scopes",
+   "b": "GLM effort high B2, whole document (primary)",
+   "group": "long",
+   "n": 39,
+   "both_correct": 13,
+   "a_only": 1,
+   "b_only": 4,
+   "difference_points": -7.6923,
+   "mcnemar_one_sided_p": 0.96875
+  },
+  {
+   "a": "B2 on the same pages (control)",
+   "b": "GLM effort high B2, whole document (primary)",
+   "group": "long",
+   "n": 39,
+   "both_correct": 13,
+   "a_only": 1,
+   "b_only": 4,
+   "difference_points": -7.6923,
+   "mcnemar_one_sided_p": 0.96875
+  },
+  {
+   "a": "Typed parts, one call",
+   "b": "B2 on the same pages (control)",
+   "group": "long",
+   "n": 39,
+   "both_correct": 12,
+   "a_only": 0,
+   "b_only": 2,
+   "difference_points": -5.1282,
+   "mcnemar_one_sided_p": 1.0
+  },
+  {
+   "a": "Fixed scopes",
+   "b": "B2 on the same pages (control)",
+   "group": "long",
+   "n": 39,
+   "both_correct": 12,
+   "a_only": 0,
+   "b_only": 2,
+   "difference_points": -5.1282,
+   "mcnemar_one_sided_p": 1.0
+  },
+  {
+   "a": "Model-defined scopes",
+   "b": "B2 on the same pages (control)",
+   "group": "long",
+   "n": 39,
+   "both_correct": 13,
+   "a_only": 1,
+   "b_only": 1,
+   "difference_points": 0.0,
+   "mcnemar_one_sided_p": 0.75
+  }
+ ],
  "errors": {
   "short": [
    {
@@ -1326,19 +2681,175 @@
    },
    {
     "name": "Typed parts, one call",
-    "status": "not run"
+    "status": "scored",
+    "wrong": 5,
+    "primary": {
+     "compile_failed": 3,
+     "missing_component": 1,
+     "convention_mismatch": 1
+    },
+    "components": {
+     "fixed_monthly": {
+      "k": 1,
+      "n": 5,
+      "rate": 0.2,
+      "wilson95": [
+       0.0362,
+       0.6245
+      ]
+     },
+     "several": {
+      "k": 1,
+      "n": 5,
+      "rate": 0.2,
+      "wilson95": [
+       0.0362,
+       0.6245
+      ]
+     },
+     "no_program": {
+      "k": 3,
+      "n": 5,
+      "rate": 0.6,
+      "wilson95": [
+       0.2307,
+       0.8824
+      ]
+     }
+    },
+    "energy_primary": {},
+    "sibling_match": {
+     "k": 0,
+     "n": 2
+    }
    },
    {
     "name": "Fixed scopes",
-    "status": "not run"
+    "status": "scored",
+    "wrong": 5,
+    "primary": {
+     "missing_component": 2,
+     "wrong_period": 2,
+     "wrong_tier": 1
+    },
+    "components": {
+     "energy": {
+      "k": 2,
+      "n": 5,
+      "rate": 0.4,
+      "wilson95": [
+       0.1176,
+       0.7693
+      ]
+     },
+     "several": {
+      "k": 3,
+      "n": 5,
+      "rate": 0.6,
+      "wilson95": [
+       0.2307,
+       0.8824
+      ]
+     }
+    },
+    "energy_primary": {
+     "missing_component": 1,
+     "wrong_period": 1
+    },
+    "sibling_match": {
+     "k": 0,
+     "n": 5
+    }
    },
    {
     "name": "Model-defined scopes",
-    "status": "not run"
+    "status": "scored",
+    "wrong": 3,
+    "primary": {
+     "compile_failed": 1,
+     "missing_component": 1,
+     "convention_mismatch": 1
+    },
+    "components": {
+     "fixed_monthly": {
+      "k": 1,
+      "n": 3,
+      "rate": 0.3333,
+      "wilson95": [
+       0.0615,
+       0.7923
+      ]
+     },
+     "several": {
+      "k": 1,
+      "n": 3,
+      "rate": 0.3333,
+      "wilson95": [
+       0.0615,
+       0.7923
+      ]
+     },
+     "no_program": {
+      "k": 1,
+      "n": 3,
+      "rate": 0.3333,
+      "wilson95": [
+       0.0615,
+       0.7923
+      ]
+     }
+    },
+    "energy_primary": {},
+    "sibling_match": {
+     "k": 0,
+     "n": 2
+    }
    },
    {
     "name": "B2 on the same pages (control)",
-    "status": "not run"
+    "status": "scored",
+    "wrong": 4,
+    "primary": {
+     "compile_failed": 1,
+     "missing_component": 1,
+     "wrong_season": 2
+    },
+    "components": {
+     "energy": {
+      "k": 2,
+      "n": 4,
+      "rate": 0.5,
+      "wilson95": [
+       0.15,
+       0.85
+      ]
+     },
+     "several": {
+      "k": 1,
+      "n": 4,
+      "rate": 0.25,
+      "wilson95": [
+       0.0456,
+       0.6994
+      ]
+     },
+     "no_program": {
+      "k": 1,
+      "n": 4,
+      "rate": 0.25,
+      "wilson95": [
+       0.0456,
+       0.6994
+      ]
+     }
+    },
+    "energy_primary": {
+     "wrong_season": 2
+    },
+    "sibling_match": {
+     "k": 0,
+     "n": 3
+    }
    }
   ],
   "long": [
@@ -1385,19 +2896,206 @@
    },
    {
     "name": "Typed parts, one call",
-    "status": "not run"
+    "status": "scored",
+    "wrong": 27,
+    "primary": {
+     "compile_failed": 10,
+     "wrong_season": 4,
+     "wrong_period": 5,
+     "wrong_value": 8
+    },
+    "components": {
+     "energy": {
+      "k": 14,
+      "n": 27,
+      "rate": 0.5185,
+      "wilson95": [
+       0.3399,
+       0.6926
+      ]
+     },
+     "several": {
+      "k": 3,
+      "n": 27,
+      "rate": 0.1111,
+      "wilson95": [
+       0.0385,
+       0.2806
+      ]
+     },
+     "no_program": {
+      "k": 10,
+      "n": 27,
+      "rate": 0.3704,
+      "wilson95": [
+       0.2153,
+       0.5577
+      ]
+     }
+    },
+    "energy_primary": {
+     "wrong_season": 3,
+     "wrong_period": 5,
+     "wrong_value": 6
+    },
+    "sibling_match": {
+     "k": 0,
+     "n": 17
+    }
    },
    {
     "name": "Fixed scopes",
-    "status": "not run"
+    "status": "scored",
+    "wrong": 27,
+    "primary": {
+     "compile_failed": 6,
+     "missing_component": 3,
+     "convention_mismatch": 1,
+     "wrong_season": 4,
+     "wrong_period": 8,
+     "wrong_value": 5
+    },
+    "components": {
+     "energy": {
+      "k": 17,
+      "n": 27,
+      "rate": 0.6296,
+      "wilson95": [
+       0.4423,
+       0.7847
+      ]
+     },
+     "several": {
+      "k": 4,
+      "n": 27,
+      "rate": 0.1481,
+      "wilson95": [
+       0.0592,
+       0.3248
+      ]
+     },
+     "no_program": {
+      "k": 6,
+      "n": 27,
+      "rate": 0.2222,
+      "wilson95": [
+       0.1061,
+       0.4076
+      ]
+     }
+    },
+    "energy_primary": {
+     "missing_component": 2,
+     "convention_mismatch": 1,
+     "wrong_season": 3,
+     "wrong_period": 8,
+     "wrong_value": 3
+    },
+    "sibling_match": {
+     "k": 0,
+     "n": 21
+    }
    },
    {
     "name": "Model-defined scopes",
-    "status": "not run"
+    "status": "scored",
+    "wrong": 25,
+    "primary": {
+     "compile_failed": 4,
+     "missing_component": 1,
+     "wrong_season": 3,
+     "wrong_period": 11,
+     "wrong_value": 6
+    },
+    "components": {
+     "energy": {
+      "k": 18,
+      "n": 25,
+      "rate": 0.72,
+      "wilson95": [
+       0.5242,
+       0.8572
+      ]
+     },
+     "several": {
+      "k": 3,
+      "n": 25,
+      "rate": 0.12,
+      "wilson95": [
+       0.0417,
+       0.2996
+      ]
+     },
+     "no_program": {
+      "k": 4,
+      "n": 25,
+      "rate": 0.16,
+      "wilson95": [
+       0.064,
+       0.3465
+      ]
+     }
+    },
+    "energy_primary": {
+     "wrong_season": 3,
+     "wrong_period": 9,
+     "wrong_value": 6
+    },
+    "sibling_match": {
+     "k": 0,
+     "n": 21
+    }
    },
    {
     "name": "B2 on the same pages (control)",
-    "status": "not run"
+    "status": "scored",
+    "wrong": 25,
+    "primary": {
+     "compile_failed": 3,
+     "missing_component": 4,
+     "wrong_season": 3,
+     "wrong_period": 6,
+     "wrong_value": 9
+    },
+    "components": {
+     "energy": {
+      "k": 15,
+      "n": 25,
+      "rate": 0.6,
+      "wilson95": [
+       0.4074,
+       0.766
+      ]
+     },
+     "several": {
+      "k": 7,
+      "n": 25,
+      "rate": 0.28,
+      "wilson95": [
+       0.1428,
+       0.4758
+      ]
+     },
+     "no_program": {
+      "k": 3,
+      "n": 25,
+      "rate": 0.12,
+      "wilson95": [
+       0.0417,
+       0.2996
+      ]
+     }
+    },
+    "energy_primary": {
+     "missing_component": 1,
+     "wrong_season": 2,
+     "wrong_period": 5,
+     "wrong_value": 7
+    },
+    "sibling_match": {
+     "k": 0,
+     "n": 22
+    }
    }
   ]
  },
@@ -1416,19 +3114,42 @@
    },
    {
     "name": "Typed parts, one call",
-    "status": "not run"
+    "status": "scored",
+    "correct": 0,
+    "components": {
+     "energy": 13,
+     "no_program": 6
+    }
    },
    {
     "name": "Fixed scopes",
-    "status": "not run"
+    "status": "scored",
+    "correct": 0,
+    "components": {
+     "energy": 13,
+     "several": 1,
+     "no_program": 5
+    }
    },
    {
     "name": "Model-defined scopes",
-    "status": "not run"
+    "status": "scored",
+    "correct": 0,
+    "components": {
+     "energy": 13,
+     "several": 2,
+     "no_program": 4
+    }
    },
    {
     "name": "B2 on the same pages (control)",
-    "status": "not run"
+    "status": "scored",
+    "correct": 0,
+    "components": {
+     "energy": 13,
+     "several": 4,
+     "no_program": 2
+    }
    }
   ]
  },
@@ -1436,9 +3157,25 @@
   "arms": {
    "typed": {
     "name": "Typed parts, one call",
-    "n": 0,
-    "retries_by_kind": {},
-    "parts_missing": {},
+    "n": 78,
+    "retries_by_kind": {
+     "calendar": 20,
+     "demand_flat": 20,
+     "demand_tou": 20,
+     "energy": 20,
+     "fixed": 20,
+     "identity": 20,
+     "minimum": 20
+    },
+    "parts_missing": {
+     "calendar": 3,
+     "demand_flat": 3,
+     "demand_tou": 3,
+     "energy": 3,
+     "fixed": 3,
+     "identity": 3,
+     "minimum": 3
+    },
     "cap_refused": 0,
     "calendar_hour_retries": 0,
     "coverage_retries_outside_calendar": 0,
@@ -1446,31 +3183,82 @@
    },
    "fixed": {
     "name": "Fixed scopes",
-    "n": 0,
-    "retries_by_kind": {},
-    "parts_missing": {},
+    "n": 78,
+    "retries_by_kind": {
+     "calendar": 6,
+     "demand_flat": 3,
+     "demand_tou": 3,
+     "energy": 6,
+     "fixed": 3,
+     "identity": 18,
+     "minimum": 3
+    },
+    "parts_missing": {
+     "energy": 1,
+     "identity": 3
+    },
     "cap_refused": 0,
-    "calendar_hour_retries": 0,
-    "coverage_retries_outside_calendar": 0,
-    "first_unknown": 0
+    "calendar_hour_retries": 3,
+    "coverage_retries_outside_calendar": 1,
+    "first_unknown": 19
    },
    "model": {
     "name": "Model-defined scopes",
-    "n": 0,
-    "retries_by_kind": {},
-    "parts_missing": {},
+    "n": 78,
+    "retries_by_kind": {
+     "calendar": 14,
+     "demand_flat": 3,
+     "demand_tou": 2,
+     "energy": 14,
+     "fixed": 10,
+     "identity": 23,
+     "minimum": 1
+    },
+    "parts_missing": {
+     "calendar": 1,
+     "energy": 1,
+     "fixed": 1,
+     "identity": 10,
+     "minimum": 1
+    },
     "cap_refused": 0,
     "calendar_hour_retries": 0,
-    "coverage_retries_outside_calendar": 0,
-    "first_unknown": 0
+    "coverage_retries_outside_calendar": 1,
+    "first_unknown": 10
    }
   },
   "model": {
-   "n": 0,
-   "shapes": {},
-   "subtasks_per_instance": null,
-   "pages_given_per_instance": null,
-   "pages_per_subtask": null,
+   "n": 78,
+   "shapes": {
+    "calendar+energy+fixed | identity": 14,
+    "calendar+energy | fixed | identity": 10,
+    "calendar+energy+demand_flat+fixed | identity": 7,
+    "identity+calendar+energy+fixed": 7,
+    "identity+calendar+energy+demand_flat+fixed": 6,
+    "calendar+energy | identity+fixed": 4,
+    "calendar | energy+demand_flat+fixed | identity": 3,
+    "calendar+energy | fixed+minimum | identity": 3,
+    "calendar+energy+fixed+minimum | identity": 3,
+    "fixed+minimum | identity+calendar+energy": 3,
+    "calendar+energy+demand_flat | fixed | identity": 2,
+    "energy+demand_flat+fixed | identity+calendar": 2,
+    "energy+fixed | identity+calendar": 2,
+    "calendar | energy+demand_tou+fixed | identity": 1,
+    "calendar+demand_flat | energy+fixed | identity": 1,
+    "calendar+energy | demand_tou | fixed | identity | minimum": 1,
+    "calendar+energy | fixed | identity | minimum": 1,
+    "calendar+energy | identity+fixed+minimum": 1,
+    "calendar+energy+demand_flat+fixed": 1,
+    "calendar+energy+demand_tou | fixed | identity": 1,
+    "calendar+energy+fixed | identity | minimum": 1,
+    "demand_tou | energy | fixed | identity+calendar": 1,
+    "demand_tou+fixed | identity+calendar+minimum": 1,
+    "fixed | identity+calendar+energy": 1,
+    "identity+calendar+energy+fixed | minimum": 1
+   },
+   "subtasks_per_instance": 2.192307692,
+   "pages_given_per_instance": 3.448717949,
+   "pages_per_subtask": 1.128654971,
    "fallbacks": {
     "plan_failed": 0,
     "plan_not_answered": 0
@@ -1478,17 +3266,58 @@
   }
  },
  "best_new": {
-  "arm": null,
-  "candidates": [],
-  "groups": [],
-  "q_n": 0,
+  "arm": "model",
+  "candidates": [
+   {
+    "arm": "typed",
+    "name": "Typed parts, one call",
+    "correct": 46,
+    "mean_usd": 0.000369265
+   },
+   {
+    "arm": "fixed",
+    "name": "Fixed scopes",
+    "correct": 46,
+    "mean_usd": 0.000875209
+   },
+   {
+    "arm": "model",
+    "name": "Model-defined scopes",
+    "correct": 50,
+    "mean_usd": 0.000616288
+   }
+  ],
+  "groups": [
+   "short",
+   "long"
+  ],
+  "q_n": 78,
   "left_out": [],
-  "reason": "no_best_new"
+  "reason": null
  },
  "best_arm": {
-  "arm": null,
-  "reason": "no_best_new",
-  "candidates": [],
+  "arm": "comparator",
+  "reason": null,
+  "candidates": [
+   {
+    "arm": "comparator",
+    "name": "GLM effort high B2, whole document (primary)",
+    "correct": 53,
+    "mean_usd": 0.001257509
+   },
+   {
+    "arm": "workers-all",
+    "name": "Existing workers, DeepSeek \u2014 model differs",
+    "correct": 44,
+    "mean_usd": 0.002508549
+   },
+   {
+    "arm": "model",
+    "name": "Model-defined scopes",
+    "correct": 50,
+    "mean_usd": 0.001269101
+   }
+  ],
   "left_out": []
  },
  "money": {
@@ -1627,9 +3456,65 @@
     "charged_usd": 0.000802,
     "billed_usd": 0.00073,
     "billed_missing": 0
+   },
+   {
+    "name": "scoped-typed-short",
+    "list_usd": 0.012419,
+    "charged_usd": 0.012419,
+    "billed_usd": 0.011644,
+    "billed_missing": 0
+   },
+   {
+    "name": "scoped-fixed-short",
+    "list_usd": 0.026983,
+    "charged_usd": 0.026983,
+    "billed_usd": 0.02498,
+    "billed_missing": 0
+   },
+   {
+    "name": "scoped-model-short",
+    "list_usd": 0.020368,
+    "charged_usd": 0.020368,
+    "billed_usd": 0.018452,
+    "billed_missing": 0
+   },
+   {
+    "name": "scoped-control-short",
+    "list_usd": 0.007116,
+    "charged_usd": 0.007116,
+    "billed_usd": 0.00643,
+    "billed_missing": 0
+   },
+   {
+    "name": "scoped-typed-long",
+    "list_usd": 0.015334,
+    "charged_usd": 0.015334,
+    "billed_usd": 0.014509,
+    "billed_missing": 0
+   },
+   {
+    "name": "scoped-control-long",
+    "list_usd": 0.01618,
+    "charged_usd": 0.01618,
+    "billed_usd": 0.014923,
+    "billed_missing": 0
+   },
+   {
+    "name": "scoped-fixed-long",
+    "list_usd": 0.039515,
+    "charged_usd": 0.039515,
+    "billed_usd": 0.03762,
+    "billed_missing": 0
+   },
+   {
+    "name": "scoped-model-long",
+    "list_usd": 0.024945,
+    "charged_usd": 0.024945,
+    "billed_usd": 0.023248,
+    "billed_missing": 0
    }
   ],
-  "best_new": null,
+  "best_new": "model",
   "holdout": null
  },
  "runs": [
@@ -1673,57 +3558,81 @@
    "name": "scoped-typed-short",
    "plan": "prereg/scoped-typed-short-plan.json",
    "kind": "subset",
-   "status": "not run (sequence ended)",
-   "rows_used": null
+   "status": "completed",
+   "rows_used": 39,
+   "replay_mismatches": 0,
+   "cache_misses": 0,
+   "cut_by_stop": 0
   },
   {
    "name": "scoped-fixed-short",
    "plan": "prereg/scoped-fixed-short-plan.json",
    "kind": "subset",
-   "status": "not run (sequence ended)",
-   "rows_used": null
+   "status": "completed",
+   "rows_used": 39,
+   "replay_mismatches": 0,
+   "cache_misses": 0,
+   "cut_by_stop": 0
   },
   {
    "name": "scoped-model-short",
    "plan": "prereg/scoped-model-short-plan.json",
    "kind": "subset",
-   "status": "not run (sequence ended)",
-   "rows_used": null
+   "status": "completed",
+   "rows_used": 39,
+   "replay_mismatches": 0,
+   "cache_misses": 0,
+   "cut_by_stop": 0
   },
   {
    "name": "scoped-control-short",
    "plan": "prereg/scoped-control-short-plan.json",
    "kind": "subset",
-   "status": "not run (sequence ended)",
-   "rows_used": null
+   "status": "completed",
+   "rows_used": 39,
+   "replay_mismatches": 0,
+   "cache_misses": 0,
+   "cut_by_stop": 0
   },
   {
    "name": "scoped-typed-long",
    "plan": "prereg/scoped-typed-long-plan.json",
    "kind": "subset",
-   "status": "not run (sequence ended)",
-   "rows_used": null
+   "status": "completed",
+   "rows_used": 39,
+   "replay_mismatches": 0,
+   "cache_misses": 0,
+   "cut_by_stop": 0
   },
   {
    "name": "scoped-control-long",
    "plan": "prereg/scoped-control-long-plan.json",
    "kind": "subset",
-   "status": "not run (sequence ended)",
-   "rows_used": null
+   "status": "completed",
+   "rows_used": 39,
+   "replay_mismatches": 0,
+   "cache_misses": 0,
+   "cut_by_stop": 0
   },
   {
    "name": "scoped-fixed-long",
    "plan": "prereg/scoped-fixed-long-plan.json",
    "kind": "subset",
-   "status": "not run (sequence ended)",
-   "rows_used": null
+   "status": "completed",
+   "rows_used": 39,
+   "replay_mismatches": 0,
+   "cache_misses": 0,
+   "cut_by_stop": 0
   },
   {
    "name": "scoped-model-long",
    "plan": "prereg/scoped-model-long-plan.json",
    "kind": "subset",
-   "status": "not run (sequence ended)",
-   "rows_used": null
+   "status": "completed",
+   "rows_used": 39,
+   "replay_mismatches": 0,
+   "cache_misses": 0,
+   "cut_by_stop": 0
   },
   {
    "name": "scoped-holdout",

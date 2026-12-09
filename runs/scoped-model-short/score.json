@@ -1,0 +1,67 @@
+{
+  "arm": "model",
+  "by_group": {
+    "all": {
+      "correct": {
+        "k": 36,
+        "n": 39,
+        "rate": 0.9231,
+        "wilson95": [
+          0.7968,
+          0.9735
+        ]
+      },
+      "first_left_out": 8,
+      "flagged": 31,
+      "hard_fail": {
+        "k": 1,
+        "n": 39,
+        "rate": 0.0256,
+        "wilson95": [
+          0.0045,
+          0.1318
+        ]
+      },
+      "locator_usd_per_instance": 0.000434187,
+      "n": 39,
+      "own_usd_per_instance": 0.000571925
+    },
+    "short": {
+      "correct": {
+        "k": 36,
+        "n": 39,
+        "rate": 0.9231,
+        "wilson95": [
+          0.7968,
+          0.9735
+        ]
+      },
+      "first_left_out": 8,
+      "flagged": 31,
+      "hard_fail": {
+        "k": 1,
+        "n": 39,
+        "rate": 0.0256,
+        "wilson95": [
+          0.0045,
+          0.1318
+        ]
+      },
+      "locator_usd_per_instance": 0.000434187,
+      "n": 39,
+      "own_usd_per_instance": 0.000571925
+    }
+  },
+  "cache_misses": 0,
+  "cut_by_stop": 0,
+  "gt_unavailable": 0,
+  "holdout_withheld": 0,
+  "not_run": 0,
+  "replay_mismatches": 0,
+  "run": {
+    "commit": "8c6f416036e71d3e0222267dc9ae9437e24b1bb3",
+    "plan_sha256": "808f9b4cae6f6993e09fb71b18d9b22e01d59d0f7f15f520d014b29932c05c61",
+    "status": "completed"
+  },
+  "unsent": 0
+}

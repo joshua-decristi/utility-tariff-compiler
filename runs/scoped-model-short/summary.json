@@ -1,0 +1,28 @@
+{
+  "jobs": 39,
+  "complete": true,
+  "calls": {
+    "ok": 172
+  },
+  "finish_reasons": {
+    "stop": 172
+  },
+  "cap_refused": 0,
+  "fallbacks": {},
+  "parts_missing": {
+    "calendar": 1,
+    "energy": 1,
+    "fixed": 1,
+    "identity": 9,
+    "minimum": 1
+  },
+  "prompt_tokens": 397571,
+  "completion_tokens": 79043,
+  "reasoning_tokens": 35043,
+  "charged_usd": 0.020367579,
+  "unfinished": [],
+  "unfinished_holdout_withheld": 0,
+  "run_guard_held_usd": 0.020368,
+  "commit": "8c6f416036e71d3e0222267dc9ae9437e24b1bb3",
+  "plan_sha256": "808f9b4cae6f6993e09fb71b18d9b22e01d59d0f7f15f520d014b29932c05c61"
+}

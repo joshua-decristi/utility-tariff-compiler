@@ -1,5 +1,5 @@
 {
- "about": "The response cache's key count and the number of saved call keys when the paid replies were last backed up (backup/scoped-rep-paid-replies.tar, sha256 9175bbfe9e2d86956e519c772295ca6b40d39f4c9c1b43f7ed40170d13e8699c, after the scoped arms' representative runs added 21 keys to the 4879 of backup/reasoning-high-subset-paid-replies.tar). tools/replay_check.py requires both to be equal now.",
- "cache_keys": 4900,
+ "about": "The response cache's key count and the number of saved call keys when the paid replies were last backed up (backup/scoped-subset-paid-replies.tar, sha256 c4349af9e4c20c119be6c5c564bbd75eca124264e96a5045c94647ff7fcc2edc, after the scoped arms' subset runs added 798 keys to the 4900 of backup/scoped-rep-paid-replies.tar). tools/replay_check.py requires both to be equal now.",
+ "cache_keys": 5698,
  "saved_keys": 715
 }
