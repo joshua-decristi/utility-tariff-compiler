@@ -288,6 +288,23 @@ def _agent_scored(plan: Mapping[str, Any]) -> bool:
     return "agent" in plan or plan.get("run_dir") == EQUAL_SPEND_PLAN[1]
 
 
+def _own_scorer(plan: Mapping[str, Any]) -> Callable[..., dict[str, Any]] | None:
+    """The scorer of a plan scored by its own package (scoped, workers, agent), else None."""
+    if "scoped" in plan:
+        from tariff_compiler.scoped import commands as scoped_commands
+
+        return scoped_commands.score
+    if "workers" in plan:
+        from tariff_compiler.workers import commands as workers_commands
+
+        return workers_commands.score
+    if _agent_scored(plan):
+        from tariff_compiler.agent import commands as agent_commands
+
+        return agent_commands.score
+    return None
+
+
 def dev_run(resume: bool = False, workers: int = 4, plan_path: Path | None = None, shrink: bool = False,
             env: Mapping[str, str] | None = None, loop_part: str = run_mod.LOOP) -> dict[str, Any]:
     """The baselines run, or (``plan_path``) a further baseline, retrieval, agent, workers, scoped or loop plan run
@@ -401,7 +418,8 @@ def dev_score(allow_incomplete: bool = False, outputs: ScoreOutputs | None = Non
     further baseline or retrieval plan's, from its run directory (default ``baseline_outputs``), checked by its own
     validator and without the models its run dropped. A further plan's score adds ``by_length``
     (``score.by_length``: its B2 rows by document length, compared across arms on the same instances). An oracle
-    plan's score carries ``oracle_label``, which its results page prints under the title."""
+    plan's score carries ``oracle_label``, which its results page prints under the title. A workers, agent or scoped
+    plan is scored by its own package's ``score`` after the same checks."""
     run_dir, validate = run_mod.DEV_DIR, None
     plan = json.loads((plan_mod.PLAN_PATH if plan_path is None else plan_path).read_text())
     if plan_path is not None:
@@ -414,14 +432,8 @@ def dev_score(allow_incomplete: bool = False, outputs: ScoreOutputs | None = Non
     if not lifecycle.completed(marker) and not allow_incomplete:
         raise RunRefused("dev_run_incomplete", {"status": marker["status"]})
     ctx = _scoring(plan, plan, validate)
-    if plan_path is not None and "workers" in plan:
-        from tariff_compiler.workers import commands as workers_commands
-
-        return workers_commands.score(plan, marker, ctx, outputs)
-    if plan_path is not None and _agent_scored(plan):
-        from tariff_compiler.agent import commands as agent_commands
-
-        return agent_commands.score(plan, marker, ctx, outputs)
+    if plan_path is not None and (own := _own_scorer(plan)) is not None:
+        return own(plan, marker, ctx, outputs)
     if dropped := _dropped(marker):
         plan = plan | {"calls_per_instance": [c for c in plan["calls_per_instance"] if c["model"] not in dropped]}
     records, replay = wiring.load_records(run_dir, ResponseCache(paths.RESPONSE_CACHE_DB))

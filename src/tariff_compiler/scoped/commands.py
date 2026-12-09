@@ -1,22 +1,34 @@
 """The scoped arms' commands, wired to the pinned bench, the extracted pages and the committed plans. Plans ($0, each
 written once to ``prereg/``, or under ``--out``): ``utc plan-scoped-representative``. A scoped plan runs through ``utc
-dev-run --plan`` (``run``). Outputs are names, counts and money only.
+dev-run --plan`` (``run``) and is scored at $0 through ``utc dev-score --plan`` (``score``). Outputs are names, counts
+and money only.
 """
 
 from __future__ import annotations
 
+import json
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from tariff_compiler import paths, pipeline
+from tariff_compiler import holdout, paths, pipeline
 from tariff_compiler.agent import prompt as agent_prompt
+from tariff_compiler.agent import score as agent_score
+from tariff_compiler.compiler import prompt as ir_prompt
+from tariff_compiler.data import urdb
 from tariff_compiler.devrun import run as dev_run
 from tariff_compiler.devrun import wiring
-from tariff_compiler.runs import preflight
+from tariff_compiler.engine.engine import BillEngine
+from tariff_compiler.llm.cache import ResponseCache
+from tariff_compiler.runs import preflight, records
 from tariff_compiler.runs.preflight import RunRefused
-from tariff_compiler.scoped import plans
+from tariff_compiler.scoped import job, parts, plans
 from tariff_compiler.scoped import run as run_mod
+from tariff_compiler.scoped import score as score_mod
 from tariff_compiler.spike import wiring as spike_wiring
+
+if TYPE_CHECKING:
+    from tariff_compiler.devrun.commands import ScoreOutputs, _Scoring
 
 
 def sources(root: Path | None = None) -> plans.Sources:
@@ -65,3 +77,47 @@ def plan_representative(out_root: Path | None = None, src: plans.Sources | None 
 
 def run(deps: dev_run.RunDeps, *, resume: bool, workers: int) -> dict[str, Any]:
     return run_mod.run_scoped_plan(deps, resume=resume, workers=workers)
+
+
+def populations(plan: Mapping[str, Any], root: Path) -> dict[str, dict[str, Any]]:
+    """Group -> the plan whose instances are the siblings' population: the comparator plan of each group (the
+    holdout plan, which has none, is its own)."""
+    if plan["kind"] == "holdout":
+        return {"short": dict(plan)}
+    return {g: json.loads((root / plans.COMPARATOR[g]).read_text()) for g in plans.GROUPS}
+
+
+def score(plan: dict[str, Any], marker: Mapping[str, Any], ctx: _Scoring, outputs: ScoreOutputs) -> dict[str, Any]:
+    """A scoped plan's score at $0, written to ``outputs``: each job replayed from its record and the response cache
+    and scored by the existing scorer. The population plans are re-checked as dev before their answer keys (for
+    siblings) are read."""
+    root = paths.ROOT
+    pops = populations(plan, root)
+    bench = wiring.pinned_bench()
+    for pop in pops.values():
+        if bad := preflight.check_dev(pop, bench.split, bench.index):
+            raise RunRefused("non_dev_instance", bad)
+    wanted = {i["label"] for p in pops.values() for i in p["instances"]} - ctx.gt.keys()
+    gt = ctx.gt | {r["label"]: urdb.row_to_urdb_json(r) for r in urdb.iter_snapshot_rows() if r.get("label") in wanted}
+    templates = job.Templates(parts.load(root / plan["scoped"]["prompt"]["path"]),
+                              ir_prompt.load_template(root / plan["prompt"]["path"]))
+
+    def material_for(inst: Mapping[str, Any]) -> job.Material:
+        label = inst["label"]
+        return job.Material(label, ctx.docs[inst["doc_sha256"]], ctx.rows.descriptor(label), ctx.rows.meta(label))
+
+    with BillEngine(cache_path=paths.BILL_CACHE_DB) as engine:
+        c = agent_score.Context(gt.__getitem__, ctx.docs.__getitem__, ctx.panels.__getitem__, ctx.rows.meta,
+                                ctx.table.price, engine)
+        rows = score_mod.rows(plan, records.load(root / plan["run_dir"]), c, material_for,
+                              ResponseCache(paths.RESPONSE_CACHE_DB), pops, templates)
+    summary = score_mod.summarize(plan, rows, holdout.load(root))
+    summary["run"] = {"commit": marker.get("commit"), "status": marker["status"],
+                      "plan_sha256": marker.get("plan_sha256")}
+    outputs.score.parent.mkdir(parents=True, exist_ok=True)
+    outputs.score.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
+    with open(outputs.items, "w") as f:
+        for r in rows:
+            f.write(json.dumps(r, sort_keys=True) + "\n")
+    outputs.results.write_text(score_mod.render(plan, summary))
+    return summary
