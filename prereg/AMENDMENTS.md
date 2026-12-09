@@ -713,3 +713,81 @@ Changing a pinned parameter is the owner's. Yield, spike results and audit resul
 - `prereg/hashes.json` `untracked[".agent/project/plan.md"]` `07910f31…86c3a1e4` -> `a2bfdc6b…d91cddb3`.
 - **When.** Before any scoped-workers call: no scoped plan has been written or run.
 - **Admitted counts: unchanged** (no benchmark definition, split, label, scoring code or filter changed).
+
+## Amendment 30 (2026-12-09, owner; written by the implementer): an intermediate specification of the energy charges replaces task-level routing
+
+- **What.** Plan v15 (owner direction 2026-12-08, D43–D45). Task-level routing is deferred (owner: no dynamic routing
+  without evidence) and parked. In its place: one model call reads the whole document and writes an explicit
+  specification of one schedule's energy charges (seasons, time-of-use periods, tiers, rates with evidence,
+  exceptions, cross-references, ambiguities); code checks it against the document without the answer key, feeds the
+  checks' problem lines into one retry, translates it into the program's energy component, and composes that
+  component into the retry baseline's output. Failures are located (extraction, association, missing provision,
+  translation, composition) at analysis time only.
+- **Model.** GLM at reasoning effort high, with the effort-high comparison's settings and route (`relace/fp4`, no
+  fallbacks, `max_tokens` 32768, temperature 0); no new probe.
+- **Arms.** A: GLM effort high B2 on the whole document (existing, $0). B: model-defined scopes (existing, $0; the
+  segmented reference). C: A's final output with its energy component replaced by the code translation of one
+  energy-specification extraction on the whole document (one call plus one retry); when the specification is not
+  translated, C has no energy component. C/fb: C, except that A's energy is kept when the specification has no
+  translation; descriptive, decides nothing. The specification reads the whole document (A's input); no segmented +
+  specification row, since the scoped page source is weaker and the row would confound the two.
+- **The confound.** C differs from A in four ways at once: an extra call, an energy-only task, evidence and
+  translation checks fed into the retry, and the specification format with code translation. C against A tests the
+  arm, not the representation; first against final specification separates only the retry. No sentence credits the
+  specification format with a gain.
+- **Populations and stage 1.** Long dev tune only (39 instances). Never-solved and always-solved sets come from the
+  long-document diagnosis' committed rows, including the oracle arms' rows, as the diagnosis does: this is instance
+  selection, not a system decision. Stage 1 is 8 never-solved instances, drawn first from those where A's output is
+  wrong in energy alone (C's ceiling), then from the other never-solved; and 4 always-solved; within each set one
+  label per document per round, sha256 order. Stage 2 is the other 27, written only when the expansion rule says
+  expand.
+- **Disclosure.** No key of a committed plan file names a category, but the categories are readable from it in
+  effect: stage-1 membership plus the document number gives each of its 12 labels' category exactly. So the
+  committed stage-1 plan says, for 12 dev tune labels, whether every earlier arm was right on them. Accepted: dev tune
+  only (never holdout), label ids and counts only (no document text, quote or answer-key value), and the same facts
+  are already recomputable at $0 from the committed runs. The runner's validator never re-scores; the scorer and the
+  report refuse a plan whose recorded category counts differ from the recomputed ones.
+- **Expansion rule (verbatim, written before stage 1).** Evaluated on stage 1 only, and only when the stage-1 run's
+  marker is `completed` (otherwise: no expansion, "stage 1 did not complete"). Expand to the remaining 27 long tune
+  instances when either:
+  - **(a)** C is correct on at least 2 of the 8 NS instances, **in at least 2 different documents**, **and** wrong on
+    none of the 4 AS instances; or
+  - **(b)** the final spec's pooled fact recall over the 12 instances is at least 80%.
+
+  NS solves per document number are reported beside the rule. Why these numbers, with the noise of 12 instances in
+  mind: every stage-1 NS instance is inside C's ceiling, so a solve is possible on each. They were solved by none of
+  up to 19 arms, so a per-instance lucky solve rate of 5% is generous. Solves are **not independent within a
+  document**: sibling schedules in one rate book share tables, so one lucky reading can solve several. Two lucky
+  solves in one document: about 1.4% if independent, up to about 10% if fully correlated (either document
+  all-or-nothing at 5%); so (a) does not count them. Treating each document as one trial (documents 1 and 5 are
+  different utilities' rate books), P(a lucky solve in a given document) ≤ 1 − 0.95^4 ≈ 0.19 (4 instances each,
+  independent being the upper bound), and P(both) ≤ 0.19² ≈ 0.035. The AS instances were solved by every arm that ran
+  them, so one regression there is a real warning, not noise. (b) is the localisation clause: at ≥ 80% recall (stage
+  1's key fact count is on the page) the spec is mostly right and the remaining failures sit in translation or
+  composition, which $0 code changes can fix and the 27 further instances help locate. For scale, A's own fact recall
+  on the planned stage 1 is 7/26 (3/22 on its never-solved instances, 4/4 on its always-solved), so 80% means 21 of
+  those 26 key facts. A "no" closes the milestone on stage 1.
+- **Queued control when (a) fires** (pre-stated; nothing built now). Clause (a) firing shows the arm helps, not the
+  specification format. The report and the owner queue then name, as the next step before any sentence credits the
+  representation, an energy-only typed-part call on the whole document: one call (plus one retry) of the scoped
+  prompt restricted to the calendar and energy kinds, every page, on the stage-1 instances, its energy composed into
+  A's program exactly as C's is; about $0.03 on stage 1. On attempt 0 only the format and the code translation then
+  differ, and that comparison is the representation test. Stage 2 (if expanded) and this control are independent; the
+  owner orders them.
+- **Resolver trigger.** A resolver (one isolated call per ambiguity, its own row) is not built here. Its trigger: on
+  stage 1, at least 3 of the 12 instances have a final specification holding an untranslatable item (a base rate
+  named by an ambiguity, a tier basis the program cannot hold, a holiday-only period priced by a base rate).
+  Translator refusals are not in the trigger; their count is reported beside it. A fired trigger goes to the owner
+  queue.
+- **Money.** Sub-budget `spec_refinement` $1.50, taken from `routing` (set to $0); run ceiling $10.00 and soft cap
+  $9.75 unchanged. Each plan starts only if its worst case (the representative) or the lesser of its measured-cost
+  projection (1.5 x measured $ scaled by prompt estimates) and its unfinished worst case (stage plans) fits the lesser
+  of its slice and the sub-budget's headroom. Shrink order: stage 2 down to 10 instances; then no stage 2; stage 1 is
+  never shrunk.
+- **Prices.** The effort-high route and price table of amendment 28 (GLM 0.0399 in, 0.0815 out per 1M) is honoured
+  for experiment `spec_refinement` as for `reasoning_high` and `scoped_workers`, and only when a plan's table equals
+  the code's.
+- **Holdout.** None: the arm is long documents only and the dev holdout is short documents only.
+- `prereg/hashes.json` `untracked[".agent/project/plan.md"]` `a2bfdc6b…d91cddb3` -> `d4de8aa4…c5cb682c`.
+- **When.** Before any energy-specification call: no such plan has been written or run.
+- **Admitted counts: unchanged** (no benchmark definition, split, label, scoring code or filter changed).
