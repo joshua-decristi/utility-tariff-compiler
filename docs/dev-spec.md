@@ -81,6 +81,7 @@ P (paired instances): 0; jobs cut by the run's stop: 0.
 - Expansion: not evaluated (stage 1 not run).
 
 Sub-budget $1.50.
+- stage1 sizing: rep_usd $0.003348, representative_spend_usd $0.003348, available_usd $1.496652, sized_usd $0.060637
 
 | Run | List $ | Ledger charge $ | Provider billed $ |
 | --- | --- | --- | --- |
@@ -89,5 +90,5 @@ Sub-budget $1.50.
 | Plan | Status | Rows | Replay mismatches | Cache misses | Cut by the run's stop |
 | --- | --- | --- | --- | --- | --- |
 | `prereg/energy-spec-rep-plan.json` | completed | 1 | 0 | 0 | 0 |
-| `prereg/energy-spec-stage1-plan.json` | not written | — | — | — | — |
+| `prereg/energy-spec-stage1-plan.json` | not run | — | — | — | — |
 | `prereg/energy-spec-stage2-plan.json` | not written | — | — | — | — |
