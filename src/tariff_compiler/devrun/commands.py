@@ -258,15 +258,17 @@ def plan_validator(plan: Mapping[str, Any]) -> lifecycle.Validator:
     plan's (it names its retrieval) or a further baseline plan's. An agent or code-mode run validates its plan itself
     (``agent.run.run_agent_plan``); this serves the scorer. An oracle plan's is the oracle validator, before any
     other, except a frontier plan's (value pages or BM25), which is the frontier validator. A reasoning-effort plan's
-    is its own, before any other."""
+    is its own, before any other but a scoped plan's, which is checked first."""
     from tariff_compiler.agent.code_plans import validate_code_plan
     from tariff_compiler.agent.plans import EQUAL_SPEND_PLAN, validate_agent_plan, validate_equal_spend_plan
     from tariff_compiler.retrieval.oracle import validate_oracle_plan
     from tariff_compiler.retrieval.plans import validate_retrieval_plan
+    from tariff_compiler.scoped.plans import validate_scoped_plan
     from tariff_compiler.workers.plans import validate_workers_plan
 
-    if "reasoning_effort" in plan or "frontier" in plan or preflight.is_oracle(plan):
-        return (reasoning_plans.validate_reasoning_plan if "reasoning_effort" in plan
+    if "scoped" in plan or "reasoning_effort" in plan or "frontier" in plan or preflight.is_oracle(plan):
+        return (validate_scoped_plan if "scoped" in plan
+                else reasoning_plans.validate_reasoning_plan if "reasoning_effort" in plan
                 else frontier_plans.validate_frontier_plan if "frontier" in plan else validate_oracle_plan)
     if "workers" in plan:
         return validate_workers_plan
@@ -288,16 +290,21 @@ def _agent_scored(plan: Mapping[str, Any]) -> bool:
 
 def dev_run(resume: bool = False, workers: int = 4, plan_path: Path | None = None, shrink: bool = False,
             env: Mapping[str, str] | None = None, loop_part: str = run_mod.LOOP) -> dict[str, Any]:
-    """The baselines run, or (``plan_path``) a further baseline, retrieval, agent, workers or loop plan run into its
-    own ``run_dir`` under its own validator; ``shrink`` applies that plan's shrink order when its worst case does not
-    fit. ``env``: what a test-split plan is checked against (None: nothing, so the lifecycle refuses such a plan).
-    ``loop_part``: which of a loop plan's two runs (``loop``, then ``b2n``). An oracle plan runs on the oracle path
-    of ``run_dev`` under its validator (the oracle diagnostic's, or the frontier one), and nowhere else."""
+    """The baselines run, or (``plan_path``) a further baseline, retrieval, agent, workers, scoped or loop plan run
+    into its own ``run_dir`` under its own validator; ``shrink`` applies that plan's shrink order when its worst case
+    does not fit. ``env``: what a test-split plan is checked against (None: nothing, so the lifecycle refuses such a
+    plan). ``loop_part``: which of a loop plan's two runs (``loop``, then ``b2n``). An oracle plan runs on the oracle
+    path of ``run_dev`` under its validator (the oracle diagnostic's, or the frontier one), and nowhere else; a scoped
+    plan goes to its own runner before that branch, so that runner's refusal of an oracle plan applies."""
     if plan_path is None:
         return run_mod.run_dev(dev_deps(), resume=resume, workers=workers)
     plan = json.loads(plan_path.read_text())
     deps = _run_deps(plan_path, paths.ROOT / plan["run_dir"], None, paths.SPANS_DIR / f"{Path(plan['run_dir']).name}.jsonl")
     deps.env = dict(env or {})
+    if "scoped" in plan:
+        from tariff_compiler.scoped import commands as scoped_commands
+
+        return scoped_commands.run(deps, resume=resume, workers=workers)
     if preflight.is_oracle(plan):
         return run_mod.run_dev(deps, resume=resume, workers=workers, validate=plan_validator(plan), shrink=shrink,
                                oracle=True)
@@ -306,14 +313,12 @@ def dev_run(resume: bool = False, workers: int = 4, plan_path: Path | None = Non
             raise RunRefused("unknown_loop_part", loop_part)
         run = run_mod.run_loop if loop_part == run_mod.LOOP else run_mod.run_b2n
         return run(deps, resume=resume, workers=workers)
-    if "workers" in plan:
+    if "workers" in plan or "agent" in plan:
+        from tariff_compiler.agent import commands as agent_commands
         from tariff_compiler.workers import commands as workers_commands
 
-        return workers_commands.run(deps, resume=resume, workers=workers, shrink=shrink)
-    if "agent" in plan:
-        from tariff_compiler.agent import commands as agent_commands
-
-        return agent_commands.run(deps, resume=resume, workers=workers, shrink=shrink)
+        own = workers_commands.run if "workers" in plan else agent_commands.run
+        return own(deps, resume=resume, workers=workers, shrink=shrink)
     return run_mod.run_dev(deps, resume=resume, workers=workers, validate=plan_validator(plan), shrink=shrink)
 
 

@@ -322,6 +322,18 @@ def _group_of(src: Sources, label: str, row: Mapping[str, Any]) -> str:
     return preflight.group_of(row)
 
 
+def estimates(scoped_template: dict[str, str], ir_template: dict[str, str], desc: Descriptor, doc: list[str],
+              pages: Sequence[int]) -> dict[str, int]:
+    """The request-size estimates an instance's worst cases come from: the control's B2 first request on its pages,
+    a sub-task request holding every kind and every given page plus room for a context, and the planner's request."""
+    sent = {n: doc[n - 1] for n in pages}
+    return {
+        "prompt_tokens_est": estimate_prompt_tokens(ir_prompt.build_messages(ir_template, desc, doc, list(pages))),
+        "est_bound": estimate_prompt_tokens(parts.subtask_messages(scoped_template, desc, parts.KINDS, sent, "none"))
+        + parts.CONTEXT_EST,
+        "planner_est": estimate_prompt_tokens(decompose.planner_messages(scoped_template, desc, sent))}
+
+
 def entries(src: Sources, labels: Sequence[str], run: str) -> list[dict[str, Any]]:
     """Each label's entry, in the order given: IDs, group, pages and their source (from ``run``'s records), Locate $,
     the request estimates, whether its control job is free, and its job worst case under every arm."""
@@ -333,16 +345,11 @@ def entries(src: Sources, labels: Sequence[str], run: str) -> list[dict[str, Any
         record = src.record(run, label)
         pages, kind = page_source(record, len(doc))
         assert record is not None
-        desc = src.descriptor_of(row)
-        sent = {n: doc[n - 1] for n in pages}
         group = _group_of(src, label, row)
         comparator = {i["label"] for i in src.comparators[group]["instances"]}
         e: dict[str, Any] = {k: row[k] for k in IDS} | {
             "group": group, "pages": pages, "page_source": kind, "locator_usd": locator_usd(record),
-            "prompt_tokens_est": estimate_prompt_tokens(ir_prompt.build_messages(src.ir_template, desc, doc, pages)),
-            "est_bound": estimate_prompt_tokens(parts.subtask_messages(src.scoped_template, desc, parts.KINDS, sent,
-                                                                       "none")) + parts.CONTEXT_EST,
-            "planner_est": estimate_prompt_tokens(decompose.planner_messages(src.scoped_template, desc, sent)),
+            **estimates(src.scoped_template, src.ir_template, src.descriptor_of(row), doc, pages),
             "free": is_free(pages, len(doc), label, comparator)}
         e["worst_usd"] = {arm: job_worst(arm, e, ro_s, ro_ir) for arm in ARMS}
         out.append(e)

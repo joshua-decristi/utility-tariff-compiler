@@ -6,20 +6,20 @@ builds the program from the parts. The assembled program is scored by the existi
 
 ## What it does
 
-- `parts.py`: the kinds and the fields each owns; the prompt loader (`prereg/scoped-prompt-v0.md`); the part schema
-  of a sub-task (IR types, unknown fields refused); a part's checks (format, V0, V1 restricted to its own fields on a
-  probe program of the earlier parts, and the calendar hour check: the calendar's periods cover every cell); the
-  context a later sub-task is given (earlier parts as JSON, placeholders broken up); a sub-task's request (only its
-  pages, instruction-like passages logged); `assemble` and `program_text`.
-- `decompose.py`: sub-tasks (kinds and pages) and their dependency order (the calendar before what it prices);
-  the `typed` and `fixed` splits; the planner's request and the check of its split (`read_plan`: format, schema,
-  `kind_repeated`, `page_not_given`, `no_charge_kind`, `calendar_missing`, all reported).
+- `parts.py`: the kinds and their fields; the prompt loader (`prereg/scoped-prompt-v0.md`); a part's schema (IR types,
+  unknown fields refused) and checks (format, V0, V1 on its own fields over the earlier parts, the calendar hour check:
+  its periods cover every cell); the context a later sub-task gets (earlier parts as JSON, placeholders broken up); a
+  sub-task's request (only its pages, instruction-like passages logged); `assemble`, `program_text`.
+- `decompose.py`: sub-tasks in dependency order; the `typed` and `fixed` splits; the planner's request and the check
+  of its split (`read_plan`: schema, `kind_repeated`, `page_not_given`, `no_charge_kind`, `calendar_missing`).
 - `job.py`: one instance through one arm (`typed`, `fixed`, `model` with the planner and its fallback to `fixed`,
   or `control`, B2 on the same pages): each sub-task one call and one retry on a failed check, in dependency order
   with its context; first and final outputs assembled; the record (codes and numbers only).
 - `plans.py`: the pre-stated rules, each instance's pages (as the existing workers' compiler was given them), job
   worst cases and per-instance cap, the representative plans and the plan validator; `commands.py`: the plan writer
   `utc plan-scoped-representative` (refused if the prompt holds document text).
+- `run.py`: a plan's run (`utc dev-run --plan`), one job per instance, each call held on its job's cap and on one
+  run guard that keeps the holdout reserve out of reach; a resume keeps complete jobs.
 
 ## Public interface
 
@@ -30,7 +30,8 @@ builds the program from the parts. The assembled program is scored by the existi
 `decompose.read_plan`, `decompose.PlanReading`, `decompose.MAX_SUBTASKS`;
 `job.Material`, `job.Templates`, `job.JobRun`, `job.run_job`;
 `plans.page_source`, `plans.entries`, `plans.job_worst`, `plans.build_representative_plans`,
-`plans.validate_scoped_plan`; `commands.plan_representative`.
+`plans.estimates`, `plans.validate_scoped_plan`; `run.run_scoped_plan`, `run.summarize_run`; `commands.run`,
+`commands.plan_representative`.
 
 ## What it does not do
 

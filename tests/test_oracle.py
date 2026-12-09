@@ -35,6 +35,7 @@ from tariff_compiler.retrieval import oracle
 from tariff_compiler.retrieval.commands import plan_oracle
 from tariff_compiler.retrieval.plans import Sources
 from tariff_compiler.runs.preflight import RunRefused, load_bench
+from tariff_compiler.scoped.run import run_scoped_plan
 from tariff_compiler.spike.run import run_spike
 from tariff_compiler.workers.run import run_workers_plan
 from test_devrun import Spy, _client, _root, _write_bench, desc
@@ -127,6 +128,7 @@ RUNNERS = [
     pytest.param({"agent": {}}, lambda d: run_agent_plan(d, _Untouchable()), id="run_agent_plan"),
     pytest.param({"agent": {}, "sandbox": {}}, lambda d: run_agent_plan(d, _Untouchable()), id="code_mode"),
     pytest.param({"workers": {}}, lambda d: run_workers_plan(d, _Untouchable()), id="run_workers_plan"),
+    pytest.param({"scoped": {}}, lambda d: run_scoped_plan(d), id="run_scoped_plan"),
     pytest.param({}, run_spike, id="run_spike"),
 ]
 

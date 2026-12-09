@@ -1,6 +1,6 @@
 """The scoped arms' commands, wired to the pinned bench, the extracted pages and the committed plans. Plans ($0, each
-written once to ``prereg/``, or under ``--out``): ``utc plan-scoped-representative``. Outputs are names, counts and
-money only.
+written once to ``prereg/``, or under ``--out``): ``utc plan-scoped-representative``. A scoped plan runs through ``utc
+dev-run --plan`` (``run``). Outputs are names, counts and money only.
 """
 
 from __future__ import annotations
@@ -10,10 +10,12 @@ from typing import Any
 
 from tariff_compiler import paths, pipeline
 from tariff_compiler.agent import prompt as agent_prompt
+from tariff_compiler.devrun import run as dev_run
 from tariff_compiler.devrun import wiring
 from tariff_compiler.runs import preflight
 from tariff_compiler.runs.preflight import RunRefused
 from tariff_compiler.scoped import plans
+from tariff_compiler.scoped import run as run_mod
 from tariff_compiler.spike import wiring as spike_wiring
 
 
@@ -59,3 +61,7 @@ def plan_representative(out_root: Path | None = None, src: plans.Sources | None 
     src = sources() if src is None else src
     clean_prompt(src)
     return {"plans": _write(plans.build_representative_plans(src), src, out_root)}
+
+
+def run(deps: dev_run.RunDeps, *, resume: bool, workers: int) -> dict[str, Any]:
+    return run_mod.run_scoped_plan(deps, resume=resume, workers=workers)
