@@ -64,6 +64,8 @@ def _scoped(root: Path, arm: str, own_usd: float, status: str = "completed", fre
                # what the scorer wrote; the report derives sent and cut from the record's calls instead
                "sent": True, "cut_by_stop": False}
         row |= {"status": "correct", "reason": None} if right else _wrong(*wrong)
+        if arm == "typed" and i == 5:  # right, with its first output unknown: left out of the first-output measures
+            row |= {"first_status": None, "first_left_out": "context_from_retried_part"}
         rows.append(row)
         calls = [OK]
         if arm == "typed" and i == 31:  # answered, then cut by the slice
@@ -140,6 +142,21 @@ def test_pairing_and_the_choice_rules(tmp_path: Path) -> None:
     assert [(c["arm"], c["correct"]) for c in s["best_new"]["candidates"]] == [("typed", 20), ("fixed", 22),
                                                                                ("model", 22)]
     assert (s["best_new"]["arm"], s["best_new"]["q_n"], s["best_new"]["groups"]) == ("model", 30, ["short"])
+    cell = typed["cell"]
+    assert (cell["left_out"]["first_output"], cell["first_accuracy"]["n"]) == (1, 29)
+    assert [(cell[m]["k"], cell[m]["n"]) for m in ("error_detection", "false_flag")] == [(10, 10), (0, 19)]
+    assert s["scopes"]["arms"]["typed"]["first_unknown"] == 1
+    # P(short) = 30; the comparator right on 0-21, typed 0-19, fixed 0-21, the control 0-20
+    pairs = {(p["a"], p["b"]): p for p in s["pairs"] if p["group"] == "short"}
+    names = scoped_report.ARM_NAMES
+    assert {k: pairs[k] for k in [(names["typed"], scoped_report.COMPARATOR_NAME), (names["fixed"], names["control"])]
+            } == {
+        (names["typed"], scoped_report.COMPARATOR_NAME): {
+            "a": names["typed"], "b": scoped_report.COMPARATOR_NAME, "group": "short", "n": 30, "both_correct": 20,
+            "a_only": 0, "b_only": 2, "difference_points": -6.6667, "mcnemar_one_sided_p": 1.0},
+        (names["fixed"], names["control"]): {
+            "a": names["fixed"], "b": names["control"], "group": "short", "n": 30, "both_correct": 21,
+            "a_only": 1, "b_only": 0, "difference_points": 3.3333, "mcnemar_one_sided_p": 0.5}}
     # equal $: the arm order decides
     _world(root := tmp_path / "equal", model_usd=COMPARATOR_USD)
     s = _summary(root)
