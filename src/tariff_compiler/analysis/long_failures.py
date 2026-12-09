@@ -294,6 +294,18 @@ def unsolved(labels: Iterable[str], arm_rows: Sequence[Mapping[str, bool]]) -> l
     return [x for x in labels if (s := _solve(arm_rows, x))[0] > 0 and s[1] == 0]
 
 
+def solved_by_all(labels: Iterable[str], arm_rows: Sequence[Mapping[str, bool]]) -> set[str]:
+    """The labels some arm scored and every arm that scored solved."""
+    return {x for x in labels if (s := _solve(arm_rows, x))[0] > 0 and s[1] == s[0]}
+
+
+def energy_only_labels(rescored: Mapping[str, Mapping[str, Any]]) -> set[str]:
+    """The labels whose re-scored output is incorrect in the energy component alone (a program that failed to compile
+    has no other component to keep, so it is not among them)."""
+    return {x for x, r in rescored.items() if r["status"] == "incorrect" and tuple(r.get("components") or ()) == (
+        "energy",)}
+
+
 def _error_block(errors: Sequence[Output]) -> dict[str, Any]:
     n = len(errors)
     return {"outputs": n, "primary": _rates((o.primary for o in errors), PRIMARY_ORDER, n),
@@ -629,6 +641,30 @@ def never_solved(root: Path) -> set[str]:
     return set(unsolved(sorted(population), rows))
 
 
+def always_solved(root: Path) -> set[str]:
+    """The long instances some arm scored and every arm that scored solved ($0, no re-scoring)."""
+    return solved_by_all(*solve_rows(root))
+
+
+ENERGY_SPEC_BASE = "glm-whole-high"  # the arm whose energy the energy-spec arm replaces: GLM effort high B2, whole doc
+
+
+def energy_only(root: Path, rescore: Rescore) -> set[str]:
+    """The never-solved instances where GLM effort high B2's committed output is wrong in the energy component alone:
+    its outputs there re-scored from the response cache by ``rescore``. Refuses ``differs_from_committed_score`` when
+    a re-scored status is not the committed one."""
+    src = _sources(root)
+    ns = set(unsolved(sorted(src.population), src.arm_rows()))
+    arm = next(a for a in B2_ARMS if a.key == ENERGY_SPEC_BASE)
+    m = src.merged[arm.key]
+    wanted = [(run, arm.model, sorted(m.supplied[run] & ns)) for run in arm.sources if m.supplied[run] & ns]
+    rescored = rescore(src.pop_plan, wanted)
+    stored = {(run, arm.model, x): m.rows[x].status for run, _, xs in wanted for x in xs}
+    if bad := differing_runs(stored, {k: str(v["status"]) for k, v in rescored.items()}):
+        raise RunRefused("differs_from_committed_score", bad)
+    return energy_only_labels({k[2]: v for k, v in rescored.items()})
+
+
 def load(root: Path, rescore: Rescore, regions: Regions) -> Facts:
     """Every fact the summary needs, from the committed plans and runs; ``rescore`` re-derives the wrong outputs from
     the response cache and ``regions`` gives each instance's answer-key region flag (both injected by the command).
@@ -655,5 +691,5 @@ def load(root: Path, rescore: Rescore, regions: Regions) -> Facts:
     return Facts({x: bool(flags[x]) for x in population}, info, arm_facts, outputs, pair_out, runs)
 
 __all__ = ["B2_ARMS", "EXCLUDED", "READING_RULES", "SHORT_PAIR", "STATUS_ARMS", "Facts", "Merged", "Output", "Stored",
-           "differing_runs", "load", "merge", "never_solved", "read", "render", "short_pair", "solve_rows", "stored",
-           "summarize", "unsolved"]
+           "always_solved", "differing_runs", "energy_only", "energy_only_labels", "load", "merge", "never_solved",
+           "read", "render", "short_pair", "solve_rows", "solved_by_all", "stored", "summarize", "unsolved"]

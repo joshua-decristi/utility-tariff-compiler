@@ -334,6 +334,20 @@ def cmd_plan_scoped_holdout(args: argparse.Namespace) -> None:
     print(json.dumps(plan_holdout(out_root=args.out), indent=2, default=str))
 
 
+@_refusable
+def cmd_plan_spec_representative(args: argparse.Namespace) -> None:
+    from tariff_compiler.energy_spec.commands import plan_representative
+
+    print(json.dumps(plan_representative(out_root=args.out), indent=2, default=str))
+
+
+@_refusable
+def cmd_plan_spec_stage1(args: argparse.Namespace) -> None:
+    from tariff_compiler.energy_spec.commands import plan_stage1
+
+    print(json.dumps(plan_stage1(out_root=args.out), indent=2, default=str))
+
+
 def cmd_dev_workers_report(args: argparse.Namespace) -> None:
     from tariff_compiler.workers.commands import workers_report
 
@@ -827,6 +841,20 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--out", type=Path, default=None, help="write the plan under this directory instead of the "
                    "project root (same relative path)")
     s.set_defaults(fn=cmd_plan_scoped_holdout)
+    s = sub.add_parser("plan-spec-representative", help="($0) write prereg/energy-spec-rep-plan.json: one energy "
+                       "specification job (GLM at reasoning effort high, whole document) on the effort-high "
+                       "comparison's long representative (refused if the spec prompt holds document text); prints its "
+                       "worst case, cap, slice and the validator's problems")
+    s.add_argument("--out", type=Path, default=None, help="write the plan under this directory instead of the "
+                   "project root (same relative path)")
+    s.set_defaults(fn=cmd_plan_spec_representative)
+    s = sub.add_parser("plan-spec-stage1", help="($0, once the representative run is in) write "
+                       "prereg/energy-spec-stage1-plan.json: 8 never-solved and 4 always-solved long tune instances, "
+                       "sized from the representative's measured $; prints category and document counts, the sizing "
+                       "totals, worst case, cap and slice")
+    s.add_argument("--out", type=Path, default=None, help="write the plan under this directory instead of the "
+                   "project root (same relative path)")
+    s.set_defaults(fn=cmd_plan_spec_stage1)
     s = sub.add_parser("dev-workers-report", help="($0) docs/dev-workers.md from the committed workers plans and "
                        "scores ('not run yet' where a run is missing)")
     s.add_argument("--out", type=Path, default=None, help="write the page here instead (default: docs/dev-workers.md)")
