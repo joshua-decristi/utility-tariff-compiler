@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 
+from scripted_world import write_bench
 from tariff_compiler import holdout, paths
 from tariff_compiler.analysis import scoped_report
 from tariff_compiler.bench.plan import GLM
@@ -250,6 +251,9 @@ def _holdout_world(root: Path, **world: Any) -> plans.Sources:
         located = {"reason": "located", "pages": [2]} if i < 8 else {"reason": "locate_skipped:short_document"}
         _write(root, f"{plans.WORKERS_RUN['holdout']}/calls/{x}/{plans.WORKERS_RECORD}",
                {"outcome": {"located": located, "attempts": []}})
+    # the bench the run opens on: the holdout instances, dev and through the dev check
+    write_bench(root, {"sha256": SPLIT_SHA, "utilities": {"2": "dev"}, "instances": dict.fromkeys(K, "dev")},
+                [r | {"status": "gtr"} for r in K_ROWS.values()])
     docs = {r["doc_sha256"]: [f"Synthetic rate book {x} page {n}" for n in (1, 2, 3)] for x, r in K_ROWS.items()}
     return plans.load_sources(root, SPLIT_SHA, K_ROWS, docs.__getitem__, _desc, K)
 
@@ -278,6 +282,9 @@ def test_the_holdout_plan_runs_the_best_new_arm_from_completed_subset_runs_only(
     tune = copy.deepcopy(plan)
     tune["instances"][0]["eiaid"] = 1
     assert "holdout_side_wrong" in plans.validate_scoped_plan(tune, root, SPLIT_SHA)
+    short = copy.deepcopy(plan)  # one dev holdout instance left out
+    del short["instances"][-1]
+    assert "instances_not_the_rule's" in plans.validate_scoped_plan(short, root, SPLIT_SHA)
 
     # model's short plan written but never started (the sequence ended): not run, left out; fixed beats typed
     src = _holdout_world(root := tmp_path / "unstarted")

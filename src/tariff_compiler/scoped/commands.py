@@ -37,8 +37,7 @@ def sources(root: Path | None = None) -> plans.Sources:
     """The committed files under ``root`` (default the project root) on the pinned bench."""
     root = paths.ROOT if root is None else root
     bench = wiring.pinned_bench()
-    utilities = holdout.holdout_utilities(root)
-    held = [r["label"] for r in preflight.dev_checked(bench)[0] if str(r["eiaid"]) in utilities]
+    held = plans.holdout_dev_labels(bench, root)
     return plans.load_sources(root, bench.split["sha256"], {r["label"]: r for r in bench.rows},
                               spike_wiring.pages_loader(), lambda row: wiring.row_descriptor(dict(row)), held)
 

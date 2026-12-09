@@ -29,7 +29,7 @@ builds the program from the parts. The assembled program is scored by the existi
 `decompose.planner_messages`, `decompose.read_plan`, `decompose.PlanReading`, `decompose.MAX_SUBTASKS`; `job.Material`,
 `job.Templates`, `job.JobRun`, `job.run_job`; `plans.page_source`, `plans.entries`, `plans.job_worst`,
 `plans.build_representative_plans`, `plans.estimates`, `plans.measure`, `plans.size`, `plans.build_subset_plans`,
-`plans.build_holdout_plan`, `plans.validate_scoped_plan`; `job.saved_attempts`; `run.run_scoped_plan`,
+`plans.build_holdout_plan`, `plans.holdout_dev_labels`, `plans.validate_scoped_plan`; `job.saved_attempts`; `run.run_scoped_plan`,
 `run.summarize_run`; `score.RecordSender`, `score.replay_matches`, `score.rows`, `score.summarize`; `commands.run`,
 `commands.score`, `commands.plan_representative`, `commands.plan_subset`, `commands.plan_holdout`.
 

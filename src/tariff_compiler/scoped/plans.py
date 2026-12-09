@@ -657,16 +657,27 @@ def _sized(plan: Mapping[str, Any]) -> dict[str, Any] | None:
         return None
 
 
-def _rule_labels(plan: Mapping[str, Any], comparators: Mapping[str, Mapping[str, Any]]) -> list[str] | None:
+def holdout_dev_labels(bench: preflight.Bench, root: Path) -> list[str]:
+    """The dev holdout instances: the dev GT-R rows passing the dev check whose utility is a holdout utility, in
+    sha256(label) order."""
+    utilities = holdout.holdout_utilities(root)
+    return sorted((r["label"] for r in preflight.dev_checked(bench)[0] if str(r["eiaid"]) in utilities),
+                  key=plan_mod.sha_order)
+
+
+def _rule_labels(plan: Mapping[str, Any], comparators: Mapping[str, Mapping[str, Any]], root: Path
+                 ) -> list[str] | None:
     """The labels the plan's kind gives, in order: the long then the short representative; for a subset, the first N
-    of its group's population, N from its sizing re-run; for the holdout, its own labels, once each, in sha256(label)
-    order."""
+    of its group's population, N from its sizing re-run; for the holdout, every dev holdout instance of the bench
+    under ``root``."""
     if plan.get("kind") == "representative":
         rep = comparators["long"]["reasoning_effort"]["representative"]
         return [rep["long"]["label"], rep["short"]["label"]]
-    if plan.get("kind") == "holdout":  # the holdout set itself is the bench's, checked when the run opens
-        labels = [str(i.get("label")) for i in plan.get("instances") or []]
-        return sorted(set(labels), key=plan_mod.sha_order) or None
+    if plan.get("kind") == "holdout":
+        try:
+            return holdout_dev_labels(preflight.load_bench(root), root) or None
+        except (OSError, ValueError, KeyError, holdout.HoldoutUnavailable):
+            return None
     group = _scoped(plan).get("group")
     sized = _sized(plan)
     if group not in GROUPS or sized is None or group not in sized["n"]:
@@ -687,7 +698,7 @@ def _entry_problems(plan: Mapping[str, Any], root: Path, comparators: Mapping[st
     else:
         ids_ok = all((i.get("group"), {k: i.get(k) for k in IDS}) == expected.get(str(i.get("label")))
                      for i in instances)
-    if labels != _rule_labels(plan, comparators) or not ids_ok:
+    if labels != _rule_labels(plan, comparators, root) or not ids_ok:
         problems.append("instances_not_the_rule's")
     run = WORKERS_RUN["holdout" if holdout_plan else "tune"]
     try:
