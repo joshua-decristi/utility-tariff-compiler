@@ -11,12 +11,17 @@ builds the program from the parts. The assembled program is scored by the existi
   probe program of the earlier parts, and the calendar hour check: the calendar's periods cover every cell); the
   context a later sub-task is given (earlier parts as JSON, placeholders broken up); a sub-task's request (only its
   pages, instruction-like passages logged); `assemble` and `program_text`.
+- `decompose.py`: sub-tasks (kinds and pages) and their dependency order (the calendar before what it prices);
+  the `typed` and `fixed` splits; the planner's request and the check of its split (`read_plan`: format, schema,
+  `kind_repeated`, `page_not_given`, `no_charge_kind`, `calendar_missing`, all reported).
 
 ## Public interface
 
 `parts.KINDS`, `parts.FIELDS`, `parts.SECTIONS`, `parts.CONTEXT_EST`, `parts.load`, `parts.part_model`,
 `parts.parse_part`, `parts.part_problems`, `parts.context_for`, `parts.subtask_messages`,
-`parts.log_instruction_hits`, `parts.assemble`, `parts.program_text`.
+`parts.log_instruction_hits`, `parts.assemble`, `parts.program_text`;
+`decompose.Subtask`, `decompose.typed`, `decompose.fixed`, `decompose.ordered`, `decompose.planner_messages`,
+`decompose.read_plan`, `decompose.PlanReading`, `decompose.MAX_SUBTASKS`.
 
 ## What it does not do
 
